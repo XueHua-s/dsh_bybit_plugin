@@ -43,3 +43,14 @@ The existing supervisor/adapter are an in-process foundation, not an independent
 ## CI integration supplement
 
 Parent authorized this necessary release integration: the blocking verify job runs the existing offline OpenAPI check. Nx engine typecheck covers source and tests, matching the full verification boundary; source-only typing previously missed test errors. Schema generation/check is provided; generated SDK remains a separate unimplemented gate.
+
+## Public WebSocket transport
+
+The clean-environment smoke test inherited the operating system's SOCKS
+proxy in the WebSocket library and failed during setup. The same process
+could reach the fixed Bybit Testnet public endpoint directly. The public
+adapter uses a direct connection to that endpoint, consistent with the
+existing private adapter's transport selection. This keeps the subscribed
+public feed independent of system proxy behavior and optional SOCKS
+dependencies. Verify the real connection, persisted symbols, resource and
+queue metrics, and bounded shutdown from the documented CLI.

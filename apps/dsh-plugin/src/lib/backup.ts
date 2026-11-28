@@ -32,7 +32,8 @@ export async function createBackup(source: string, destination = `${source}.bak`
 /** Restore a checksum-backed backup after validating its manifest. */
 export async function restoreBackup(manifestFile: string): Promise<BackupManifest> {
   const manifest = JSON.parse(await readFile(manifestFile, 'utf8')) as BackupManifest
-  if (manifest.version !== 1 || typeof manifest.source !== 'string' || typeof manifest.backup !== 'string') throw new Error('unsupported backup manifest')
+  if (manifest.version !== 1 || typeof manifest.source !== 'string' || typeof manifest.backup !== 'string')
+    throw new Error('unsupported backup manifest')
   const content = await readFile(manifest.backup)
   const sha256 = createHash('sha256').update(content).digest('hex')
   if (sha256 !== manifest.sha256) throw new Error('backup checksum mismatch; refusing restore')

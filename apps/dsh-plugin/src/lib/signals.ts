@@ -112,9 +112,15 @@ export function stdev(values: readonly number[]): number {
 
 /** Wilder's average true range series (NaN before it is available). */
 export function atrSeries(bars: readonly Bar[], period = 14): number[] {
-  const trs = bars.map((bar, index) => index === 0
-    ? bar.h - bar.l
-    : Math.max(bar.h - bar.l, Math.abs(bar.h - (bars[index - 1] as Bar).c), Math.abs(bar.l - (bars[index - 1] as Bar).c)))
+  const trs = bars.map((bar, index) =>
+    index === 0
+      ? bar.h - bar.l
+      : Math.max(
+          bar.h - bar.l,
+          Math.abs(bar.h - (bars[index - 1] as Bar).c),
+          Math.abs(bar.l - (bars[index - 1] as Bar).c),
+        ),
+  )
   const out: number[] = Array.from({ length: bars.length }, () => Number.NaN)
   if (bars.length <= period) return out
   let sum = 0
@@ -131,7 +137,10 @@ export function atrSeries(bars: readonly Bar[], period = 14): number[] {
 /**
  * Supertrend: direction flips when the close crosses the trailing ATR band.
  */
-export function supertrend(bars: readonly Bar[], { period = 10, multiplier = 3 }: { period?: number, multiplier?: number } = {}): SupertrendResult | null {
+export function supertrend(
+  bars: readonly Bar[],
+  { period = 10, multiplier = 3 }: { period?: number; multiplier?: number } = {},
+): SupertrendResult | null {
   if (bars.length < period + 3) return null
   const atr = atrSeries(bars, period)
   let finalUpper = Number.NaN
@@ -167,10 +176,18 @@ export function supertrend(bars: readonly Bar[], { period = 10, multiplier = 3 }
  * Squeeze Momentum: Bollinger Bands inside Keltner Channels means compression;
  * the momentum histogram's sign only matters once the squeeze releases.
  */
-export function squeeze(bars: readonly Bar[], { bbPeriod = 20, kcPeriod = 20, kcMult = 1.5, momPeriod = 12 }: { bbPeriod?: number, kcPeriod?: number, kcMult?: number, momPeriod?: number } = {}): SqueezeResult | null {
+export function squeeze(
+  bars: readonly Bar[],
+  {
+    bbPeriod = 20,
+    kcPeriod = 20,
+    kcMult = 1.5,
+    momPeriod = 12,
+  }: { bbPeriod?: number; kcPeriod?: number; kcMult?: number; momPeriod?: number } = {},
+): SqueezeResult | null {
   const needed = Math.max(bbPeriod, kcPeriod, momPeriod) + 2
   if (bars.length < needed) return null
-  const closes = bars.map(bar => bar.c)
+  const closes = bars.map((bar) => bar.c)
   const basis = sma(closes, bbPeriod).at(-1) as number
   const deviation = stdev(closes.slice(-bbPeriod))
   const bbUpper = basis + 2 * deviation
@@ -181,8 +198,8 @@ export function squeeze(bars: readonly Bar[], { bbPeriod = 20, kcPeriod = 20, kc
   const kcUpper = kcMid + kcMult * atr
   const kcLower = kcMid - kcMult * atr
   const window = bars.slice(-momPeriod)
-  const highest = Math.max(...window.map(bar => bar.h))
-  const lowest = Math.min(...window.map(bar => bar.l))
+  const highest = Math.max(...window.map((bar) => bar.h))
+  const lowest = Math.min(...window.map((bar) => bar.l))
   const close = closes.at(-1) as number
   const momentum = close - ((highest + lowest) / 2 + (kcMid + basis) / 2) / 2
   return {
@@ -200,7 +217,7 @@ export function ichimoku(bars: readonly Bar[]): IchimokuResult | null {
   if (bars.length < 52 + 26) return null
   const midline = (length: number, offset: number): number => {
     const slice = bars.slice(bars.length - offset - length, bars.length - offset)
-    return (Math.max(...slice.map(bar => bar.h)) + Math.min(...slice.map(bar => bar.l))) / 2
+    return (Math.max(...slice.map((bar) => bar.h)) + Math.min(...slice.map((bar) => bar.l))) / 2
   }
   const tenkan = midline(9, 0)
   const kijun = midline(26, 0)
@@ -227,8 +244,8 @@ export function ichimoku(bars: readonly Bar[]): IchimokuResult | null {
 export function donchian(bars: readonly Bar[], { lookback = 20 }: { lookback?: number } = {}): DonchianResult | null {
   if (bars.length < lookback + 2) return null
   const prior = bars.slice(-lookback - 1, -1)
-  const high = Math.max(...prior.map(bar => bar.h))
-  const low = Math.min(...prior.map(bar => bar.l))
+  const high = Math.max(...prior.map((bar) => bar.h))
+  const low = Math.min(...prior.map((bar) => bar.l))
   const close = (bars.at(-1) as Bar).c
   return {
     breakout: close > high ? 'up' : close < low ? 'down' : 'none',

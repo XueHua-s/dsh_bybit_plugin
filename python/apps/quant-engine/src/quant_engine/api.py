@@ -2,22 +2,38 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer
 from pydantic import Field, field_validator, model_validator
+from quant_data.research_artifacts import ResearchArtifactStore
 from quant_strategies import Bar, Market, MarketSnapshot
 
+from .local_capability import LocalCapabilityBroker
+from .local_http_auth import authorize_local_capability
+from .market_instrument_api import InstrumentMetadata, instrument_metadata_router
+from .market_stream_api import ErrorResponse, market_stream_router
 from .monitoring import ContractModel, HealthMonitor, HealthResponse
+from .operator_telemetry import RuntimeTelemetry
+from .paper_config import Capability
+from .research_backtest_results import BacktestResults
+from .research_history import HistoricalInput
+from .research_lab_api import LAB_POST_PATHS, ResearchLab, research_lab_router
+from .research_lab_model import ResearchModelLedger
+from .research_strategy_api import STRATEGY_BACKTEST_PATH, EventDataset, StrategyResearch, strategy_research_router
+from .research_strategy_models import StrategyDataset
 from .service import EngineService
 from .strategy_evidence import evaluate_strategy_families
+from .telemetry_adapters import MeasureHttp, sample_market_health
 
 SUPPORTED_EVIDENCE_INTERVALS = frozenset({"1", "3", "5", "15", "30", "60", "120", "240", "360", "720", "D", "W", "M"})
 MAX_RESEARCH_BODY_BYTES = 262_144
@@ -47,10 +63,6 @@ class MarketProvenanceResponse(ContractModel):
     source: str
     live_observation: bool
     historical_only: bool
-
-
-class ErrorResponse(ContractModel):
-    detail: str
 
 
 class StrategyEvidenceBarRequest(ContractModel):
@@ -167,7 +179,21 @@ def validate_symbols(symbols: tuple[str, ...]) -> tuple[str, ...]:
     return normalized
 
 
-def create_app(symbols: tuple[str, ...], *, service: EngineService | None = None, stale_after: float = 30.0) -> FastAPI:
+def create_app(
+    symbols: tuple[str, ...],
+    *,
+    capability: Capability,
+    authority: str,
+    broker: LocalCapabilityBroker | None = None,
+    service: EngineService | None = None,
+    stale_after: float = 30.0,
+    strategy_datasets: tuple[tuple[HistoricalInput, StrategyDataset], ...] = (),
+    venue_datasets: tuple[EventDataset, ...] = (),
+    instrument_metadata: InstrumentMetadata | None = None,
+    research_artifacts: ResearchArtifactStore | None = None,
+    model_ledger: ResearchModelLedger | None = None,
+    telemetry: RuntimeTelemetry | None = None,
+) -> FastAPI:
     """Create a local observation API whose lifespan owns exactly one service."""
     symbols = validate_symbols(symbols)
     if not math.isfinite(stale_after) or stale_after <= 0:
@@ -176,33 +202,79 @@ def create_app(symbols: tuple[str, ...], *, service: EngineService | None = None
     if engine.symbols != symbols:
         raise ValueError("service symbols must match configured symbols")
     monitor = HealthMonitor(engine, stale_after)
+    strategies = StrategyResearch(strategy_datasets, venue_datasets, BacktestResults(research_artifacts))
+    lab = ResearchLab(strategies, research_artifacts, model_ledger)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        sampler = None
         try:
             await engine.start()
+            if broker is not None:
+                await broker.open()
+            if telemetry is not None:
+                sampler = asyncio.create_task(sample_market_health(telemetry, monitor), name="market-telemetry")
             yield
         finally:
-            await engine.close()
+            try:
+                try:
+                    if broker is not None:
+                        await broker.close()
+                finally:
+                    await engine.close()
+            finally:
+                if sampler is not None:
+                    sampler.cancel()
+                    await asyncio.gather(sampler, return_exceptions=True)
+                try:
+                    lab.close()
+                finally:
+                    if telemetry is not None:
+                        await asyncio.to_thread(telemetry.close)
 
-    app = FastAPI(title="Bybit Quant Engine", version="0.1.0", lifespan=lifespan)
+    bearer = HTTPBearer(auto_error=False)
+    app = FastAPI(
+        title="Bybit Quant Engine",
+        version="0.1.0",
+        lifespan=lifespan,
+        dependencies=[Depends(bearer)],
+        responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        redirect_slashes=False,
+    )
+    if telemetry is not None:
+        app.add_middleware(MeasureHttp, telemetry=telemetry)
+
+    app.include_router(market_stream_router(engine, monitor))
+    app.include_router(instrument_metadata_router(symbols, instrument_metadata))
+    app.include_router(strategy_research_router(strategies))
+    app.include_router(research_lab_router(lab))
+    body_limits: dict[str, int] = dict.fromkeys((STRATEGY_BACKTEST_PATH, *LAB_POST_PATHS), 8192)
+    body_limits["/api/v1/research/strategy-evidence"] = MAX_RESEARCH_BODY_BYTES
 
     # Bound the actual ASGI bytes, including chunked requests, before Pydantic
     # decodes the untrusted snapshot.  The evidence route is read-only, but a
     # bounded body keeps CPU and memory work predictable for every caller.
     @app.middleware("http")
     async def bounded_request_body(request: Request, call_next):  # type: ignore[no-untyped-def]
-        if request.method != "POST" or request.url.path != "/api/v1/research/strategy-evidence":
+        try:
+            authorize_local_capability(request, await bearer(request), capability, authority, "observe")
+        except HTTPException as error:
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+        limit = body_limits.get(request.url.path)
+        if request.method != "POST" or limit is None:
             return await call_next(request)
         lengths = request.headers.getlist("content-length")
         if len(lengths) > 1 or (
-            lengths and (len(lengths[0]) > 6 or not lengths[0].isdigit() or int(lengths[0]) > MAX_RESEARCH_BODY_BYTES)
+            lengths and (len(lengths[0]) > 6 or not lengths[0].isdigit() or int(lengths[0]) > limit)
         ):
             return JSONResponse({"detail": "request_too_large_or_invalid"}, status_code=413)
         body = bytearray()
         async for chunk in request.stream():
             body.extend(chunk)
-            if len(body) > MAX_RESEARCH_BODY_BYTES:
+            if len(body) > limit:
                 return JSONResponse({"detail": "request_too_large_or_invalid"}, status_code=413)
         request._body = bytes(body)
         return await call_next(request)
@@ -293,7 +365,10 @@ def create_app(symbols: tuple[str, ...], *, service: EngineService | None = None
         responses={413: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
     )
     async def strategy_evidence(request: StrategyEvidenceRequest) -> StrategyEvidenceResponse:
-        """Evaluate deterministic strategy families as explicitly research-only evidence."""
+        """Evaluate closed candles as explicitly research-only evidence."""
+        as_of = datetime.now(UTC)
+        cutoff_ms = _latest_closed_start_ms(as_of, request.interval)
+        closed = tuple(bar for bar in request.bars if bar.timestamp_ms <= cutoff_ms)
         bars = tuple(
             Bar(
                 timestamp=datetime.fromtimestamp(bar.timestamp_ms / 1000, UTC),
@@ -303,11 +378,14 @@ def create_app(symbols: tuple[str, ...], *, service: EngineService | None = None
                 close=bar.close,
                 volume=bar.volume,
             )
-            for bar in request.bars
+            for bar in closed
         )
         snapshot = None if not bars else MarketSnapshot(bars=bars, funding_rate=request.funding_rate)
         newest_timestamp_ms = request.bars[-1].timestamp_ms if request.bars else None
-        snapshot_status, snapshot_age_ms = _snapshot_status(newest_timestamp_ms, request.interval)
+        newest_closed_ms = closed[-1].timestamp_ms if closed else None
+        snapshot_status, snapshot_age_ms = _snapshot_status(newest_closed_ms, request.interval, as_of)
+        if request.bars and not closed:
+            snapshot_status = "stale"
         market = Market.SPOT if request.market == "spot" else Market.LINEAR
         results = evaluate_strategy_families(snapshot, market, stale=snapshot_status == "stale")
         return StrategyEvidenceResponse(
@@ -341,21 +419,35 @@ def create_app(symbols: tuple[str, ...], *, service: EngineService | None = None
     return app
 
 
-def _snapshot_status(
-    newest_timestamp_ms: int | None, interval: str
-) -> tuple[Literal["fresh", "stale", "empty"], int | None]:
-    if newest_timestamp_ms is None:
-        return "empty", None
-    now_ms = int(datetime.now(UTC).timestamp() * 1000)
-    age_ms = now_ms - newest_timestamp_ms
-    interval_ms = (
+def _interval_ms(interval: str) -> int:
+    return (
         int(interval) * 60_000
         if interval.isdigit()
         else {
             "D": 86_400_000,
             "W": 604_800_000,
-            "M": 2_592_000_000,
         }[interval]
     )
-    status = "fresh" if -5_000 <= age_ms <= 2 * interval_ms else "stale"
+
+
+def _latest_closed_start_ms(as_of: datetime, interval: str) -> int:
+    if interval == "M":
+        month_start = as_of.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        previous_month = (month_start - timedelta(days=1)).replace(day=1)
+        return int(previous_month.timestamp() * 1000)
+    return int(as_of.timestamp() * 1000) - _interval_ms(interval)
+
+
+def _snapshot_status(
+    newest_timestamp_ms: int | None, interval: str, as_of: datetime
+) -> tuple[Literal["fresh", "stale", "empty"], int | None]:
+    if newest_timestamp_ms is None:
+        return "empty", None
+    age_ms = int(as_of.timestamp() * 1000) - newest_timestamp_ms
+    fresh = (
+        newest_timestamp_ms == _latest_closed_start_ms(as_of, interval)
+        if interval == "M"
+        else age_ms <= 2 * _interval_ms(interval)
+    )
+    status = "fresh" if fresh else "stale"
     return status, max(0, age_ms)

@@ -1,0 +1,13 @@
+# Linked DSH Bundle cutover
+
+The deployment audit found that the installed desktop Profile resolves the Bundle to this workspace. Its package changes when local builds run, and DSH's automatic `updateBundle` checks exclude linked dependencies. Registry lifecycle verification does not exercise how this installation can move to a versioned artifact or recover its previous code independently of the checkout. [DSH 0.2.2-rc.5 Plugin Manager](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/packages/boot/plugin-manager/README.md)
+
+Extend the existing disposable Host lifecycle probe to install an extracted package through the official manager, verify the saved link and automatic update refusal, and replace the link using the manager and the packed candidate. Reinstall the retained prior archive through the same manager and verify that the running Host registration and bundled Skills return to their previous version. Hash synthetic credentials, strategy preferences, trading history and research audit records across each operation. Record the role of HMR and restart in the deployment runbook. Keep the desktop Profile read-only during the rehearsal.
+
+The exploratory rehearsal found that direct local Install can report applied for an archive missing the DSH declaration. Direct replacement over a link also reported applied without the expected runtime version and registration. Verify the exact candidate and rollback archives before invoking the manager, and use explicit official removal and installation so the probe can observe unloaded and reloaded Host state. The archive inspector shares the workspace Bundle manifest checks and reads members without extracting or executing them.
+
+The file manifest covers the existing lifecycle scripts and Host fixture, both README installation sections, the cutover runbook and the build receipt. The design reuses the manager, fixture packaging and runtime state assertions. The diagnostic scores 8.75 out of 10. Design effort as a percentage of implementation was unmeasured.
+
+## Authorized desktop cutover
+
+The authorized desktop deployment retains a verified 1.4.5 archive and a private byte-verified snapshot before changing the linked source. Give the candidate a distinct 1.4.6 version and use the Bundle manifest as the single version source for Host logs and dashboard health. The desktop Profile is managed by the Electron application. Use its official Plugins panel for the cutover, verify the retained user-state snapshots after activation, and keep the archived rollback path available. The file manifest for this stage adds both package manifests and the Host version consumers.

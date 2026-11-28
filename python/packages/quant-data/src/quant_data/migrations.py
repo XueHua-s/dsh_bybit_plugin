@@ -1,17 +1,17 @@
-"""Run Alembic upgrades on a verified SQLite snapshot before replacing user state.
+"""Run forward Alembic upgrades on explicitly identified databases.
 
-The original database remains untouched while migrations run. Only a fully
-upgraded, integrity-checked candidate is atomically installed in its place.
+SQLite is upgraded on a verified snapshot. PostgreSQL is upgraded in a
+transaction on the confirmed target after an operator prepares its backup.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 import shutil
 import sqlite3
 import stat
+import sys
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -19,13 +19,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import URL, Connection
 
 from alembic import command
 
+from .postgres_runtime import postgres_service_engine
+from .sqlite_snapshot import assert_integrity, reject_sidecars, sha256
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+_POSTGRES_MIGRATION_NAMESPACE = 0x4259514D
 
 
 def migration_config() -> Config:
@@ -46,10 +51,7 @@ def revision_is_at_least(connection: Connection, minimum_revision: str) -> bool:
     additive migrations can then keep existing consumers compatible.
     """
     try:
-        has_version_table = connection.execute(
-            text("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alembic_version'")
-        ).first()
-        if has_version_table is None:
+        if not inspect(connection).has_table("alembic_version"):
             return False
         revisions = connection.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
         if len(revisions) != 1 or not isinstance(revisions[0], str):
@@ -103,7 +105,7 @@ def upgrade_sqlite(database: Path, revision: str = "head") -> UpgradeResult:
         raise ValueError("SQLite migration target must be a regular file")
     if not revision or revision.startswith("-"):
         raise ValueError("protected upgrade requires a forward Alembic revision")
-    _reject_sidecars(target)
+    reject_sidecars(target)
 
     backup_fd, backup_name = tempfile.mkstemp(
         prefix=f"{target.name}.pre-migration-", suffix=".sqlite", dir=target.parent
@@ -117,22 +119,22 @@ def upgrade_sqlite(database: Path, revision: str = "head") -> UpgradeResult:
     candidate = Path(candidate_name)
     try:
         with _exclusive_source_lock(target):
-            original_hash = _sha256(target)
+            original_hash = sha256(target)
             target_mode = stat.S_IMODE(target.stat().st_mode)
             shutil.copyfile(target, backup)
-            backup_hash = _sha256(backup)
-            _assert_integrity(backup)
+            backup_hash = sha256(backup)
+            assert_integrity(backup)
             shutil.copyfile(backup, candidate)
 
             config = migration_config()
             config.set_main_option("sqlalchemy.url", _sqlite_url(candidate))
             _assert_forward_revision(candidate, config, revision)
             command.upgrade(config, revision)
-            _assert_integrity(candidate)
+            assert_integrity(candidate)
             candidate.chmod(target_mode)
 
-            _reject_sidecars(target)
-            if _sha256(target) != original_hash:
+            reject_sidecars(target)
+            if sha256(target) != original_hash:
                 raise RuntimeError("database changed during migration; refusing to replace concurrent data")
             os.replace(candidate, target)
         return UpgradeResult(target, backup, revision, backup_hash)
@@ -166,26 +168,8 @@ def _exclusive_source_lock(database: Path) -> Iterator[None]:
         connection.close()
 
 
-def _reject_sidecars(database: Path) -> None:
-    sidecars = (Path(f"{database}-journal"), Path(f"{database}-wal"), Path(f"{database}-shm"))
-    if any(sidecar.exists() for sidecar in sidecars):
-        raise RuntimeError("SQLite journal/WAL/SHM sidecars exist; stop database users before migration")
-
-
-def _assert_integrity(database: Path) -> None:
-    with sqlite3.connect(database) as connection:
-        result = connection.execute("PRAGMA integrity_check").fetchone()
-    if result is None or result[0] != "ok":
-        raise RuntimeError(f"SQLite integrity check failed for {database.name}")
-
-
 def _assert_forward_revision(database: Path, config: Config, revision: str) -> None:
     """Reject an Alembic target that is not a descendant of the current revision."""
-
-    scripts = ScriptDirectory.from_config(config)
-    target_revision = scripts.get_revision(revision)
-    if target_revision is None:
-        raise ValueError(f"unknown forward Alembic revision: {revision}")
 
     engine = create_engine(URL.create("sqlite", database=str(database)))
     try:
@@ -203,25 +187,62 @@ def _assert_forward_revision(database: Path, config: Config, revision: str) -> N
     finally:
         engine.dispose()
 
+    _forward_revision(config, current_revision, revision)
+
+
+def _forward_revision(config: Config, current: str | None, revision: str) -> str:
+    scripts = ScriptDirectory.from_config(config)
+    target_revision = scripts.get_revision(revision)
+    if target_revision is None:
+        raise ValueError(f"unknown forward Alembic revision: {revision}")
+    target = target_revision.revision
     while target_revision is not None:
-        if target_revision.revision == current_revision:
-            return
+        if target_revision.revision == current:
+            return target
         parents = target_revision.down_revision
         if parents is None:
             break
         if isinstance(parents, (tuple, list)):
             raise TypeError("protected upgrade does not support branched Alembic histories")
         target_revision = scripts.get_revision(parents)
-    if current_revision is not None:
+    if current is not None:
         raise ValueError(f"refusing non-forward Alembic target: {revision}")
+    return target
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def upgrade_postgres(service: str, *, database: str, schema: str, from_revision: str, revision: str = "head") -> str:
+    """Upgrade a confirmed PostgreSQL candidate under a transactional schema lock."""
+    config = migration_config()
+    engine = postgres_service_engine(service)
+    try:
+        with engine.begin() as connection:
+            actual = connection.execute(text("SELECT pg_catalog.current_database(), pg_catalog.current_schema()")).one()
+            if actual != (database, schema):
+                raise ValueError("PostgreSQL migration target differs from confirmation")
+            connection.exec_driver_sql("SET LOCAL lock_timeout = '4s'")
+            # Restrict the effective search path even when the service lists other schemas after the first.
+            search_path = engine.dialect.identifier_preparer.quote_identifier(schema)
+            connection.execute(text("SELECT pg_catalog.set_config('search_path', :path, true)"), {"path": search_path})
+            locked = connection.scalar(
+                text("SELECT pg_catalog.pg_try_advisory_xact_lock(:namespace, 1)"),
+                {"namespace": _POSTGRES_MIGRATION_NAMESPACE},
+            )
+            if locked is not True:
+                raise RuntimeError("another PostgreSQL migration is running")
+
+            context = MigrationContext.configure(connection)
+            current = context.get_current_heads()
+            expected = () if from_revision == "base" else (from_revision,)
+            if current != expected:
+                raise ValueError("PostgreSQL starting revision differs from confirmation")
+            target = _forward_revision(config, current[0] if current else None, revision)
+            config.attributes["connection"] = connection
+            command.upgrade(config, target)
+            if context.get_current_heads() != (target,):
+                raise RuntimeError("PostgreSQL revision verification failed")
+        return target
+    finally:
+        engine.dispose()
 
 
 def _sqlite_url(database: Path) -> str:
@@ -231,12 +252,39 @@ def _sqlite_url(database: Path) -> str:
 
 
 def main() -> None:
-    """CLI entry point; the database path is mandatory to prevent default-target use."""
+    """Upgrade a named SQLite file or an explicitly confirmed PostgreSQL target."""
 
-    parser = argparse.ArgumentParser(description="Safely upgrade an explicit SQLite database")
-    parser.add_argument("database", type=Path, help="existing SQLite database file")
+    parser = argparse.ArgumentParser(description="Safely upgrade an explicit database")
+    storage = parser.add_mutually_exclusive_group(required=True)
+    storage.add_argument("database", nargs="?", type=Path, help="existing SQLite database file")
+    storage.add_argument("--postgres-service", help="trusted libpq service for the PostgreSQL migration target")
+    parser.add_argument("--confirm-database", help="expected PostgreSQL database name")
+    parser.add_argument("--confirm-schema", help="expected PostgreSQL schema in the service's search path")
+    parser.add_argument("--from-revision", help="expected exact PostgreSQL starting revision, or base")
     parser.add_argument("--revision", default="head", help="Alembic forward revision (default: head)")
     args = parser.parse_args()
+    confirmations = (args.confirm_database, args.confirm_schema, args.from_revision)
+    if args.postgres_service is not None:
+        if not all(confirmations):
+            parser.error("PostgreSQL requires database, schema and starting revision confirmation")
+        try:
+            revision = upgrade_postgres(
+                args.postgres_service,
+                database=args.confirm_database,
+                schema=args.confirm_schema,
+                from_revision=args.from_revision,
+                revision=args.revision,
+            )
+        except Exception:  # noqa: BLE001 - diagnostics can carry database parameters and data
+            print(
+                "PostgreSQL migration failed. Verify the connection, target, starting revision and maintenance window.",
+                file=sys.stderr,
+            )
+            raise SystemExit(1) from None
+        print(f"Verified PostgreSQL revision {revision}")
+        return
+    if any(value is not None for value in confirmations):
+        parser.error("PostgreSQL confirmation requires --postgres-service")
     result = upgrade_sqlite(args.database, args.revision)
     print(f"Upgraded {result.database} to {result.revision}; backup: {result.backup} sha256={result.backup_sha256}")
 

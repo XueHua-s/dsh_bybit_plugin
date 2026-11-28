@@ -27,9 +27,18 @@ type OAuthToken = {
 export type OAuthEnvironment = keyof typeof ENDPOINTS
 
 type OAuthCallback = { code: string; state: string; code_verifier: string }
-type OAuthResponse = { retCode?: number; ret_code?: number; retMsg?: string; ret_msg?: string; result?: unknown } & Record<string, unknown>
+type OAuthResponse = {
+  retCode?: number
+  ret_code?: number
+  retMsg?: string
+  ret_msg?: string
+  result?: unknown
+} & Record<string, unknown>
 
-export interface AiAccountSummary { sub_member_id: string; nickname: string }
+export interface AiAccountSummary {
+  sub_member_id: string
+  nickname: string
+}
 
 /** Keeps OAuth material local and separates production state from legacy Testnet files. */
 export class BybitOAuth {
@@ -40,7 +49,10 @@ export class BybitOAuth {
   readonly tokenFile: string
   readonly credentialsFile: string
 
-  constructor(directory = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'bybit-quant'), env: OAuthEnvironment = 'testnet') {
+  constructor(
+    directory = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'bybit-quant'),
+    env: OAuthEnvironment = 'testnet',
+  ) {
     this.env = env
     this.directory = env === 'live' ? join(directory, 'live') : directory
     this.callbackFile = join(this.directory, 'oauth-callback.json')
@@ -80,7 +92,12 @@ export class BybitOAuth {
   async exchange(): Promise<void> {
     const callback = await this.readJson<OAuthCallback>(this.callbackFile)
     const init = await this.readJson<{ state: string; verifier: string; redirectUri: string }>(this.initFile)
-    if (callback.state !== init.state || typeof callback.code !== 'string' || callback.code === '' || callback.code_verifier !== init.verifier) {
+    if (
+      callback.state !== init.state ||
+      typeof callback.code !== 'string' ||
+      callback.code === '' ||
+      callback.code_verifier !== init.verifier
+    ) {
       throw new Error(`OAuth callback validation failed; restart ${this.env} authorization`)
     }
     const response = await this.post('/oauth/v1/public/access_token', {
@@ -91,7 +108,8 @@ export class BybitOAuth {
     const result = object(response.result ?? response)
     const token = result.access_token
     const refresh = result.refresh_token
-    if (typeof token !== 'string' || typeof refresh !== 'string') throw new Error(`${this.env} OAuth token exchange returned no token`)
+    if (typeof token !== 'string' || typeof refresh !== 'string')
+      throw new Error(`${this.env} OAuth token exchange returned no token`)
     const stored: OAuthToken = {
       access_token: token,
       refresh_token: refresh,
@@ -113,20 +131,25 @@ export class BybitOAuth {
     const result = object(response.result ?? response)
     const accounts = Array.isArray(response.result) ? response.result : result.accounts
     if (!Array.isArray(accounts)) throw new Error(`${this.env} OAuth returned an invalid AI sub-account list`)
-    return accounts.map((entry) => {
-      const row = object(entry)
-      return {
-        sub_member_id: String(row.sub_member_id ?? ''),
-        nickname: String(row.nickname ?? 'Unnamed account'),
-      }
-    }).filter((account) => account.sub_member_id !== '')
+    return accounts
+      .map((entry) => {
+        const row = object(entry)
+        return {
+          sub_member_id: String(row.sub_member_id ?? ''),
+          nickname: String(row.nickname ?? 'Unnamed account'),
+        }
+      })
+      .filter((account) => account.sub_member_id !== '')
   }
 
   /** Fetches only the explicitly selected environment's account and stores its key pair privately. */
   async selectAccount(subMemberId: string): Promise<void> {
     if (!/^\d{1,24}$/.test(subMemberId)) throw new Error('sub_member_id must contain 1–24 digits')
     const token = await this.validToken()
-    const response = await this.get(`/oauth/v1/resource/restrict/ai_accounts?sub_member_id=${encodeURIComponent(subMemberId)}`, token)
+    const response = await this.get(
+      `/oauth/v1/resource/restrict/ai_accounts?sub_member_id=${encodeURIComponent(subMemberId)}`,
+      token,
+    )
     const account = accountFrom(response)
     await this.saveAccount(account)
   }
@@ -159,10 +182,15 @@ export class BybitOAuth {
     const now = Math.floor(Date.now() / 1000)
     if (token.env !== this.env) throw new Error(`Refusing to use a ${token.env} OAuth token for ${this.env}`)
     if (now - token.created_at >= token.expires_in - 60) {
-      if (now - token.created_at >= token.refresh_token_expires_in) throw new Error(`${this.env} OAuth refresh token expired; authorize again`)
-      const response = await this.post('/oauth/v1/public/refresh_token', { client_id: CLIENT_ID, refresh_token: token.refresh_token })
+      if (now - token.created_at >= token.refresh_token_expires_in)
+        throw new Error(`${this.env} OAuth refresh token expired; authorize again`)
+      const response = await this.post('/oauth/v1/public/refresh_token', {
+        client_id: CLIENT_ID,
+        refresh_token: token.refresh_token,
+      })
       const result = object(response.result ?? response)
-      if (typeof result.access_token !== 'string' || typeof result.refresh_token !== 'string') throw new Error(`${this.env} OAuth token refresh failed`)
+      if (typeof result.access_token !== 'string' || typeof result.refresh_token !== 'string')
+        throw new Error(`${this.env} OAuth token refresh failed`)
       token = {
         ...token,
         access_token: result.access_token,
@@ -176,7 +204,10 @@ export class BybitOAuth {
     return token.access_token
   }
 
-  private async listen(verifier: string, state: string): Promise<{ server: ReturnType<typeof createServer>; port: number }> {
+  private async listen(
+    verifier: string,
+    state: string,
+  ): Promise<{ server: ReturnType<typeof createServer>; port: number }> {
     for (let port = CALLBACK_PORT_START; port <= CALLBACK_PORT_START + 10; port += 1) {
       const server = createServer(async (request, response) => {
         const url = new URL(request.url ?? '/', `http://${CALLBACK_HOST}`)
@@ -186,7 +217,9 @@ export class BybitOAuth {
         }
         if (url.searchParams.get('state') !== state || url.searchParams.has('error')) {
           await this.writePrivate(this.callbackFile, { error: 'state_mismatch' })
-          response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }).end('Authorization failed. Return to the plugin setup.')
+          response
+            .writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
+            .end('Authorization failed. Return to the plugin setup.')
           server.close()
           return
         }
@@ -196,7 +229,9 @@ export class BybitOAuth {
           return
         }
         await this.writePrivate(this.callbackFile, { code, state, code_verifier: verifier })
-        response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(`${this.env} authorization received. You can close this page.`)
+        response
+          .writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
+          .end(`${this.env} authorization received. You can close this page.`)
         server.close()
       })
       const bound = await new Promise<boolean>((resolve) => {
@@ -258,7 +293,9 @@ export class BybitOAuth {
     try {
       parsed = JSON.parse(content)
     } catch (error) {
-      throw new Error(`Could not preserve the existing ${this.env} credentials file because it is invalid JSON`, { cause: error })
+      throw new Error(`Could not preserve the existing ${this.env} credentials file because it is invalid JSON`, {
+        cause: error,
+      })
     }
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
       throw new Error(`Could not preserve the existing ${this.env} credentials file because its root is not an object`)
@@ -281,11 +318,13 @@ export class BybitOAuth {
 
 /** Backwards-compatible Testnet facade used by existing setup flows. */
 export class BybitTestnetOAuth extends BybitOAuth {
-  constructor(directory?: string) { super(directory, 'testnet') }
+  constructor(directory?: string) {
+    super(directory, 'testnet')
+  }
 }
 
 function object(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
 function accountFrom(response: OAuthResponse): Record<string, unknown> {

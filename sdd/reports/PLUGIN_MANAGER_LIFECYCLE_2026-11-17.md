@@ -163,3 +163,77 @@ pnpm --dir apps/dsh-plugin run bundle:lifecycle  # exit 0
 This is a repeatable disposable CLI install/upgrade/remove and state-preservation
 receipt. It does not close the separate gaps for Host service activation,
 rollback, or active-profile state preservation.
+
+## Default-path state preservation and explicit downgrade (2026-11-23)
+
+The disposable SDK profile passed all package operations on official DSH
+0.2.2-rc.5. The original archive used the current 1.4.5 source. The temporary
+1.4.6 archive changed package version metadata for the upgrade test.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `pnpm --dir apps/dsh-plugin run bundle:lifecycle` | 0 | `dsh plugin --profile sdk add <1.4.5.tgz>`, `add <1.4.6.tgz>`, `add <1.4.5.tgz>` and `remove @bybit-quant/dsh-plugin` all succeeded. Effective profile and installed manifests confirmed 1.4.5 → 1.4.6 → 1.4.5, then deselection. Six synthetic state files matched their original hashes after each operation. Fixtures cover the default credential, OAuth-token and trading-state paths, including their live-directory counterparts. |
+| `dsh --profile sdk --help` | 0 | Installed CLI advertised a stdio JSON-RPC SDK runtime. |
+| `dsh --profile sdk` with closed stdin in a fresh isolated home after local archive install | 0 | Clean process exit with zero bytes on both output streams. The probe did not observe Host registration or a tool response. |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SKIP_NX_CACHE=true pnpm run verify` | 0 | Uncached build, lint, typecheck, unit tests, package closure, generated SDK checks and tooling checks passed. |
+| `pnpm security:deps` | 0 | No known vulnerabilities reported. The Python audit skipped six editable workspace distributions. |
+| `pnpm run sbom` | 0 | Generated npm CycloneDX inventory, 200 components. |
+| `uv run --project python --locked cyclonedx-py environment --output-reproducible --output-file sbom.python.cdx.json` | 0 | Generated Python CycloneDX inventory. |
+
+The CLI downgrade verifies an explicit package rollback. Runtime Host
+activation in an isolated profile, the Host service's `install_bundle`
+action, and automatic recovery after a failed upgrade still need evidence.
+No active profile or exchange client was used.
+
+## Official Host activation, upgrade and failed-update recovery (2026-11-23)
+
+The current lifecycle smoke runs a second disposable `sdk` profile on
+installed DSH `0.2.2-rc.5`. An invocation-only `--patch` enables HMR and loads the
+test probe. The probe calls the registered official `plugin_manager` tool's
+`install_bundle` and `remove_bundle` actions and the official
+`pluginManager.updateBundle` service. The package registry binds only to
+`127.0.0.1` and serves the three temporary archives. All six credential,
+OAuth, strategy watchlist and paper-history fixtures retained their initial
+hashes after each operation.
+
+| Operation | Runtime observation |
+|---|---|
+| Install 1.4.5 | Tool reported applied. Bundle inventory returned 1.4.5 and `quant_backtest` appeared in the tool registry. |
+| Upgrade to 1.4.6 | Service reported applied. Bundle inventory returned 1.4.6 and the registered tool was a new definition. The 1.4.6 fixture changes package version metadata. |
+| Upgrade to invalid 1.4.7 | Package metadata advertised a Bundle, but its archive lacked the declaration. Installation returned `not-bundle` after update began. Official automatic restoration reported applied, 1.4.6 returned to the inventory, and the tool was registered anew. |
+| Remove 1.4.6 | Tool reported applied. Bundle and tool disappeared from the live registries. |
+| Shut down | SDK returned a JSON-RPC acknowledgement and the Host exited 0. |
+
+Verification commands and exit codes:
+
+- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_SKIP_NX_CACHE=true pnpm run verify` (0).
+- `pnpm --dir apps/dsh-plugin run bundle:lifecycle` (0).
+- `NX_DAEMON=false NX_ISOLATE_PLUGINS=false pnpm nx show projects` (0, nine projects).
+
+The SDK profile verifies the runtime Host lifecycle and leaves the active
+desktop profile untouched. Browser activation and authentication in the
+installed desktop client, and a real-data upgrade on an active profile,
+remain separate acceptance checks. The SDK documented transport and
+shutdown behavior are described in
+[the official SDK bundle documentation](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/bundle/sdk-app/README.md).
+The profile management operations are documented in
+[the official Plugin Manager reference](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/boot/plugin-manager/README.md).
+
+### Independent synthetic service gate
+
+The first `pnpm python:test` run exited 1 with 550 passed and seven
+process-test failures. A targeted repro
+(`uv run --project python --locked pytest -x --tb=short -q python/apps/quant-engine/tests/test_paper_process.py`,
+exit 1) showed HTTP 502 on a loopback readiness check. HTTPX transport
+inspection confirmed the ambient macOS proxy selected a proxied transport
+for `127.0.0.1`. The control rerun
+`NO_PROXY=127.0.0.1,localhost,::1 pnpm python:test` passed all 557 tests.
+The process suites now set `trust_env=False` on their one-shot loopback
+requests so the tests exercise the service rather than the machine's proxy.
+`pnpm python:lint` and `pnpm python:typecheck` exited 0 after the change.
+The unmodified shell command `pnpm python:test` then exited 0 on the
+changed suites (557 passed, 11 dependency warnings, 75.36 seconds). This
+includes the Alembic fixture tests and synthetic process shutdown and
+restart-protection tests. It does not certify an operator restore procedure
+or recovery of live exchange state. The scoped change scan
+(`gitleaks stdin --redact=100 --no-banner`) and `git diff --check` exited 0.

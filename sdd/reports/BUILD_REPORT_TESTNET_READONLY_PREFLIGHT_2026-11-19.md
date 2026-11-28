@@ -52,3 +52,16 @@ Status: **offline slice passed; product preflight and native trading remain part
 
 The repository product status stays **PARTIAL**. This build only establishes an
 offline-safe contract and fixture behavior for a later reviewed secure provider.
+
+## 2026-11-24 signed Testnet read receipt
+
+`env -u NODE_DEBUG -u NODE_OPTIONS node --input-type=module` ran the built DSH `BybitClient` in `testnet` mode against `https://api-testnet.bybit.com`. The local key source had an explicit Testnet marker and private file permissions. The account authority for order admission remains independently configured by the operator.
+
+| Signed GET | Exit code | Result |
+| --- | --- | --- |
+| `/v5/user/query-api` | 0 | Authenticated. Contract order and IP restrictions were reported. The wallet permission set included transfer. |
+| `/v5/account/wallet-balance?accountType=UNIFIED` | 0 | The read returned no positive available margin or positive USDT wallet holding. |
+| `/v5/position/list` for USDT linear | 0 | The signed position query succeeded. |
+| `/v5/order/realtime` for USDT linear | 0 | The signed open-order query succeeded. |
+
+Deployment acceptance with a Testnet order requires a trusted expected UID, positive available margin, and credentials that conform to the existing narrow linear trading policy. This run included only GET requests. [Operator configuration](../../docs/runbooks/testnet-reconciliation-owner.md) · [Bybit permission fields](https://bybit-exchange.github.io/docs/v5/user/apikey-info)

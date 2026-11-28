@@ -58,6 +58,7 @@ class PaperStatus(PaperModel):
     native_process_alive: bool
     generation: Annotated[int, Field(ge=0)]
     pending_reservations: Annotated[int, Field(ge=0)]
+    order_observation_latency_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None = None
 
 
 class PaperError(PaperModel):

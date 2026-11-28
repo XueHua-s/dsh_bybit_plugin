@@ -4,6 +4,15 @@ export const schema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "components": {
     "schemas": {
+      "BookState": {
+        "enum": [
+          "pending",
+          "open",
+          "partial",
+          "conditional"
+        ],
+        "type": "string"
+      },
       "Candidate": {
         "additionalProperties": false,
         "properties": {
@@ -506,6 +515,125 @@ export const schema = {
         "title": "InstrumentRules",
         "type": "object"
       },
+      "ObservedRiskExposure": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_loss_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Loss Usdt"
+          },
+          "drawdown_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawdown Usdt"
+          },
+          "equity_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Usdt"
+          },
+          "gross_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Gross Position Usdt",
+            "type": "string"
+          },
+          "net_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Net Position Usdt",
+            "type": "string"
+          },
+          "position_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Position Count",
+            "type": "integer"
+          },
+          "reserved_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Usdt"
+          }
+        },
+        "required": [
+          "position_count",
+          "gross_position_usdt",
+          "net_position_usdt",
+          "reserved_usdt",
+          "equity_usdt",
+          "daily_loss_usdt",
+          "drawdown_usdt"
+        ],
+        "title": "ObservedRiskExposure",
+        "type": "object"
+      },
+      "ObservedRiskLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "max_account_exposure_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Account Exposure Usdt",
+            "type": "string"
+          },
+          "max_daily_loss_fraction": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Daily Loss Fraction",
+            "type": "string"
+          },
+          "max_drawdown_fraction": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Drawdown Fraction",
+            "type": "string"
+          },
+          "max_leverage": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Leverage",
+            "type": "string"
+          },
+          "max_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Position Usdt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_position_usdt",
+          "max_leverage",
+          "max_daily_loss_fraction",
+          "max_drawdown_fraction",
+          "max_account_exposure_usdt"
+        ],
+        "title": "ObservedRiskLimits",
+        "type": "object"
+      },
       "PaperError": {
         "additionalProperties": false,
         "properties": {
@@ -518,6 +646,233 @@ export const schema = {
           "detail"
         ],
         "title": "PaperError",
+        "type": "object"
+      },
+      "PaperRiskEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Ms"
+          },
+          "code": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "risk_rejection",
+              "protection"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Reasons",
+            "type": "array"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          }
+        },
+        "required": [
+          "generation",
+          "at_ms",
+          "kind",
+          "code",
+          "symbol",
+          "reasons"
+        ],
+        "title": "PaperRiskEvent",
+        "type": "object"
+      },
+      "PaperRiskObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "capture_time_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Capture Time Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "const": "internal_paper",
+            "title": "Environment",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PaperRiskEvent"
+            },
+            "maxItems": 20,
+            "title": "Events",
+            "type": "array"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedRiskExposure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/ObservedRiskLimits"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "protection_reason": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protection Reason"
+          },
+          "reconciliation_complete": {
+            "title": "Reconciliation Complete",
+            "type": "boolean"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaperRiskReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "synthetic_native",
+            "title": "Source",
+            "type": "string"
+          },
+          "valuation_time_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Time Ms"
+          }
+        },
+        "required": [
+          "environment",
+          "source",
+          "session_id",
+          "generation",
+          "capture_time_ms",
+          "valuation_time_ms",
+          "protected",
+          "protection_reason",
+          "reconciliation_complete",
+          "limits",
+          "exposure",
+          "reference",
+          "events"
+        ],
+        "title": "PaperRiskObservation",
+        "type": "object"
+      },
+      "PaperRiskReference": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_reference_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Daily Reference Usdt",
+            "type": "string"
+          },
+          "last_equity_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Last Equity Usdt",
+            "type": "string"
+          },
+          "observed_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Observed At Ms",
+            "type": "integer"
+          },
+          "peak_equity_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Peak Equity Usdt",
+            "type": "string"
+          },
+          "utc_day_start_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Utc Day Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "utc_day_start_ms",
+          "observed_at_ms",
+          "daily_reference_usdt",
+          "peak_equity_usdt",
+          "last_equity_usdt"
+        ],
+        "title": "PaperRiskReference",
         "type": "object"
       },
       "PaperStatus": {
@@ -537,6 +892,18 @@ export const schema = {
           "native_process_alive": {
             "title": "Native Process Alive",
             "type": "boolean"
+          },
+          "order_observation_latency_ms": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Observation Latency Ms"
           },
           "pending_reservations": {
             "minimum": 0,
@@ -770,6 +1137,482 @@ export const schema = {
         ],
         "title": "SubmitRequest",
         "type": "object"
+      },
+      "TradingBook": {
+        "additionalProperties": false,
+        "properties": {
+          "account_equity_usd": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Equity Usd"
+          },
+          "available_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Usdt"
+          },
+          "capture_time_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Capture Time Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "enum": [
+              "internal_paper",
+              "testnet"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "equity_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Usdt"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "ledger_balance_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Balance Usdt"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/TradingOrder"
+            },
+            "maxItems": 128,
+            "title": "Orders",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/TradingPosition"
+            },
+            "maxItems": 128,
+            "title": "Positions",
+            "type": "array"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "realized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usdt"
+          },
+          "recent_fills": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TradingFill"
+                },
+                "maxItems": 25,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Fills"
+          },
+          "reconciliation_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Revision"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "paper_native",
+              "paper_durable",
+              "testnet_reconciliation"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "unrealized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usdt"
+          },
+          "valuation_time_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Time Ms"
+          }
+        },
+        "required": [
+          "session_id",
+          "generation",
+          "capture_time_ms",
+          "equity_usdt",
+          "available_usdt",
+          "ledger_balance_usdt",
+          "realized_pnl_usdt",
+          "unrealized_pnl_usdt",
+          "positions",
+          "orders",
+          "environment",
+          "source",
+          "protected",
+          "valuation_time_ms",
+          "reconciliation_revision"
+        ],
+        "title": "TradingBook",
+        "type": "object"
+      },
+      "TradingFill": {
+        "additionalProperties": false,
+        "properties": {
+          "filled_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Filled At Ms",
+            "type": "integer"
+          },
+          "order_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/VenueSide"
+          },
+          "symbol": {
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9]+(?:[-._][A-Z0-9]+)*$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "trade_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Trade Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade_id",
+          "order_id",
+          "symbol",
+          "side",
+          "quantity",
+          "price",
+          "filled_at_ms"
+        ],
+        "title": "TradingFill",
+        "type": "object"
+      },
+      "TradingOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "filled_quantity": {
+            "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+            "title": "Filled Quantity",
+            "type": "string"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "order_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "reduce_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduce Only"
+          },
+          "side": {
+            "$ref": "#/components/schemas/VenueSide"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BookState"
+          },
+          "stop_order_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Stop",
+                  "TakeProfit",
+                  "StopLoss",
+                  "PartialTakeProfit",
+                  "PartialStopLoss",
+                  "TrailingStop",
+                  "MmRateClose"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Order Type"
+          },
+          "symbol": {
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9]+(?:[-._][A-Z0-9]+)*$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "trigger_basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "LastPrice",
+                  "MarkPrice",
+                  "IndexPrice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Basis"
+          },
+          "trigger_direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "rise",
+                  "fall"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Direction"
+          },
+          "trigger_price": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Price"
+          }
+        },
+        "required": [
+          "order_id",
+          "symbol",
+          "side",
+          "state",
+          "quantity",
+          "filled_quantity",
+          "limit_price",
+          "reduce_only"
+        ],
+        "title": "TradingOrder",
+        "type": "object"
+      },
+      "TradingPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "average_entry_price": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Entry Price"
+          },
+          "mark_price": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Price"
+          },
+          "position_index": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Index"
+          },
+          "quantity": {
+            "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/VenueSide"
+          },
+          "stop_loss": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Loss"
+          },
+          "symbol": {
+            "maxLength": 40,
+            "pattern": "^[A-Z0-9]+(?:[-._][A-Z0-9]+)*$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "take_profit": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Take Profit"
+          }
+        },
+        "required": [
+          "symbol",
+          "side",
+          "quantity",
+          "average_entry_price",
+          "mark_price",
+          "position_index"
+        ],
+        "title": "TradingPosition",
+        "type": "object"
+      },
+      "VenueSide": {
+        "enum": [
+          "buy",
+          "sell"
+        ],
+        "type": "string"
       }
     },
     "securitySchemes": {

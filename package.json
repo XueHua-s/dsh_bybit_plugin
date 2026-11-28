@@ -1,27 +1,37 @@
 {
   "name": "bybit-ai-quant-workspace",
-  "version": "1.4.5",
+  "version": "1.4.6",
   "private": true,
   "description": "Nx + pnpm workspace for the Bybit AI Quant DSH Bundle",
   "license": "MIT",
-  "engines": {
-    "node": ">=22.19"
-  },
+  "type": "module",
   "scripts": {
+    "dev": "node scripts/dev.ts",
     "build": "nx run @bybit-quant/dsh-plugin:build",
+    "graph": "nx graph",
     "bundle:check": "nx run @bybit-quant/dsh-plugin:bundle:check",
     "typecheck": "nx run-many -t typecheck --projects=@bybit-quant/dsh-plugin,@bybit-quant/quant-api-client,@bybit-quant/quant-contracts",
     "typecheck:tests": "nx run @bybit-quant/dsh-plugin:typecheck:tests",
     "lint": "nx run-many -t lint --projects=@bybit-quant/dsh-plugin,@bybit-quant/quant-api-client && oxlint scripts packages/ts/quant-contracts",
+    "format": "oxfmt \"{apps,packages/ts,scripts}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}\"",
+    "format:check": "pnpm run format --check",
     "test:unit": "nx run @bybit-quant/dsh-plugin:test:unit",
-    "verify": "pnpm build && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm bundle:check && pnpm sdk:check && pnpm sdk:test && pnpm typecheck:tooling && pnpm test:tooling",
+    "test:workspace": "pnpm test:unit && pnpm sdk:test && pnpm test:tooling",
+    "test:process": "nx run @bybit-quant/dsh-plugin:test:paper-process && BYBIT_QUANT_TESTNET_HOST_PROBE=1 pnpm run python:test",
+    "test": "pnpm build && pnpm test:workspace && pnpm test:process",
+    "verify:source": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm bundle:check && pnpm sdk:check && pnpm typecheck:tooling",
+    "verify": "pnpm build && pnpm verify:source && pnpm test:workspace",
+    "check": "pnpm security:secrets && pnpm build && pnpm verify:source && pnpm typecheck:tests && pnpm python:lint && pnpm python:typecheck && pnpm openapi:check && pnpm security:deps && pnpm test",
     "sbom": "COREPACK_ENABLE_PROJECT_SPEC=0 COREPACK_ENABLE_AUTO_PIN=0 node apps/dsh-plugin/scripts/sbom.ts",
-    "security:deps": "pnpm audit --audit-level high && uv run --project python --locked pip-audit --skip-editable",
+    "security:deps": "pnpm audit --audit-level high && uv run --project python --locked --extra postgres pip-audit --skip-editable",
+    "security:secrets": "node scripts/git-hooks.ts check-secrets",
     "python:lint": "uv run --project python --locked ruff check python/packages python/apps && uv run --project python --locked ruff format --check python/packages python/apps",
     "python:typecheck": "uv run --project python --locked pyright python/packages python/apps",
     "python:test": "uv run --project python --locked pytest python/packages python/apps",
     "db:upgrade": "uv run --project python --locked python -m quant_data.migrations",
+    "db:restore": "uv run --project python --locked python -m quant_data.sqlite_recovery",
     "nx": "nx",
+    "openapi:check": "nx run quant-engine:openapi-check",
     "sdk:generate": "nx run @bybit-quant/quant-api-client:generate",
     "sdk:check": "nx run @bybit-quant/quant-api-client:generate:check",
     "sdk:test": "nx run @bybit-quant/quant-api-client:test",
@@ -30,11 +40,15 @@
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
+    "@types/node": "^22.20.5",
+    "lefthook": "2.2.2",
     "nx": "^24.0.6",
+    "oxfmt": "0.80.0",
     "oxlint": "^1.94.0",
-    "typescript": "^5.9.3",
-    "@types/node": "^22.20.5"
+    "typescript": "^5.9.3"
   },
-  "packageManager": "pnpm@12.6.0",
-  "type": "module"
+  "engines": {
+    "node": ">=22.19"
+  },
+  "packageManager": "pnpm@12.6.0"
 }

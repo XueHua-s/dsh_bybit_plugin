@@ -62,7 +62,7 @@ class AccountKeyEvidence:
     is_master: bool
     read_only: bool
     unified: bool
-    expires_at_ms: int
+    expires_at_ms: int | None
     ip_bindings: tuple[str, ...]
     permissions: frozenset[str]
 
@@ -95,13 +95,16 @@ class AccountKeyEvidence:
         normalized_permissions = frozenset(permissions)
         if len(normalized_permissions) != len(permissions):
             raise ProjectionError("schema_invalid")
+        expiry = row["expires_at_ms"]
+        if expiry is None and not parsed_bindings:
+            raise ProjectionError("schema_invalid")
         return cls(
             _text(row["user_id"]),
             parent,
             _boolean(row["is_master"]),
             _boolean(row["read_only"]),
             _boolean(row["unified"]),
-            _integer(row["expires_at_ms"], minimum=1),
+            None if expiry is None else _integer(expiry, minimum=1),
             tuple(bindings),
             normalized_permissions,
         )
@@ -136,6 +139,7 @@ class InstrumentEvidence:
     quantity_step: Decimal
     minimum_quantity: Decimal
     minimum_notional_usdt: Decimal
+    maximum_limit_quantity: Decimal | None = None
 
     @classmethod
     def parse(cls, raw: object, expected_symbol: str) -> InstrumentEvidence:
@@ -144,6 +148,7 @@ class InstrumentEvidence:
             frozenset(
                 {"symbol", "observed_at_ms", "tick_size", "quantity_step", "minimum_quantity", "minimum_notional_usdt"}
             ),
+            frozenset({"maximum_limit_quantity"}),
         )
         symbol = _text(row["symbol"])
         if symbol != expected_symbol:
@@ -155,6 +160,9 @@ class InstrumentEvidence:
             _decimal(row["quantity_step"], minimum=Decimal("1e-18")),
             _decimal(row["minimum_quantity"], minimum=Decimal("1e-18")),
             _decimal(row["minimum_notional_usdt"]),
+            _decimal(row["maximum_limit_quantity"], minimum=Decimal("1e-18"))
+            if "maximum_limit_quantity" in row
+            else None,
         )
 
 

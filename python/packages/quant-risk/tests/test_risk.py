@@ -16,6 +16,7 @@ from quant_risk import (
     RiskPolicy,
     evaluate,
 )
+from quant_risk.models import EquityLossWindow
 
 D = Decimal
 NOW = 100_000
@@ -146,6 +147,22 @@ def test_daily_loss_and_drawdown_freeze_at_threshold() -> None:
     assert "max_daily_loss" in result.reasons and "max_drawdown" in result.reasons
     account = replace(context.account, equity=D("900.01"), available_margin=D("700"))
     assert evaluate(intent, replace(context, account=account), policy).approved
+
+
+def test_adjusted_equity_loss_and_drawdown_gate_ignore_wallet_transfers() -> None:
+    intent, context, policy = fixture()
+    # An outflow can lower available collateral without representing a trading loss.
+    account = replace(context.account, equity=D(800), available_margin=D(700))
+    window = EquityLossWindow(D(1000), D(0), D(1000), D(0), NOW)
+    assert evaluate(intent, replace(context, account=account, equity_loss_window=window), policy).approved
+
+    # An inflow must not hide daily losses or a drawdown already observed.
+    account = replace(context.account, equity=D(1200), available_margin=D(1100), peak_equity=D(1200))
+    window = replace(window, daily_loss=D(100), drawdown_loss=D(200))
+    receipt = evaluate(intent, replace(context, account=account, equity_loss_window=window), policy)
+    assert "max_daily_loss" in receipt.reasons and "max_drawdown" in receipt.reasons
+    stale = replace(window, observed_at_ms=NOW - policy.snapshot_ttl_ms - 1)
+    assert_denied(intent, replace(context, equity_loss_window=stale), policy, "stale_snapshot")
 
 
 def test_concurrency_and_gross_hedge_legs() -> None:

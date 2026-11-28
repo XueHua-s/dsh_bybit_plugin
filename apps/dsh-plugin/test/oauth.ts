@@ -45,7 +45,9 @@ function writeJson(path: string, value: unknown): void {
 try {
   await check('PKCE challenge and state mismatch stay local', async () => {
     const oauth = new BybitTestnetOAuth(tempDirectory())
-    globalThis.fetch = async () => { throw new Error('unexpected outbound request') }
+    globalThis.fetch = async () => {
+      throw new Error('unexpected outbound request')
+    }
     const { authorizeUrl, port } = await oauth.start()
     const authorize = new URL(authorizeUrl)
     const init = JSON.parse(readFileSync(oauth.initFile, 'utf8')) as { state: string; verifier: string }
@@ -66,14 +68,21 @@ try {
 
   await check('exchange uses isolated Testnet configuration without a secret', async () => {
     const oauth = new BybitTestnetOAuth(tempDirectory())
-    writeJson(oauth.initFile, { state: 'state-fixture', verifier: 'verifier-fixture', redirectUri: 'http://127.0.0.1:9876/callback' })
+    writeJson(oauth.initFile, {
+      state: 'state-fixture',
+      verifier: 'verifier-fixture',
+      redirectUri: 'http://127.0.0.1:9876/callback',
+    })
     writeJson(oauth.callbackFile, { state: 'state-fixture', code: 'code-fixture', code_verifier: 'verifier-fixture' })
     let calledUrl = ''
     let requestBody = ''
     globalThis.fetch = async (input, init) => {
       calledUrl = String(input)
       requestBody = String(init?.body ?? '')
-      return new Response(JSON.stringify({ result: { access_token: 'access-fixture', refresh_token: 'refresh-fixture' } }), { status: 200 })
+      return new Response(
+        JSON.stringify({ result: { access_token: 'access-fixture', refresh_token: 'refresh-fixture' } }),
+        { status: 200 },
+      )
     }
     await oauth.exchange()
     const params = new URLSearchParams(requestBody)
@@ -92,18 +101,32 @@ try {
   await check('AI sub-account creation enforces Bybit five-account limit', async () => {
     const oauth = new BybitTestnetOAuth(tempDirectory())
     writeJson(oauth.tokenFile, {
-      access_token: 'testnet-access-fixture', refresh_token: 'testnet-refresh-fixture', expires_in: 3600,
-      refresh_token_expires_in: 86_400, token_type: 'bearer', created_at: Math.floor(Date.now() / 1000), env: 'testnet',
+      access_token: 'testnet-access-fixture',
+      refresh_token: 'testnet-refresh-fixture',
+      expires_in: 3600,
+      refresh_token_expires_in: 86_400,
+      token_type: 'bearer',
+      created_at: Math.floor(Date.now() / 1000),
+      env: 'testnet',
     })
     let calls = 0
     globalThis.fetch = async (input) => {
       calls += 1
       assert.equal(String(input), 'https://api2-testnet.bybit.com/oauth/v1/resource/restrict/ai_accounts')
-      return new Response(JSON.stringify({ result: { accounts: [
-        { sub_member_id: '1', nickname: 'one' }, { sub_member_id: '2', nickname: 'two' },
-        { sub_member_id: '3', nickname: 'three' }, { sub_member_id: '4', nickname: 'four' },
-        { sub_member_id: '5', nickname: 'five' },
-      ] } }), { status: 200 })
+      return new Response(
+        JSON.stringify({
+          result: {
+            accounts: [
+              { sub_member_id: '1', nickname: 'one' },
+              { sub_member_id: '2', nickname: 'two' },
+              { sub_member_id: '3', nickname: 'three' },
+              { sub_member_id: '4', nickname: 'four' },
+              { sub_member_id: '5', nickname: 'five' },
+            ],
+          },
+        }),
+        { status: 200 },
+      )
     }
     await assert.rejects(oauth.createAccount(), /at most 5 AI sub-accounts/u)
     assert.equal(calls, 1)
@@ -114,14 +137,24 @@ try {
     const testnetTokenFile = join(directory, 'oauth-token.json')
     const testnetCredentialsFile = join(directory, 'credentials.json')
     writeJson(testnetTokenFile, { env: 'testnet', access_token: 'testnet-token-fixture' })
-    writeJson(testnetCredentialsFile, { env: 'testnet', apiKey: 'testnet-key-fixture', apiSecret: 'testnet-secret-fixture' })
+    writeJson(testnetCredentialsFile, {
+      env: 'testnet',
+      apiKey: 'testnet-key-fixture',
+      apiSecret: 'testnet-secret-fixture',
+    })
     const testnetTokenBefore = readFileSync(testnetTokenFile)
     const testnetCredentialsBefore = readFileSync(testnetCredentialsFile)
     const oauth = new BybitOAuth(directory, 'live')
-    globalThis.fetch = async () => { throw new Error('unexpected outbound request') }
+    globalThis.fetch = async () => {
+      throw new Error('unexpected outbound request')
+    }
     const { authorizeUrl, port } = await oauth.start()
     assert.equal(new URL(authorizeUrl).origin, 'https://www.bybit.com')
-    const init = JSON.parse(readFileSync(oauth.initFile, 'utf8')) as { state: string; verifier: string; redirectUri: string }
+    const init = JSON.parse(readFileSync(oauth.initFile, 'utf8')) as {
+      state: string
+      verifier: string
+      redirectUri: string
+    }
     assert.equal(await requestCallback(port, `state=${encodeURIComponent(init.state)}&code=code-live`), 200)
     writeJson(oauth.initFile, { ...init, state: 'state-live', verifier: 'verifier-live' })
     writeJson(oauth.callbackFile, { state: 'state-live', code: 'code-live', code_verifier: 'verifier-live' })
@@ -130,7 +163,16 @@ try {
       calledUrl = String(input)
       const result = calledUrl.endsWith('/access_token')
         ? { access_token: 'live-access', refresh_token: 'live-refresh' }
-        : { accounts: [{ sub_member_id: '123456', nickname: 'Live fixture', api_key: 'live-key-fixture', api_secret: 'live-secret-fixture' }] }
+        : {
+            accounts: [
+              {
+                sub_member_id: '123456',
+                nickname: 'Live fixture',
+                api_key: 'live-key-fixture',
+                api_secret: 'live-secret-fixture',
+              },
+            ],
+          }
       return new Response(JSON.stringify({ result }), { status: 200 })
     }
     await oauth.exchange()
@@ -170,7 +212,10 @@ try {
       assert.equal(settings.apiSecretEnv, 'BYBIT_MAINNET_API_SECRET')
       assert.equal(settings.fallbackApiKey, 'mainnet-key-fixture')
       assert.equal(settings.fallbackApiSecret, 'mainnet-secret-fixture')
-      assert.throws(() => resolveSettings({ env: 'live', apiKeyEnv: 'BYBIT_API_KEY' }), /must not reuse Testnet variable names/)
+      assert.throws(
+        () => resolveSettings({ env: 'live', apiKeyEnv: 'BYBIT_API_KEY' }),
+        /must not reuse Testnet variable names/,
+      )
       process.env.BYBIT_MAINNET_API_SECRET = ''
       assert.throws(() => resolveSettings({ env: 'live' }), /configured as a pair for live/)
       process.env.BYBIT_MAINNET_API_SECRET = 'mainnet-secret-fixture'
@@ -217,18 +262,35 @@ try {
     const oauth = new BybitOAuth(directory, 'live')
     mkdirSync(oauth.directory, { recursive: true })
     writeJson(oauth.tokenFile, {
-      access_token: 'live-access-fixture', refresh_token: 'live-refresh-fixture', expires_in: 3600,
-      refresh_token_expires_in: 86_400, token_type: 'bearer', created_at: Math.floor(Date.now() / 1000), env: 'live',
+      access_token: 'live-access-fixture',
+      refresh_token: 'live-refresh-fixture',
+      expires_in: 3600,
+      refresh_token_expires_in: 86_400,
+      token_type: 'bearer',
+      created_at: Math.floor(Date.now() / 1000),
+      env: 'live',
     })
-    globalThis.fetch = async () => new Response(JSON.stringify({ result: {
-      accounts: [{ sub_member_id: '123456', api_key: 'new-live-key-fixture', api_secret: 'new-live-secret-fixture' }],
-    } }), { status: 200 })
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          result: {
+            accounts: [
+              { sub_member_id: '123456', api_key: 'new-live-key-fixture', api_secret: 'new-live-secret-fixture' },
+            ],
+          },
+        }),
+        { status: 200 },
+      )
     writeFileSync(oauth.credentialsFile, '{broken-json', { mode: 0o600 })
     const malformedBefore = readFileSync(oauth.credentialsFile)
     await assert.rejects(oauth.selectAccount('123456'), /invalid JSON/u)
     assert.deepEqual(readFileSync(oauth.credentialsFile), malformedBefore)
 
-    writeJson(oauth.credentialsFile, { env: 'testnet', apiKey: 'existing-testnet-key', apiSecret: 'existing-testnet-secret' })
+    writeJson(oauth.credentialsFile, {
+      env: 'testnet',
+      apiKey: 'existing-testnet-key',
+      apiSecret: 'existing-testnet-secret',
+    })
     const crossEnvironmentBefore = readFileSync(oauth.credentialsFile)
     await assert.rejects(oauth.selectAccount('123456'), /Refusing to replace a testnet credentials file/u)
     assert.deepEqual(readFileSync(oauth.credentialsFile), crossEnvironmentBefore)
@@ -237,11 +299,17 @@ try {
   await check('failed refresh preserves the existing token file byte-for-byte', async () => {
     const oauth = new BybitTestnetOAuth(tempDirectory())
     writeJson(oauth.tokenFile, {
-      access_token: 'existing-access-fixture', refresh_token: 'existing-refresh-fixture', expires_in: 1,
-      refresh_token_expires_in: 86_400, token_type: 'bearer', created_at: Math.floor(Date.now() / 1000) - 120, env: 'testnet',
+      access_token: 'existing-access-fixture',
+      refresh_token: 'existing-refresh-fixture',
+      expires_in: 1,
+      refresh_token_expires_in: 86_400,
+      token_type: 'bearer',
+      created_at: Math.floor(Date.now() / 1000) - 120,
+      env: 'testnet',
     })
     const before = readFileSync(oauth.tokenFile)
-    globalThis.fetch = async () => new Response(JSON.stringify({ retCode: 10001, retMsg: 'fixture refresh failure' }), { status: 200 })
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ retCode: 10001, retMsg: 'fixture refresh failure' }), { status: 200 })
     await assert.rejects(oauth.accounts(), /Bybit testnet OAuth failed/)
     assert.deepEqual(readFileSync(oauth.tokenFile), before)
   })

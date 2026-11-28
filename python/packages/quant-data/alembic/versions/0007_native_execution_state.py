@@ -2,12 +2,13 @@
 
 The revision is additive. It stores only redacted evidence and never stores API
 keys, secrets or OAuth tokens. Append-only tables are protected at the database
-boundary on SQLite; the service still owns the transition invariants.
+boundary in the database; the service still owns the transition invariants.
 """
 
 import sqlalchemy as sa
 
 from alembic import op
+from quant_data.migration_triggers import drop_retention, drop_trigger, reject_change, retain_rows
 
 revision = "0007_native_execution_state"
 down_revision = "0006_ai_paper_decision_binding"
@@ -128,43 +129,36 @@ def upgrade() -> None:
     )
     op.create_index("ix_emergency_event_session", "emergency_events", ["session_id", "sequence"])
 
-    if op.get_bind().dialect.name == "sqlite":
-        for table, identity, message in (
-            (
-                "reconciliation_snapshots",
-                "session_id=NEW.session_id AND revision=NEW.revision",
-                "reconciliation snapshots are append-only",
-            ),
-            (
-                "native_execution_events",
-                "session_id=NEW.session_id AND event_id=NEW.event_id",
-                "native execution events are append-only",
-            ),
-            (
-                "emergency_events",
-                "session_id=NEW.session_id AND (event_id=NEW.event_id OR sequence=NEW.sequence)",
-                "emergency events are append-only",
-            ),
-            (
-                "native_admission_decisions",
-                "command_id=NEW.command_id",
-                "native admission decisions are immutable",
-            ),
-        ):
-            op.execute(
-                sa.text(
-                    f"CREATE TRIGGER {table}_no_replace BEFORE INSERT ON {table} "
-                    f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {identity}) "
-                    f"BEGIN SELECT RAISE(ABORT, '{message}'); END"
-                )
-            )
-            for action in ("UPDATE", "DELETE"):
-                op.execute(
-                    sa.text(
-                        f"CREATE TRIGGER {table}_no_{action.lower()} BEFORE {action} ON {table} "
-                        f"BEGIN SELECT RAISE(ABORT, '{message}'); END"
-                    )
-                )
+    for table, identity, message in (
+        (
+            "reconciliation_snapshots",
+            "session_id=NEW.session_id AND revision=NEW.revision",
+            "reconciliation snapshots are append-only",
+        ),
+        (
+            "native_execution_events",
+            "session_id=NEW.session_id AND event_id=NEW.event_id",
+            "native execution events are append-only",
+        ),
+        (
+            "emergency_events",
+            "session_id=NEW.session_id AND (event_id=NEW.event_id OR sequence=NEW.sequence)",
+            "emergency events are append-only",
+        ),
+        (
+            "native_admission_decisions",
+            "command_id=NEW.command_id",
+            "native admission decisions are immutable",
+        ),
+    ):
+        retain_rows(table, message)
+        reject_change(
+            f"{table}_no_replace",
+            table,
+            "INSERT",
+            message,
+            when=f"EXISTS (SELECT 1 FROM {table} WHERE {identity})",
+        )
 
 
 def downgrade() -> None:
@@ -181,15 +175,14 @@ def downgrade() -> None:
     for table in tables:
         if bind.execute(sa.text(f"SELECT 1 FROM {table} LIMIT 1")).first() is not None:
             raise RuntimeError(f"refusing downgrade: {table} contains user data; preserve its backup first")
-    if bind.dialect.name == "sqlite":
-        for table in (
-            "emergency_events",
-            "native_execution_events",
-            "reconciliation_snapshots",
-            "native_admission_decisions",
-        ):
-            for suffix in ("no_delete", "no_update", "no_replace"):
-                op.execute(sa.text(f"DROP TRIGGER IF EXISTS {table}_{suffix}"))
+    for table in (
+        "emergency_events",
+        "native_execution_events",
+        "reconciliation_snapshots",
+        "native_admission_decisions",
+    ):
+        drop_trigger(f"{table}_no_replace", table)
+        drop_retention(table)
     op.drop_index("ix_emergency_event_session", table_name="emergency_events")
     op.drop_table("emergency_events")
     op.drop_table("emergency_states")

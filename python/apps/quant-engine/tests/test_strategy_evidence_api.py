@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 
 import httpx
 import pytest
-from quant_engine.api import MAX_RESEARCH_BODY_BYTES, create_app
+from market_http_fixture import async_market_client, create_test_app
+from quant_engine.api import MAX_RESEARCH_BODY_BYTES
 from quant_engine.strategy_evidence import evaluate_strategy_families
 from quant_strategies import Bar, Market, MarketSnapshot
 
@@ -35,8 +36,8 @@ def request_body(*, market: str = "linear", count: int = 80) -> dict[str, object
 
 def post(body: object, *, content: bytes | None = None) -> httpx.Response:
     async def send() -> httpx.Response:
-        app = create_app(("BTCUSDT",))
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        app = create_test_app(("BTCUSDT",))
+        async with async_market_client(app) as client:
             if content is not None:
                 return await client.post("/api/v1/research/strategy-evidence", content=content)
             return await client.post("/api/v1/research/strategy-evidence", json=body)
@@ -60,7 +61,7 @@ def test_evaluator_keeps_all_builtin_families_unapproved() -> None:
         ),
     )
     evidence = evaluate_strategy_families(snapshot, Market.LINEAR)
-    assert len(evidence) == 11
+    assert len(evidence) == 19
     assert all(item.lifecycle_status == "research" for item in evidence)
     assert all(item.validation_status == "not_started" for item in evidence)
     assert all(item.deployment_eligible is False and item.research_only is True for item in evidence)
@@ -103,11 +104,66 @@ def test_fresh_linear_snapshot_returns_research_only_evidence() -> None:
     assert payload["market"] == "linear"
     assert payload["snapshot_status"] == "fresh"
     assert payload["newest_timestamp_ms"] == newest
-    assert payload["strategy_count"] == 11
+    assert payload["strategy_count"] == 19
     assert payload["research_only"] is True
     assert payload["deployment_eligible"] is False
     assert all(item["deployment_eligible"] is False for item in payload["strategies"])
     assert {item["strategy_id"] for item in payload["strategies"]} >= {"sma_cross", "funding_carry"}
+
+
+def test_evidence_excludes_the_open_candle_at_the_declared_interval() -> None:
+    hour_ms = 3_600_000
+    now = int(datetime.now(UTC).timestamp() * 1000)
+    current_start = now // hour_ms * hour_ms
+    supplied = bars(81, newest_timestamp_ms=current_start)
+    baseline = post({**request_body(), "bars": supplied[:-1]})
+    supplied[-1].update({"high": 1000.0, "close": 1000.0})
+    with_open = post({**request_body(), "bars": supplied})
+    assert baseline.status_code == with_open.status_code == 200
+    verified = with_open.json()
+    assert verified["newest_timestamp_ms"] == current_start
+    assert baseline.json()["strategies"] == verified["strategies"]
+    momentum = next(item for item in verified["strategies"] if item["strategy_id"] == "multi_timeframe_momentum")
+    assert momentum["ready"] and momentum["research_target_exposure"] == 1
+
+
+def test_open_candle_does_not_make_old_closed_evidence_fresh() -> None:
+    hour_ms = 3_600_000
+    now = int(datetime.now(UTC).timestamp() * 1000)
+    current_start = now // hour_ms * hour_ms
+    old = bars(80, newest_timestamp_ms=current_start - 6 * hour_ms)
+    current = bars(1, newest_timestamp_ms=current_start)[0]
+    response = post({**request_body(), "bars": [*old, current]})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["snapshot_status"] == "stale"
+    assert payload["snapshot_age_ms"] >= 6 * hour_ms
+    assert all(not item["ready"] and item["reason"] == "stale_snapshot" for item in payload["strategies"])
+
+
+def test_monthly_evidence_uses_utc_month_end_and_calendar_freshness(monkeypatch: pytest.MonkeyPatch) -> None:
+    class MonthEnd(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> MonthEnd:
+            assert tz is UTC
+            return cls(2026, 7, 31, 23, 59, tzinfo=UTC)
+
+    monkeypatch.setattr("quant_engine.api.datetime", MonthEnd)
+    june = int(datetime(2026, 6, 1, tzinfo=UTC).timestamp() * 1000)
+    july = int(datetime(2026, 7, 1, tzinfo=UTC).timestamp() * 1000)
+    response = post(
+        {
+            "symbol": "BTCUSDT",
+            "market": "linear",
+            "interval": "M",
+            "bars": [*bars(1, newest_timestamp_ms=june), *bars(1, newest_timestamp_ms=july)],
+        }
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["snapshot_status"] == "fresh"
+    assert payload["newest_timestamp_ms"] == july
+    assert payload["snapshot_age_ms"] > 60 * 86_400_000
 
 
 def test_spot_snapshot_rejects_funding_rate_and_spot_family_is_unsupported() -> None:
@@ -152,7 +208,7 @@ def test_actual_request_body_is_bounded_before_json_parsing() -> None:
 
 
 def test_evidence_contract_path_is_in_openapi() -> None:
-    schema = create_app(("BTCUSDT",)).openapi()
+    schema = create_test_app(("BTCUSDT",)).openapi()
     operation = schema["paths"]["/api/v1/research/strategy-evidence"]["post"]
     assert operation["responses"]["413"]["content"]["application/json"]["schema"]["$ref"].endswith("ErrorResponse")
     assert "StrategyEvidenceRequest" in schema["components"]["schemas"]

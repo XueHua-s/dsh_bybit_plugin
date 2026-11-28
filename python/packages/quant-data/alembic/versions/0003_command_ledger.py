@@ -3,6 +3,7 @@
 import sqlalchemy as sa
 
 from alembic import op
+from quant_data.migration_triggers import drop_retention, drop_trigger, reject_change, retain_rows
 
 revision = "0003_command_ledger"
 down_revision = "0002_strategy_config"
@@ -41,27 +42,22 @@ def upgrade() -> None:
         sa.UniqueConstraint("command_id", "event_id", name="uq_command_event_id"),
         sa.UniqueConstraint("command_id", "version", name="uq_command_event_version"),
     )
-    if op.get_bind().dialect.name == "sqlite":
-        op.execute(
-            sa.text(
-                "CREATE TRIGGER command_events_no_replace BEFORE INSERT ON command_events "
-                "WHEN EXISTS (SELECT 1 FROM command_events WHERE id=NEW.id OR "
-                "(command_id=NEW.command_id AND (event_id=NEW.event_id OR version=NEW.version))) "
-                "BEGIN SELECT RAISE(ABORT, 'command events are append-only'); END"
-            )
-        )
-        for action in ("UPDATE", "DELETE"):
-            op.execute(
-                sa.text(
-                    f"CREATE TRIGGER command_events_no_{action.lower()} BEFORE {action} ON command_events "
-                    "BEGIN SELECT RAISE(ABORT, 'command events are append-only'); END"
-                )
-            )
+    retain_rows("command_events", "command events are append-only")
+    reject_change(
+        "command_events_no_replace",
+        "command_events",
+        "INSERT",
+        "command events are append-only",
+        when="EXISTS (SELECT 1 FROM command_events WHERE id=NEW.id OR "
+        "(command_id=NEW.command_id AND (event_id=NEW.event_id OR version=NEW.version)))",
+    )
 
 
 def downgrade() -> None:
     for table in ("command_events", "execution_commands"):
         if op.get_bind().execute(sa.text(f"SELECT 1 FROM {table} LIMIT 1")).first() is not None:
             raise RuntimeError(f"refusing downgrade: {table} contains user data; preserve its backup first")
+    drop_trigger("command_events_no_replace", "command_events")
+    drop_retention("command_events")
     op.drop_table("command_events")
     op.drop_table("execution_commands")

@@ -4,7 +4,21 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -45,7 +59,7 @@ class MarketSnapshotProjection(Base):
     last_price: Mapped[str | None] = mapped_column(String(128))
     bid_price: Mapped[str | None] = mapped_column(String(128))
     ask_price: Mapped[str | None] = mapped_column(String(128))
-    event_time_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_time_ms: Mapped[int] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"), nullable=False)
     received_at: Mapped[str] = mapped_column(String(64), nullable=False)
     source: Mapped[str] = mapped_column(String(128), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -176,6 +190,20 @@ class AccountSession(Base):
     __tablename__ = "account_sessions"
     __table_args__ = (
         UniqueConstraint("environment", "account_ref", name="uq_account_session_scope"),
+        Index(
+            "uq_mainnet_account_uid",
+            "expected_uid",
+            unique=True,
+            sqlite_where=text("environment = 'mainnet'"),
+            postgresql_where=text("environment = 'mainnet'"),
+        ),
+        Index(
+            "uq_demo_account_uid",
+            "expected_uid",
+            unique=True,
+            sqlite_where=text("environment = 'demo'"),
+            postgresql_where=text("environment = 'demo'"),
+        ),
         Index("ix_account_session_status", "status"),
     )
 
@@ -192,6 +220,118 @@ class AccountSession(Base):
     config_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class NativeStrategyRequest(Base):
+    """Original Testnet strategy request and its durable execution correlation."""
+
+    __tablename__ = "native_strategy_requests"
+    __table_args__ = (
+        Index("ix_strategy_requests_grant", "session_id", "grant_id"),
+        Index("ix_strategy_requests_queue", "session_id", "generation", "outcome"),
+    )
+
+    session_id: Mapped[str] = mapped_column(String(128), ForeignKey("account_sessions.id"), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    native_request_id: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    grant_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    grant_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    generation: Mapped[int] = mapped_column(Integer, nullable=False)
+    entry_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    symbols_json: Mapped[str] = mapped_column(Text, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(128))
+    plan_json: Mapped[str | None] = mapped_column(Text)
+
+
+class NativeStrategyReversal(Base):
+    """Append-once identity and refreshed evidence of a reversal's second leg."""
+
+    __tablename__ = "native_strategy_reversals"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["session_id", "request_id"], ["native_strategy_requests.session_id", "native_strategy_requests.request_id"]
+        ),
+    )
+
+    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_exposure: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_request_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    entry_plan_json: Mapped[str | None] = mapped_column(Text)
+
+
+class StrategyEvaluation(Base):
+    __tablename__ = "strategy_evaluations"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    report_json: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class TestnetStrategyApproval(Base):
+    __tablename__ = "testnet_strategy_approvals"
+
+    scope_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    strategy_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    evaluation_digest: Mapped[str] = mapped_column(ForeignKey("strategy_evaluations.digest"), nullable=False)
+    review_ref: Mapped[str] = mapped_column(String(96), nullable=False)
+    decided_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    restored_revision: Mapped[int | None] = mapped_column(Integer)
+
+
+class ResearchPaperEvent(Base):
+    __tablename__ = "research_paper_events"
+
+    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    sequence: Mapped[int] = mapped_column(Integer, primary_key=True)
+    event: Mapped[str] = mapped_column(String(16), nullable=False)
+    occurred_at_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ResearchModelVersion(Base):
+    __tablename__ = "research_model_versions"
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    manifest_json: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class ResearchModelEvidence(Base):
+    __tablename__ = "research_model_evidence"
+    __table_args__ = (Index("ix_research_model_evidence_version", "version_digest", "recorded_at_ms"),)
+
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    version_digest: Mapped[str] = mapped_column(
+        String(64), ForeignKey("research_model_versions.digest"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    artifact_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    report_text: Mapped[str] = mapped_column(Text, nullable=False)
+    isolation_json: Mapped[str] = mapped_column(Text, nullable=False)
+    hypothesis: Mapped[str | None] = mapped_column(String(1000))
+    recorded_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class ResearchModelReviewRun(Base):
+    __tablename__ = "research_model_review_runs"
+    __table_args__ = (CheckConstraint("length(dataset) BETWEEN 1 AND 4194304", name="review_run_dataset_size"),)
+
+    schedule_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    end_ms: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    schedule_json: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_digest: Mapped[str] = mapped_column(
+        String(64), ForeignKey("research_model_evidence.digest"), nullable=False
+    )
+    dataset_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    dataset: Mapped[bytes] = mapped_column(LargeBinary(), nullable=False, deferred=True)
+    recorded_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
 class ReconciliationSnapshot(Base):
@@ -307,3 +447,45 @@ class EmergencyEvent(Base):
     command_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("execution_commands.id"))
     occurred_at_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ResearchArtifact(Base):
+    __tablename__ = "research_artifacts"
+    __table_args__ = (
+        CheckConstraint(
+            "kind in ('factor', 'strategy_candidate', 'model_evaluation', 'strategy_candidate_validation')",
+            name="ck_research_artifact_kind",
+        ),
+    )
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    document_json: Mapped[str] = mapped_column(Text)
+    created_at_ms: Mapped[int] = mapped_column(BigInteger)
+
+
+class StrategyBacktestResult(Base):
+    """A complete research report and its input identity, retained across restarts."""
+
+    __tablename__ = "strategy_backtest_results"
+    identity_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    result_sha256: Mapped[str] = mapped_column(String(64))
+    document_json: Mapped[str] = mapped_column(Text)
+    created_at_ms: Mapped[int] = mapped_column(BigInteger)
+
+
+class MarketInstrumentVersion(Base):
+    """Public Testnet instrument spec with its observed interval."""
+
+    __tablename__ = "market_instrument_versions"
+    __table_args__ = (
+        CheckConstraint("category IN ('spot', 'linear')", name="ck_market_instrument_category"),
+        CheckConstraint(
+            "first_observed_ms > 0 AND observed_at_ms >= first_observed_ms", name="ck_market_instrument_time"
+        ),
+    )
+    category: Mapped[str] = mapped_column(String(8), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    first_observed_ms: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    observed_at_ms: Mapped[int] = mapped_column(BigInteger)
+    metadata_sha256: Mapped[str] = mapped_column(String(64))
+    document_json: Mapped[str] = mapped_column(Text)

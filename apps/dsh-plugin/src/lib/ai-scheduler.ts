@@ -1,114 +1,42 @@
 import { randomUUID } from 'node:crypto'
-import { configureBackgroundAgent, isAgentServices, safeSelection, type Agent, type AgentHandle, type AgentServices } from './ai-agent-services.js'
+import {
+  configureBackgroundAgent,
+  isAgentServices,
+  safeSelection,
+  type AgentHandle,
+  type AgentServices,
+} from './ai-agent-services.js'
+import type {
+  AiLoopLastRun,
+  AiLoopSnapshot,
+  AiLoopState,
+  DecisionReceiptReservation,
+  SchedulerOptions,
+} from './ai-scheduler-contract.js'
+import { clampAiLoopInterval, withDeadline, withinCycleDeadline } from './ai-scheduler-timing.js'
+import { acquireAiLoopCheckpoint, type LoopCheckpoint } from './ai-scheduler-checkpoint.js'
+import { createAiLoopCycle } from './ai-scheduler-cycle.js'
+import { createAiAgentCleanup } from './ai-agent-cleanup.js'
+
+export type {
+  AiLoopDecisionStatus,
+  AiLoopEnvironment,
+  AiLoopLastRun,
+  AiLoopSnapshot,
+  AiLoopState,
+  DecisionReceipt,
+  DecisionReceiptReservation,
+  ScheduledDecisionReceipt,
+} from './ai-scheduler-contract.js'
+export { clampAiLoopInterval } from './ai-scheduler-timing.js'
 export { AI_LOOP_TOOL_ALLOWLIST } from './ai-agent-services.js'
 export type { AgentServices } from './ai-agent-services.js'
 
-const MIN_INTERVAL_MS = 60_000
-const MAX_INTERVAL_MS = 24 * 60 * 60_000
 const MAX_BACKOFF_MS = 60 * 60_000
 const MAX_CONSECUTIVE_FAILURES = 3
-const MAX_DECISIONS_PER_CYCLE = 4
 const DEFAULT_TURN_TIMEOUT_MS = 120_000
 const MAX_CLEANUP_TIMEOUT_MS = 60_000
 const DEFAULT_CLEANUP_TIMEOUT_MS = 10_000
-
-export type AiLoopState = 'disabled' | 'not_configured' | 'environment_rejected' | 'starting' | 'running' | 'idle' | 'backoff' | 'blocked' | 'stopping'
-export type AiLoopEnvironment = 'testnet' | 'internal_paper' | 'demo' | 'live'
-export type AiLoopDecisionStatus = 'open' | 'flat' | 'rejected' | 'uncertain'
-export type AiLoopLastRun = {
-  outcome: 'completed' | 'failed'
-  decisionsRecorded: number
-  latestDecisionId: string | null
-  latestDecisionStatus: AiLoopDecisionStatus | null
-  completedAt: number
-}
-export type AiLoopSnapshot = {
-  state: AiLoopState
-  enabled: boolean
-  environment: AiLoopEnvironment
-  intervalMs: number
-  consecutiveFailures: number
-  nextRunAt: number | null
-  lastStartedAt: number | null
-  lastCompletedAt: number | null
-  lastRun: AiLoopLastRun | null
-  reason: string
-}
-export type DecisionReceipt = {
-  commit(decisionId: string, status: AiLoopDecisionStatus): { decisionId: string, status: AiLoopDecisionStatus, persistedAt: number }
-  release(): void
-}
-export type DecisionReceiptReservation =
-  | { kind: 'reserved', receipt: DecisionReceipt }
-  | { kind: 'duplicate', decisionId: string, status: AiLoopDecisionStatus, persistedAt: number }
-  | { kind: 'pending' }
-
-type DeadlineResult<T> = { timedOut: false, value: T } | { timedOut: true }
-
-type SchedulerOptions = {
-  enabled: boolean
-  aiEnabled: boolean
-  environment: AiLoopEnvironment
-  intervalMs: number
-  /** Hard wall-clock ceiling for one model turn; zero is only allowed in tests. */
-  turnTimeoutMs?: number
-  /** Bounded wait for cancellation and handle disposal; zero is only allowed in tests. */
-  cleanupTimeoutMs?: number
-  /** Monotonic clock used only for the hard cycle deadline. */
-  deadlineNow?: () => number
-  now?: () => number
-  createSessionId?: () => string
-  setTimer?: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>
-  clearTimer?: (timer: ReturnType<typeof setTimeout>) => void
-  setTurnTimer?: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>
-  clearTurnTimer?: (timer: ReturnType<typeof setTimeout>) => void
-  setCleanupTimer?: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>
-  clearCleanupTimer?: (timer: ReturnType<typeof setTimeout>) => void
-  onError?: (message: string) => void
-}
-
-/** Bound configuration to a quiet, cancellable cadence. */
-export function clampAiLoopInterval(value: number): number {
-  if (!Number.isFinite(value)) return 15 * 60_000
-  return Math.min(Math.max(Math.trunc(value), MIN_INTERVAL_MS), MAX_INTERVAL_MS)
-}
-
-async function withDeadline<T>(
-  work: Promise<T>,
-  timeoutMs: number,
-  setTimer: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>,
-  clearTimer: (timer: ReturnType<typeof setTimeout>) => void,
-): Promise<DeadlineResult<T>> {
-  if (timeoutMs === 0) return { timedOut: false, value: await work }
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<DeadlineResult<T>>(resolve => {
-    timer = setTimer(() => resolve({ timedOut: true }), timeoutMs)
-  })
-  try {
-    return await Promise.race([
-      work.then(value => ({ timedOut: false as const, value })),
-      deadline,
-    ])
-  } finally {
-    if (timer !== undefined) clearTimer(timer)
-  }
-}
-
-async function withinCycleDeadline<T>(
-  work: Promise<T>,
-  deadlineAt: number | undefined,
-  now: () => number,
-  setTimer: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>,
-  clearTimer: (timer: ReturnType<typeof setTimeout>) => void,
-): Promise<DeadlineResult<T>> {
-  if (deadlineAt === undefined) return { timedOut: false, value: await work }
-  const remainingMs = deadlineAt - now()
-  if (remainingMs <= 0) {
-    void work.catch(() => undefined)
-    return { timedOut: true }
-  }
-  return withDeadline(work, remainingMs, setTimer, clearTimer)
-}
 
 /**
  * Owns one opt-in, simulated-decision wake-up loop. Each wake-up gets a fresh
@@ -120,20 +48,36 @@ export function createAiScheduler(options: SchedulerOptions) {
   const deadlineNow = options.deadlineNow ?? (() => performance.now())
   const setTimer = options.setTimer ?? setTimeout
   const clearTimer = options.clearTimer ?? clearTimeout
-  const turnTimeoutMs = options.turnTimeoutMs === 0
-    ? 0
-    : Math.min(Math.max(Math.trunc(options.turnTimeoutMs ?? DEFAULT_TURN_TIMEOUT_MS), 5_000), 10 * 60_000)
-  const cleanupTimeoutMs = options.cleanupTimeoutMs === 0
-    ? 0
-    : Math.min(Math.max(Math.trunc(options.cleanupTimeoutMs ?? DEFAULT_CLEANUP_TIMEOUT_MS), 1_000), MAX_CLEANUP_TIMEOUT_MS)
+  const turnTimeoutMs =
+    options.turnTimeoutMs === 0
+      ? 0
+      : Math.min(Math.max(Math.trunc(options.turnTimeoutMs ?? DEFAULT_TURN_TIMEOUT_MS), 5_000), 10 * 60_000)
+  const cleanupTimeoutMs =
+    options.cleanupTimeoutMs === 0
+      ? 0
+      : Math.min(
+          Math.max(Math.trunc(options.cleanupTimeoutMs ?? DEFAULT_CLEANUP_TIMEOUT_MS), 1_000),
+          MAX_CLEANUP_TIMEOUT_MS,
+        )
   const setTurnTimer = options.setTurnTimer ?? setTimeout
   const clearTurnTimer = options.clearTurnTimer ?? clearTimeout
   const setCleanupTimer = options.setCleanupTimer ?? setTurnTimer
   const clearCleanupTimer = options.clearCleanupTimer ?? clearTurnTimer
   const intervalMs = clampAiLoopInterval(options.intervalMs)
   const environmentAllowed = options.environment === 'testnet' || options.environment === 'internal_paper'
-  let state: AiLoopState = !options.enabled || !options.aiEnabled ? 'disabled' : !environmentAllowed ? 'environment_rejected' : 'not_configured'
-  let reason = !options.enabled ? 'disabled_by_default' : !options.aiEnabled ? 'ai_track_disabled' : !environmentAllowed ? 'environment_not_allowed' : 'waiting_for_optional_agent_services'
+  let state: AiLoopState =
+    !options.enabled || !options.aiEnabled
+      ? 'disabled'
+      : !environmentAllowed
+        ? 'environment_rejected'
+        : 'not_configured'
+  let reason = !options.enabled
+    ? 'disabled_by_default'
+    : !options.aiEnabled
+      ? 'ai_track_disabled'
+      : !environmentAllowed
+        ? 'environment_not_allowed'
+        : 'waiting_for_optional_agent_services'
   let services: AgentServices | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let activeHandle: AgentHandle | undefined
@@ -145,49 +89,16 @@ export function createAiScheduler(options: SchedulerOptions) {
   let lastStartedAt: number | null = null
   let lastCompletedAt: number | null = null
   let lastRun: AiLoopLastRun | null = null
-  let activeCycle: {
-    id: string
-    pendingReceipts: number
-    decisions: Array<{ decisionId: string, status: AiLoopDecisionStatus }>
-    receipts: Map<string, { state: 'pending' } | { state: 'committed', decisionId: string, status: AiLoopDecisionStatus, persistedAt: number }>
-    closed: boolean
-  } | undefined
+  let activeCycle: ReturnType<typeof createAiLoopCycle> | undefined
+  let checkpoint: ReturnType<typeof acquireAiLoopCheckpoint>
   let disposal: Promise<void> | undefined
   let cleanupUncertain = false
-  const cancelledHandles = new WeakSet<AgentHandle>()
-  const handleCleanup = new WeakMap<AgentHandle, Promise<boolean>>()
-
-  function cancel(handle: AgentHandle): void {
-    if (cancelledHandles.has(handle)) return
-    cancelledHandles.add(handle)
-    try { handle.agent.cancel({ kind: 'disposed' }) } catch { /* active work is still awaited */ }
-  }
+  const { cancel, disposeHandle } = createAiAgentCleanup(cleanupTimeoutMs, setCleanupTimer, clearCleanupTimer)
 
   function clearScheduled(): void {
     if (timer !== undefined) clearTimer(timer)
     timer = undefined
     nextRunAt = null
-  }
-
-  async function waitForIdle(agent: Agent): Promise<boolean> {
-    try {
-      return !(await withDeadline(agent.whenIdle(), cleanupTimeoutMs, setCleanupTimer, clearCleanupTimer)).timedOut
-    } catch { return false }
-  }
-
-  function disposeHandle(handle: AgentHandle, cancelFirst: boolean): Promise<boolean> {
-    if (cancelFirst) cancel(handle)
-    const previous = handleCleanup.get(handle)
-    if (previous !== undefined) return previous
-    const cleanup = (async () => {
-      if (!await waitForIdle(handle.agent)) return false
-      try {
-        const result = await withDeadline(handle.dispose(), cleanupTimeoutMs, setCleanupTimer, clearCleanupTimer)
-        return !result.timedOut
-      } catch { return false }
-    })()
-    handleCleanup.set(handle, cleanup)
-    return cleanup
   }
 
   function blockForUncertainCleanup(): void {
@@ -199,91 +110,87 @@ export function createAiScheduler(options: SchedulerOptions) {
   }
 
   function recoverAfterLateCreate(delayMs: number): void {
-    if (disposed) return
     cleanupUncertain = false
+    if (disposed) {
+      checkpoint?.close()
+      return
+    }
     if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
       state = 'blocked'
       reason = 'three_consecutive_agent_cycle_failures'
+      saveCheckpoint(null, null, reason)
       return
     }
     state = 'backoff'
     reason = 'agent_creation_or_turn_failed'
-    schedule(delayMs)
+    if (saveCheckpoint(delayMs, null)) schedule(delayMs)
   }
 
   function snapshot(): AiLoopSnapshot {
     return {
-      state, enabled: options.enabled, environment: options.environment, intervalMs,
-      consecutiveFailures, nextRunAt, lastStartedAt, lastCompletedAt, reason,
+      state,
+      enabled: options.enabled,
+      environment: options.environment,
+      intervalMs,
+      consecutiveFailures,
+      nextRunAt,
+      lastStartedAt,
+      lastCompletedAt,
+      reason,
       lastRun,
+      ...(checkpoint?.current.cycle ? { pendingRecovery: checkpoint.current.cycle.pending } : {}),
     }
   }
 
-  /**
-   * Reserve one normalized decision fingerprint for this cycle. The key is
-   * supplied by the tool boundary, where the decision schema has already been
-   * normalized. Keeping the set here makes concurrent tool calls idempotent
-   * without leaking decision-shape knowledge into the scheduler.
-   */
   function reserveDecisionReceipt(cycleId: string, decisionKey: string): DecisionReceiptReservation | undefined {
     const cycle = activeCycle
     if (cycle === undefined || cycle.id !== cycleId || cycle.closed || state === 'blocked') return undefined
-    const previous = cycle.receipts.get(decisionKey)
-    if (previous?.state === 'pending') return { kind: 'pending' }
-    if (previous?.state === 'committed') {
-      return {
-        kind: 'duplicate',
-        decisionId: previous.decisionId,
-        status: previous.status,
-        persistedAt: previous.persistedAt,
-      }
-    }
-    if (cycle.decisions.length + cycle.pendingReceipts >= MAX_DECISIONS_PER_CYCLE) return undefined
-    cycle.pendingReceipts += 1
-    cycle.receipts.set(decisionKey, { state: 'pending' })
-    let committedReceipt: { decisionId: string, status: AiLoopDecisionStatus, persistedAt: number } | undefined
-    let released = false
-    return { kind: 'reserved', receipt: {
-      commit(decisionId, status) {
-        if (committedReceipt !== undefined) return committedReceipt
-        if (released) throw new Error('decision receipt reservation was released')
-        const persistedAt = now()
-        committedReceipt = { decisionId, status, persistedAt }
-        cycle.pendingReceipts -= 1
-        cycle.receipts.set(decisionKey, { state: 'committed', decisionId, status, persistedAt })
-        cycle.decisions.push({ decisionId, status })
-        // A paper dispatch that is admitted/protected/unknown is not a fill.
-        // Stop the unattended loop until an operator can reconcile the
-        // original request; scheduling another cycle could compound an
-        // unknown position.
-        if (status === 'uncertain') {
-          state = 'blocked'
-          reason = 'paper_outcome_uncertain'
-          clearScheduled()
-        }
-        return committedReceipt
+    return cycle.reserve(decisionKey, {
+      canDispatch: () =>
+        activeCycle === cycle &&
+        !cycle.closed &&
+        !disposed &&
+        state === 'running' &&
+        (cycle.deadlineAt === undefined || deadlineNow() < cycle.deadlineAt),
+      checkpoint: () => activeCycle === cycle && saveCheckpoint(null, cycle.recovery()),
+      uncertain: () => {
+        if (disposed || activeCycle !== cycle) return
+        state = 'blocked'
+        reason = options.nativeTestnet ? 'testnet_request_uncertain' : 'paper_outcome_uncertain'
+        clearScheduled()
       },
-      release() {
-        if (committedReceipt !== undefined || released) return
-        released = true
-        cycle.pendingReceipts -= 1
-        cycle.receipts.delete(decisionKey)
-      },
-    } }
+    })
   }
 
-  function summarizeRun(cycle: NonNullable<typeof activeCycle>, outcome: AiLoopLastRun['outcome']): AiLoopLastRun {
-    return {
-      outcome,
-      decisionsRecorded: cycle.decisions.length,
-      latestDecisionId: cycle.decisions.at(-1)?.decisionId ?? null,
-      latestDecisionStatus: cycle.decisions.at(-1)?.status ?? null,
-      completedAt: now(),
+  function saveCheckpoint(delay: number | null, cycle: LoopCheckpoint['cycle'], blockedReason: string | null = null) {
+    try {
+      checkpoint?.save({
+        nextRunAt: delay === null ? null : now() + delay,
+        lastStartedAt,
+        lastRun,
+        consecutiveFailures,
+        blockedReason,
+        cycle,
+      })
+      return true
+    } catch {
+      state = 'blocked'
+      reason = 'scheduler_checkpoint_unavailable'
+      clearScheduled()
+      return false
     }
   }
 
-  function schedule(delayMs: number): void {
-    if (disposed || state === 'environment_rejected' || state === 'blocked' || !options.enabled || !options.aiEnabled || services === undefined) return
+  function schedule(delayMs: number, recovery = false): void {
+    if (
+      disposed ||
+      state === 'environment_rejected' ||
+      (state === 'blocked' && !recovery) ||
+      !options.enabled ||
+      !options.aiEnabled ||
+      services === undefined
+    )
+      return
     if (timer !== undefined) clearTimer(timer)
     nextRunAt = now() + delayMs
     timer = setTimer(() => {
@@ -296,6 +203,73 @@ export function createAiScheduler(options: SchedulerOptions) {
         if (activeRun === run) activeRun = undefined
       })
     }, delayMs)
+  }
+
+  function retryDelay(): number {
+    return Math.min(intervalMs * 2 ** Math.max(consecutiveFailures - 1, 0), MAX_BACKOFF_MS)
+  }
+
+  async function recoveryReady(): Promise<boolean> {
+    if (options.stateFile === undefined) return true
+    if (checkpoint === undefined) {
+      try {
+        checkpoint = acquireAiLoopCheckpoint(options.stateFile, options.environment)
+        if (checkpoint !== undefined) options.onOwnershipAcquired?.()
+      } catch {
+        checkpoint?.close()
+        checkpoint = undefined
+        state = 'blocked'
+        reason = 'scheduler_checkpoint_unavailable'
+        return false
+      }
+      if (checkpoint === undefined) {
+        state = 'backoff'
+        reason = 'scheduler_owned_by_another_host'
+        schedule(5_000)
+        return false
+      }
+      consecutiveFailures = checkpoint.current.consecutiveFailures
+      lastStartedAt = checkpoint.current.lastStartedAt
+      lastRun = checkpoint.current.lastRun
+      lastCompletedAt = lastRun?.completedAt ?? null
+    }
+    const saved = checkpoint.current
+    if (saved.cycle !== null) {
+      const pending = await Promise.all(
+        saved.cycle.pending.map(async (dispatch) => {
+          try {
+            return (await options.reconcileDispatch?.(dispatch, AbortSignal.timeout(10_000))) === true
+          } catch {
+            return false
+          }
+        }),
+      )
+      if (disposed) return false
+      if (pending.includes(false)) {
+        state = 'blocked'
+        reason = 'scheduler_dispatch_reconciliation_required'
+        schedule(intervalMs, true)
+        return false
+      }
+      consecutiveFailures = Math.min(consecutiveFailures + 1, MAX_CONSECUTIVE_FAILURES)
+      state = consecutiveFailures >= MAX_CONSECUTIVE_FAILURES ? 'blocked' : 'backoff'
+      reason = state === 'blocked' ? 'three_consecutive_agent_cycle_failures' : 'scheduler_interrupted_cycle_recovered'
+      const delay = retryDelay()
+      if (saveCheckpoint(delay, null, state === 'blocked' ? reason : null)) schedule(delay)
+      return false
+    }
+    if (saved.blockedReason !== null) {
+      state = 'blocked'
+      reason = saved.blockedReason
+      return false
+    }
+    if (saved.nextRunAt !== null && saved.nextRunAt > now()) {
+      state = consecutiveFailures ? 'backoff' : 'idle'
+      reason = 'scheduler_waiting_for_checkpoint'
+      schedule(Math.min(saved.nextRunAt - now(), 86_400_000))
+      return false
+    }
+    return true
   }
 
   function configure(value: unknown): void {
@@ -315,9 +289,53 @@ export function createAiScheduler(options: SchedulerOptions) {
     schedule(0)
   }
 
+  async function entryRevision(signal?: AbortSignal): Promise<number | null> {
+    try {
+      const gate = await options.entryGate?.(signal)
+      return gate?.allowed === true && Number.isSafeInteger(gate.revision) && gate.revision >= 0 ? gate.revision : null
+    } catch {
+      return null
+    }
+  }
+
+  async function authorizeDecision(cycleId: string, signal?: AbortSignal): Promise<boolean> {
+    const cycle = activeCycle
+    if (cycle === undefined || cycle.id !== cycleId || cycle.closed || disposed) return false
+    if (options.entryGate === undefined) return true
+    const revision = await entryRevision(signal)
+    if (activeCycle !== cycle || cycle.closed || disposed || signal?.aborted) return false
+    if (revision !== null && revision === cycle.entryRevision) return true
+    cycle.closed = true
+    if (state !== 'blocked') {
+      state = 'backoff'
+      reason = 'testnet_entry_gate_changed'
+    }
+    return false
+  }
+
+  async function testnetEntryRevision(cycleId: string, signal?: AbortSignal): Promise<number | null> {
+    const cycle = activeCycle
+    if (!options.nativeTestnet || cycle === undefined || !(await authorizeDecision(cycleId, signal))) return null
+    return activeCycle === cycle && !cycle.closed ? cycle.entryRevision : null
+  }
+
   async function tick(): Promise<void> {
     const configured = services
     if (disposed || configured === undefined || activeHandle !== undefined) return
+    if (options.stateFile !== undefined && !(await recoveryReady())) return
+    if (disposed) return
+    const authorizedRevision = options.entryGate === undefined ? null : await entryRevision()
+    if (disposed) return
+    if (services !== configured) {
+      schedule(0)
+      return
+    }
+    if (options.entryGate !== undefined && authorizedRevision === null) {
+      state = 'backoff'
+      reason = 'testnet_entry_gate_closed'
+      if (saveCheckpoint(intervalMs, null)) schedule(intervalMs)
+      return
+    }
     const selection = safeSelection(configured)
     if (selection === undefined) {
       state = 'not_configured'
@@ -328,17 +346,12 @@ export function createAiScheduler(options: SchedulerOptions) {
     state = 'starting'
     reason = 'agent_session_starting'
     lastStartedAt = now()
-    const cycle = {
-      id: (options.createSessionId ?? randomUUID)(),
-      pendingReceipts: 0,
-      decisions: [] as Array<{ decisionId: string, status: AiLoopDecisionStatus }>,
-      receipts: new Map(),
-      closed: false,
-    }
+    const cycleDeadlineAt = turnTimeoutMs === 0 ? undefined : deadlineNow() + turnTimeoutMs
+    const cycle = createAiLoopCycle((options.createSessionId ?? randomUUID)(), authorizedRevision, now, cycleDeadlineAt)
+    if (!saveCheckpoint(null, cycle.recovery())) return
     activeCycle = cycle
     const controller = new AbortController()
     activeController = controller
-    const cycleDeadlineAt = turnTimeoutMs === 0 ? undefined : deadlineNow() + turnTimeoutMs
     let handle: AgentHandle | undefined
     let creationTimedOut = false
     let nextDelay = intervalMs
@@ -348,7 +361,7 @@ export function createAiScheduler(options: SchedulerOptions) {
         agentOptions: { ...selection, maxTokens: 1600 },
         signal: controller.signal,
         setup(context) {
-          configureBackgroundAgent(context, cycle.id)
+          configureBackgroundAgent(context, cycle.id, options)
         },
       })
       const created = await withinCycleDeadline(creation, cycleDeadlineAt, deadlineNow, setTurnTimer, clearTurnTimer)
@@ -356,22 +369,41 @@ export function createAiScheduler(options: SchedulerOptions) {
         creationTimedOut = true
         controller.abort()
         blockForUncertainCleanup()
-        void creation.then(async lateHandle => {
-          if (await disposeHandle(lateHandle, true)) recoverAfterLateCreate(nextDelay)
-          else blockForUncertainCleanup()
-        }, () => recoverAfterLateCreate(nextDelay)).catch(() => blockForUncertainCleanup())
+        void creation
+          .then(
+            async (lateHandle) => {
+              if (await disposeHandle(lateHandle, true)) recoverAfterLateCreate(nextDelay)
+              else blockForUncertainCleanup()
+            },
+            () => recoverAfterLateCreate(nextDelay),
+          )
+          .catch(() => blockForUncertainCleanup())
         throw new Error('agent_creation_timeout')
       }
       handle = created.value
       activeHandle = handle
       if (disposed) return
+      if (options.entryGate !== undefined && !(await authorizeDecision(cycle.id, controller.signal))) return
       state = 'running'
       reason = 'agent_turn_in_progress'
       handle.agent.followup({
-        content: [{ type: 'text', text: 'Run the bounded simulated decision cycle using the fixed plugin instructions.' }],
+        content: [
+          {
+            type: 'text',
+            text: options.nativeTestnet
+              ? 'Start step 1 of the native Testnet cycle with quant_get_testnet_observation({}).'
+              : 'Start this simulated cycle with quant_brief({}) to discover current candidates.',
+          },
+        ],
         source: { kind: 'my-plugin' },
       })
-      const turn = await withinCycleDeadline(handle.agent.whenIdle(), cycleDeadlineAt, deadlineNow, setTurnTimer, clearTurnTimer)
+      const turn = await withinCycleDeadline(
+        handle.agent.whenIdle(),
+        cycleDeadlineAt,
+        deadlineNow,
+        setTurnTimer,
+        clearTurnTimer,
+      )
       if (turn.timedOut) {
         cancel(handle)
         throw new Error('agent_turn_timeout')
@@ -379,18 +411,22 @@ export function createAiScheduler(options: SchedulerOptions) {
       if (disposed) return
       consecutiveFailures = 0
       lastCompletedAt = now()
-      lastRun = summarizeRun(cycle, 'completed')
-      if (snapshot().state !== 'blocked') {
+      lastRun = cycle.summarize('completed')
+      if (!cycle.closed && snapshot().state !== 'blocked') {
         state = 'idle'
-        reason = cycle.decisions.length === 0
-          ? 'agent_turn_completed_without_simulated_decision_receipt'
-          : 'agent_turn_completed_with_simulated_decision_receipt'
+        reason = options.nativeTestnet
+          ? cycle.decisionCount === 0
+            ? 'testnet_cycle_without_request'
+            : 'testnet_request_recorded'
+          : cycle.decisionCount === 0
+            ? 'agent_turn_completed_without_simulated_decision_receipt'
+            : 'agent_turn_completed_with_simulated_decision_receipt'
       }
     } catch {
       if (disposed) return
       consecutiveFailures += 1
       lastCompletedAt = now()
-      lastRun = summarizeRun(cycle, 'failed')
+      lastRun = cycle.summarize('failed')
       if (cleanupUncertain) {
         state = 'blocked'
         reason = creationTimedOut ? 'agent_creation_timeout_cleanup_pending' : 'agent_cleanup_unconfirmed'
@@ -399,22 +435,31 @@ export function createAiScheduler(options: SchedulerOptions) {
         reason = 'three_consecutive_agent_cycle_failures'
       } else {
         state = 'backoff'
-      reason = 'agent_creation_or_turn_failed'
-        const multiplier = 2 ** Math.min(consecutiveFailures - 1, 20)
-        nextDelay = Math.min(intervalMs * multiplier, MAX_BACKOFF_MS)
+        reason = 'agent_creation_or_turn_failed'
+        nextDelay = retryDelay()
       }
-      try { options.onError?.(reason) } catch { /* reporting must not break scheduler cleanup */ }
+      try {
+        options.onError?.(reason)
+      } catch {
+        /* reporting must not break scheduler cleanup */
+      }
     } finally {
       cycle.closed = true
       if (activeCycle === cycle) activeCycle = undefined
       if (handle !== undefined) {
         const cleaned = await disposeHandle(handle, disposed || creationTimedOut)
-        if (!cleaned && !disposed) blockForUncertainCleanup()
+        if (!cleaned) blockForUncertainCleanup()
       }
       if (activeHandle === handle) activeHandle = undefined
       if (activeController === controller) activeController = undefined
-      const currentState = snapshot().state
-      if (!disposed && !cleanupUncertain && currentState !== 'not_configured' && currentState !== 'blocked') schedule(nextDelay)
+      if (!disposed && !cleanupUncertain && reason !== 'scheduler_checkpoint_unavailable') {
+        const recovery = cycle.recovery()
+        if (recovery.pending.length > 0) {
+          state = 'blocked'
+          reason = 'scheduler_dispatch_reconciliation_required'
+          if (saveCheckpoint(null, recovery) && checkpoint !== undefined) schedule(intervalMs, true)
+        } else if (saveCheckpoint(nextDelay, null, state === 'blocked' ? reason : null)) schedule(nextDelay)
+      }
     }
   }
 
@@ -431,17 +476,21 @@ export function createAiScheduler(options: SchedulerOptions) {
         await activeRun?.catch(() => undefined)
         const handle = activeHandle
         if (handle === undefined) return
-        if (!await disposeHandle(handle, true)) blockForUncertainCleanup()
+        if (!(await disposeHandle(handle, true))) blockForUncertainCleanup()
         if (activeHandle === handle) activeHandle = undefined
       })()
       const result = await withDeadline(shutdown, cleanupTimeoutMs, setCleanupTimer, clearCleanupTimer)
       if (result.timedOut) {
         cleanupUncertain = true
-        try { options.onError?.('agent_shutdown_cleanup_unconfirmed') } catch { /* reporting must not block unload */ }
-      }
+        try {
+          options.onError?.('agent_shutdown_cleanup_unconfirmed')
+        } catch {
+          /* reporting must not block unload */
+        }
+      } else if (!cleanupUncertain) checkpoint?.close()
     })()
     return disposal
   }
 
-  return { configure, snapshot, reserveDecisionReceipt, dispose }
+  return { configure, snapshot, reserveDecisionReceipt, authorizeDecision, testnetEntryRevision, dispose }
 }

@@ -53,7 +53,9 @@ def make_instrument(spec: InstrumentSpec) -> CryptoPerpetual:
     )
 
 
-def make_quotes(instrument: CryptoPerpetual, quotes: tuple[Quote, ...]) -> list[QuoteTick]:
+def make_quotes(
+    instrument: CryptoPerpetual, quotes: tuple[Quote, ...], *, allow_empty_book: bool = False
+) -> list[QuoteTick]:
     if len(quotes) < 3:
         raise ValueError("at least three quotes required for submission and confirmed cancellation")
     previous = 0
@@ -62,9 +64,11 @@ def make_quotes(instrument: CryptoPerpetual, quotes: tuple[Quote, ...]) -> list[
         if quote.timestamp_ns <= previous:
             raise ValueError("quote timestamps must strictly increase from a positive epoch")
         previous = quote.timestamp_ns
-        for value in (quote.bid, quote.ask, quote.size):
+        for value in (quote.bid, quote.ask):
             if not value.is_finite() or value <= 0:
                 raise ValueError("quotes must be finite and positive")
+        if not quote.size.is_finite() or quote.size < 0 or (quote.size == 0 and not allow_empty_book):
+            raise ValueError("invalid quote size")
         if quote.ask < quote.bid:
             raise ValueError("crossed quote")
         if quote.bid % instrument.price_increment.as_decimal() or quote.ask % instrument.price_increment.as_decimal():
@@ -74,10 +78,10 @@ def make_quotes(instrument: CryptoPerpetual, quotes: tuple[Quote, ...]) -> list[
         result.append(
             QuoteTick(
                 instrument_id=instrument.id,
-                bid_price=Price.from_str(str(quote.bid)),
-                ask_price=Price.from_str(str(quote.ask)),
-                bid_size=Quantity.from_str(str(quote.size)),
-                ask_size=Quantity.from_str(str(quote.size)),
+                bid_price=Price.from_str(f"{quote.bid:.{instrument.price_precision}f}"),
+                ask_price=Price.from_str(f"{quote.ask:.{instrument.price_precision}f}"),
+                bid_size=Quantity.from_str(f"{quote.size:.{instrument.size_precision}f}"),
+                ask_size=Quantity.from_str(f"{quote.size:.{instrument.size_precision}f}"),
                 ts_event=quote.timestamp_ns,
                 ts_init=quote.timestamp_ns,
             )
@@ -89,7 +93,9 @@ def initial_book(instrument: CryptoPerpetual, quote: Quote) -> OrderBookDeltas:
     """One finite L2 snapshot, without synthetic replenishment of consumed liquidity."""
     timestamp = quote.timestamp_ns - 1
     deltas = [OrderBookDelta.clear(instrument.id, 0, timestamp, timestamp)]
-    for side, price in ((OrderSide.BUY, quote.bid), (OrderSide.SELL, quote.ask)):
-        order = BookOrder(side, Price.from_str(str(price)), Quantity.from_str(str(quote.size)), 0)
-        deltas.append(OrderBookDelta(instrument.id, BookAction.ADD, order, 0, 0, timestamp, timestamp))
+    if quote.size > 0:
+        size = Quantity.from_str(f"{quote.size:.{instrument.size_precision}f}")
+        for side, price in ((OrderSide.BUY, quote.bid), (OrderSide.SELL, quote.ask)):
+            order = BookOrder(side, Price.from_str(f"{price:.{instrument.price_precision}f}"), size, 0)
+            deltas.append(OrderBookDelta(instrument.id, BookAction.ADD, order, 0, 0, timestamp, timestamp))
     return OrderBookDeltas(instrument.id, deltas)

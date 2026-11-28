@@ -465,13 +465,6 @@
     {
       "bom-ref": "bybit-quant-data==0.1.0",
       "description": "Alembic migrations and durable data models for Bybit AI Quant",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/packages/quant-data"
-        }
-      ],
       "name": "bybit-quant-data",
       "type": "library",
       "version": "0.1.0"
@@ -479,27 +472,13 @@
     {
       "bom-ref": "bybit-quant-engine==0.1.0",
       "description": "Long-running lifecycle and health boundary for Bybit AI Quant",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/apps/quant-engine"
-        }
-      ],
       "name": "bybit-quant-engine",
       "type": "library",
       "version": "0.1.0"
     },
     {
       "bom-ref": "bybit-quant-execution==0.1.0",
-      "description": "Native offline backtest and continuous synthetic paper execution; no exchange connectivity",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/packages/quant-execution"
-        }
-      ],
+      "description": "Nautilus native replay, synthetic paper and gated Bybit Testnet execution components",
       "licenses": [
         {
           "acknowledgement": "declared",
@@ -513,13 +492,6 @@
     {
       "bom-ref": "bybit-quant-portfolio==0.1.0",
       "description": "Deterministic target-exposure planning without exchange authority",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/packages/quant-portfolio"
-        }
-      ],
       "name": "bybit-quant-portfolio",
       "type": "library",
       "version": "0.1.0"
@@ -527,13 +499,6 @@
     {
       "bom-ref": "bybit-quant-risk==0.1.0",
       "description": "Independent pure deterministic risk veto; no execution or exchange access",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/packages/quant-risk"
-        }
-      ],
       "name": "bybit-quant-risk",
       "type": "library",
       "version": "0.1.0"
@@ -541,13 +506,6 @@
     {
       "bom-ref": "bybit-quant-strategies==0.1.0",
       "description": "Pure deterministic target-exposure strategy families for Bybit AI Quant",
-      "externalReferences": [
-        {
-          "comment": "PackageSource: Local",
-          "type": "distribution",
-          "url": "file:///Users/litlesnow/Desktop/Project/%E5%B9%BB%E6%96%B9%E9%87%8F%E5%8C%96/bybit-quant/python/packages/quant-strategies"
-        }
-      ],
       "name": "bybit-quant-strategies",
       "type": "library",
       "version": "0.1.0"
@@ -853,6 +811,44 @@
       "version": "0.7.1"
     },
     {
+      "bom-ref": "duckdb==2.0.1",
+      "description": "DuckDB in-process database",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://duckdb.org/docs/stable/clients/python/overview"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Issues",
+          "type": "issue-tracker",
+          "url": "https://github.com/duckdb/duckdb-python/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Source",
+          "type": "other",
+          "url": "https://github.com/duckdb/duckdb-python"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changelog",
+          "type": "release-notes",
+          "url": "https://github.com/duckdb/duckdb-python/releases"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "duckdb",
+      "purl": "pkg:pypi/duckdb@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
+    },
+    {
       "bom-ref": "fastapi==0.163.1",
       "description": "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
       "externalReferences": [
@@ -937,6 +933,34 @@
       "purl": "pkg:pypi/filelock@4.2.10",
       "type": "library",
       "version": "4.2.10"
+    },
+    {
+      "bom-ref": "formulaic==1.2.2",
+      "description": "An implementation of Wilkinson formulas.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: documentation",
+          "type": "documentation",
+          "url": "https://matthewwardrop.github.io/formulaic"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: repository",
+          "type": "vcs",
+          "url": "https://github.com/matthewwardrop/formulaic"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "formulaic",
+      "purl": "pkg:pypi/formulaic@1.2.2",
+      "type": "library",
+      "version": "1.2.2"
     },
     {
       "bom-ref": "fqdn==1.6.0",
@@ -1207,6 +1231,34 @@
       "purl": "pkg:pypi/iniconfig@2.3.1",
       "type": "library",
       "version": "2.3.1"
+    },
+    {
+      "bom-ref": "interface_meta==2.0.1",
+      "description": "`interface_meta` provides a convenient way to expose an extensible API with enforced method signatures and consistent documentation.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/matthewwardrop/interface_meta"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/matthewwardrop/interface_meta"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "interface_meta",
+      "purl": "pkg:pypi/interface-meta@2.0.1",
+      "type": "library",
+      "version": "2.0.1"
     },
     {
       "bom-ref": "isoduration==20.11.0",
@@ -1588,6 +1640,44 @@
       "version": "0.22.0"
     },
     {
+      "bom-ref": "narwhals==2.29.0",
+      "description": "Extremely lightweight compatibility layer between dataframe libraries",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://narwhals-dev.github.io/narwhals/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Bug Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/narwhals-dev/narwhals/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/narwhals-dev/narwhals"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/narwhals-dev/narwhals"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "narwhals",
+      "purl": "pkg:pypi/narwhals@2.29.0",
+      "type": "library",
+      "version": "2.29.0"
+    },
+    {
       "bom-ref": "nautilus_trader==1.231.0",
       "description": "Production-grade Rust-native trading engine with deterministic event-driven architecture",
       "externalReferences": [
@@ -1718,6 +1808,118 @@
       "version": "1.45.2"
     },
     {
+      "bom-ref": "opentelemetry-exporter-otlp-proto-common==1.45.2",
+      "description": "OpenTelemetry Protobuf encoding",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/open-telemetry/opentelemetry-python"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-python/tree/main/exporter/opentelemetry-exporter-otlp-proto-common"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "opentelemetry-exporter-otlp-proto-common",
+      "purl": "pkg:pypi/opentelemetry-exporter-otlp-proto-common@1.45.2",
+      "type": "library",
+      "version": "1.45.2"
+    },
+    {
+      "bom-ref": "opentelemetry-proto==1.45.2",
+      "description": "OpenTelemetry Python Proto",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/open-telemetry/opentelemetry-python"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-proto"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "opentelemetry-proto",
+      "purl": "pkg:pypi/opentelemetry-proto@1.45.2",
+      "type": "library",
+      "version": "1.45.2"
+    },
+    {
+      "bom-ref": "opentelemetry-sdk==1.45.2",
+      "description": "OpenTelemetry Python SDK",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/open-telemetry/opentelemetry-python"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-sdk"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "opentelemetry-sdk",
+      "purl": "pkg:pypi/opentelemetry-sdk@1.45.2",
+      "type": "library",
+      "version": "1.45.2"
+    },
+    {
+      "bom-ref": "opentelemetry-semantic-conventions==0.66b2",
+      "description": "OpenTelemetry Semantic Conventions",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/open-telemetry/opentelemetry-python"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-semantic-conventions"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "opentelemetry-semantic-conventions",
+      "purl": "pkg:pypi/opentelemetry-semantic-conventions@0.66b2",
+      "type": "library",
+      "version": "0.66b2"
+    },
+    {
       "bom-ref": "packageurl-python==0.17.6",
       "description": "A purl aka. Package URL parser and builder",
       "externalReferences": [
@@ -1813,6 +2015,29 @@
       "purl": "pkg:pypi/pandas@3.1.1",
       "type": "library",
       "version": "3.1.1"
+    },
+    {
+      "bom-ref": "patsy==1.0.3",
+      "description": "A Python package for describing statistical models and for building design matrices.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata: Home-page",
+          "type": "website",
+          "url": "https://github.com/pydata/patsy"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "name": "License :: OSI Approved :: BSD License"
+          }
+        }
+      ],
+      "name": "patsy",
+      "purl": "pkg:pypi/patsy@1.0.3",
+      "type": "library",
+      "version": "1.0.3"
     },
     {
       "bom-ref": "pip==26.3",
@@ -2081,6 +2306,20 @@
       "version": "2.6.3"
     },
     {
+      "bom-ref": "protobuf==7.36.2",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata: Home-page",
+          "type": "website",
+          "url": "https://developers.google.com/protocol-buffers/"
+        }
+      ],
+      "name": "protobuf",
+      "purl": "pkg:pypi/protobuf@7.36.2",
+      "type": "library",
+      "version": "7.36.2"
+    },
+    {
       "bom-ref": "psutil==7.2.2",
       "description": "Cross-platform lib for process and system monitoring.",
       "externalReferences": [
@@ -2102,6 +2341,60 @@
       "purl": "pkg:pypi/psutil@7.2.2",
       "type": "library",
       "version": "7.2.2"
+    },
+    {
+      "bom-ref": "psycopg==3.3.8",
+      "description": "PostgreSQL database adapter for Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://psycopg.org/psycopg3/docs/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Issue Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/psycopg/psycopg/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Code",
+          "type": "other",
+          "url": "https://github.com/psycopg/psycopg"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Funding",
+          "type": "other",
+          "url": "https://github.com/sponsors/dvarrazzo"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changes",
+          "type": "release-notes",
+          "url": "https://psycopg.org/psycopg3/docs/news.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://psycopg.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "name": "psycopg",
+      "properties": [
+        {
+          "name": "cdx:python:package:required-extra",
+          "value": "binary"
+        }
+      ],
+      "purl": "pkg:pypi/psycopg@3.3.8",
+      "type": "library",
+      "version": "3.3.8"
     },
     {
       "bom-ref": "py-serializable==2.2.0",
@@ -2747,6 +3040,49 @@
       "version": "0.17.5"
     },
     {
+      "bom-ref": "scipy==1.18.1",
+      "description": "Fundamental algorithms for scientific computing in Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: download",
+          "type": "distribution",
+          "url": "https://github.com/scipy/scipy/releases"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: documentation",
+          "type": "documentation",
+          "url": "https://docs.scipy.org/doc/scipy/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/scipy/scipy/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: source",
+          "type": "other",
+          "url": "https://github.com/scipy/scipy"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://scipy.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "name": "License :: OSI Approved :: BSD License"
+          }
+        }
+      ],
+      "name": "scipy",
+      "purl": "pkg:pypi/scipy@1.18.1",
+      "type": "library",
+      "version": "1.18.1"
+    },
+    {
       "bom-ref": "six==1.17.0",
       "description": "Python 2 and 3 compatibility utilities",
       "externalReferences": [
@@ -2834,6 +3170,49 @@
       "purl": "pkg:pypi/starlette@1.10.0",
       "type": "library",
       "version": "1.10.0"
+    },
+    {
+      "bom-ref": "statsmodels==0.15.0",
+      "description": "Statistical computations and models for Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: documentation",
+          "type": "documentation",
+          "url": "https://www.statsmodels.org/stable/index.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: bugtracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/statsmodels/statsmodels/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: changelog",
+          "type": "release-notes",
+          "url": "https://bashtage.github.io/arch/changes.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: repository",
+          "type": "vcs",
+          "url": "https://github.com/statsmodels/statsmodels"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://www.statsmodels.org"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "statsmodels",
+      "purl": "pkg:pypi/statsmodels@0.15.0",
+      "type": "library",
+      "version": "0.15.0"
     },
     {
       "bom-ref": "tomli==2.5.0",
@@ -3272,6 +3651,44 @@
       "purl": "pkg:pypi/websockets@15.0.1",
       "type": "library",
       "version": "15.0.1"
+    },
+    {
+      "bom-ref": "wrapt==2.5.2",
+      "description": "Module for decorators, wrappers and monkey patching.",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://wrapt.readthedocs.io/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Bug Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/GrahamDumpleton/wrapt/issues/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changelog",
+          "type": "release-notes",
+          "url": "https://wrapt.readthedocs.io/en/latest/changes.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/GrahamDumpleton/wrapt"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "wrapt",
+      "purl": "pkg:pypi/wrapt@2.5.2",
+      "type": "library",
+      "version": "2.5.2"
     }
   ],
   "dependencies": [
@@ -3300,6 +3717,7 @@
     },
     {
       "dependsOn": [
+        "psycopg==3.3.8",
         "typing_extensions==4.16.0"
       ],
       "ref": "SQLAlchemy==2.1.8"
@@ -3348,7 +3766,8 @@
     {
       "dependsOn": [
         "SQLAlchemy==2.1.8",
-        "alembic==1.20.1"
+        "alembic==1.20.1",
+        "psycopg==3.3.8"
       ],
       "ref": "bybit-quant-data==0.1.0"
     },
@@ -3359,8 +3778,13 @@
         "bybit-quant-portfolio==0.1.0",
         "bybit-quant-risk==0.1.0",
         "bybit-quant-strategies==0.1.0",
+        "duckdb==2.0.1",
         "fastapi==0.163.1",
+        "opentelemetry-api==1.45.2",
+        "opentelemetry-exporter-otlp-proto-common==1.45.2",
+        "opentelemetry-sdk==1.45.2",
         "psutil==7.2.2",
+        "pyarrow==26.0.1",
         "pydantic==2.14.3",
         "uvicorn==0.54.0",
         "websockets==15.0.1"
@@ -3370,7 +3794,9 @@
     {
       "dependsOn": [
         "bybit-quant-data==0.1.0",
+        "bybit-quant-strategies==0.1.0",
         "fsspec==2026.6.0",
+        "msgspec==0.22.0",
         "nautilus_trader==1.231.0"
       ],
       "ref": "bybit-quant-execution==0.1.0"
@@ -3382,6 +3808,9 @@
       "ref": "bybit-quant-risk==0.1.0"
     },
     {
+      "dependsOn": [
+        "statsmodels==0.15.0"
+      ],
       "ref": "bybit-quant-strategies==0.1.0"
     },
     {
@@ -3425,10 +3854,20 @@
     },
     {
       "dependsOn": [
+        "fsspec==2026.6.0",
+        "numpy==2.5.5",
+        "pandas==3.1.1",
+        "pyarrow==26.0.1"
+      ],
+      "ref": "duckdb==2.0.1"
+    },
+    {
+      "dependsOn": [
         "annotated-doc==0.0.6",
         "anyio==4.16.0",
         "httpx==0.28.1",
         "opentelemetry-api==1.45.2",
+        "opentelemetry-sdk==1.45.2",
         "pydantic==2.14.3",
         "starlette==1.10.0",
         "typing-inspection==0.4.5",
@@ -3439,6 +3878,19 @@
     },
     {
       "ref": "filelock==4.2.10"
+    },
+    {
+      "dependsOn": [
+        "interface_meta==2.0.1",
+        "narwhals==2.29.0",
+        "numpy==2.5.5",
+        "pandas==3.1.1",
+        "pyarrow==26.0.1",
+        "scipy==1.18.1",
+        "typing_extensions==4.16.0",
+        "wrapt==2.5.2"
+      ],
+      "ref": "formulaic==1.2.2"
     },
     {
       "ref": "fqdn==1.6.0"
@@ -3504,6 +3956,9 @@
     },
     {
       "ref": "iniconfig==2.3.1"
+    },
+    {
+      "ref": "interface_meta==2.0.1"
     },
     {
       "dependsOn": [
@@ -3576,6 +4031,15 @@
     },
     {
       "dependsOn": [
+        "duckdb==2.0.1",
+        "packaging==26.3",
+        "pandas==3.1.1",
+        "pyarrow==26.0.1"
+      ],
+      "ref": "narwhals==2.29.0"
+    },
+    {
+      "dependsOn": [
         "click==8.5.1",
         "defusedxml==0.7.1",
         "fsspec==2026.6.0",
@@ -3583,6 +4047,7 @@
         "numpy==2.5.5",
         "pandas==3.1.1",
         "portion==2.6.3",
+        "protobuf==7.36.2",
         "pyarrow==26.0.1",
         "pytz==2026.6",
         "tqdm==4.70.1",
@@ -3608,6 +4073,33 @@
     },
     {
       "dependsOn": [
+        "opentelemetry-proto==1.45.2"
+      ],
+      "ref": "opentelemetry-exporter-otlp-proto-common==1.45.2"
+    },
+    {
+      "dependsOn": [
+        "protobuf==7.36.2"
+      ],
+      "ref": "opentelemetry-proto==1.45.2"
+    },
+    {
+      "dependsOn": [
+        "opentelemetry-api==1.45.2",
+        "opentelemetry-semantic-conventions==0.66b2",
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "opentelemetry-sdk==1.45.2"
+    },
+    {
+      "dependsOn": [
+        "opentelemetry-api==1.45.2",
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "opentelemetry-semantic-conventions==0.66b2"
+    },
+    {
+      "dependsOn": [
         "SQLAlchemy==2.1.8",
         "pytest==9.2.0"
       ],
@@ -3626,9 +4118,19 @@
         "pytest==9.2.0",
         "python-dateutil==4.0.0",
         "pytz==2026.6",
+        "scipy==1.18.1",
         "tzdata==2026.6"
       ],
       "ref": "pandas==3.1.1"
+    },
+    {
+      "dependsOn": [
+        "numpy==2.5.5",
+        "packaging==26.3",
+        "pytest==9.2.0",
+        "scipy==1.18.1"
+      ],
+      "ref": "patsy==1.0.3"
     },
     {
       "dependsOn": [
@@ -3677,6 +4179,9 @@
       "ref": "portion==2.6.3"
     },
     {
+      "ref": "protobuf==7.36.2"
+    },
+    {
       "dependsOn": [
         "packaging==26.3",
         "pytest==9.2.0",
@@ -3684,6 +4189,15 @@
         "ruff==0.17.5"
       ],
       "ref": "psutil==7.2.2"
+    },
+    {
+      "dependsOn": [
+        "anyio==4.16.0",
+        "pytest==9.2.0",
+        "typing_extensions==4.16.0",
+        "tzdata==2026.6"
+      ],
+      "ref": "psycopg==3.3.8"
     },
     {
       "dependsOn": [
@@ -3791,6 +4305,17 @@
       "ref": "ruff==0.17.5"
     },
     {
+      "dependsOn": [
+        "click==8.5.1",
+        "hypothesis==6.170.15",
+        "numpy==2.5.5",
+        "pytest==9.2.0",
+        "ruff==0.17.5",
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "scipy==1.18.1"
+    },
+    {
       "ref": "six==1.17.0"
     },
     {
@@ -3804,6 +4329,19 @@
         "typing_extensions==4.16.0"
       ],
       "ref": "starlette==1.10.0"
+    },
+    {
+      "dependsOn": [
+        "formulaic==1.2.2",
+        "numpy==2.5.5",
+        "packaging==26.3",
+        "pandas==3.1.1",
+        "patsy==1.0.3",
+        "pytest==9.2.0",
+        "ruff==0.17.5",
+        "scipy==1.18.1"
+      ],
+      "ref": "statsmodels==0.15.0"
     },
     {
       "ref": "tomli==2.5.0"
@@ -3856,6 +4394,12 @@
     },
     {
       "ref": "websockets==15.0.1"
+    },
+    {
+      "dependsOn": [
+        "pytest==9.2.0"
+      ],
+      "ref": "wrapt==2.5.2"
     }
   ],
   "metadata": {

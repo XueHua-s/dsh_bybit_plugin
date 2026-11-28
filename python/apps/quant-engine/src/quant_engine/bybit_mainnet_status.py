@@ -1,0 +1,189 @@
+"""Observe the Mainnet owner through one scoped loopback principal."""
+
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field
+from quant_data.commands import CommandState
+
+from .bybit_mainnet_control import MainnetNativeState
+from .bybit_mainnet_control_api import DecimalText, MainnetControlOperations, Symbol, register_mainnet_control
+from .local_capability import LocalCapabilityBroker
+from .local_http_auth import authorize_local_capability
+from .local_http_server import LOOPBACK_HOST, LoopbackCapabilityServer
+from .native_risk_observation import NativeRiskObservation
+from .paper_api_models import Opaque
+from .paper_config import Capability
+from .trading_observation import MainnetTradingBook
+from .venue_history import HistoryRead, register_venue_history
+
+_Counter = Annotated[int, Field(ge=0, le=2**53 - 1)]
+_Measurement = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+class MainnetEmergencyStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    sequence: _Counter
+    permit_active: bool
+    pending_orders: _Counter
+    claimed_pending: _Counter
+    claimed_settled: _Counter
+    outside_orders: _Counter | None
+
+
+class MainnetPositionExitStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    sequence: _Counter
+    request_id: Opaque
+    symbol: Symbol
+    expires_at_ms: _Counter
+    command_state: CommandState | None
+    filled_quantity: DecimalText | None
+
+
+class MainnetOwnerStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    environment: Literal["mainnet"] = "mainnet"
+    state: Literal["observing"] = "observing"
+    protected: bool = True
+    order_submission_allowed: bool = False
+    native_state: MainnetNativeState = "disabled"
+    authorized_until_ms: _Counter | None = None
+    native_market_queue: _Counter | None = None
+    native_execution_event_queue: _Counter | None = None
+    native_acceptance_latency_ms: _Measurement | None = None
+    emergency: MainnetEmergencyStatus | None = None
+    position_exit: MainnetPositionExitStatus | None = None
+    session_id: Opaque
+    generation: _Counter
+    reconciliation_revision: _Counter
+    reconciliation_fresh: bool
+    reconciliation_complete: bool
+    reconciliation_failed: bool
+    reconciliation_latency_ms: _Measurement | None
+    reconciliation_reason: Opaque | None
+    private_stream_healthy: bool
+    private_stream_reason: Opaque | None
+    queued_events: _Counter
+    reconnects: _Counter
+    process_cpu_percent: _Measurement
+    process_peak_rss_bytes: _Counter
+
+
+class MainnetObservationError(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    detail: Literal["authentication_required", "observation_forbidden", "unavailable"]
+
+
+def create_mainnet_status_app(
+    capability: Capability,
+    authority: str,
+    read_status: Callable[[], MainnetOwnerStatus],
+    read_book: Callable[[], MainnetTradingBook],
+    *,
+    control: Capability | None = None,
+    order: Capability | None = None,
+    operations: MainnetControlOperations | None = None,
+    read_risk: Callable[[], NativeRiskObservation] | None = None,
+    read_venue_history: HistoryRead | None = None,
+    account_ref: str = "schema-account",
+) -> FastAPI:
+    app = FastAPI(
+        title="Bybit Quant Mainnet Observation", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None
+    )
+    bearer = HTTPBearer(auto_error=False)
+
+    async def observe(
+        request: Request, principal: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    ) -> None:
+        authorize_local_capability(request, principal, capability, authority, "observe")
+
+    errors: dict[int | str, dict[str, object]] = {code: {"model": MainnetObservationError} for code in (401, 403, 503)}
+
+    @app.get("/api/v1/mainnet/status", dependencies=[Depends(observe)], responses=errors)
+    async def status() -> MainnetOwnerStatus:
+        try:
+            return read_status()
+        except Exception:  # noqa: BLE001 - never expose owner or persistence diagnostics
+            raise HTTPException(503, "unavailable") from None
+
+    @app.get("/api/v1/mainnet/book", dependencies=[Depends(observe)], responses=errors)
+    async def book() -> MainnetTradingBook:
+        try:
+            return read_book()
+        except Exception:  # noqa: BLE001 - the caller only receives fixed availability states
+            raise HTTPException(503, "unavailable") from None
+
+    @app.get("/api/v1/mainnet/risk", dependencies=[Depends(observe)], responses=errors)
+    async def risk() -> NativeRiskObservation:
+        try:
+            if read_risk is None:
+                raise ValueError("risk_observation_unavailable")
+            return read_risk()
+        except Exception:  # noqa: BLE001 - the caller only receives fixed availability states
+            raise HTTPException(503, "unavailable") from None
+
+    register_venue_history(app, "mainnet", observe, read_venue_history)
+    register_mainnet_control(app, authority, capability.session_id, account_ref, control, order, operations)
+    return app
+
+
+@dataclass(frozen=True)
+class MainnetObservationBinding:
+    socket_path: Path
+    port: int
+    control_socket: Path | None = None
+    order_socket: Path | None = None
+
+    def __post_init__(self) -> None:
+        paths = [path for path in (self.socket_path, self.control_socket, self.order_socket) if path is not None]
+        if len(set(paths)) != len(paths) or (self.order_socket is not None and self.control_socket is None):
+            raise ValueError("Mainnet capability scopes require distinct sockets")
+
+
+class MainnetStatusServer(LoopbackCapabilityServer):
+    def __init__(
+        self,
+        binding: MainnetObservationBinding,
+        session_id: str,
+        read_status: Callable[[], MainnetOwnerStatus],
+        read_book: Callable[[], MainnetTradingBook],
+        *,
+        account_ref: str,
+        operations: MainnetControlOperations | None = None,
+        read_risk: Callable[[], NativeRiskObservation] | None = None,
+        read_venue_history: HistoryRead | None = None,
+    ) -> None:
+        authority = f"{LOOPBACK_HOST}:{binding.port}"
+        brokers: list[LocalCapabilityBroker] = []
+
+        def register(path: Path, scope: str) -> Capability:
+            principal = Capability(secrets.token_urlsafe(48).encode("ascii"), session_id, frozenset({scope}))
+            brokers.append(LocalCapabilityBroker(path, principal, f"http://{authority}", environment="mainnet"))
+            return principal
+
+        observer = register(binding.socket_path, "observe")
+        control = None if binding.control_socket is None else register(binding.control_socket, "control")
+        order = None if binding.order_socket is None else register(binding.order_socket, "order")
+        app = create_mainnet_status_app(
+            observer,
+            authority,
+            read_status,
+            read_book,
+            control=control,
+            order=order,
+            operations=operations,
+            read_risk=read_risk,
+            read_venue_history=read_venue_history,
+            account_ref=account_ref,
+        )
+        super().__init__(app, binding.port, tuple(brokers), label="mainnet_status")

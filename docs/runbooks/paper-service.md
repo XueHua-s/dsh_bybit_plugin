@@ -7,6 +7,9 @@ Only LIMIT proposals are supported. The separate DSH native-paper Tools and
 card use this service; legacy `quant_paper`, AI books and `bybit_trade` retain
 their existing paths. The normal `quant-engine` application remains two read-only routes.
 
+For a research trial using fresh public Testnet quotes, use the separate
+[strategy research CLI](strategy-research-approval.md#run-a-prospective-internal-paper-trial).
+
 Native/service/SDK scoped ACCEPTs and the actual built-SDK→CLI process receipt
 are in `sdd/reviews/REVIEW_PAPER_{NATIVE,ADMISSION,SDK}_2026-11-17.md` and
 `sdd/reports/PAPER_SDK_PROCESS_E2E_2026-11-17.md`. The E2E proves native fills,
@@ -30,7 +33,7 @@ uv sync --project python --locked
 uv run --project python --locked quant-engine-paper --help
 ```
 
-The CLI requires `--database`, `--session` and exactly one of
+The CLI requires either `--database` or `--postgres-service`, `--session` and exactly one of
 `--capability-socket` or `--capability-fd`; optional
 `--host` defaults to numeric loopback `127.0.0.1`, `--port` to 8766. Non-loopback
 hosts are rejected. The database must already be migrated; startup never applies
@@ -39,15 +42,38 @@ existing durable database, identify its environment, stop all consumers, and use
 the protected backup/candidate upgrade flow; never substitute a production path
 into this example. Packaged Alembic resources include revision 0004.
 
+## PostgreSQL storage and protected restart
+
+Configure a libpq service named `bybit-quant-paper` for an explicitly migrated
+database. Use a direct connection or a session-pooled connection so PostgreSQL
+can retain the ownership lock for the process lifetime. Two libpq service
+names that resolve to the same database share the lock. The migration and
+backup procedures also apply to the PostgreSQL database. [Connection service files](https://www.postgresql.org/docs/17/libpq-pgservice.html) · [PostgreSQL recovery procedure](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+
+```sh
+uv sync --project python --locked --extra postgres
+uv run --project python --locked --extra postgres quant-engine-paper \
+  --postgres-service bybit-quant-paper --session native-paper-demo \
+  --capability-socket "$PAPER_PRIVATE_SOCKET"
+```
+
+Set `PAPER_PRIVATE_SOCKET` to an unused path in a private directory as described
+below. If PostgreSQL drops the owner connection, the service protects the native
+worker and refuses new orders. Restarting with the same session preserves the
+original receipts and leaves the session protected. Create a new session ID
+when starting a new synthetic run. Order and risk metrics use the committed
+PostgreSQL projection when `--telemetry-port` is configured.
+
 ## Private broker mode for DSH
 
 Broker mode is POSIX-only. The service reserves its numeric loopback HTTP
 listener before making a process-memory capability available through the private
 Unix socket. The dedicated final directory must be canonical, same-user and 0700;
 the socket is 0600. Use an absolute socket path no longer than 100 encoded bytes,
-with no symlink components. On macOS use `/private/tmp`, not the `/tmp` symlink.
-Startup refuses an existing socket/file instead of deleting it. Same-user
-processes share this local trust boundary; it is not process attestation.
+with no symlink components. On macOS use `/private/tmp` for the canonical path.
+The broker can recover a verified socket after a crash. It preserves legacy or
+unrecognized paths for operator inspection. Same-user processes share this local
+trust boundary. [Socket recovery rules](engine-service.md#http-observation-and-lifecycle)
 
 This recipe creates only a new temporary database and migration backup, then
 runs the broker service in the foreground. Run from the repository root after
@@ -80,19 +106,20 @@ uv run --project python --locked quant-engine-paper \
 ```
 
 The foreground service initially reports idle; launching it does not start the
-native fixture or submit an order. It provisions one in-memory
-`builtin-synthetic` fixture bundle (BTCUSDT bars and fixture-owned selector
-evidence) from the canonical internal-paper config; no fixture file, market
-feed, credential or model argument is accepted. Configure the following
+native fixture or submit an order. It provisions an in-memory
+`builtin-synthetic` market (BTCUSDT bars and fixture-owned selector evidence)
+from the canonical internal-paper config. The bootstrap takes its inputs from
+that config. Configure the following
 **nonsecret** fields
 through supported DSH plugin controls, using the exact socket path printed above:
 
-| Setting | Value |
-|---|---|
-| `paperBaseUrl` | `http://127.0.0.1:8766` |
-| `paperSessionId` | `native-paper-demo` |
-| `paperCapabilitySocket` | Printed absolute path ending in `/session.sock` |
-| `paperControlEnabled` | `false` by default; explicit `true` enables synthetic start/stop/submit |
+| Setting                 | Value                                                                   |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `paperBaseUrl`          | `http://127.0.0.1:8766`                                                 |
+| `paperSessionId`        | `native-paper-demo`                                                     |
+| `paperCapabilitySocket` | Printed absolute path ending in `/session.sock`                         |
+| `paperControlEnabled`   | `false` by default; explicit `true` enables synthetic start/stop/submit |
+| `paperFixtureId`        | Defaults to the `builtin-synthetic` bundle provisioned by this service  |
 
 Absent socket/session configuration disables integration; partial or malformed
 configuration fails closed. Do not edit managed Harness profiles or copy the
@@ -110,6 +137,18 @@ The authenticated `GET /api/v1/trading/fixtures/builtin-synthetic` and
 Host facade; the latter accepts an abstain or a fixture-bound decision and
 persists the receipt under its original request ID for recovery. A service
 started without the trusted bootstrap registry keeps these routes unavailable.
+Set `aiBackgroundEnvironment` to `internal_paper` and explicitly enable
+`aiBackgroundLoopEnabled` to use the scheduled paper decision workflow. The
+scheduled Agent receives only the fixture brief and correlated decision tools.
+Start the synthetic service before enabling that workflow. While the session
+is running, the paper owner refreshes the built-in fixture on its 60-second
+evidence cadence. It publishes each immutable snapshot after the same native
+worker confirms the quote. Starting the worker after a long idle period seeds
+it with current evidence. A new proposal using a retired snapshot is rejected.
+The original request ID and payload still recover its durable receipt after
+refresh. The evaluator starts a fresh service for each model acceptance case.
+[Run the internal-paper evaluation](strategy-research-approval.md#evaluate-the-dsh-internal-paper-cycle)
+
 The `Native internal paper / 原生内部模拟` card is an observation-only dashboard:
 the owner-authenticated `/api/bybit-quant/paper` bridge exposes status reads only,
 with no browser Start, Stop or order-submission route. Initial state is Not
@@ -227,14 +266,14 @@ SIGKILL is not graceful shutdown or durable recovery.
 
 ## Authenticated routes and uncertain results
 
-| Method/path | Purpose |
-|---|---|
-| `GET /api/v1/trading/status` | Session readiness/protection and native process state |
-| `POST /api/v1/trading/start` | Start the explicitly configured synthetic session |
-| `POST /api/v1/trading/stop` | Freeze admission and stop native owner; does not flatten positions |
-| `POST /api/v1/trading/commands` | One synthetic LIMIT proposal with stable request identity |
-| `GET /api/v1/trading/commands/{command_id}` | Durable scoped command state |
-| `GET /api/v1/trading/commands/by-request/{request_id}` | Resolve a lost submit response using its original identity |
+| Method/path                                            | Purpose                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------ |
+| `GET /api/v1/trading/status`                           | Session readiness/protection and native process state              |
+| `POST /api/v1/trading/start`                           | Start the explicitly configured synthetic session                  |
+| `POST /api/v1/trading/stop`                            | Freeze admission and stop native owner; does not flatten positions |
+| `POST /api/v1/trading/commands`                        | One synthetic LIMIT proposal with stable request identity          |
+| `GET /api/v1/trading/commands/{command_id}`            | Durable scoped command state                                       |
+| `GET /api/v1/trading/commands/by-request/{request_id}` | Resolve a lost submit response using its original identity         |
 
 The generated SDK uses the separate `contracts/openapi/quant-paper.v1.json`.
 No mutation is automatically retried. After ambiguous timeout/cancellation or
@@ -275,3 +314,10 @@ private provider, built-Host and Client card regressions.
 Loopback tests need permitted local socket binding. Record denied/missing or
 failed checks as such; full root/Python/security/SBOM/release gates are tracked
 in `sdd/reports/VERIFY_GATE_2026-11-17.md`.
+
+The authenticated paper status includes `order_observation_latency_ms`.
+It is null before the worker's first observed order result. The value is the
+last measured interval from local dispatch to consumption of the first
+accepted, filled or rejected native event. It includes interprocess transport
+and polling delay and is scoped to the current synthetic worker. The
+dashboard shows it only after a measurement. Venue latency remains separate.

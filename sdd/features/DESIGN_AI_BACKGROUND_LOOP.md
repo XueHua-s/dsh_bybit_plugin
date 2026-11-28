@@ -1,5 +1,7 @@
 # Design: AI Background Decision Loop
 
+The later [scheduler recovery design](DESIGN_AI_SCHEDULER_RECOVERY.md) adds the Profile lease, durable dispatch barrier and crash recovery to the active loop. The v2 and v3 state descriptions below are historical.
+
 ## Outcome and scope
 
 Add a default-off, bounded DSH Agent wake-up loop for Testnet and internal-paper

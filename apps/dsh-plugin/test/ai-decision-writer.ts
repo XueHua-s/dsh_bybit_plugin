@@ -4,7 +4,7 @@ import { persistAiDecision } from '../dist/lib/ai-decision-writer.js'
 import { initialState, type StateDocument, type Store } from '../dist/lib/state.js'
 import type { DecisionReceipt } from '../src/lib/ai-scheduler.js'
 
-function makeStore(shouldFail: () => boolean, events: string[]): { store: Store, state: StateDocument } {
+function makeStore(shouldFail: () => boolean, events: string[]): { store: Store; state: StateDocument } {
   const state = initialState(1000, 1)
   const store: Store = {
     get: () => state,
@@ -39,9 +39,15 @@ function receipt(events: string[]): DecisionReceipt {
   const nextTrack = createTrack(900, 2)
 
   assert.throws(
-    () => persistAiDecision({
-      store, previousTrack, nextTrack, decisionId: 'decision-failed', status: 'open', receipt: receipt(events),
-    }),
+    () =>
+      persistAiDecision({
+        store,
+        previousTrack,
+        nextTrack,
+        decisionId: 'decision-failed',
+        status: 'open',
+        receipt: receipt(events),
+      }),
     /simulated state-file write failure/,
   )
   assert.strictEqual(state.ai, previousTrack, 'failed persistence restores the shared AI track')
@@ -79,14 +85,15 @@ function receipt(events: string[]): DecisionReceipt {
   state.ai = newerTrack
 
   assert.throws(
-    () => persistAiDecision({
-      store,
-      previousTrack,
-      nextTrack: createTrack(900, 2),
-      decisionId: 'decision-stale',
-      status: 'open',
-      receipt: receipt(events),
-    }),
+    () =>
+      persistAiDecision({
+        store,
+        previousTrack,
+        nextTrack: createTrack(900, 2),
+        decisionId: 'decision-stale',
+        status: 'open',
+        receipt: receipt(events),
+      }),
     /ai_track_changed_during_decision/,
   )
   assert.strictEqual(state.ai, newerTrack, 'a stale decision cannot overwrite a newer track')
@@ -100,7 +107,12 @@ function receipt(events: string[]): DecisionReceipt {
   state.ai = previousTrack
   const nextTrack = createTrack(900, 2)
   const committed = persistAiDecision({
-    store, previousTrack, nextTrack, decisionId: 'decision-saved', status: 'open', receipt: receipt(events),
+    store,
+    previousTrack,
+    nextTrack,
+    decisionId: 'decision-saved',
+    status: 'open',
+    receipt: receipt(events),
   })
 
   assert.strictEqual(state.ai, nextTrack)
@@ -126,22 +138,19 @@ function receipt(events: string[]): DecisionReceipt {
   assert.deepEqual(committed, { decisionId: 'decision-first', status: 'open', persistedAt: 2 })
 
   assert.throws(
-    () => persistAiDecision({
-      store,
-      previousTrack: firstTrack,
-      nextTrack: createTrack(800, 3),
-      decisionId: 'decision-stale-after-success',
-      status: 'open',
-      receipt: receipt(events),
-    }),
+    () =>
+      persistAiDecision({
+        store,
+        previousTrack: firstTrack,
+        nextTrack: createTrack(800, 3),
+        decisionId: 'decision-stale-after-success',
+        status: 'open',
+        receipt: receipt(events),
+      }),
     /ai_track_changed_during_decision/,
   )
   assert.strictEqual(state.ai, committedTrack, 'a later stale write preserves the committed track')
-  assert.deepEqual(
-    events,
-    ['store-write', 'receipt-commit'],
-    'a stale write after success adds no receipt event',
-  )
+  assert.deepEqual(events, ['store-write', 'receipt-commit'], 'a stale write after success adds no receipt event')
 }
 
 console.log('ai decision writer: 5 persistence/receipt checks passed')

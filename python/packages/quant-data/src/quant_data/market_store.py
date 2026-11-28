@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Protocol
 
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.engine import URL, Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+from .market_instrument_store import INSTRUMENT_METADATA_REVISION, MarketInstrumentStore
 from .migrations import revision_is_at_least
 from .models import MarketSnapshotProjection
+from .postgres_runtime import postgres_service_engine
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,11 +69,14 @@ def _decimal(value: str | None) -> Decimal | None:
 
 
 class MarketSnapshotStore:
-    """Own ORM details for one explicit, already-migrated SQLite database."""
+    """Own reads and writes for one explicit, already-migrated market database."""
 
-    def __init__(self, sessions: sessionmaker[Session], *, engine: Engine | None = None) -> None:
+    def __init__(
+        self, sessions: sessionmaker[Session], *, engine: Engine | None = None, instruments_enabled: bool = False
+    ) -> None:
         self._sessions = sessions
         self._engine = engine
+        self.instruments = MarketInstrumentStore(sessions) if instruments_enabled else None
 
     @classmethod
     def sqlite(cls, database: Path) -> MarketSnapshotStore:
@@ -75,33 +84,72 @@ class MarketSnapshotStore:
         target = database.expanduser().resolve()
         if not target.is_file():
             raise FileNotFoundError(f"market database does not exist: {target}")
-        engine = create_engine(URL.create("sqlite", database=str(target)))
-        with engine.connect() as connection:
-            tables = set(inspect(connection).get_table_names())
-            migrated = revision_is_at_least(connection, "0005_market_snapshot_projection")
-        if "market_snapshot_projections" not in tables or not migrated:
+        return cls._migrated(create_engine(URL.create("sqlite", database=str(target))))
+
+    @classmethod
+    def postgres(cls, service: str) -> MarketSnapshotStore:
+        """Open a migrated PostgreSQL database by local libpq service name."""
+        return cls._migrated(postgres_service_engine(service))
+
+    @classmethod
+    def _migrated(cls, engine: Engine) -> MarketSnapshotStore:
+        try:
+            with engine.begin() as connection:
+                if engine.dialect.name == "postgresql":
+                    connection.execute(text("SET LOCAL statement_timeout = '3s'"))
+                if not inspect(connection).has_table("market_snapshot_projections") or not revision_is_at_least(
+                    connection, "0005_market_snapshot_projection"
+                ):
+                    raise RuntimeError("market database must be migrated to 0005_market_snapshot_projection")
+                instruments_enabled = revision_is_at_least(connection, INSTRUMENT_METADATA_REVISION)
+        except SQLAlchemyError:
             engine.dispose()
-            raise RuntimeError("market database must be migrated to 0005_market_snapshot_projection")
-        return cls(sessionmaker(engine, expire_on_commit=False), engine=engine)
+            raise RuntimeError("market database is unavailable") from None
+        except RuntimeError:
+            engine.dispose()
+            raise
+        return cls(sessionmaker(engine, expire_on_commit=False), engine=engine, instruments_enabled=instruments_enabled)
+
+    @contextmanager
+    def _transaction(self) -> Iterator[Session]:
+        try:
+            with self._sessions.begin() as session:
+                if session.get_bind().dialect.name == "postgresql":
+                    session.execute(text("SET LOCAL statement_timeout = '3s'"))
+                yield session
+        except SQLAlchemyError:
+            raise RuntimeError("market database is unavailable") from None
 
     def upsert(self, record: MarketSnapshotRecord) -> None:
         """Atomically replace one environment/symbol projection."""
         self._validate(record)
-        with self._sessions.begin() as session:
+        values = {
+            "last_price": _price_text(record.last_price),
+            "bid_price": _price_text(record.bid_price),
+            "ask_price": _price_text(record.ask_price),
+            "event_time_ms": record.event_time_ms,
+            "received_at": record.received_at,
+            "source": record.source,
+        }
+        with self._transaction() as session:
+            if session.get_bind().dialect.name == "postgresql":
+                incoming = postgres_insert(MarketSnapshotProjection).values(
+                    environment=record.environment, symbol=record.symbol, **values
+                )
+                session.execute(
+                    incoming.on_conflict_do_update(
+                        index_elements=(MarketSnapshotProjection.environment, MarketSnapshotProjection.symbol),
+                        set_={field: incoming.excluded[field] for field in values},
+                        where=incoming.excluded.event_time_ms >= MarketSnapshotProjection.event_time_ms,
+                    )
+                )
+                return
             row = session.scalar(
                 select(MarketSnapshotProjection).where(
                     MarketSnapshotProjection.environment == record.environment,
                     MarketSnapshotProjection.symbol == record.symbol,
                 )
             )
-            values = {
-                "last_price": _price_text(record.last_price),
-                "bid_price": _price_text(record.bid_price),
-                "ask_price": _price_text(record.ask_price),
-                "event_time_ms": record.event_time_ms,
-                "received_at": record.received_at,
-                "source": record.source,
-            }
             if row is None:
                 session.add(MarketSnapshotProjection(environment=record.environment, symbol=record.symbol, **values))
             else:
@@ -109,7 +157,7 @@ class MarketSnapshotStore:
                     setattr(row, key, value)
 
     def latest(self, environment: str, symbol: str) -> MarketSnapshotRecord | None:
-        with self._sessions() as session:
+        with self._transaction() as session:
             row = session.scalar(
                 select(MarketSnapshotProjection).where(
                     MarketSnapshotProjection.environment == environment,
@@ -148,5 +196,3 @@ class MarketSnapshotStore:
             or len(record.source) > 128
         ):
             raise ValueError("market snapshot provenance is incomplete")
-        for price in (record.last_price, record.bid_price, record.ask_price):
-            _price_text(price)

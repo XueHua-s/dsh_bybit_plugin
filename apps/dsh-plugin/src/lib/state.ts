@@ -7,7 +7,17 @@
  * project never receives trading state, and every write is atomic: a reader
  * either sees the previous document or the next one.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  copyFileSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { DecisionTrack } from './ai-types.js'
@@ -76,7 +86,8 @@ export interface Store {
 
 /** Directory that holds the state file. */
 export function defaultStateDir(): string {
-  const home = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
+  const home =
+    process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
   return join(home, 'bybit-quant')
 }
 
@@ -102,19 +113,29 @@ export function initialState(startingBalance: number, now = Date.now()): StateDo
 }
 
 /** Open (or create) the state document. */
-export function createStore({ file, startingBalance }: { file: string, startingBalance: number }): Store {
+export function createStore({ file, startingBalance }: { file: string; startingBalance: number }): Store & {
+  refresh(): void
+} {
   assertDocument(file, startingBalance)
   let state = initialState(startingBalance)
 
+  /** Reread the book when taking scheduler ownership from another Host. */
+  function refresh(): void {
+    if (!existsSync(file)) {
+      state = initialState(startingBalance)
+      return
+    }
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<StateDocument> | null
+    if (parsed?.version !== 1 || typeof parsed.paper !== 'object' || parsed.paper === null) {
+      throw new Error('unexpected document shape')
+    }
+    state = normalize(parsed, startingBalance)
+  }
+
   /** Read the file once, repairing a missing or malformed document. */
   function load(): void {
-    if (!existsSync(file)) return
     try {
-      const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<StateDocument> | null
-      if (parsed?.version !== 1 || typeof parsed.paper !== 'object' || parsed.paper === null) {
-        throw new Error('unexpected document shape')
-      }
-      state = normalize(parsed, startingBalance)
+      refresh()
     } catch (error) {
       // Keep the unreadable file for inspection instead of destroying it.
       try {
@@ -132,18 +153,27 @@ export function createStore({ file, startingBalance }: { file: string, startingB
     mkdirSync(dirname(file), { recursive: true })
     const temporary = `${file}.tmp-${String(process.pid)}`
     const next = `${JSON.stringify(state, null, 2)}\n`
-    writeFileSync(temporary, next, { encoding: 'utf8', mode: 0o600 })
+    writeFileSync(temporary, next, { encoding: 'utf8', mode: 0o600, flush: true })
     if (existsSync(file)) {
       const backupTemporary = `${file}.bak.tmp-${String(process.pid)}`
       copyFileSync(file, backupTemporary)
       renameSync(backupTemporary, `${file}.bak`)
     }
     renameSync(temporary, file)
+    if (process.platform !== 'win32') {
+      const directory = openSync(dirname(file), 'r')
+      try {
+        fsyncSync(directory)
+      } finally {
+        closeSync(directory)
+      }
+    }
   }
 
   load()
 
   return {
+    refresh,
     get(): StateDocument {
       return state
     },

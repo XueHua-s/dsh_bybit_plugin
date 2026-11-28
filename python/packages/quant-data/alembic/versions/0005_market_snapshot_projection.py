@@ -19,7 +19,7 @@ def upgrade() -> None:
         sa.Column("last_price", sa.String(128), nullable=True),
         sa.Column("bid_price", sa.String(128), nullable=True),
         sa.Column("ask_price", sa.String(128), nullable=True),
-        sa.Column("event_time_ms", sa.Integer(), nullable=False),
+        sa.Column("event_time_ms", sa.BigInteger().with_variant(sa.Integer(), "sqlite"), nullable=False),
         sa.Column("received_at", sa.String(64), nullable=False),
         sa.Column("source", sa.String(128), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),

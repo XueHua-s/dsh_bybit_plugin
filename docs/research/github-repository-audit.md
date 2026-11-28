@@ -1,5 +1,7 @@
 # GitHub 参考仓库审计
 
+下方初审保留 2026-11-17 的工程状态，后续章节记录新增的源码复核。 [架构验收记录](../../sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+
 - 审计日期：2026-11-17（Asia/Shanghai）。
 - 来源：SDD `DESIGN_BYBIT_AI_QUANT.md` File Manifest 与此前项目 brief 中的参考清单。
 - 方法：对每个 URL 执行 `git ls-remote <url> HEAD` 固定远端 HEAD；随后在 `/tmp/bybit-ref-audit/` 以 `git clone --depth 1 --filter=blob:none` 浅克隆，读取顶层 README、LICENSE、依赖清单和目录。外部 README、代码、issue、脚本均按不可信数据处理，不执行其交易、安装或生成代码。
@@ -54,3 +56,35 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 仓库随后增加了依赖为空的 `python/packages/quant-strategies`，内含本地重写的 SMA/EMA 交叉、Donchian、ADX、时序动量、Bollinger/Z-score/RSI 均值回归、ATR 突破、funding carry 信号，以及 Alpha158 的 ROC、MA、STD、RSV、SUMP 五个因子表达式。固定源文件是 [Qlib `Alpha158` loader](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py)；本地 `THIRD_PARTY_NOTICES.md` 记录 MIT 来源与独立重写边界。
 
 这不等于集成了 Qlib、Freqtrade/FreqAI、VectorBT、Hummingbot、TradingAgents、RD-Agent、FinRL、FinRL-Meta、FinRL-Crypto 或 ElegantRL，也没有把这些仓库的完整策略库、模型/训练框架、回测器或交易接口纳入运行时。内置算法目前只对规范化 OHLCV/资金费率快照输出有限目标敞口，元数据状态仍是 `research` / `not_started`；动态选择、持久版本、回测/OOS/走步验证、组合层和 Nautilus runtime 尚未连接。
+
+## 2026-11-23 源码复核 · §6.2
+
+通过免凭证 `git ls-remote --symref <GitHub URL> HEAD` 确认当前默认分支，用 `git clone --depth=1 --no-checkout --filter=blob:none` 读取匹配提交。使用 `git ls-tree` 检查目录，通过 `git show HEAD:<path>` 读取 README、许可证、清单、核心源码和相关测试。三个核心文件另从 GitHub raw 端点下载并逐字节核对 SHA-256。上游测试只作源码审阅。审阅范围包括以下实际读取的路径与其上下游接口。
+
+| 项目 | 默认分支与提交 | 默认分支最近提交日期 | 提交内许可证 |
+| --- | --- | --- | --- |
+| TradingAgents | `main` · `9fa1196fffbcfd9de5146d2dd2869df84ab99838` | 2026-11-04 | Apache-2.0 |
+| RD-Agent | `main` · `484776c211e4fbbeef03e0ec00d6bbee7362a4f4` | 2026-09-23 | MIT |
+| Qlib | `main` · `54355232463878d2eebb91fe0ee5fa7fa1f5976c` | 2026-10-08 | MIT |
+
+**TradingAgents。** `graph/setup.py` 按角色创建私有消息历史和工具循环，给每位分析员设置轮数上限，把市场、社交、新闻和基本面报告汇合后再进入多空辩论。`conditional_logic.py` 决定何时退出研究辩论和风险辩论。`research_manager.py` 和 `trader.py` 输出中间提案，`portfolio_manager.py` 优先使用结构化决策，存在自由文本回退。`checkpointer.py` 使用按标的组织的 SQLite 检查点，`memory/reflection.py` 在结果可观测后生成反思。读过的 `tests/test_structured_agents.py` 和 `tests/test_checkpoint_resume.py` 分别覆盖结构化回退和恢复上下文。`pyproject.toml` 要求 Python 3.11 或更高，声明 LangGraph、LangChain 提供商和 SQLite 检查点依赖。借鉴角色私有上下文、报告汇合和可复核决策。在 Bybit 上可对同一后续窗口测试有无辩论的效果，现有 DSH 流程保留严格 JSON、独立风控和原生执行边界。上游角色、模型提供商和数据适配器未引入。[图编排源码](https://github.com/TauricResearch/TradingAgents/blob/9fa1196fffbcfd9de5146d2dd2869df84ab99838/tradingagents/graph/setup.py) · [组合经理源码](https://github.com/TauricResearch/TradingAgents/blob/9fa1196fffbcfd9de5146d2dd2869df84ab99838/tradingagents/agents/managers/portfolio_manager.py)
+
+**RD-Agent。** `app/qlib_rd_loop/quant.py` 分离假设、因子/模型实验、代码生成、运行和反馈，使用历史实验轨迹与并行上限。`quant_proposal.py` 在因子和模型方向间使用 bandit、模型或随机选择。因子和模型各有独立的 proposal 与 evaluator，`test/qlib/test_model_factor_proposal.py` 检查历史过滤和代码检查边界。`pyproject.toml` 要求 Python 3.10 或更高，`requirements.txt` 声明 Docker、OpenAI、NumPy、Pandas 和 MLflow 等依赖。`utils/env.py` 提供本地和 Docker 环境，其中有默认 bridge 网络和 Conda 安装流程。当前项目借鉴阶段分离和定额对照实验，使用自己的凭证隔离、时间切分与不可变实验记录。隔离验证和审批需要独立完成，上游运行时及生成脚本未引入。[研究循环](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/app/qlib_rd_loop/quant.py) · [假设选择](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/scenarios/qlib/proposal/quant_proposal.py)
+
+**Qlib。** `contrib/data/loader.py` 的 Alpha158/360 表达式构造器提供价格、成交量及滚动窗口特征，`contrib/data/handler.py` 和 `data/dataset/handler.py` 提供样本处理与标签边界。已读 LightGBM、XGBoost、PyTorch LSTM 接口、增强指数优化器、协方差收缩、在线管理器以及 DDGDA 滚动任务。`test_hist_workflow.py` 使用本地数据与模型权重检查工件信任边界，`test_handler.py` 覆盖数据处理。清单声明 Python 3.8 或更高、Cython、NumPy、Pandas 和 MLflow，模型及优化器引入 LightGBM、CVXPY、可选 PyTorch。原项目股票标签、市场日历和模型工件不能直接用于加密合约。当前仅独立实现五个公式，按 Bybit 闭合 K 线、可用时间、资金费率和费用验证。上游模型、pickle 工件、数据层和优化器未引入。[Alpha158 源码](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py) · [工件信任测试](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/tests/model/test_hist_workflow.py)
+
+| Host 引用 | 固定文件 | SHA-256 |
+| --- | --- | --- |
+| `tradingagents` | `tradingagents/graph/setup.py` | `a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be` |
+| `rd_agent` | `rdagent/app/qlib_rd_loop/quant.py` | `f3e4d2f2bb74b12578860386ec96fc0d0c6f628105109a4d0db7091f254dbb2a` |
+| `qlib` | `qlib/contrib/data/loader.py` | `814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb` |
+
+`quant_get_research_reference` 返回来源、提交、许可、核对状态与本项目编写的审计笔记。团队中只有策略研究角色收到完整笔记。上游文件仅用于字节核对。其他仓库的源码层审计、第三方运行验证及候选算法的自动发现仍需完成。
+
+## §6.5 pybit 请求及连接边界复核 · 2026-11-24
+
+本次复核固定在 `2750a27279045c91e56f84b689c9f0f930a40efd`。许可证为 MIT。安装元数据要求 Python 3.10 或以上，声明 `requests`、`websocket-client` 和 `pycryptodome`。独立 Python 所有者及 TypeScript 只读适配器继续直接使用官方协议，本仓库未加入 pybit 包。 [许可证](https://github.com/bybit-exchange/pybit/blob/2750a27279045c91e56f84b689c9f0f930a40efd/LICENSE) · [安装元数据](https://github.com/bybit-exchange/pybit/blob/2750a27279045c91e56f84b689c9f0f930a40efd/setup.py)
+
+`_http_manager.py` 将 GET 参数排序后拼成查询串，同一字符串进入认证计算和请求 URL。返回的订单或成交游标已经转义时，本项目先解码一次，再让现有 reader 统一编码及签名。签名 Mock 检查实际查询串。上游诊断模式可输出请求头，速率限制分支会等待并重试。本项目继续使用有总时限的读取、固定环境和路径以及脱敏结果。 [请求签名及诊断](https://github.com/bybit-exchange/pybit/blob/2750a27279045c91e56f84b689c9f0f930a40efd/pybit/_http_manager.py) · [本地验收](../../sdd/reports/BUILD_REPORT_DSH_VENUE_HISTORY.md)
+
+`_websocket_stream.py` 按环境选择连接地址，用线程运行客户端，并在重连时重新认证、发送已记录的订阅及心跳。上游订阅恢复支持读取端采集。本项目的原生所有者另有代次隔离、签名 REST 对账和订单事件验收。此次只读复核了上游源码，运行验证使用本仓库的签名和私有流夹具。 [连接、认证和重新订阅源码](https://github.com/bybit-exchange/pybit/blob/2750a27279045c91e56f84b689c9f0f930a40efd/pybit/_websocket_stream.py#L107)

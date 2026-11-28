@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import fcntl
 import hashlib
 import json
 import threading
 import time
 from dataclasses import asdict
 from decimal import Decimal
-from pathlib import Path
 from uuid import uuid4
 
-from quant_data.admission_contracts import AccountingModel, AdmissionDecision, NativeObservation, SessionSnapshot
+from quant_data.admission_contracts import AdmissionDecision, PaperFundingSettlement, SessionSnapshot
 from quant_data.admission_store import AdmissionStore
 from quant_data.commands import (
     CommandRecord,
@@ -27,19 +25,25 @@ from quant_data.commands import (
 )
 from quant_data.cycle_receipt_store import CycleReceiptStore
 from quant_data.ledger import CommandLedger
-from quant_data.migrations import revision_is_at_least
-from quant_execution.paper_models import PaperOrder, PaperSnapshot
+from quant_data.paper_trial_store import PaperTrialStore
+from quant_data.postgres_owner import OwnerUnavailable
+from quant_execution.paper_models import PaperDepth, PaperOrder, PaperSnapshot
 from quant_execution.paper_runtime import PaperRuntime
 from quant_risk.evaluator import evaluate
 from quant_risk.models import OrderIntent
-from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import sessionmaker
 
 from . import paper_cycle_service
+from .builtin_paper_market import BuiltinPaperMarket, FixtureSuperseded, matches_native_quote
+from .operator_telemetry import RuntimeTelemetry
 from .paper_api_models import PaperStatus, SubmitRequest
 from .paper_config import PaperConfig
 from .paper_context import risk_context
+from .paper_cycle_service import AiOrderBinding
+from .paper_database import PaperDatabase
+from .paper_market_ingestion import ingest_loop
+from .paper_observations import PaperObservations, UnknownPaperOrder
+from .paper_risk_mark import MS, economic_sample, mark_book, native_running, reconciled
 
 
 class PaperUnavailable(RuntimeError):
@@ -53,11 +57,19 @@ def _digest(value: object) -> str:
 class PaperAdmission:
     """Serialized synthetic account authority with durable risk and dispatch state."""
 
-    def __init__(self, config: PaperConfig) -> None:
+    def __init__(
+        self,
+        config: PaperConfig,
+        *,
+        telemetry: RuntimeTelemetry | None = None,
+        market: BuiltinPaperMarket | None = None,
+    ) -> None:
         self.config = config
+        self._market = market
+        self._telemetry = telemetry
         self._owner = str(uuid4())
         self._lock = threading.RLock()
-        self._file: int | None = None
+        self._database: PaperDatabase | None = None
         self._state = "idle"
         self._store: AdmissionStore | None = None
         self._ledger: CommandLedger | None = None
@@ -66,48 +78,43 @@ class PaperAdmission:
         self._snapshot: SessionSnapshot | None = None
         self._poll: asyncio.Task[None] | None = None
         self._pending = 0
-        self._ids: dict[str, str] = {}
-        self._totals: dict[str, tuple[Decimal, Decimal]] = {}
-        self._peak_equity = config.fixtures[0].starting_balance
-        self._consumed_bid: dict[str, Decimal] = {}
-        self._consumed_ask: dict[str, Decimal] = {}
+        self._observations = PaperObservations(config.session_id, self._owner)
+        self._equity_sample: tuple[object, ...] | None = None
+        self._funding_rates: dict[str, Decimal] = {}
 
-    async def open(self) -> None:
-        await asyncio.to_thread(self._open)
-        self._poll = asyncio.create_task(self._ingest_loop(), name="paper-native-ingestion")
+    async def open(self, database: PaperDatabase | None = None) -> None:
+        await asyncio.to_thread(self._open, database)
+        self._poll = asyncio.create_task(ingest_loop(self), name="paper-native-ingestion")
 
-    def _open(self) -> None:
-        import os
-
-        path = self.config.database.resolve()
-        if not path.is_file() or path.is_symlink():
-            raise PaperUnavailable("pre_migrated_isolated_database_required")
-        fd = os.open(Path(str(path) + ".paper.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    def _open(self, database: PaperDatabase | None) -> None:
+        self._owns_database = database is None
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
-            with engine.connect() as connection:
-                if not revision_is_at_least(connection, "0004_admission_state"):
-                    raise PaperUnavailable("paper_schema_required")
-            sessions = sessionmaker(engine, expire_on_commit=False)
-            self._store = AdmissionStore(sessions)
-            self._receipt_store = CycleReceiptStore(sessions)
-            self._ledger = CommandLedger(sessions)
-            self._snapshot = self._store.open_session(
-                Environment.INTERNAL_PAPER,
-                self.config.session_id,
+            database = PaperDatabase(self.config.database) if database is None else database
+            self._snapshot = database.open_session(
                 self.config.session_id,
                 self._owner,
                 _digest({"policy": asdict(self.config.policy), "accounting": "linear_perpetual"}),
                 self.config.fixtures[0].starting_balance,
-                AccountingModel.LINEAR_PERPETUAL,
+                time.time_ns() // MS,
             )
-            self._receipt_store.protect_inflight(self.config.session_id, self._owner)
-            self._file = fd
+            self._store = AdmissionStore(database.sessions)
+            self._receipt_store = CycleReceiptStore(database.sessions)
+            self._ledger = CommandLedger(database.sessions)
+            self._database = database
             self._state = "protected" if self._snapshot.protected else "idle"
         except Exception:  # noqa: BLE001 - fail closed at native/persistence boundary
-            os.close(fd)
+            if database is not None and self._owns_database:
+                database.close()
             raise PaperUnavailable("paper_database_or_ownership_unavailable") from None
+
+    def _require_owner(self, *, periodic: bool = False) -> None:
+        if self._database is None:
+            raise PaperUnavailable("database_unavailable")
+        try:
+            self._database.require_owner(periodic=periodic)
+        except OwnerUnavailable:
+            self._protect("database_ownership_lost")
+            raise PaperUnavailable("database_ownership_lost") from None
 
     async def start(self) -> PaperStatus:
         return await asyncio.to_thread(self._start)
@@ -118,11 +125,17 @@ class PaperAdmission:
                 return self._status()
             if self._state != "idle":
                 raise PaperUnavailable("explicit_new_session_required")
+            self._require_owner()
             try:
-                self._runtime = PaperRuntime(self.config.fixtures)
+                market = self._market
+                candidate = None if market is None else market.for_time(time.time_ns())
+                self._runtime = PaperRuntime(self.config.fixtures if candidate is None else candidate.fixtures)
                 native = self._runtime.start()
                 if native.account_id != self.config.policy.account_id or not native.process_alive:
                     raise PaperUnavailable("native_account_unavailable")
+                self._require_owner()
+                if market is not None and candidate is not None:
+                    market.publish(candidate, native)
                 self._state = "running"
             except Exception:  # noqa: BLE001 - fail closed at native/persistence boundary
                 self._protect("native_start_failed")
@@ -132,25 +145,60 @@ class PaperAdmission:
     async def planning_snapshot(self) -> tuple[SessionSnapshot, PaperSnapshot]:
         return await paper_cycle_service.planning_snapshot(self)
 
+    async def advance_research_market(
+        self, depth: PaperDepth, funding_rate: Decimal, funding: tuple[PaperTrialStore, PaperFundingSettlement] | None
+    ) -> None:
+        await asyncio.to_thread(self._advance_research_market, depth, funding_rate, funding)
+
+    def _advance_research_market(
+        self, depth: PaperDepth, funding_rate: Decimal, funding: tuple[PaperTrialStore, PaperFundingSettlement] | None
+    ) -> None:
+        with self._lock:
+            store, _, runtime = self._required()
+            self._drain()
+            before = runtime.snapshot()
+            if self._state != "running" or depth.symbol is None or before.open_order_ids:
+                raise PaperUnavailable("paper_market_advance_fenced")
+            self._require_owner()
+            try:
+                self._record_risk_mark(before)
+                if funding is not None:
+                    self._observations.settle_funding(store, runtime, *funding)
+                runtime.feed(depth)
+                self._observations.advance_depth(depth.symbol)
+                self._funding_rates[depth.symbol] = funding_rate
+                self._record_risk_mark(runtime.snapshot())
+            except Exception:  # noqa: BLE001 - failed or uncertain market/account advancement fences this owner
+                self._protect("research_market_advance_failed")
+                raise PaperUnavailable("research_market_advance_failed") from None
+
+    async def settle_research_order(self, order: CommandRecord) -> CommandRecord:
+        return await asyncio.to_thread(self._settle_research_order, order)
+
+    def _settle_research_order(self, order: CommandRecord) -> CommandRecord:
+        with self._lock:
+            store, ledger, runtime = self._required()
+            if self._state != "running":
+                raise PaperUnavailable("paper_not_running")
+            self._require_owner()
+            try:
+                settled = self._observations.settle_order(store, ledger, runtime, order)
+                self._record_risk_mark(runtime.snapshot())
+                return settled
+            except Exception:  # noqa: BLE001 - command identity or terminal evidence may be uncertain
+                self._protect("research_order_unsettled")
+                raise PaperUnavailable("research_order_unsettled") from None
+
     async def submit(self, request: SubmitRequest) -> CommandRecord:
         return await self._submit_async(request)
 
-    async def submit_ai_order(
-        self,
-        request: SubmitRequest,
-        *,
-        request_digest: str,
-        decision_id: str,
-        fixture_digest: str,
-    ) -> CommandRecord:
-        return await paper_cycle_service.submit_ai_order(
-            self, request, request_digest=request_digest, decision_id=decision_id, fixture_digest=fixture_digest
-        )
+    async def submit_ai_order(self, request: SubmitRequest, binding: AiOrderBinding) -> CommandRecord:
+        return await self._submit_async(request, binding)
 
     async def _submit_async(
         self,
         request: SubmitRequest,
-        binding: tuple[str, str, str] | None = None,
+        binding: AiOrderBinding | None = None,
     ) -> CommandRecord:
         if self._pending >= self.config.queue_capacity:
             raise PaperUnavailable("admission_queue_full")
@@ -170,17 +218,18 @@ class PaperAdmission:
 
                 job.add_done_callback(completed)
 
-    def _submit_guarded(self, request: SubmitRequest, binding: tuple[str, str, str] | None = None) -> CommandRecord:
+    def _submit_guarded(self, request: SubmitRequest, binding: AiOrderBinding | None = None) -> CommandRecord:
         with self._lock:
+            self._require_owner()
             try:
                 return self._submit(request, binding)
-            except LedgerConflict:
+            except (LedgerConflict, FixtureSuperseded):
                 raise
             except Exception:  # noqa: BLE001 - native/persistence uncertainty freezes before releasing writer
                 self._protect("admission_or_dispatch_failed")
                 raise PaperUnavailable("admission_or_dispatch_failed") from None
 
-    def _submit(self, request: SubmitRequest, binding: tuple[str, str, str] | None = None) -> CommandRecord:
+    def _submit(self, request: SubmitRequest, binding: AiOrderBinding | None = None) -> CommandRecord:
         with self._lock:
             store, ledger, runtime = self._required()
             self._drain()
@@ -196,26 +245,19 @@ class PaperAdmission:
                 Decimal(request.quantity),
                 Decimal(request.limit_price),
             )
-            now = time.time_ns()
             durable = store.snapshot(self.config.session_id, self._owner)
             native = runtime.snapshot()
             now = time.time_ns()
-            self._peak_equity = max(self._peak_equity, native.equity)
-            durable_positions = {item.symbol: item.quantity for item in durable.positions if item.quantity}
-            native_positions = {
-                item.symbol: item.position_quantity for item in native.instruments if item.position_quantity
-            }
-            if (
-                not native.process_alive
-                or native.status != "running"
-                or not native.event_stream_complete
-                or native.failure_reason is not None
-                or durable_positions != native_positions
-                or abs(durable.balance - native.balance_total) > Decimal("0.00000001")
-                or abs(durable.realized_pnl - durable.cumulative_fee - native.realized_pnl) > Decimal("0.00000001")
-            ):
+            if not reconciled(self.config, durable, native):
                 self._protect("native_reconciliation_required")
                 raise PaperUnavailable("native_reconciliation_required")
+            if binding is not None:
+                if now >= binding.expires_at_ns:
+                    raise FixtureSuperseded("stale_request")
+                if not matches_native_quote(native, binding.fixture):
+                    raise FixtureSuperseded("fixture_superseded")
+            mark = mark_book(self.config, durable, native, now)
+            reference = store.observe_equity(durable, mark.equity, mark.observed_at_ms) if mark.fresh else None
             intent = OrderIntent(
                 request.request_id,
                 request.symbol,
@@ -230,9 +272,11 @@ class PaperAdmission:
                 native,
                 intent,
                 now // 1_000_000,
-                self._consumed_bid.get(request.symbol, Decimal(0)),
-                self._consumed_ask.get(request.symbol, Decimal(0)),
-                self._peak_equity,
+                self._observations.consumed(request.symbol, Side.SELL),
+                self._observations.consumed(request.symbol, Side.BUY),
+                mark,
+                reference,
+                funding_rate=self._funding_rates.get(request.symbol, Decimal(0)),
             )
             decision = evaluate(intent, context, self.config.policy)
             plan = decision.approved_plan
@@ -257,9 +301,9 @@ class PaperAdmission:
                     durable.generation,
                     command,
                     evidence,
-                    decision_request_digest=None if binding is None else binding[0],
-                    decision_id=None if binding is None else binding[1],
-                    fixture_digest=None if binding is None else binding[2],
+                    decision_request_digest=None if binding is None else binding.request_digest,
+                    decision_id=None if binding is None else binding.decision_id,
+                    fixture_digest=None if binding is None else binding.fixture_digest,
                 )
                 if record.state != CommandState.READY:
                     return record
@@ -274,7 +318,8 @@ class PaperAdmission:
                     self._protect("dispatch_authority_protected")
                     raise PaperUnavailable("dispatch_authority_protected")
                 if claimed:
-                    self._ids[record.native_client_order_id] = record.id
+                    self._require_owner()
+                    self._observations.register(record)
                     runtime.submit(
                         PaperOrder(
                             record.native_client_order_id,
@@ -299,83 +344,23 @@ class PaperAdmission:
 
     def _drain(self) -> None:
         store, ledger, runtime = self._required()
-        for event in runtime.read_events():
-            command_id = self._ids.get(event.client_order_id)
-            if command_id is None:
-                self._protect("unknown_native_event")
-                raise PaperUnavailable("unknown_native_event")
-            states = {
-                "ACCEPTED": CommandState.ACCEPTED,
-                "PARTIALLY_FILLED": CommandState.PARTIALLY_FILLED,
-                "FILLED": CommandState.FILLED,
-                "CANCELED": CommandState.CANCELLED,
-                "CANCELLED": CommandState.CANCELLED,
-                "REJECTED": CommandState.REJECTED,
-                "DENIED": CommandState.REJECTED,
-            }
-            state = (
-                states.get(event.status)
-                if event.event_type
-                in {"OrderAccepted", "OrderFilled", "OrderCanceled", "OrderRejected", "OrderDenied", "OrderExpired"}
-                else None
-            )
-            if state is None:
-                store.record_native(
-                    self.config.session_id,
-                    self._owner,
-                    command_id,
-                    event.event_id,
-                    event.event_type,
-                    event.timestamp_ns,
-                )
-                continue
-            notional, fee = self._totals.get(command_id, (Decimal(0), Decimal(0)))
-            if event.last_fill_quantity:
-                notional += event.last_fill_quantity * (event.last_fill_price or Decimal(0))
-                fee += event.commission or Decimal(0)
-                command = ledger.get(command_id).command
-                consumed = self._consumed_ask if command.side == Side.BUY else self._consumed_bid
-                consumed[command.symbol] = consumed.get(command.symbol, Decimal(0)) + event.last_fill_quantity
-            self._totals[command_id] = (notional, fee)
-            store.observe(
-                self.config.session_id,
-                self._owner,
-                NativeObservation(
-                    command_id,
-                    event.event_id,
-                    state,
-                    event.cumulative_filled_quantity,
-                    notional,
-                    fee,
-                    event.timestamp_ns,
-                ),
-            )
-
-    async def _ingest_loop(self) -> None:
         try:
-            while True:
-                await asyncio.sleep(0.01)
-                await asyncio.to_thread(self._ingest)
-        except asyncio.CancelledError:
-            return
+            self._observations.drain(store, ledger, runtime)
+        except UnknownPaperOrder:
+            self._protect("unknown_native_event")
+            raise PaperUnavailable("unknown_native_event") from None
 
-    def _ingest(self) -> None:
-        with self._lock:
-            if self._runtime is None or self._state not in {"running", "stopping"}:
-                return
-            try:
-                self._drain()
-                native = self._runtime.snapshot()
-                self._peak_equity = max(self._peak_equity, native.equity)
-                if (
-                    not native.process_alive
-                    or native.status != "running"
-                    or not native.event_stream_complete
-                    or native.failure_reason is not None
-                ):
-                    self._protect("native_worker_stopped")
-            except Exception:  # noqa: BLE001 - fail closed at native/persistence boundary
-                self._protect("native_event_persistence_failed")
+    def _record_risk_mark(self, native: PaperSnapshot) -> None:
+        store, _, _ = self._required()
+        sample = economic_sample(native)
+        if sample == self._equity_sample:
+            return
+        durable = store.snapshot(self.config.session_id, self._owner)
+        if durable.protected or not reconciled(self.config, durable, native):
+            return
+        mark = mark_book(self.config, durable, native, time.time_ns())
+        if mark.fresh and store.observe_equity(durable, mark.equity, mark.observed_at_ms) is not None:
+            self._equity_sample = sample
 
     def _protect(self, reason: str) -> None:
         self._state = "protected"
@@ -389,6 +374,8 @@ class PaperAdmission:
                 self._snapshot = self._store.protect(self.config.session_id, self._owner, reason)
             except Exception:  # noqa: BLE001 - fail closed at native/persistence boundary
                 self._state = "protected"  # Durability unavailable; memory remains frozen.
+        if self._telemetry is not None:
+            self._telemetry.observe_paper(None, self._pending)
 
     async def get(self, command_id: str) -> CommandRecord:
         def lookup() -> CommandRecord:
@@ -442,24 +429,23 @@ class PaperAdmission:
                 and self._snapshot is not None
                 and not self._snapshot.protected
                 and native is not None
-                and native.process_alive
-                and native.status == "running"
-                and native.event_stream_complete
-                and native.failure_reason is None
-                and time.time_ns() - native.market_timestamp_ns <= self.config.policy.snapshot_ttl_ms * 1_000_000
+                and native_running(native)
+                and 0 <= time.time_ns() - native.market_timestamp_ns <= self.config.policy.snapshot_ttl_ms * MS
             ),
             native_process_alive=native is not None and native.process_alive,
             generation=0 if self._snapshot is None else self._snapshot.generation,
             pending_reservations=0 if self._snapshot is None else len(self._snapshot.reservations),
+            order_observation_latency_ms=None if native is None else native.order_observation_latency_ms,
         )
 
-    async def stop(self) -> PaperStatus:
-        return await asyncio.to_thread(self._stop)
+    async def stop(self, *, emergency: bool = False) -> PaperStatus:
+        await asyncio.to_thread(self._stop, emergency)
+        return await self.status()
 
-    def _stop(self) -> PaperStatus:
+    def _stop(self, emergency: bool = False) -> None:
         with self._lock:
             if self._state == "stopped":
-                return self._status()
+                return
             self._state = "stopping"
             failed = False
             if self._runtime is not None:
@@ -479,20 +465,18 @@ class PaperAdmission:
                         )
                     except Exception:  # noqa: BLE001 - failed native disposal stays protected
                         failed = True
-            self._protect("native_stop_incomplete" if failed else "session_stopped_requires_new_session")
+            stop_reason = "emergency_stop_requires_new_session" if emergency else "session_stopped_requires_new_session"
+            self._protect("native_stop_incomplete" if failed else stop_reason)
             if not failed:
                 self._state = "stopped"
-            return self._status()
 
     async def close(self) -> None:
-        import os
-
         try:
             if self._poll is not None:
                 self._poll.cancel()
                 await self._poll
-            await self.stop()
+            await asyncio.to_thread(self._stop)
         finally:
-            if self._file is not None:
-                os.close(self._file)
-                self._file = None
+            if self._database is not None and self._owns_database:
+                await asyncio.to_thread(self._database.close)
+            self._database = None

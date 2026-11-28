@@ -15,6 +15,17 @@ def evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> R
     decisions, persist reservations and revalidate the generation before Nautilus submission.
     All orders consume gross exposure, including reductions; there is no bypass flag.
     """
+    return _validated_decision(intent, context, policy, mainnet=False)
+
+
+def evaluate_mainnet(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> RiskDecision:
+    """Evaluate a Mainnet owner's proposal. The owner must verify durable authority independently."""
+    return _validated_decision(intent, context, policy, mainnet=True)
+
+
+def _validated_decision(
+    intent: OrderIntent, context: RiskContext, policy: RiskPolicy, *, mainnet: bool
+) -> RiskDecision:
     invalid = tuple(
         code
         for valid, code in (
@@ -38,12 +49,12 @@ def evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> R
             # Repeating ratios are expected; comparisons use multiplication below.
             arithmetic.traps[Inexact] = False
             arithmetic.traps[Rounded] = False
-            return _evaluate(intent, context, policy)
+            return _evaluate(intent, context, policy, mainnet=mainnet)
     except DecimalException:
         return RiskDecision(("arithmetic_invalid",), None)
 
 
-def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> RiskDecision:
+def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy, *, mainnet: bool) -> RiskDecision:
     reasons: list[str] = []
 
     def reject(condition: bool, code: str) -> None:
@@ -53,7 +64,10 @@ def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> 
     account, market = context.account, context.market
     exposures = context.positions + context.reservations
     reject(context.emergency_stop, "emergency_stop")
-    reject(policy.environment == "mainnet" or account.environment == "mainnet", "mainnet_disabled")
+    if mainnet:
+        reject(account.environment != "mainnet" or policy.environment != "mainnet", "environment_mismatch")
+    else:
+        reject(policy.environment == "mainnet" or account.environment == "mainnet", "mainnet_disabled")
     reject(account.environment != policy.environment, "environment_mismatch")
     reject(account.account_id != policy.account_id or not account.identity_verified, "account_identity")
     reject(not account.trading_permitted, "trading_permission")
@@ -62,6 +76,9 @@ def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> 
     times = (account.observed_at_ms, market.observed_at_ms, context.portfolio_at_ms, context.correlation_at_ms) + tuple(
         item.observed_at_ms for item in exposures
     )
+    performance = context.equity_loss_window
+    if performance is not None:
+        times += (performance.observed_at_ms,)
     reject(
         any(timestamp > context.now_ms for timestamp in times) or context.last_trade_at_ms > context.now_ms,
         "future_snapshot",
@@ -100,6 +117,7 @@ def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> 
     reject(any(value > policy.max_position_notional for value in symbol_totals.values()), "max_position_size")
     reject(
         intent.leverage > policy.max_leverage
+        or (context.venue_order_leverage is not None and context.venue_order_leverage > policy.max_leverage)
         or any(item.leverage > policy.max_leverage for item in exposures)
         or gross > policy.max_leverage * account.equity,
         "max_leverage",
@@ -113,9 +131,17 @@ def _evaluate(intent: OrderIntent, context: RiskContext, policy: RiskPolicy) -> 
         ZERO,
     )
     reject(required_margin > account.available_margin, "insufficient_margin")
-    loss = max(account.daily_loss, account.daily_start_equity - account.equity)
-    reject(loss >= policy.max_daily_loss_fraction * account.daily_start_equity, "max_daily_loss")
-    reject(account.peak_equity - account.equity >= policy.max_drawdown_fraction * account.peak_equity, "max_drawdown")
+    if performance is None:
+        loss = max(account.daily_loss, account.daily_start_equity - account.equity)
+        reject(loss >= policy.max_daily_loss_fraction * account.daily_start_equity, "max_daily_loss")
+        reject(
+            account.peak_equity - account.equity >= policy.max_drawdown_fraction * account.peak_equity, "max_drawdown"
+        )
+    else:
+        reject(performance.daily_loss >= policy.max_daily_loss_fraction * performance.daily_reference, "max_daily_loss")
+        reject(
+            performance.drawdown_loss >= policy.max_drawdown_fraction * performance.drawdown_reference, "max_drawdown"
+        )
     reject(len(exposures) + 1 > policy.max_concurrent_positions, "max_concurrent_positions")
     midpoint = (market.ask + market.bid) / 2
     reject(market.ask - market.bid > policy.max_spread_fraction * midpoint, "spread_limit")

@@ -5,14 +5,16 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from quant_data.admission_contracts import SessionSnapshot
+from quant_data.paper_equity import PaperEquityReference
 from quant_execution.paper_models import PaperSnapshot
-from quant_risk.models import AccountSnapshot, Exposure, MarketSnapshot, OrderIntent, RiskContext
+from quant_risk.models import AccountSnapshot, MarketSnapshot, OrderIntent, RiskContext
 from quant_strategies import Bar
 from quant_strategies import MarketSnapshot as StrategyMarketSnapshot
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 from quant_strategies.metadata import LifecycleStatus, ValidationStatus
 
 from .paper_config import PaperConfig
+from .paper_risk_mark import PaperRiskMark
 from .strategy_registry import StrategyRegistry
 from .strategy_selector import SelectionCandidate
 from .synthetic_fixture_registry import PaperFixtureBundle
@@ -70,7 +72,10 @@ def risk_context(
     now_ms: int,
     consumed_bid: Decimal,
     consumed_ask: Decimal,
-    peak_equity: Decimal,
+    mark: PaperRiskMark,
+    reference: PaperEquityReference | None,
+    *,
+    funding_rate: Decimal = Decimal(0),
 ) -> RiskContext:
     """Use durable positions/reservations, delivered fixture depth and native account truth.
 
@@ -80,48 +85,7 @@ def risk_context(
     """
     fixture = config.fixture_for(intent.symbol)
     spec = fixture.instrument
-    native_by_symbol = {item.symbol: item for item in native.instruments}
-    if set(native_by_symbol) != {item.instrument.symbol for item in config.fixtures}:
-        raise ValueError("native_fixture_set_mismatch")
-    target_market = native_by_symbol.get(intent.symbol)
-    if target_market is None:
-        raise ValueError("native_fixture_symbol_missing")
-    market_by_symbol = {symbol: max(item.bid, item.ask) for symbol, item in native_by_symbol.items()}
-    durable_equity = durable.balance + sum(
-        (
-            item.quantity
-            * (
-                (native_by_symbol[item.symbol].bid if item.quantity > 0 else native_by_symbol[item.symbol].ask)
-                - item.average_entry_price
-            )
-            for item in durable.positions
-        ),
-        Decimal(0),
-    )
-    equity = min(durable_equity, native.equity)
-    positions = tuple(
-        Exposure(
-            f"position:{item.symbol}",
-            item.symbol,
-            abs(item.quantity) * market_by_symbol[item.symbol],
-            Decimal(1),
-            Decimal(1),
-            now_ms,
-        )
-        for item in durable.positions
-        if item.quantity
-    )
-    reservations = tuple(
-        Exposure(
-            item.command_id,
-            item.symbol,
-            item.remaining_quantity * max(item.price, market_by_symbol[item.symbol]),
-            Decimal(1),
-            Decimal(1),
-            now_ms,
-        )
-        for item in durable.reservations
-    )
+    target_market = next(item for item in native.instruments if item.symbol == intent.symbol)
     executable = target_market.ask if intent.side == "BUY" else target_market.bid
     depth = max(
         Decimal(0),
@@ -135,7 +99,7 @@ def risk_context(
         target_market.ask,
         executable,
         depth * executable,
-        Decimal(0),
+        funding_rate,
         Decimal(1),
         spec.size_increment,
         spec.price_increment,
@@ -143,18 +107,19 @@ def risk_context(
         spec.max_quantity,
         spec.min_notional,
     )
+    window = mark.loss_window(reference)
     account = AccountSnapshot(
         native.account_id,
         "internal_paper",
-        native.snapshot_timestamp_ns // 1_000_000,
-        equity,
-        min(durable_equity, native.available_equity),
-        fixture.starting_balance,
-        max(Decimal(0), fixture.starting_balance - equity),
-        max(peak_equity, equity),
-        True,
+        mark.observed_at_ms,
+        mark.equity,
+        mark.available_margin,
+        mark.equity if window is None else window.daily_reference,
+        Decimal(0) if window is None else window.daily_loss,
+        mark.equity if window is None else window.drawdown_reference,
         True,
         not durable.protected,
+        window is not None,
     )
     return RiskContext(
         str(durable.generation),
@@ -164,8 +129,9 @@ def risk_context(
         (durable.last_admitted_at_ns or 0) // 1_000_000,
         account,
         market,
-        positions,
-        reservations,
+        mark.positions,
+        mark.reservations,
         config.correlations,
         durable.protected,
+        equity_loss_window=window,
     )

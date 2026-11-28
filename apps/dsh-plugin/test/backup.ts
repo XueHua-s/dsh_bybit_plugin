@@ -13,14 +13,28 @@ try {
   store.mutate((state) => {
     state.watchlist = ['BTCUSDT']
     state.paper.trades.push({
-      time: 1, side: 'buy', category: 'linear', symbol: 'BTCUSDT',
-      qty: 0.01, price: 60000, feeUsd: 0.1, note: 'isolated recovery fixture',
+      time: 1,
+      side: 'buy',
+      category: 'linear',
+      symbol: 'BTCUSDT',
+      qty: 0.01,
+      price: 60000,
+      feeUsd: 0.1,
+      note: 'isolated recovery fixture',
     })
     state.ai = {
-      version: 1, createdAt: 1, startEquity: 1000, equity: 1000,
-      peakEquity: 1000, maxDrawdownPct: 0, feesPaidUsd: 0,
-      dayKey: '2026-11-17', dayStartEquity: 1000,
-      positions: {}, decisions: [], equityCurve: [],
+      version: 1,
+      createdAt: 1,
+      startEquity: 1000,
+      equity: 1000,
+      peakEquity: 1000,
+      maxDrawdownPct: 0,
+      feesPaidUsd: 0,
+      dayKey: '2026-11-17',
+      dayStartEquity: 1000,
+      positions: {},
+      decisions: [],
+      equityCurve: [],
     }
     state.auditMarker = { id: 'audit-fixture-1', appendOnly: true }
   })
@@ -39,7 +53,9 @@ try {
 
   await writeFile(manifest.backup, 'tampered backup')
   await assert.rejects(restoreBackup(manifestFile), /backup checksum mismatch; refusing restore/)
-  console.log('PASS backup restore preserves strategy, paper trade, AI track and audit marker; checksum tampering refused')
+  console.log(
+    'PASS backup restore preserves strategy, paper trade, AI track and audit marker; checksum tampering refused',
+  )
 } finally {
   await rm(directory, { recursive: true, force: true })
 }

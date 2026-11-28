@@ -58,7 +58,7 @@ export interface JournalDecision extends AgentDecision {
   briefHash: string
   context: unknown
   status: 'open' | 'closed' | 'flat' | 'rejected'
-  gate: { allowed: boolean, reasons: string[] } | null
+  gate: { allowed: boolean; reasons: string[] } | null
   result: DecisionResult | null
 }
 export interface DecisionTrack {
@@ -73,7 +73,7 @@ export interface DecisionTrack {
   dayStartEquity: number
   positions: Record<string, TrackPosition>
   decisions: JournalDecision[]
-  equityCurve: Array<{ t: number, e: number }>
+  equityCurve: Array<{ t: number; e: number }>
 }
 export interface RiskConfig {
   aiRiskPerTradePct: number
@@ -85,7 +85,7 @@ export interface RiskConfig {
 
 export interface RiskGateResult {
   allowed: boolean
-  checks: Array<{ name: string, ok: boolean, detail: string }>
+  checks: Array<{ name: string; ok: boolean; detail: string }>
   reasons: string[]
   notional?: number
   riskUsd?: number
@@ -95,7 +95,7 @@ export interface MarketBriefSymbol {
   price: number
   primary: Record<string, unknown>
   fundingRatePct: number | null
-  book?: { imbalancePct?: number, spreadBps?: number | null }
+  book?: { imbalancePct?: number; spreadBps?: number | null }
 }
 export interface MarketBrief {
   at: string
@@ -151,7 +151,8 @@ export function normalizeDecision(raw: Record<string, unknown>, { symbols }: { s
   if (!(AI_ACTIONS as readonly string[]).includes(action)) problems.push('action must be long, short, or flat')
 
   const confidence = Number(raw.confidence)
-  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) problems.push('confidence must be between 0 and 1')
+  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1)
+    problems.push('confidence must be between 0 and 1')
 
   const sizePct = action === 'flat' ? 0 : Number(raw.sizePct)
   if (action !== 'flat' && (!Number.isFinite(sizePct) || sizePct <= 0 || sizePct > 100)) {
@@ -167,19 +168,26 @@ export function normalizeDecision(raw: Record<string, unknown>, { symbols }: { s
   if (!Number.isFinite(takePct) || takePct < 0 || takePct > 50) problems.push('takePct must be between 0 and 50')
 
   const horizonHours = Number(raw.horizonHours)
-  if (!Number.isFinite(horizonHours) || horizonHours < 1 || horizonHours > 240) problems.push('horizonHours must be between 1 and 240')
+  if (!Number.isFinite(horizonHours) || horizonHours < 1 || horizonHours > 240)
+    problems.push('horizonHours must be between 1 and 240')
 
   const thesisInput = raw.thesis
   let thesis = ''
-  try { thesis = normalizeUntrustedText(thesisInput, 800) } catch (error) {
+  try {
+    thesis = normalizeUntrustedText(thesisInput, 800)
+  } catch (error) {
     problems.push(typeof thesisInput === 'string' && error instanceof Error ? error.message : 'thesis must be a string')
   }
   if (thesis.length < 20) problems.push('thesis must be at least 20 characters so it can be reviewed')
 
   const invalidationInput = raw.invalidation
   let invalidation = ''
-  try { invalidation = normalizeUntrustedText(invalidationInput, 400) } catch (error) {
-    problems.push(typeof invalidationInput === 'string' && error instanceof Error ? error.message : 'invalidation must be a string')
+  try {
+    invalidation = normalizeUntrustedText(invalidationInput, 400)
+  } catch (error) {
+    problems.push(
+      typeof invalidationInput === 'string' && error instanceof Error ? error.message : 'invalidation must be a string',
+    )
   }
   if (invalidation.length < 8) problems.push('invalidation must state the observable that proves the thesis wrong')
 
@@ -205,7 +213,18 @@ export function normalizeDecision(raw: Record<string, unknown>, { symbols }: { s
  * when all of them pass.
  * @param {{ decision: object, track: object, price: number, cfg: object, now?: number }} input
  */
-export function riskGate({ decision, track, price, cfg }: { decision: AgentDecision, track: DecisionTrack, price: number, cfg: RiskConfig, now?: number }): RiskGateResult {
+export function riskGate({
+  decision,
+  track,
+  price,
+  cfg,
+}: {
+  decision: AgentDecision
+  track: DecisionTrack
+  price: number
+  cfg: RiskConfig
+  now?: number
+}): RiskGateResult {
   const checks: RiskGateResult['checks'] = []
   const add = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail })
   const equity = markedEquity(track, {}).equity
@@ -222,12 +241,16 @@ export function riskGate({ decision, track, price, cfg }: { decision: AgentDecis
     `a stop hit would cost ${round(riskPct, 2)}% of equity (limit ${cfg.aiRiskPerTradePct}%)`,
   )
 
-  add('positionCap', decision.sizePct <= cfg.aiMaxPositionPct, `size ${decision.sizePct}% (limit ${cfg.aiMaxPositionPct}%)`)
+  add(
+    'positionCap',
+    decision.sizePct <= cfg.aiMaxPositionPct,
+    `size ${decision.sizePct}% (limit ${cfg.aiMaxPositionPct}%)`,
+  )
 
   const notional = (equity * decision.sizePct) / 100
   add('minNotional', notional >= 5, `notional ${round(notional, 2)} USDT (minimum 5)`)
 
-  const otherOpen = Object.values(track.positions).filter(position => position.symbol !== decision.symbol)
+  const otherOpen = Object.values(track.positions).filter((position) => position.symbol !== decision.symbol)
   add(
     'openPositions',
     otherOpen.length + 1 <= cfg.aiMaxOpenPositions,
@@ -235,21 +258,40 @@ export function riskGate({ decision, track, price, cfg }: { decision: AgentDecis
   )
 
   const dayPnlPct = track.dayStartEquity > 0 ? ((equity - track.dayStartEquity) / track.dayStartEquity) * 100 : 0
-  add('dailyLoss', dayPnlPct > -cfg.aiMaxDailyLossPct, `today ${round(dayPnlPct, 2)}% (limit -${cfg.aiMaxDailyLossPct}%)`)
+  add(
+    'dailyLoss',
+    dayPnlPct > -cfg.aiMaxDailyLossPct,
+    `today ${round(dayPnlPct, 2)}% (limit -${cfg.aiMaxDailyLossPct}%)`,
+  )
 
   const drawdownPct = track.peakEquity > 0 ? ((track.peakEquity - equity) / track.peakEquity) * 100 : 0
-  add('drawdown', drawdownPct < cfg.aiMaxDrawdownPct, `drawdown ${round(drawdownPct, 2)}% (limit ${cfg.aiMaxDrawdownPct}%)`)
+  add(
+    'drawdown',
+    drawdownPct < cfg.aiMaxDrawdownPct,
+    `drawdown ${round(drawdownPct, 2)}% (limit ${cfg.aiMaxDrawdownPct}%)`,
+  )
 
   add('price', Number.isFinite(price) && price > 0, `mark ${price}`)
 
   return {
-    allowed: checks.every(check => check.ok),
+    allowed: checks.every((check) => check.ok),
     checks,
-    reasons: checks.filter(check => !check.ok).map(check => check.detail),
+    reasons: checks.filter((check) => !check.ok).map((check) => check.detail),
     notional: round(notional, 2),
     riskUsd: round((equity * riskPct) / 100, 2),
   }
 }
 
-
-export { AI_FEE_BPS, markedEquity, openPosition, closePosition, settleTrack, scoreTrack, downsampleCurve, recordDecision, rollDay, briefHashOf, compactContext } from './ai-accounting.js'
+export {
+  AI_FEE_BPS,
+  markedEquity,
+  openPosition,
+  closePosition,
+  settleTrack,
+  scoreTrack,
+  downsampleCurve,
+  recordDecision,
+  rollDay,
+  briefHashOf,
+  compactContext,
+} from './ai-accounting.js'

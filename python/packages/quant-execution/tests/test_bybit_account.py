@@ -26,6 +26,7 @@ def test_builds_explicit_testnet_linear_configs_without_live_io() -> None:
     assert isinstance(configs, NativeBybitConfigs)
     assert "fixture-key" not in repr(configs)
     assert "fixture-secret" not in repr(configs)
+    assert configs.data.instrument_status_poll_secs is None
     for config in (configs.data, configs.execution):
         assert config.environment is BybitEnvironment.TESTNET
         assert config.product_types == (BybitProductType.LINEAR,)

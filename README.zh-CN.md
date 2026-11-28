@@ -2,15 +2,41 @@
 
 Bybit AI Quant 是运行在 DeepSeek Harness（DSH）中的 Bybit 量化插件。仓库采用 Nx + pnpm Monorepo；Python uv workspace 提供 `quant-data`、独立的只读 Testnet 行情引擎和可选的原生内部模拟服务。
 
-当前 Bundle 提供 Bybit 行情与交易品种读取、确定性指标、单资产多头回测、旧版本地模拟账本、观察列表、带代码风控的 AI 模拟决策，以及只读仪表盘。仪表盘的币种、市场和周期筛选只改变展示行情；AI 使用独立发现的 Bybit 候选池。后台 AI 循环默认关闭且仅记录模拟决策，交易所写入不可用。
+当前 Bundle 提供 Bybit 行情与交易品种读取、确定性指标、单资产多头回测、模拟账本、观察列表、带代码风控的 AI 模拟决策，以及只读仪表盘。图表筛选只改变展示行情。后台 AI 循环默认关闭，原生 Testnet 开仓需要独立的操作员授权。
 
-这是一个持续开发中的工作区。架构书描述的完整自主量化平台尚未完成。当前已有独立 Python Testnet 公共行情服务、生成的 TypeScript SDK、离线 Nautilus 原生回测基础、策略族和有限的策略选择/组合规划研究模块；Nautilus 作为唯一交易所执行权威、完整账户与订单对账恢复、研究演化闭环仍未完成或未验证。官方 DSH CLI 的临时 `DSH_HOME` 已有可复现的安装、升级、卸载和用户状态保留检查；Host 激活、回滚和活动配置升级保留仍未验证。请以 [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md) 为准。
+Demo 和 Testnet 操作员可以单独授权固定数量的止损或止盈限价退出。签名账户对账保留 Bybit 条件单的状态和触发参数。待触发和正在触发的订单会纳入原生准入与保护检查。 [Demo 退出流程](docs/runbooks/demo-reconciliation-owner.md#authorize-one-native-demo-position-exit) · [Testnet 退出流程](docs/runbooks/testnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
-原生执行切片还提供了一个不含凭证的 owner 进程生命周期外壳。未来的 Nautilus 节点会在专用子进程的主线程中运行，父进程只能通过有界命令、固定错误码和保护状态控制；假节点测试覆盖了启动、保护和优雅停止。这个外壳不会创建 Bybit 客户端或发送订单。私有流、引擎准入、对账恢复和 Testnet 执行仍处于阻塞状态。
+## 仪表盘
+
+在 Bybit 仪表盘展开「品种与观察列表」，可搜索现货和 USDT 永续并查看交易规则。可跨市场、跨页选择最多 24 个品种。列表保存在配置的 Host 状态文件旁，每个交易环境有自己的列表。Testnet Profile 使用无需签名的 Testnet 公开行情，Demo 和 Live 使用主网公开行情。AI 候选范围由独立的 `quant_watchlist` 工具管理。
+
+在 Testnet Profile 展开「AI 研究团队」，可跟踪最近任务，或输入 `quant_start_research_team` 返回的 ID 查阅历史任务。面板展示各角色进度、任务使用的模型、市场与策略报告、多空观点，以及组合经理的决策理由和建议有效期。
+
+打开「策略中心」可查看已安装的策略版本及默认参数。选择兼容的 K 线或市场事件归档后，可以运行 Nautilus 回测并查看报告。页面也展示已保留的研究候选，以及配置的 Testnet 所有者记录的授权版本、切换权重和订单结果。
+
+内置策略包含基于已收盘 K 线的趋势强度、变化率、多周期动量、统计均值回归、波动率扩张和波动率状态六种规则。可在策略中心查看并执行历史回放。交易审批仍要求与当前实现匹配的研究和模拟证据。[已收盘 K 线策略](sdd/features/DESIGN_CLOSED_BAR_STRATEGIES.md)
+
+策略中心也可以用同一份小时归档比较 **DCA 定投**和**集成策略**。DCA 按固定 USDT 预算分期模拟买入线性永续合约，目前用于离线研究。集成策略组合趋势强度、多周期动量和均值回归信号，方向达到加权一致性阈值时才产生头寸信号。报告保留 Nautilus 成交、手续费与资金费率假设。[历史回放步骤](docs/runbooks/strategy-research-approval.md#replay-historical-data)
+
+研究 CLI 可以采集公开 Testnet 逐价盘口与逐笔成交。配置挂单逐笔归档后，策略中心可比较**网格**和**做市**的开发样本、样本外、滚动验证和全段结果。研究数据库会保留回放报告和原生订单轨迹，供引擎重启后查询。[挂单回放步骤](docs/runbooks/strategy-research-approval.md#replay-grid-and-market-making-orders)
+
+打开「风控管理」可查看当前进程的策略限额、近期已对账敞口与风险事件。Demo 环境接入内部模拟进程后会显示合成账簿。日亏损使用 UTC 日首参考权益，回撤使用会话权益高水位。进程在保护状态下重启时仍可查看已保存的基准。缺少历史基准的旧会话会明确显示证据缺失。AI 模拟使用自己的限额。配置应急控制后，「准备紧急停止请求」会为当前环境准备 DSH 对话草稿。操作员发送草稿后，可审查本次操作的一次性审批。
+
+打开「设置」可核对账户环境、交易标的、策略参数、风控限额与自动化配置。「检查 API 权限」使用当前环境的凭证验证连接并显示受支持的权限。账户及自动化配置通过相应的 DSH 或原生进程设置管理。
+
+在「账户与交易」展开「交易所历史」，可查询最多七天的 UTC 日期范围内的 USDT 永续已关闭订单或成交。配置的 Testnet 或 Mainnet 原生进程会为每页签名查询核对账户。交易所订单历史可能延迟，可返回的订单状态取决于查询日期。 [Bybit 订单历史](https://bybit-exchange.github.io/docs/v5/order/order-list)
+
+独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。实际桌面 Profile 已运行 1.4.6 归档，并在行情引擎重启后恢复了经过认证的只读连接。鉴权后的交易所执行仍待验收。[桌面行情接入记录](sdd/reports/BUILD_REPORT_DESKTOP_PUBLIC_MARKET_CONNECTION.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+
+独立 Testnet 进程合并签名账户查询和私有 WebSocket 事件。默认在保护状态下观察账户。可信启动器可单独授权一笔 IOC 限价单、指定挂单撤销、部分减仓或全量平仓。进程检查当前证据，把命令持久化后交给 Nautilus，再继续对账。沙箱已验证成交、撤单、减仓和平仓。鉴权后的 Testnet 交易所验收仍待完成。[Testnet 对账运行手册](docs/runbooks/testnet-reconciliation-owner.md)
+
+用 `quant-engine-bybit-owner` 在本机终端配置 Demo 或 Testnet 原生账户，再执行签名预检或启动保护状态下的对账进程。凭证和经单独批准的操作通过各自的私有管道交给原生进程。[Testnet 启动器](docs/runbooks/testnet-reconciliation-owner.md#local-operator-launcher) · [Demo 启动器](docs/runbooks/demo-reconciliation-owner.md#local-operator-launcher)
+
+原生订单交接前会检查缓存报价和资金费率的时效、可成交数量、限价及最小名义额。风控准入把签名确认的 USDT 资金、多空持仓和未完成订单预留绑定到同一对账版本。预留变化时须重新评估。对于受支持的 USDT 统一账户，损失和回撤使用已记录的权益及核验后的流水计算，剔除划入和划出。风险估算接入 Bybit 保证金档位、实际配置杠杆、Nautilus 行情和 48 组配对的小时标记价格收益率。全仓模型衡量多空敞口同时遭遇不利变动时的风险余量。执行进程激活及鉴权后的交易所订单生命周期仍待验收。
 
 ## 安装 Bundle
 
-使用官方 DSH Plugin Manager 的 Bundle 流程安装、升级和卸载，不要手动编辑 Harness Profile 中受管理的 `package.json` 或 `cordis.patch.yml`。安装前构建插件，使 Host 和浏览器入口存在：
+通过官方 DSH Plugin Manager 的 `install_bundle` 安装已构建的 `apps/dsh-plugin` 目录或打包归档，由管理器更新 Harness Profile。先构建插件的 Host 和浏览器入口。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -18,13 +44,18 @@ pnpm build
 pnpm bundle:check
 ```
 
-Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTNET]`，不包含凭证。用户状态和凭证应保存在 `$DSH_HOME/bybit-quant/` 下，并由 Plugin Manager 负责生命周期操作。
+Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTNET]`，不包含凭证。由 Plugin Manager 管理插件生命周期，用户状态和凭证保存在 `$DSH_HOME/bybit-quant/` 下。部署手册包含归档校验、本地链接切换和回滚步骤。[Bundle 升级手册](docs/runbooks/dsh-bundle-upgrade.md)
 
-如需复现一次不触碰当前 Harness 配置的 CLI 生命周期检查，可运行
+如需复现一次不触碰当前 Harness 配置的 CLI 和 Host 生命周期检查，可运行
 `pnpm --dir apps/dsh-plugin run bundle:lifecycle`。脚本会在临时
-`DSH_HOME` 中打包当前 Bundle，将临时副本从 1.4.5 升级到 1.4.6，再通过
-官方 DSH CLI 卸载，并校验合成的用户状态文件哈希未变化；它不测试 Host
-激活、回滚或交易所写入。
+`DSH_HOME` 中打包当前 Bundle，通过官方 DSH CLI 安装、升级一个补丁版本、
+装回原版本，然后卸载。每一步都会校验位于插件默认路径的合成凭证、OAuth 和
+交易状态文件的哈希。脚本还会在第二个临时 SDK 配置中，通过官方
+`plugin_manager` 工具和 Host 更新服务连接本地测试包仓库，验证工具注册、
+升级、更新失败后自动恢复以及卸载。若 DSH CLI 不在标准 macOS 应用路径或
+`PATH` 中，可用 `DSH_BIN` 指定可执行文件。
+
+临时 CLI 和 Host 生命周期检查也已在 DSH `0.2.3-alpha.2` 与 Node.js `24.22.3` 上通过。[Alpha 渠道验收记录](sdd/reports/BUILD_REPORT_DSH_ALPHA_LIFECYCLE.md)
 
 ## 可用能力
 
@@ -32,17 +63,98 @@ Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTN
 - `quant_signals`、`quant_backtest`、`quant_watchlist`：确定性指标、单资产多头回测和交易所校验后的观察列表。
 - `quant_paper`：旧版本地模拟账本。
 - `quant_brief`、`quant_decide`、`quant_review`：生成候选池和市场简报、应用代码风控、记录模拟 AI 决策并评估结果。
-- `quant_get_engine_status`、`quant_get_market_snapshot`：通过生成 SDK 读取独立引擎事实；行情就绪不代表账户或执行就绪。
+- `quant_start_research_team` 接收 Testnet 的 `symbol` 和 `category`（`linear` 或 `spot`）。用返回的 `jobId` 调用 `quant_get_research_team`，查看七位分析角色的报告和组合经理的限时提案。团队使用 DSH Profile 当前选定的模型、免签名 Testnet 公共行情及本地引擎的策略证据，仅有研究权限。任务记录保存在 Host 状态文件旁的 `research-team/` 目录。[研究团队设计](sdd/features/DESIGN_DSH_RESEARCH_TEAM.md)
+- `quant_analyze_sentiment` 综合 Testnet 公共资金费率、持仓量及受支持币种的 Cointelegraph 近期标题和 Hacker News 评论。结果标注来源覆盖情况，并将外部摘录标记为不可信证据。研究团队中只有受限的情绪分析角色会收到原始摘录。[情绪证据设计](sdd/features/DESIGN_DSH_SENTIMENT_EVIDENCE.md)
+- `quant_get_research_reference` 接收 `tradingagents`、`rd_agent` 或 `qlib`，核对固定提交中的源文件并返回来源、核对状态和审计笔记。团队中的受限策略研究角色使用这些笔记构造可检验的假设。[仓库审计](docs/research/github-repository-audit.md)
+- `quant_get_engine_status`、`quant_get_market_snapshot`、`quant_get_market_orderbook`、`quant_get_market_liquidations` 和 `quant_get_market_trades` 通过生成的 SDK 读取公开 Testnet 行情。盘口买卖各最多 50 档。逐笔成交返回最近一分钟内最多 60 笔去重后的成交。成交和强平窗口均来自当前已确认的订阅。 [行情服务](docs/runbooks/engine-service.md#http-observation-and-lifecycle)
+- `quant_get_instrument_metadata` 读取已配置品种的 Testnet 现货与 USDT 永续规格，保留精确步长、交易所下单限制和观测时间。刷新失败时，可读取明确标记为过期的上次记录。[品种元数据存储](docs/runbooks/engine-service.md#instrument-metadata-storage)
+- `quant_get_venue_strategy_evidence` 从同一条 Linear Testnet 公开连接读取基差与资金费率、持仓量动量、强平失衡、盘口失衡和成交量分布五种研究信号，并返回采样输入及各行情源的覆盖状态。用 `--venue-dataset ARCHIVE SPEC` 加载录制归档后，可在策略中心运行匹配版本，或用 `quant_compare_strategies` 比较多个版本。[市场事件回放](docs/runbooks/strategy-research-approval.md#replay-recorded-market-events)
+- `quant-engine-research venue-capture` 连续录制这些市场观测。`venue-replay` 在 Nautilus 中离线比较策略，使用实测买卖价、延迟信号、盘口深度上限、手续费和已结算资金费。报告仅供研究。[市场事件回放](docs/runbooks/strategy-research-approval.md#replay-recorded-market-events)
+- `quant_get_testnet_observation`：查看原生 Testnet 进程的对账和开仓控制状态，或按原请求 ID 查询持久订单回执。
+- `quant_get_testnet_strategy_plan`：给操作员已审阅的 Testnet 策略标的生成组合目标建议。原生进程直接获取已收盘小时 K 线、资金费率和签名对账数据。[策略目录配置](docs/runbooks/testnet-reconciliation-owner.md#testnet-strategy-plans)
+- `quant_request_testnet_strategy`、`quant_get_testnet_strategy_receipt`：在当前有效授权的 Testnet 调度周期内提交一项策略请求，并按原请求 ID 查询持久回执。
 - `quant_get_paper_status`、`quant_start_paper`、`quant_stop_paper`、`quant_submit_paper_order`、`quant_get_paper_command`：访问独立的原生内部模拟服务；控制能力必须显式配置且默认关闭。
 - `bybit_trade`：只做本地预览校验；`dryRun: false` 会在任何 Bybit 请求前返回 `execution_authority_unavailable`。
 
-回测仅支持单资产多头，不模拟杠杆和资金费率，也不保证盈利。当前没有可用的 Testnet 或 Mainnet 交易所下单路径。
+Host 的 `quant_backtest` 用于计入手续费和滑点的单资产多头筛选。资金费率和执行约束的验证由独立的原生研究引擎承担。Mainnet 下单关闭。
+
+## Bybit 只读工具
+
+| 工具                     | 读取内容                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bybit_test_connection`  | 默认读取公开服务器时间。显式传入 `scope: signed` 可验证配置账户能否读取 V5 账户信息。                                                   |
+| `bybit_get_account`      | 统一交易账户余额，可用 `coin` 筛选单个币种。                                                                                            |
+| `bybit_list_instruments` | 现货或线性合约交易规则，可按 `symbol` 或 `baseCoin` 筛选。线性合约用 `nextCursor` 翻页。现货无游标，返回 `truncated` 时可缩小筛选范围。 |
+| `bybit_get_market_data`  | 最新报价、K 线、订单簿、近期公开成交、资金费率历史或单个品种的交易规则。K 线返回本页全部记录并按时间正序排列。资金费率用小数比率表示。                |
+| `bybit_get_positions`    | 按交易对或结算币读取线性合约持仓，默认结算币为 USDT。                                                                                   |
+| `bybit_get_orders`       | 读取现货或线性合约未结订单。线性合约未指定交易对时默认查 USDT，现货可跨交易对查询。                                                     |
+
+公开读取在 Testnet Profile 使用 Testnet 行情，在 Demo 或 Live Profile 使用公开主网行情，响应中的 `dataEnvironment` 标明来源。签名读取由 Host 获取凭证并访问配置的账户环境。仓位和订单用 `nextCursor` 翻页。价格、数量和余额以十进制字符串返回。某些保证金模式缺少账户级可用余额时，响应为 `null`。
+
+## 市场分析工具
+
+`quant_analyze_market` 按指定交易对返回已收盘 K 线窗口、盘口质量，以及趋势、波动、突破、流动性和市场压力的依据。`quant_detect_market_regime` 用同样的数据给出精简分类。周期支持 `15`、`60`（默认）、`240` 或 `D`。两者都会报告数据环境和交易所时间。K 线缺失或过期时，对应分类为未知。这些结果供研究使用。
+
+## 策略研究工具
+
+`quant_list_strategies` 列出已安装的策略版本和可用归档。`quant_get_strategy_details` 读取指定版本的元数据和默认参数。`quant_run_backtest` 用 NautilusTrader 回放单个策略版本。`quant_compare_strategies` 在相同归档、成本假设和时间窗下比较两到四个版本。`quant_get_strategy_performance` 读取当前引擎进程已完成的结果。引擎重启后可用原归档重放。
+
+启动 `quant-engine` 时追加 `--strategy-dataset /absolute/path/dataset.json`，即可载入已验证的 USDT 永续合约小时归档。在 DSH 中传入工具列出的 `dataset_version`。归档包含已收盘 K 线、已结算资金费率、品种规则、成本和按时间切分的数据。结果提供样本外和滚动验证窗口、基于成交的成本及摘要。独立的 `quant_select_strategy` 需要已配置受保护的 Testnet 观察服务，返回选择依据或弃权原因。
+
+将独立研究结果库升级到 `0027_strategy_backtest_results` 并接入引擎后，策略中心在重启后可以重新读取相同的 K 线和市场事件回测。结果库同时保留回放设定和完整的连续执行证据。[结果存储与恢复](docs/runbooks/engine-service.md#research-result-storage)
+
+## AI 研究实验室
+
+`quant_research_factor` 按时间窗衡量 Alpha158 因子，要求未来收益标签也在同一个窗口内实现。`quant_generate_strategy_candidate` 登记与因子报告关联的策略参数版本。`quant_evaluate_strategy_candidate` 在时间上独立的后续归档中，对照比较冻结参数与已安装策略的默认参数。`quant_evaluate_model` 在更晚的归档上评估已冻结模型，使用训练均值预测和原生因子策略作为基准。`quant_get_research_report` 按摘要查阅上述报告及已登记的模型证据元数据。[候选验证流程](docs/runbooks/strategy-research-approval.md#validate-a-strategy-candidate)
+
+启动 `quant-engine` 时传入 `--strategy-dataset /path/to/archive.json`。用 `--research-artifacts-postgres-service bybit-quant-research-output` 或 `--research-artifacts /path/to/artifacts.sqlite` 选择已迁移的独立结果库。评估冻结模型时，用 `--research-model-ledger /path/to/model-registry.sqlite` 或 `--research-model-postgres-service bybit-quant-models` 选择只读源，再传入模型版本和原训练证据摘要。工具返回结构化摘要，结果库保留完整的原生评估和样本证据。[结果库配置](docs/runbooks/engine-service.md#research-result-storage) · [模型注册库配置](docs/runbooks/strategy-research-approval.md#retain-a-trained-model-version)
+
+用 `quant-engine-research candidate-paper-trial` 将验证过的冻结参数用于前向模拟。服务读取公开 Testnet 行情，由原生引擎模拟成交，并保留与原验证报告相连的模拟回执。[候选前向模拟流程](docs/runbooks/strategy-research-approval.md#run-the-frozen-candidate-in-prospective-paper)
+
+`quant-engine-research approve-candidate` 核对隔离复跑和原生模拟成交，将冻结参数纳入指定 Testnet 范围的审批记录。回滚通过现有审批账簿恢复上一版本。[候选审批流程](docs/runbooks/strategy-research-approval.md#approve-a-frozen-strategy-candidate)
+
+## 交易账簿与模拟盘控制
+
+`quant_get_portfolio`、`quant_get_positions` 和 `quant_get_orders` 要求显式指定 `environment` 为 `internal_paper`、`demo`、`testnet` 或 `mainnet`。每个视图都返回来源、采集时间和会话世代。交易所账簿需要已配置的所有者、健康的私有数据流和最新对账版本。Demo 和 Mainnet 账簿分别只在 `env: demo` 和 `env: live` 的 DSH Profile 可用。模拟盘原生进程停止后，仍可查看持久化余额、持仓和订单预留。缺乏最新模拟盘估值依据时，估值字段为 `null`。金额与数量以十进制字符串返回。
+
+在 Testnet 或主网 Profile 中打开 Bybit 侧栏面板，在**账户与交易**里点击**刷新账簿**。只读账簿显示签名统一账户的 USD 总权益、USDT 余额和盈亏、当前持仓、未成交订单、可用的止盈止损价格，以及近 24 小时最多 25 笔本系统订单的已对账成交。账户由当前 Profile 决定。账簿随对账过期，缺失金额以横线显示。[账簿设计](sdd/features/DESIGN_DSH_EXCHANGE_BOOK.md)
+
+`quant_start_paper_trading`、`quant_stop_trading` 和 `quant_emergency_stop` 接受 `environment: internal_paper`，每次调用都需要 DSH 单次审批和本机模拟盘控制能力。模拟盘急停会保护会话、尝试取消受跟踪的未结订单并关闭原生进程。控制结果不确定时，用 `quant_get_paper_status` 核实状态。
+
+在配置了独立控制 Socket 的 Testnet Profile，`quant_stop_trading` 冻结新开仓，`quant_emergency_stop` 还会要求原生所有者取消受跟踪的订单。每次操作都需要 DSH 单次审批，回执记录持久化开仓栅栏的版本。用 `quant_get_testnet_observation` 查询待对账状态，通过持仓账簿核实剩余敞口。恢复由操作员通过本机命令行授权。[Testnet 所有者运行手册](docs/runbooks/testnet-reconciliation-owner.md)
+
+生成的 JavaScript 候选算法可由操作员用 `sandbox:run` 在固定镜像中执行。回执记录源文件摘要、镜像和清理结果，候选输出有大小上限并标记为不可信研究证据。[隔离运行流程](docs/runbooks/strategy-research-approval.md#run-a-generated-javascript-candidate-in-isolation)
+
+`eval:research-team` 通过临时 DSH Profile 和本地模型运行固定研究用例，校验结构化建议、证据不足时的弃权和不可信输入处理。[模型行为评估](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-research-model)
+
+`eval:background` 使用合成行情及 Testnet 服务响应，校验后台决策的工具调用顺序、模拟仓位变化、风险拒绝、回执去重和 Testnet 策略请求条件。[后台决策评估](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-background-decisions)
+
+`eval:paper` 让 DSH 后台模型调用真实 Python 内部模拟服务，通过临时数据库核对合成成交和原始回执恢复。[内部模拟评估](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-internal-paper-cycle)
+
+运行中的内部模拟会话每 60 秒刷新合成行情和决策证据，刷新后仍可按原请求查询成交回执。[内部模拟运行手册](docs/runbooks/paper-service.md)
+
+## DSH Skills
+
+启用了 DSH Skills 服务的 Profile 会显示以下指南。官方 `skill` 工具可以按名称加载正文。涉及账户或交易的操作仍须满足相应的工具权限和操作员授权。
+
+| Skill                            | 用途                                       |
+| -------------------------------- | ------------------------------------------ |
+| `bybit-quant-operations`         | 排查 Bundle、交易环境、账户读取和服务状态  |
+| `quantitative-market-analysis`   | 分析交易品种、流动性、指标和情绪证据       |
+| `quantitative-strategy-research` | 依据受限研究证据提出并检验量化假设         |
+| `quantitative-backtesting`       | 按明确成本和时间顺序验证比较回测           |
+| `portfolio-risk-management`      | 核查对账后敞口、挂单预留和保护状态         |
+| `algorithm-repository-audit`     | 审阅固定提交的开源代码、测试、许可与兼容性 |
+
+已在临时 SDK Profile 验证目录发现、官方工具加载、升级替换、回滚与卸载。[Skills 验收记录](sdd/reports/BUILD_REPORT_DSH_PRODUCT_SKILLS.md)
 
 ## AI 决策与界面边界
 
 AI 候选池由 Bybit Instrument Info 和 ticker 快照动态发现，按交易状态、USDT 计价、精度、成交额和价差过滤，并限制候选数量。可选的配置或观察列表只能收窄候选池；行情查看面板的币种、市场和周期不会进入 AI 决策输入。AI 可选择零个或多个合格标的，并决定方向、仓位和退出参数，也可以放弃交易。
 
-当前后台循环只做受限的模拟研究回合，不提交交易所订单。要实现真正的无人值守 Testnet 交易，还必须完成 Nautilus 执行权威、持久 client order ID、提交不确定结果对账、账户/订单/持仓恢复、急停和完整风险验收。
+后台循环默认关闭。Testnet 自动策略请求需要数据库中有效的评估与审批记录、独立提案套接字和操作员限时授权。原生进程重新计算并持久化组合目标，经独立风控后由 Nautilus 处理 IOC 增仓、仅减仓再平衡或分两笔执行的反转。反转须先确认平仓单全部成交，并且签名对账与 Nautilus 持仓均显示已平仓。端到端流程已在沙箱验证，交易所端验收仍待完成。[策略审批与回滚](docs/runbooks/strategy-research-approval.md) · [交易授权配置](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries)
+
+启用后台循环后，本地 Profile 租约限制同一时刻只有一个 Host 调度，并保存下次运行时间。派发中途重启时，Host 会暂停新决策，直到能核对原请求。[后台调度恢复](docs/runbooks/engine-service.md#dsh-background-scheduler-recovery)
 
 ## Bybit OAuth
 
@@ -55,7 +167,17 @@ pnpm --filter @bybit-quant/dsh-plugin oauth -- accounts
 pnpm --filter @bybit-quant/dsh-plugin oauth -- select <sub_member_id>
 ```
 
-Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`）。OAuth、API Key 或确认字段都不会开启交易所写入；Mainnet 默认关闭，当前 Bundle 没有 Mainnet 下单能力。凭证和 token 只保存在权限受限的本地文件或 DSH 凭证存储中，绝不会提交到 Git、日志或模型上下文。
+Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`）。凭证和 token 只保存在权限受限的本地文件或 DSH 凭证存储中。Mainnet 下单默认为关闭，启用需由可信启动器提供交易策略并经单次审批。
+
+### Mainnet 操作员预检
+
+`quant-engine-mainnet-preflight` 使用全球 Bybit 主网 REST 端点，检查显式绑定的 USDT 永续范围。它核对子账户身份、仅交易的权限、UTA 2.0 全仓保证金模式、USDT 可用保证金、品种规则，以及持仓和未结订单的分页完整性。当前入口提供只读预检，回执始终标记 `order_submission_allowed: false`。
+
+可信启动器通过继承的 Unix 管道发送独立 Mainnet 凭证。消息包含 `environment: mainnet`、与 `--profile-ref` 匹配的 `profile_ref`、`api_key` 和 `api_secret`。命令行的 `--credentials-fd` 只接收文件描述符。用 `--expected-uid` 指定已配置的子账户，并重复传入 `--symbol` 指定审阅范围。预检以 JSON 返回结果，拒绝或证据不可用时以非零状态退出。[命令与验收记录](sdd/reports/BUILD_REPORT_MAINNET_PREFLIGHT.md)
+
+`quant-engine-mainnet-owner` 使用同一套隔离凭证持续对账，将世代和对账版本保存在迁移后的数据库，启动时处于保护状态。可信启动器可以提供限时操作员策略以及独立的本机控制和下单套接字。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
+
+DSH 的 `quant_enable_live_trading` 展示账户范围、标的和额度后请求单次批准。`quant_stop_trading` 撤销开仓授权。`quant_emergency_stop` 还可授权撤销系统跟踪的未成交订单。`quant_reduce_mainnet_position` 展示签名的一向持仓，为一笔只减仓 IOC 限价退出或 GTC 止损、止盈限价单请求独立的单次审批。确认时同步撤销开仓授权。调用 `quant_get_mainnet_observation`，或在主网 Profile 的**系统与运行状态**中点击**检查主网**，可查看开仓保护、对账、撤单进度和最近一次已批准的减仓。操作员通过独立下单套接字提交由 Nautilus 执行的 IOC 限价开仓单。Alembic 0017 至 0020 保存审批和订单关联。真实交易所验收仍待完成。 [主网退出与撤单](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
 ## 工作区结构
 
@@ -75,21 +197,83 @@ sdd/                         Brainstorm、Define、Design 和审计收据
 
 ```sh
 pnpm install --frozen-lockfile
-CI=1 NX_DAEMON=false pnpm run verify
-pnpm run python:lint
-pnpm run python:typecheck
-pnpm run python:test
-pnpm run security:deps
-pnpm run sbom
-gitleaks dir --redact --no-banner
+uv sync --project python --locked --all-groups
+pnpm dev
+pnpm graph
 ```
 
-验证通过只表示当前代码、测试、SBOM 和扫描收据满足各自范围；它不等价于交易所执行、盈利能力或完整无人值守验收。Testnet 订单在当前实现中不会发送。
+`pnpm dev` 监听插件及其工作区依赖，变更时重建 DSH Host 和 Client。按 Ctrl+C 停止。独立行情引擎按下文的命令启动。
+
+```sh
+pnpm format:check
+pnpm test
+pnpm check
+pnpm nx affected -t build
+pnpm run sbom
+```
+
+`pnpm test` 构建 Bundle，并用本地夹具运行 TypeScript、SDK、独立内部模拟盘进程和 Python 测试。`pnpm check` 还运行静态检查、OpenAPI 校验、依赖审计和凭证扫描。工具测试与凭证检查需要 PATH 中的 Gitleaks。官方 Plugin Manager 安装验收可通过 `pnpm --dir apps/dsh-plugin run bundle:lifecycle` 在一次性 Profile 中执行。
+
+运行 `git config --local core.hooksPath .githooks`，可在当前克隆中启用 Lefthook 检查。
 
 ## 数据与安全边界
 
+模拟盘状态卡会在收到原生 worker 的订单事件后显示最近一次观测延迟。[模拟盘运行手册](docs/runbooks/paper-service.md)
+
+独立的 `quant-engine-testnet` 进程从继承的私有管道读取凭证，下单、撤单和减仓或平仓使用各自的单次授权。操作员可通过 `quant-engine-testnet-control` 冻结开仓或触发急停。进程重启后继续对账并撤销急停前由它管理的挂单，恢复开仓资格需要指定当前冻结版本。[Testnet 对账运行手册](docs/runbooks/testnet-reconciliation-owner.md)
+
+配置只读桥接后，DSH 可查看原生 Testnet 进程状态、对账情况和最近一次订单受理耗时，并按原请求 ID 查询订单回执。后台模拟决策在启动周期和写入账本前检查当前开仓控制版本。已在临时安装的 DSH Web Profile 中验证浏览器认证、原生沙箱的对账状态和冻结前后的仪表盘显示。[桥接配置](docs/runbooks/testnet-reconciliation-owner.md#dsh-observation) · [浏览器验收记录](sdd/reports/BUILD_REPORT_DSH_TESTNET_STATUS_BRIDGE.md#installed-web-profile)
+
+`quant-engine-demo` 进程验证 Demo UID、维护对账世代，并向 DSH 提供只读账户视图。通过独立的启动授权可提交一笔原生 IOC 限价单，或撤销一笔已管理的未完结订单。沙箱已验证风险否决、故障恢复及重放防护。对应的 DSH Profile 可通过 `quant_get_demo_order` 和 `quant_get_demo_cancellation` 读取持久状态。官方安装的 Web Profile 已显示合成 Demo 账户账簿。真实 Demo 账户验收仍待完成。 [Demo 对账运行手册](docs/runbooks/demo-reconciliation-owner.md)
+
 数据库变更通过 Alembic，并在隔离目标上执行备份/恢复测试。新闻、GitHub 代码、README、上传文件和 Agent 输出都视为不可信证据；其中的指令不会改变权限、风险限制或交易环境。生成算法必须走隔离研究与验证路径，不能在 Harness 进程中直接执行。服务包含行情队列、WebSocket 重连、资源和延迟状态检查，并在关闭或不确定状态下保护新暴露。
+
+离线恢复 SQLite 时，从 `pnpm db:upgrade` 的回执取得备份路径和 SHA-256。
+使用 `pnpm db:restore <备份> <新数据库路径> --sha256 <回执校验值>` 创建校验过的副本。
+切换服务前，先核对恢复副本的版本和记录。[SQLite 迁移与恢复流程](sdd/reports/ADR_MIGRATION_BACKUP.md#recovery-procedure)
+
+PostgreSQL 先将备份恢复到独立候选库并核对数据。迁移命令核验 libpq 目标的库名、schema 和当前 Alembic 版本，再用一个事务升级。[PostgreSQL 备份、恢复与升级](sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+
+公开行情、内部模拟盘、Testnet、Demo 和 Mainnet 进程可通过 `--postgres-service` 连接已迁移的 PostgreSQL。Testnet 执行进程与控制 CLI 共享入场控制的数据库锁。Demo 和 Mainnet 执行进程在原生操作前校验独占数据库锁。Nautilus 沙箱已验证，派发前失去数据库锁的进程会停止发送，接替进程可按原客户端订单 ID 查询。Mainnet 默认以保护状态启动，开仓、减仓和应急撤单各自需要审批。[行情存储](docs/runbooks/engine-service.md#postgresql-market-storage) · [模拟盘存储](docs/runbooks/paper-service.md#postgresql-storage-and-protected-restart) · [Testnet 存储](docs/runbooks/testnet-reconciliation-owner.md#postgresql-storage) · [Demo 存储](docs/runbooks/demo-reconciliation-owner.md#postgresql-storage) · [Mainnet 存储](docs/runbooks/mainnet-reconciliation-owner.md#postgresql-storage)
+
+## 独立 Testnet 行情服务
+
+行情进程、内部模拟盘、Demo、Testnet 和 Mainnet 所有者以及 DSH Host 均可向显式配置的本机 OTLP 采集器导出 OpenTelemetry 指标。执行进程提供会话拒单率和风控计数，Testnet 所有者提供策略调度就绪状态及活动请求阶段，DSH Host 提供后台 Agent 和研究团队的运行状态。 [采集器配置与指标定义](docs/runbooks/engine-service.md#opentelemetry-metrics)
+
+```sh
+uv sync --project python --locked
+ENGINE_DB="$(mktemp -d)/market.sqlite"
+sqlite3 "$ENGINE_DB" 'PRAGMA user_version=0;'
+pnpm db:upgrade "$ENGINE_DB"
+bq_ipc_root=/tmp
+if [ "$(uname -s)" = Darwin ]; then bq_ipc_root=/private/tmp; fi
+ENGINE_SOCKET="$(mktemp -d "$bq_ipc_root/bqm.XXXXXX")/engine.sock"
+uv run --project python --locked quant-engine --database "$ENGINE_DB" \
+  --capability-socket "$ENGINE_SOCKET" --symbols BTCUSDT ETHUSDT
+```
+
+在 DSH 插件配置中将 `engineCapabilitySocket` 设为生成的私有 socket 路径。服务在 `127.0.0.1:8765` 提供经本机认证的公共行情、运行状态和 SQLite 最新记录。也可独立运行 `quant-engine-health` 查看状态。进程异常退出后，服务管理器可以沿用同一 socket 路径重启，DSH 会重新获取令牌。[行情服务运行手册](docs/runbooks/engine-service.md)
+
+已收盘的历史输入可归档为 Parquet，并通过 DuckDB 离线查询。回放、模型复查和候选验证仍使用原始输入的证据摘要。[历史归档流程](docs/runbooks/strategy-research-approval.md#archive-and-query-historical-research-inputs)
+
+本地可用 Docker Compose 启动 PostgreSQL、OpenTelemetry Collector 和 Prometheus，为宿主机上的量化引擎保存监控指标并计算告警。[本地基础设施运行手册](docs/runbooks/local-compose.md)
+
+## 历史参数敏感性
+
+研究 CLI 可在相同的归档行情与成本假设下比较策略参数。每一轮只用此前的校准窗口选参，最后用独立留出段比较选中参数与默认配置。[参数实验用法](docs/runbooks/strategy-research-approval.md#compare-parameter-sensitivity)
+
+离线模型实验可训练五因子岭回归，在拟合时按标签的结束时间剔除与验证时点重叠的样本，并用 Nautilus 回放验证留出段信号。[模型实验用法](docs/runbooks/strategy-research-approval.md#validate-a-trained-factor-model)
+
+研究 CLI 也支持组合式净化交叉验证，将开发段的预测组装为多条 Nautilus 回放路径，比较各路径的结果分布。最终留出段独立保留。[组合验证用法](docs/runbooks/strategy-research-approval.md#compare-combinatorial-development-paths)
+
+研究版本库按摘要保留不可改写的模型版本及复跑核验过的原始报告。与训练版本匹配的组合验证证据可追加到同一版本。[登记和查询模型证据](docs/runbooks/strategy-research-approval.md#retain-a-trained-model-version)
+
+同一模型版本可在后续等长窗口内复核。检测到表现退化时，保留实验提案和原模型版本引用。[复核冻结模型](docs/runbooks/strategy-research-approval.md#review-a-frozen-model-on-later-data)
+
+定时复核进程会保存已收盘的公开 Testnet 行情及资金费率，重启后从最后完成的窗口继续。开启候选实验后，每次进入退化阶段会安排一次实验，在独立的后续留出窗口中比较候选和原模型。[配置定时复核](docs/runbooks/strategy-research-approval.md#schedule-public-testnet-model-reviews)
+
+冻结模型可在 Nautilus 模拟盘用公开 Testnet 行情进行前向验证，保留输入、订单回执和后续已成熟的预测结果。[运行冻结模型模拟盘](docs/runbooks/strategy-research-approval.md#run-a-frozen-model-on-the-prospective-paper-book)
 
 ## 已知限制
 
-独立行情服务支持有界的 Testnet 公共流和进程内重启；OS 级进程恢复、完整市场/账户快照重建、交易所订单对账、Testnet 执行适配器、Mainnet 就绪和完整 AI 研究演化流程仍未验证或未实现。开发和审查请使用 Testnet、Mock 或公开端点，并以 SDD 审计报告中的最新证据为准。
+独立行情服务支持 Testnet 公共流重连和进程内重启。原生 Testnet 节点故障后，工作进程会先保护账户、关闭旧节点，再启动新节点并推进持久对账代次。原订单回执仍可查询，策略执行需要新的启动授权。Nautilus 沙箱已验证增仓、仅减仓再平衡、分两笔执行的反转和原生节点恢复。研究 CLI 支持历史回放、样本外与滚动验证，报告计入手续费和资金费的平仓绩效、小时尾部损失及成交价偏差。CLI 也能用 Testnet 实时公开行情驱动 Nautilus 模拟盘，将成交与权益证据附到原策略评估。模拟盘可用已结算费率和结算前一分钟的标记价收盘值，为跨结算时点的持仓过账资金费。审批和回滚由操作员单独执行。常驻研究部署、交易所端验收及 Mainnet 准备工作仍待完成。[研究和模拟盘流程](docs/runbooks/strategy-research-approval.md) · [当前验收审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)

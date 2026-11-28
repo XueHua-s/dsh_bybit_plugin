@@ -3,6 +3,7 @@
 import sqlalchemy as sa
 
 from alembic import op
+from quant_data.migration_triggers import drop_retention, retain_rows
 
 revision = "0006_ai_paper_decision_binding"
 down_revision = "0005_market_snapshot_projection"
@@ -44,22 +45,8 @@ def upgrade() -> None:
     )
     op.create_index("ix_ai_paper_cycle_event_receipt", "ai_paper_cycle_events", ["receipt_id", "sequence"])
     op.create_index("ix_ai_paper_cycle_event_claim_owner", "ai_paper_cycle_events", ["claim_owner"])
-    op.execute(
-        "CREATE TRIGGER ai_paper_cycle_receipts_no_update BEFORE UPDATE ON ai_paper_cycle_receipts "
-        "BEGIN SELECT RAISE(ABORT, 'cycle receipt headers are immutable'); END"
-    )
-    op.execute(
-        "CREATE TRIGGER ai_paper_cycle_receipts_no_delete BEFORE DELETE ON ai_paper_cycle_receipts "
-        "BEGIN SELECT RAISE(ABORT, 'cycle receipt headers are immutable'); END"
-    )
-    op.execute(
-        "CREATE TRIGGER ai_paper_cycle_events_no_update BEFORE UPDATE ON ai_paper_cycle_events "
-        "BEGIN SELECT RAISE(ABORT, 'cycle receipt events are append-only'); END"
-    )
-    op.execute(
-        "CREATE TRIGGER ai_paper_cycle_events_no_delete BEFORE DELETE ON ai_paper_cycle_events "
-        "BEGIN SELECT RAISE(ABORT, 'cycle receipt events are append-only'); END"
-    )
+    retain_rows("ai_paper_cycle_receipts", "cycle receipt headers are immutable")
+    retain_rows("ai_paper_cycle_events", "cycle receipt events are append-only")
     op.create_table(
         "ai_paper_decision_bindings",
         sa.Column("environment", sa.String(16), primary_key=True),
@@ -86,10 +73,10 @@ def downgrade() -> None:
     row = op.get_bind().execute(sa.text("SELECT 1 FROM ai_paper_cycle_events LIMIT 1")).first()
     if row is not None:
         raise RuntimeError("refusing downgrade: cycle receipts contain durable events")
-    op.execute("DROP TRIGGER ai_paper_cycle_events_no_delete")
-    op.execute("DROP TRIGGER ai_paper_cycle_events_no_update")
-    op.execute("DROP TRIGGER ai_paper_cycle_receipts_no_delete")
-    op.execute("DROP TRIGGER ai_paper_cycle_receipts_no_update")
+    if op.get_bind().scalar(sa.text("SELECT 1 FROM ai_paper_cycle_receipts LIMIT 1")) is not None:
+        raise RuntimeError("refusing downgrade: cycle receipt headers contain user data")
+    drop_retention("ai_paper_cycle_events")
+    drop_retention("ai_paper_cycle_receipts")
     op.drop_index("ix_ai_paper_cycle_event_receipt", table_name="ai_paper_cycle_events")
     op.drop_index("ix_ai_paper_cycle_event_claim_owner", table_name="ai_paper_cycle_events")
     op.drop_table("ai_paper_cycle_events")

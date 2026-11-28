@@ -2,6 +2,9 @@
 
 import hashlib
 import sqlite3
+import subprocess
+import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -60,6 +63,41 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         assert connection.execute(text("SELECT count(*) FROM trade_events")).scalar_one() == 2
     backup_engine.dispose()
 
+    # Recover under a new filename through the operator command, then rehearse
+    # upgrading that copy without touching the original production path.
+    recovered = tmp_path / "restore #1?.sqlite"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "quant_data.sqlite_recovery",
+            str(result.backup),
+            str(recovered),
+            "--sha256",
+            result.backup_sha256,
+        ],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert recovered.read_bytes() == result.backup.read_bytes()
+    with closing(sqlite3.connect(recovered)) as restored:
+        assert restored.execute("SELECT version_num FROM alembic_version").fetchone() == ("0001_initial",)
+        assert restored.execute("SELECT strategy_id, version, metadata_json FROM strategy_versions").fetchall() == [
+            ("mean-reversion", "v1", '{"window":20}')
+        ]
+        assert restored.execute("SELECT id, event_type, payload_json FROM trade_events ORDER BY id").fetchall() == [
+            (1, "trade_filled", '{"qty":0.01}'),
+            (2, "risk_decision", '{"allowed":true}'),
+        ]
+    upgrade_sqlite(recovered)
+    with closing(sqlite3.connect(recovered)) as restored:
+        assert restored.execute("SELECT strategy_config_json FROM strategy_versions").fetchone() == ('{"window":20}',)
+        assert restored.execute("SELECT id, event_type, payload_json FROM trade_events ORDER BY id").fetchall() == [
+            (1, "trade_filled", '{"qty":0.01}'),
+            (2, "risk_decision", '{"allowed":true}'),
+        ]
+
     upgraded = create_engine(f"sqlite:///{database}")
     with upgraded.connect() as connection:
         assert (
@@ -82,6 +120,9 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         "execution_commands",
         "command_events",
         "paper_sessions",
+        "paper_equity",
+        "runtime_first_order_responses",
+        "runtime_order_totals",
         "admission_decisions",
         "paper_reservations",
         "paper_positions",
@@ -93,8 +134,26 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         "ai_paper_cycle_events",
         "account_sessions",
         "reconciliation_snapshots",
+        "mainnet_reconciliation_facts",
+        "mainnet_authorization_events",
+        "mainnet_dispatch_bindings",
+        "mainnet_emergency_approvals",
+        "mainnet_exit_drafts",
+        "mainnet_exit_approvals",
+        "mainnet_exit_dispatches",
         "native_execution_events",
         "native_admission_decisions",
+        "native_strategy_requests",
+        "native_strategy_reversals",
+        "strategy_evaluations",
+        "testnet_strategy_approvals",
+        "research_paper_events",
+        "research_model_versions",
+        "research_model_evidence",
+        "research_model_review_runs",
+        "research_artifacts",
+        "strategy_backtest_results",
+        "market_instrument_versions",
         "execution_reservations",
         "emergency_states",
         "emergency_events",
@@ -222,7 +281,7 @@ def test_migration_preserves_special_characters_in_database_path(tmp_path: Path)
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0007_native_execution_state"
+            == "0028_market_instrument_metadata"
         )
     engine.dispose()
 

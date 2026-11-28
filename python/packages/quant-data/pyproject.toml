@@ -12,8 +12,18 @@ dependencies = [
   "sqlalchemy>=2.0,<3",
 ]
 
+[project.optional-dependencies]
+postgres = ["psycopg>=3.3.8,<4"]
+
 [tool.uv]
 package = true
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "src/**/*.py" },
+    { file = "alembic/**/*.py" },
+    { file = "alembic/script.py.mako" },
+    { file = "alembic.ini" },
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/quant_data"]

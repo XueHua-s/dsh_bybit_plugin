@@ -2,6 +2,7 @@ from decimal import Decimal as D
 from time import sleep, time_ns
 
 import pytest
+from quant_data.admission_contracts import PaperFundingSettlement
 from quant_execution.models import InstrumentSpec
 from quant_execution.paper_models import PaperDepth, PaperFixture, PaperOrder
 from quant_execution.paper_runtime import PaperRuntime
@@ -145,8 +146,8 @@ def test_native_market_fill_and_fixture_precision_normalization():
     config = fixture()
     config = replace(config, initial_depth=replace(config.initial_depth, bid=D("1999.9"), ask=D(2000)))
     runtime = PaperRuntime(config)
+    runtime.start()
     try:
-        runtime.start()
         runtime.submit(PaperOrder("market-exact-id", "BUY", D("0.006")))
         events = runtime.read_events()
         fills = [e for e in events if e.last_fill_quantity is not None]
@@ -230,6 +231,25 @@ def test_native_derivative_valuation_not_spot_notional_cash():
         assert short.unrealized_pnl == D("-0.40040000")
         assert short.equity == short.balance_total + short.unrealized_pnl
         assert short.available_equity == short.balance_free + short.unrealized_pnl
+    finally:
+        assert runtime.stop().status == "stopped"
+
+
+def test_native_funding_credits_short_usdt_once():
+    runtime = PaperRuntime(fixture())
+    try:
+        runtime.start()
+        runtime.submit(PaperOrder("short-for-funding", "SELL", D("0.004"), D("2000.00")))
+        before = runtime.snapshot()
+        assert before.position_quantity == D("-0.004")
+        funding = PaperFundingSettlement("ETHUSDT", time_ns() // 1_000_000, D("0.001"), D("2030.30"))
+        after = runtime.settle_funding(funding)
+        assert after.balance_total - before.balance_total == D("0.00812120")
+        assert after.balance_free - before.balance_free == D("0.00812120")
+        assert after.realized_pnl == before.realized_pnl
+        with pytest.raises(ValueError, match="invalid_paper_funding_boundary"):
+            runtime.settle_funding(funding)
+        assert runtime.snapshot().balance_total == after.balance_total
     finally:
         assert runtime.stop().status == "stopped"
 

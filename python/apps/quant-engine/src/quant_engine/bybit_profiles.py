@@ -6,7 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-TESTNET_ENDPOINT = "https://api-testnet.bybit.com"
+from quant_execution.bybit_read_transport import TESTNET_ENDPOINT
+
 _PROFILE_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}\Z")
 
 

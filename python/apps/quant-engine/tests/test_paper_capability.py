@@ -5,6 +5,8 @@ import json
 import os
 import socket
 import stat
+import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Iterator
@@ -218,8 +220,97 @@ def test_unsafe_directory_symlink_and_replacement_cleanup(private_path: Path) ->
     asyncio.run(scenario())
 
 
+def test_held_publication_refuses_a_second_broker(private_path: Path) -> None:
+    async def scenario() -> None:
+        broker = PaperCapabilityBroker(private_path, principal(), ORIGIN)
+        await broker.open()
+        try:
+            before = private_path.stat().st_ino
+            witness = Path(str(private_path) + ".bq")
+            assert witness.stat().st_ino == before
+            with pytest.raises(ValueError, match="^private_capability_unavailable$"):
+                await PaperCapabilityBroker(private_path, principal(), ORIGIN).open()
+            assert private_path.stat().st_ino == witness.stat().st_ino == before
+            require_response(await exchange(private_path, (REQUEST,)))
+        finally:
+            await broker.close()
+        assert not private_path.exists() and not witness.exists()
+        assert stat.S_IMODE(Path(str(private_path) + ".bq-lock").stat().st_mode) == 0o600
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "during_shutdown", "foreign_publication"])
+def test_publication_recovers_both_crash_windows_and_preserves_foreign_inode(private_path: Path, phase: str) -> None:
+    code = """
+import asyncio
+import os
+import secrets
+import sys
+from quant_engine.local_capability import LocalCapabilityBroker
+from quant_engine.local_socket_publication import LocalSocketPublication
+from quant_engine.paper_config import Capability
+
+if sys.argv[3] == 'before_publish':
+    LocalSocketPublication.publish = lambda _: os._exit(41)
+principal = Capability(secrets.token_urlsafe(48).encode('ascii'), 'paper-test')
+
+async def boot():
+    broker = LocalCapabilityBroker(sys.argv[1], principal, sys.argv[2])
+    await broker.open()
+    if sys.argv[3] == 'during_shutdown':
+        LocalSocketPublication.close = lambda _: os._exit(41)
+        await broker.close()
+    os._exit(41)
+
+asyncio.run(boot())
+"""
+    child = subprocess.run(
+        [sys.executable, "-c", code, str(private_path), ORIGIN, phase],
+        capture_output=True,
+        timeout=10,
+        env={"PATH": str(Path(sys.executable).parent) + ":/usr/bin:/bin"},
+        check=False,
+    )
+    assert child.returncode == 41
+    witness = Path(str(private_path) + ".bq")
+    assert witness.is_socket()
+    assert private_path.exists() == (phase != "before_publish")
+
+    async def scenario() -> None:
+        broker = PaperCapabilityBroker(private_path, principal(), ORIGIN)
+        if phase == "foreign_publication":
+            private_path.unlink()
+            with socket.socket(socket.AF_UNIX) as unrelated:
+                unrelated.bind(str(private_path))
+                private_path.chmod(0o600)
+            original = private_path.stat().st_ino, witness.stat().st_ino
+            with pytest.raises(ValueError, match="^private_capability_unavailable$"):
+                await broker.open()
+            assert (private_path.stat().st_ino, witness.stat().st_ino) == original
+            return
+        await broker.open()
+        try:
+            require_response(await exchange(private_path, (REQUEST,)))
+        finally:
+            await broker.close()
+        assert not private_path.exists() and not witness.exists()
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize(
-    "path", ["relative.sock", "/tmp//a.sock", "/tmp/./a.sock", "/tmp/a/../b.sock", "/tmp/a/", "/" + "a" * 100]
+    "path",
+    [
+        "relative.sock",
+        "/tmp//a.sock",
+        "/tmp/./a.sock",
+        "/tmp/a/../b.sock",
+        "/tmp/a/",
+        "/" + "a" * 100,
+        "/tmp/name.bq",
+        "/tmp/name.BQ-LOCK",
+    ],
 )
 def test_invalid_path_is_fixed_error(path: str) -> None:
     with pytest.raises(ValueError, match="^private_capability_unavailable$"):

@@ -81,6 +81,17 @@ class AccountSnapshot:
 
 
 @dataclass(frozen=True)
+class EquityLossWindow:
+    """Observed daily loss and drawdown with their transfer-adjusted references."""
+
+    daily_reference: Decimal
+    daily_loss: Decimal
+    drawdown_reference: Decimal
+    drawdown_loss: Decimal
+    observed_at_ms: int
+
+
+@dataclass(frozen=True)
 class RiskContext:
     """One server-owned atomic generation, including complete positions and reservations.
 
@@ -104,6 +115,8 @@ class RiskContext:
     reservations: tuple[Exposure, ...]
     correlations: tuple[Correlation, ...]
     emergency_stop: bool
+    equity_loss_window: EquityLossWindow | None = None
+    venue_order_leverage: Decimal | None = None
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@
 import sqlalchemy as sa
 
 from alembic import op
+from quant_data.migration_triggers import drop_retention, drop_trigger, postgres, reject_change, retain_rows
 
 revision = "0004_admission_state"
 down_revision = "0003_command_ledger"
@@ -26,34 +27,37 @@ _SCHEMA = (
 )
 
 
+_EVIDENCE = (
+    ("admission_decisions", "command_id=NEW.command_id"),
+    ("paper_native_events", "session_id=NEW.session_id AND event_id=NEW.event_id"),
+    ("paper_protection_events", "session_id=NEW.session_id AND generation=NEW.generation"),
+)
+_EPOCH_COLUMNS = ("last_admitted_at_ns", "evaluated_at_ns", "expires_at_ns", "last_event_ns", "occurred_at_ns")
+
+
 def upgrade() -> None:
     for ddl in _SCHEMA:
+        if postgres():
+            for name in _EPOCH_COLUMNS:
+                ddl = ddl.replace(f"\t{name} INTEGER", f"\t{name} BIGINT")
         op.execute(sa.text(ddl))
-    if op.get_bind().dialect.name == "sqlite":
-        for table, identity in (
-            ("admission_decisions", "command_id=NEW.command_id"),
-            ("paper_native_events", "session_id=NEW.session_id AND event_id=NEW.event_id"),
-            ("paper_protection_events", "session_id=NEW.session_id AND generation=NEW.generation"),
-        ):
-            op.execute(
-                sa.text(
-                    f"CREATE TRIGGER {table}_no_replace BEFORE INSERT ON {table} "
-                    f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {identity}) "
-                    "BEGIN SELECT RAISE(ABORT, 'admission evidence is append-only'); END"
-                )
-            )
-            for action in ("UPDATE", "DELETE"):
-                op.execute(
-                    sa.text(
-                        f"CREATE TRIGGER {table}_no_{action.lower()} BEFORE {action} ON {table} "
-                        "BEGIN SELECT RAISE(ABORT, 'admission evidence is append-only'); END"
-                    )
-                )
+    for table, identity in _EVIDENCE:
+        retain_rows(table, "admission evidence is append-only")
+        reject_change(
+            f"{table}_no_replace",
+            table,
+            "INSERT",
+            "admission evidence is append-only",
+            when=f"EXISTS (SELECT 1 FROM {table} WHERE {identity})",
+        )
 
 
 def downgrade() -> None:
     for table in _TABLES:
         if op.get_bind().execute(sa.text(f"SELECT 1 FROM {table} LIMIT 1")).first() is not None:
             raise RuntimeError(f"refusing downgrade: {table} contains user data; preserve its backup first")
+    for table, _ in _EVIDENCE:
+        drop_trigger(f"{table}_no_replace", table)
+        drop_retention(table)
     for table in reversed(_TABLES):
         op.drop_table(table)

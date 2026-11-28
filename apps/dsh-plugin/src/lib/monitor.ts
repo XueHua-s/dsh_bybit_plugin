@@ -44,7 +44,9 @@ export interface RuntimeMonitor {
  * Create a process-local monitor. It intentionally contains no credentials or
  * payloads; only counters, timestamps and resource gauges are retained.
  */
-export function createRuntimeMonitor({ websocketEnabled = false }: { websocketEnabled?: boolean } = {}): RuntimeMonitor {
+export function createRuntimeMonitor({
+  websocketEnabled = false,
+}: { websocketEnabled?: boolean } = {}): RuntimeMonitor {
   const startedAt = Date.now()
   let metrics: RuntimeMetrics = initialMetrics(startedAt, websocketEnabled)
   let timer: ReturnType<typeof setInterval> | undefined
@@ -63,7 +65,10 @@ export function createRuntimeMonitor({ websocketEnabled = false }: { websocketEn
       ...metrics,
       memoryRssBytes: memory.rss,
       cpuUserMicros: process.cpuUsage().user,
-      cpuUsagePercent: Math.min(cpuUsagePercent, 100 * (process.env.UV_THREADPOOL_SIZE ? Number(process.env.UV_THREADPOOL_SIZE) : 1)),
+      cpuUsagePercent: Math.min(
+        cpuUsagePercent,
+        100 * (process.env.UV_THREADPOOL_SIZE ? Number(process.env.UV_THREADPOOL_SIZE) : 1),
+      ),
     }
   }
 
@@ -91,7 +96,12 @@ export function createRuntimeMonitor({ websocketEnabled = false }: { websocketEn
       } else {
         metrics = {
           ...metrics,
-          websocket: { ...metrics.websocket, reconnects: metrics.websocket.reconnects + 1, connected: true, lastConnectedAt: now },
+          websocket: {
+            ...metrics.websocket,
+            reconnects: metrics.websocket.reconnects + 1,
+            connected: true,
+            lastConnectedAt: now,
+          },
         }
       }
     },

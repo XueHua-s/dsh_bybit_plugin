@@ -50,8 +50,8 @@ type RawSnapshot = {
 }
 
 type UniverseSource = {
-  instruments(input: { category: Category, signal?: AbortSignal }): Promise<Instrument[]>
-  tickers(input: { category: Category, signal?: AbortSignal }): Promise<Ticker[]>
+  instruments(input: { category: Category; signal?: AbortSignal }): Promise<Instrument[]>
+  tickers(input: { category: Category; signal?: AbortSignal }): Promise<Ticker[]>
 }
 
 /**
@@ -70,10 +70,10 @@ export function buildAiUniverse(input: {
 }): AiUniverse {
   const { category, instruments, tickers } = input
   const allowlist = input.allowlist === undefined ? undefined : new Set(input.allowlist)
-  const tickerBySymbol = new Map(tickers
-    .filter(ticker => ticker.category === category)
-    .map(ticker => [ticker.symbol, ticker]))
-  const uniqueInstruments = new Map(instruments.map(instrument => [instrument.symbol, instrument]))
+  const tickerBySymbol = new Map(
+    tickers.filter((ticker) => ticker.category === category).map((ticker) => [ticker.symbol, ticker]),
+  )
+  const uniqueInstruments = new Map(instruments.map((instrument) => [instrument.symbol, instrument]))
   const eligible = [...uniqueInstruments.values()].flatMap((instrument): AiCandidate[] => {
     if (!isEligibleInstrument(instrument, category, allowlist)) return []
     const ticker = tickerBySymbol.get(instrument.symbol)
@@ -81,26 +81,28 @@ export function buildAiUniverse(input: {
     const mid = (ticker.bid + ticker.ask) / 2
     const spreadBps = ((ticker.ask - ticker.bid) / mid) * 10_000
     if (!Number.isFinite(spreadBps) || spreadBps < 0 || spreadBps > AI_MAX_SPREAD_BPS) return []
-    return [{
-      symbol: instrument.symbol,
-      category,
-      baseCoin: instrument.baseCoin,
-      quoteCoin: instrument.quoteCoin,
-      contractType: instrument.contractType,
-      price: ticker.last,
-      change24hPct: ticker.change24hPct,
-      turnover24h: ticker.turnover24h,
-      spreadBps: round2(spreadBps),
-      fundingRatePct: ticker.fundingRate === undefined ? undefined : ticker.fundingRate * 100,
-      openInterest: ticker.openInterest,
-      rules: {
-        qtyStep: instrument.qtyStep ?? '',
-        minimumQuantity: instrument.minOrderQty,
-        minimumNotionalUsd: instrument.minNotionalUsd,
-        tickSize: instrument.tickSize ?? '',
-        maxLeverage: instrument.maxLeverage,
+    return [
+      {
+        symbol: instrument.symbol,
+        category,
+        baseCoin: instrument.baseCoin,
+        quoteCoin: instrument.quoteCoin,
+        contractType: instrument.contractType,
+        price: ticker.last,
+        change24hPct: ticker.change24hPct,
+        turnover24h: ticker.turnover24h,
+        spreadBps: round2(spreadBps),
+        fundingRatePct: ticker.fundingRate === undefined ? undefined : ticker.fundingRate * 100,
+        openInterest: ticker.openInterest,
+        rules: {
+          qtyStep: instrument.qtyStep ?? '',
+          minimumQuantity: instrument.minOrderQty,
+          minimumNotionalUsd: instrument.minNotionalUsd,
+          tickSize: instrument.tickSize ?? '',
+          maxLeverage: instrument.maxLeverage,
+        },
       },
-    }]
+    ]
   })
   eligible.sort((left, right) => right.turnover24h - left.turnover24h || left.symbol.localeCompare(right.symbol))
   const limit = Math.min(Math.max(Math.trunc(input.limit ?? AI_UNIVERSE_LIMIT), 1), AI_UNIVERSE_LIMIT)
@@ -120,7 +122,7 @@ export function buildAiUniverse(input: {
  * returned to decision callers; the last successful snapshot is exposed only
  * through `peek` for clearly stale, read-only panel status.
  */
-export function createAiUniverseService(source: UniverseSource, options: { ttlMs?: number, now?: () => number } = {}) {
+export function createAiUniverseService(source: UniverseSource, options: { ttlMs?: number; now?: () => number } = {}) {
   const ttlMs = Math.max(1_000, Math.trunc(options.ttlMs ?? AI_UNIVERSE_TTL_MS))
   const now = options.now ?? Date.now
   const latest = new Map<Category, RawSnapshot>()
@@ -191,9 +193,10 @@ export function createAiUniverseService(source: UniverseSource, options: { ttlMs
 
 /** Resolve explicit AI analysis choices; no default ranking is treated as a decision. */
 export function selectAiSymbols(requested: unknown, universe: AiUniverse, maximum = 4): string[] {
-  if (!Array.isArray(requested)) throw new Error('symbols must be an array selected from the current AI candidate universe')
+  if (!Array.isArray(requested))
+    throw new Error('symbols must be an array selected from the current AI candidate universe')
   if (requested.length > maximum) throw new Error(`select at most ${maximum} eligible symbols`)
-  const eligible = new Set(universe.candidates.map(candidate => candidate.symbol))
+  const eligible = new Set(universe.candidates.map((candidate) => candidate.symbol))
   const selected: string[] = []
   for (const value of requested) {
     if (typeof value !== 'string') throw new Error('symbols must contain eligible symbol strings')
@@ -205,8 +208,12 @@ export function selectAiSymbols(requested: unknown, universe: AiUniverse, maximu
 }
 
 /** Existing positions outside a refreshed universe are selectable only to flatten. */
-export function decisionSymbols(universe: AiUniverse | null, action: unknown, openSymbols: readonly string[]): string[] {
-  const symbols = universe?.candidates.map(candidate => candidate.symbol) ?? []
+export function decisionSymbols(
+  universe: AiUniverse | null,
+  action: unknown,
+  openSymbols: readonly string[],
+): string[] {
+  const symbols = universe?.candidates.map((candidate) => candidate.symbol) ?? []
   const normalizedAction = typeof action === 'string' ? action.toLowerCase() : ''
   if (normalizedAction === 'flat') {
     for (const symbol of openSymbols) if (!symbols.includes(symbol)) symbols.push(symbol)
@@ -214,8 +221,13 @@ export function decisionSymbols(universe: AiUniverse | null, action: unknown, op
   return symbols
 }
 
-function isEligibleInstrument(instrument: Instrument, category: Category, allowlist: ReadonlySet<string> | undefined): boolean {
-  if (instrument.category !== category || instrument.status !== 'Trading' || instrument.quoteCoin !== 'USDT') return false
+function isEligibleInstrument(
+  instrument: Instrument,
+  category: Category,
+  allowlist: ReadonlySet<string> | undefined,
+): boolean {
+  if (instrument.category !== category || instrument.status !== 'Trading' || instrument.quoteCoin !== 'USDT')
+    return false
   if (allowlist !== undefined && !allowlist.has(instrument.symbol)) return false
   if (category === 'spot' && instrument.contractType !== 'Spot') return false
   if (category === 'linear' && instrument.contractType !== 'LinearPerpetual') return false
@@ -223,13 +235,15 @@ function isEligibleInstrument(instrument: Instrument, category: Category, allowl
 }
 
 function isEligibleTicker(ticker: Ticker): boolean {
-  return positive(ticker.last)
-    && Number.isFinite(ticker.change24hPct)
-    && Number.isFinite(ticker.turnover24h)
-    && ticker.turnover24h >= AI_MIN_TURNOVER_USD
-    && positive(ticker.bid)
-    && positive(ticker.ask)
-    && ticker.ask >= ticker.bid
+  return (
+    positive(ticker.last) &&
+    Number.isFinite(ticker.change24hPct) &&
+    Number.isFinite(ticker.turnover24h) &&
+    ticker.turnover24h >= AI_MIN_TURNOVER_USD &&
+    positive(ticker.bid) &&
+    positive(ticker.ask) &&
+    ticker.ask >= ticker.bid
+  )
 }
 
 function positive(value: number): boolean {

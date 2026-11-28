@@ -1,9 +1,11 @@
 import asyncio
 import json
+from collections.abc import Mapping
 from decimal import Decimal
 
 import pytest
-from quant_engine.market_data import BybitMarketDataAdapter, WebSocketConnection
+from quant_engine.market_data import BybitMarketDataAdapter, WebSocketConnection, _connect
+from quant_engine.market_wire import decode_frame
 
 
 class FakeSocket:
@@ -34,6 +36,7 @@ def _frame(symbol: str = "BTCUSDT", price: str = "64000.1") -> str:
     return json.dumps(
         {
             "topic": f"tickers.{symbol}",
+            "type": "snapshot",
             "ts": 1730000000000,
             "data": [{"symbol": symbol, "lastPrice": price, "bid1Price": "64000", "ask1Price": "64001"}],
         }
@@ -44,6 +47,7 @@ def _object_frame() -> str:
     return json.dumps(
         {
             "topic": "tickers.ETHUSDT",
+            "type": "snapshot",
             "ts": 1730000001000,
             "data": {"symbol": "ETHUSDT", "lastPrice": "3000"},
         }
@@ -54,6 +58,17 @@ def _invalid_frame(**updates: object) -> str:
     frame = json.loads(_frame())
     frame.update(updates)
     return json.dumps(frame)
+
+
+def test_public_connector_uses_a_direct_websocket(monkeypatch: pytest.MonkeyPatch) -> None:
+    socket = FakeSocket([])
+
+    async def connect(url: str, *, proxy: None) -> WebSocketConnection:
+        assert url == BybitMarketDataAdapter.TESTNET_URL and proxy is None
+        return socket
+
+    monkeypatch.setattr("quant_engine.market_data.websockets.asyncio.client.connect", connect)
+    assert asyncio.run(_connect(BybitMarketDataAdapter.TESTNET_URL)) is socket
 
 
 def test_subscribes_parses_and_closes_public_testnet_socket() -> None:
@@ -83,7 +98,7 @@ def test_subscribes_parses_and_closes_public_testnet_socket() -> None:
         assert (health.received, health.parsed, health.discarded) == (2, 1, 1)
         assert socket.closed
 
-        object_event = BybitMarketDataAdapter._parse(_object_frame())
+        object_event = BybitMarketDataAdapter._parse(decode_frame(_object_frame()))
         assert object_event is not None
         assert (object_event.symbol, object_event.last_price) == ("ETHUSDT", Decimal(3000))
 
@@ -441,7 +456,7 @@ def test_unexpected_parser_failure_is_terminal_and_closes_transport(monkeypatch:
         async def connect(_: str) -> WebSocketConnection:
             return socket
 
-        def fail_parse(_: str | bytes) -> None:
+        def fail_parse(_: Mapping[str, object]) -> None:
             raise ValueError("untrusted parser payload")
 
         monkeypatch.setattr(BybitMarketDataAdapter, "_parse", staticmethod(fail_parse))

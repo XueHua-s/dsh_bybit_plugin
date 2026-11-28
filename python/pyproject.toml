@@ -5,6 +5,9 @@ description = "uv workspace for the Bybit AI Quant data plane"
 requires-python = ">=3.12,<3.15"
 dependencies = ["bybit-quant-data", "bybit-quant-engine", "bybit-quant-execution", "bybit-quant-portfolio", "bybit-quant-risk", "bybit-quant-strategies"]
 
+[project.optional-dependencies]
+postgres = ["bybit-quant-data[postgres]"]
+
 [tool.uv]
 package = false
 # Security override: PYSEC-2026-4217; upstream Nautilus 1.231.0 pins vulnerable 2026.2.0.
@@ -40,3 +43,6 @@ target-version = "py312"
 [tool.pyright]
 include = ["packages", "apps"]
 pythonVersion = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "apps"]

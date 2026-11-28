@@ -1,6 +1,6 @@
 """Admission persistence; signed accounting amounts use canonical decimal strings."""
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from quant_data.models import Base
@@ -20,11 +20,21 @@ class PaperSession(Base):
     accounting_model: Mapped[str] = mapped_column(String(32), nullable=False)
     realized_pnl: Mapped[str] = mapped_column(String(128), nullable=False)
     cumulative_fee: Mapped[str] = mapped_column(String(128), nullable=False)
-    last_admitted_at_ns: Mapped[int | None] = mapped_column(Integer)
+    last_admitted_at_ns: Mapped[int | None] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"))
+
+
+class PaperEquity(Base):
+    __tablename__ = "paper_equity"
+    session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), primary_key=True)
+    observed_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    daily_reference: Mapped[str] = mapped_column(String(128), nullable=False)
+    peak_equity: Mapped[str] = mapped_column(String(128), nullable=False)
+    last_equity: Mapped[str] = mapped_column(String(128), nullable=False)
 
 
 class RiskDecision(Base):
     __tablename__ = "admission_decisions"
+    __table_args__ = (Index("ix_paper_rejection_history", "session_id", "allowed", "context_generation"),)
     command_id: Mapped[str] = mapped_column(ForeignKey("execution_commands.id"), primary_key=True)
     session_id: Mapped[str] = mapped_column(ForeignKey("paper_sessions.id"), nullable=False)
     allowed: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -33,8 +43,8 @@ class RiskDecision(Base):
     context_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     reasons_json: Mapped[str] = mapped_column(Text, nullable=False)
     context_generation: Mapped[int] = mapped_column(Integer, nullable=False)
-    evaluated_at_ns: Mapped[int] = mapped_column(Integer, nullable=False)
-    expires_at_ns: Mapped[int] = mapped_column(Integer, nullable=False)
+    evaluated_at_ns: Mapped[int] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"), nullable=False)
+    expires_at_ns: Mapped[int] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"), nullable=False)
     reservation_price: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
@@ -48,7 +58,7 @@ class Reservation(Base):
     price: Mapped[str] = mapped_column(String(64), nullable=False)
     cumulative_notional: Mapped[str] = mapped_column(String(64), nullable=False)
     cumulative_fee: Mapped[str] = mapped_column(String(64), nullable=False)
-    last_event_ns: Mapped[int] = mapped_column(Integer, nullable=False)
+    last_event_ns: Mapped[int] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"), nullable=False)
 
 
 class PaperPosition(Base):
@@ -69,7 +79,7 @@ class NativeEvent(Base):
     cumulative_filled: Mapped[str] = mapped_column(String(64), nullable=False)
     cumulative_notional: Mapped[str] = mapped_column(String(64), nullable=False)
     cumulative_fee: Mapped[str] = mapped_column(String(64), nullable=False)
-    occurred_at_ns: Mapped[int] = mapped_column(Integer, nullable=False)
+    occurred_at_ns: Mapped[int] = mapped_column(BigInteger().with_variant(Integer(), "sqlite"), nullable=False)
     applied: Mapped[int] = mapped_column(Integer, nullable=False)
 
 

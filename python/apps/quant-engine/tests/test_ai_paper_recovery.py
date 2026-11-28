@@ -70,12 +70,16 @@ def test_decision_binding_migration_isolated_downgrade_guard_and_restore(tmp_pat
         engine.dispose()
 
 
-def test_cycle_binding_receipt_replay_and_conflicting_payload(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fill_before_cycle_admission", [False, True])
+def test_cycle_binding_receipt_replay_and_conflicting_payload(
+    tmp_path: Path, fill_before_cycle_admission: bool
+) -> None:
     from decimal import Decimal
 
-    from quant_data.admission_contracts import AccountingModel, AdmissionDecision
+    from quant_data.admission_contracts import AccountingModel, AdmissionDecision, NativeObservation
     from quant_data.admission_store import AdmissionStore
-    from quant_data.commands import Environment, LedgerConflict, OrderCommand, OrderType, RiskCode, Side
+    from quant_data.commands import CommandState, Environment, LedgerConflict, OrderCommand, OrderType, RiskCode, Side
+    from quant_data.cycle_receipt_store import CycleReceiptStore
     from sqlalchemy.orm import sessionmaker
 
     database = (tmp_path / "cycle-binding.sqlite").resolve()
@@ -83,7 +87,9 @@ def test_cycle_binding_receipt_replay_and_conflicting_payload(tmp_path: Path) ->
     command.upgrade(_config(database), "head")
     engine = create_engine(f"sqlite:///{database}")
     try:
-        store = AdmissionStore(sessionmaker(engine, expire_on_commit=False))
+        sessions = sessionmaker(engine, expire_on_commit=False)
+        store = AdmissionStore(sessions)
+        cycles = CycleReceiptStore(sessions)
         snapshot = store.open_session(
             Environment.INTERNAL_PAPER,
             "SIM-001",
@@ -114,6 +120,17 @@ def test_cycle_binding_receipt_replay_and_conflicting_payload(tmp_path: Path) ->
             (),
         )
         binding = {"decision_request_digest": "d" * 64, "decision_id": "decision-1", "fixture_digest": "e" * 64}
+        cycles.begin(
+            "session-1",
+            "owner-1",
+            "request-1",
+            binding["decision_request_digest"],
+            binding["decision_id"],
+            binding["fixture_digest"],
+            claim_owner="claim-1",
+            claim_deadline_ns=time.time_ns() + 30_000_000_000,
+        )
+        cycles.append("session-1", "owner-1", "request-1", "selected")
         first = store.decide("session-1", "owner-1", snapshot.generation, intent, decision, **binding)
         receipt = store.get_decision_receipt("request-1", "session-1", "owner-1")
         assert receipt["command_id"] == first.id
@@ -130,6 +147,33 @@ def test_cycle_binding_receipt_replay_and_conflicting_payload(tmp_path: Path) ->
                 decision_request_digest="f" * 64,
                 decision_id="decision-1",
                 fixture_digest="e" * 64,
+            )
+        assert store.claim_dispatch(
+            "session-1", "owner-1", store.snapshot("session-1", "owner-1").generation, first.id, 110
+        )[0]
+        fill = NativeObservation(first.id, "native-fill", CommandState.FILLED, Decimal(1), Decimal(10), Decimal(0), 120)
+        if fill_before_cycle_admission:
+            store.observe("session-1", "owner-1", fill)
+            assert cycles.get("session-1", "owner-1", "request-1")["status"] == "selected"
+        cycles.append(
+            "session-1",
+            "owner-1",
+            "request-1",
+            "admitted",
+            command_id=first.id,
+            client_order_id=first.native_client_order_id,
+        )
+        first_projection = cycles.complete_admission("session-1", "owner-1", "request-1", first.id)
+        assert first_projection["status"] == ("filled" if fill_before_cycle_admission else "admitted")
+        store.observe("session-1", "owner-1", fill)
+        final = cycles.get("session-1", "owner-1", "request-1")
+        assert final["status"] == "filled" and final["command_id"] == first.id
+        with engine.connect() as connection:
+            assert (
+                connection.execute(
+                    text("SELECT count(*) FROM ai_paper_cycle_events WHERE status='filled'")
+                ).scalar_one()
+                == 1
             )
     finally:
         engine.dispose()

@@ -15,6 +15,7 @@ def test_auth_scope_strict_redacted_and_bounds(tmp_path: Path) -> None:
     app = create_paper_app(config, capability)
     with TestClient(app) as client:
         assert client.get("/api/v1/trading/status").status_code == 401
+        assert client.get("/api/v1/trading/book").status_code == 401
         assert (
             client.get("/api/v1/trading/status", headers={**headers, "Origin": "https://example.test"}).status_code
             == 403
@@ -38,15 +39,21 @@ def test_auth_scope_strict_redacted_and_bounds(tmp_path: Path) -> None:
     assert all(method.get("security") for item in schema["paths"].values() for method in item.values())
 
 
-def test_observer_cannot_start(tmp_path: Path) -> None:
+def test_observer_can_read_book_but_cannot_control(tmp_path: Path) -> None:
     config = config_at(tmp_path)
     capability = Capability(b"synthetic-test-capability-00000002", config.session_id, frozenset({"observe"}))
     with TestClient(create_paper_app(config, capability)) as client:
         headers = {"Authorization": "Bearer " + capability.token.decode()}
-        response = client.post(
-            "/api/v1/trading/start",
-            headers=headers,
-            json={"environment": "internal_paper", "session_id": config.session_id},
-        )
-        assert response.status_code == 403
+        for operation in ("start", "stop", "emergency-stop"):
+            response = client.post(
+                f"/api/v1/trading/{operation}",
+                headers=headers,
+                json={"environment": "internal_paper", "session_id": config.session_id},
+            )
+            assert response.status_code == 403
+        book = client.get("/api/v1/trading/book", headers=headers)
+        assert book.status_code == 200
+        assert book.json()["positions"] == book.json()["orders"] == []
+        assert book.json()["source"] == "paper_durable"
+        assert book.json()["equity_usdt"] is None
         assert client.get("/api/v1/trading/status", headers=headers).json()["state"] == "idle"

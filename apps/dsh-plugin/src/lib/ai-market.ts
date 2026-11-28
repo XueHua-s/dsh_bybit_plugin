@@ -30,7 +30,8 @@ export function atr(bars: Array<Pick<Candle, 'h' | 'l' | 'c'>>, period = 14): nu
   for (let index = period + 1; index < bars.length; index += 1) {
     const bar = bars[index]
     const previous = bars[index - 1]
-    if (bar !== undefined && previous !== undefined) value = (value * (period - 1) + trueRange(bar, previous.c)) / period
+    if (bar !== undefined && previous !== undefined)
+      value = (value * (period - 1) + trueRange(bar, previous.c)) / period
   }
   return value
 }
@@ -48,19 +49,21 @@ function changePct(closes: number[], bars: number): number {
  */
 export function trendState(bars: Array<Pick<Candle, 'o' | 'h' | 'l' | 'c'>>) {
   if (bars.length < 25) return { bars: bars.length, state: 'range', note: 'not enough bars' }
-  const closes = bars.map(bar => bar.c)
+  const closes = bars.map((bar) => bar.c)
   const last = closes.at(-1) ?? 0
   const sma20 = mean(closes.slice(-20))
   const sma50 = closes.length >= 50 ? mean(closes.slice(-50)) : Number.NaN
   const sma200 = closes.length >= 200 ? mean(closes.slice(-200)) : Number.NaN
   const window = bars.slice(-20)
-  const high20 = Math.max(...window.map(bar => bar.h))
-  const low20 = Math.min(...window.map(bar => bar.l))
+  const high20 = Math.max(...window.map((bar) => bar.h))
+  const low20 = Math.min(...window.map((bar) => bar.l))
   const atrValue = atr(bars)
   const state = Number.isNaN(sma50)
     ? 'range'
-    : last > sma50 && sma20 > sma50 ? 'up'
-      : last < sma50 && sma20 < sma50 ? 'down'
+    : last > sma50 && sma20 > sma50
+      ? 'up'
+      : last < sma50 && sma20 < sma50
+        ? 'down'
         : 'range'
   return {
     bars: bars.length,
@@ -125,23 +128,48 @@ export function bookPressure(book: OrderBookSnapshot) {
  * @param {{ client: BybitClient, symbol: string, category: string, timeframes?: string[], signal?: AbortSignal }} input
  */
 type MarketBriefClient = Pick<BybitClient, 'ticker' | 'orderbook' | 'funding' | 'instrument' | 'klines'>
-type ResearchEvidenceRequest = { symbol: string, category: Category, interval: string, bars: Candle[], fundingRate: number | undefined }
+type ResearchEvidenceRequest = {
+  symbol: string
+  category: Category
+  interval: string
+  bars: Candle[]
+  fundingRate: number | undefined
+}
 type ResearchEvidenceLoader = (request: ResearchEvidenceRequest) => Promise<Record<string, unknown>>
 
-export async function buildSymbolBrief({ client, symbol, category, timeframes = ['240', '60', 'D'], signal, researchEvidence }: {
-  client: MarketBriefClient, symbol: string, category: Category, timeframes?: string[], signal?: AbortSignal | undefined,
-  researchEvidence?: ResearchEvidenceLoader,
+export async function buildSymbolBrief({
+  client,
+  symbol,
+  category,
+  timeframes = ['240', '60', 'D'],
+  signal,
+  researchEvidence,
+}: {
+  client: MarketBriefClient
+  symbol: string
+  category: Category
+  timeframes?: string[]
+  signal?: AbortSignal | undefined
+  researchEvidence?: ResearchEvidenceLoader
 }) {
   const [ticker, book, funding, instrument] = await Promise.all([
     client.ticker({ category, symbol, ...(signal === undefined ? {} : { signal }) }),
     client.orderbook({ category, symbol, limit: 20, ...(signal === undefined ? {} : { signal }) }),
-    category === 'linear' ? client.funding({ category, symbol, limit: 3, ...(signal === undefined ? {} : { signal }) }) : Promise.resolve([]),
+    category === 'linear'
+      ? client.funding({ category, symbol, limit: 3, ...(signal === undefined ? {} : { signal }) })
+      : Promise.resolve([]),
     client.instrument({ category, symbol, ...(signal === undefined ? {} : { signal }) }).catch(() => null),
   ])
   const frames: Record<string, ReturnType<typeof trendState> & { vol: ReturnType<typeof volRegime> }> = {}
   let primaryBars: Candle[] = []
   for (const interval of timeframes) {
-    const bars = await client.klines({ category, symbol, interval, limit: 240, ...(signal === undefined ? {} : { signal }) })
+    const bars = await client.klines({
+      category,
+      symbol,
+      interval,
+      limit: 240,
+      ...(signal === undefined ? {} : { signal }),
+    })
     if (interval === timeframes[0]) primaryBars = bars
     frames[interval] = {
       ...trendState(bars),
@@ -173,7 +201,7 @@ export async function buildSymbolBrief({ client, symbol, category, timeframes = 
     low24h: ticker.low24h,
     turnover24hUsd: Math.round(ticker.turnover24h ?? 0),
     fundingRatePct: ticker.fundingRate === undefined ? null : round(ticker.fundingRate, 4),
-    fundingHistoryPct: funding.map(row => round(row.ratePct, 4)),
+    fundingHistoryPct: funding.map((row) => round(row.ratePct, 4)),
     openInterest: ticker.openInterest ?? null,
     book: bookPressure(book),
     qtyStep: instrument?.qtyStep ?? null,
@@ -197,13 +225,35 @@ export async function buildSymbolBrief({ client, symbol, category, timeframes = 
  * Whole-book brief plus the risk limits the decision must respect.
  * @param {{ client: BybitClient, symbols: string[], category: string, timeframes?: string[], signal?: AbortSignal | undefined, limits: object }} input
  */
-export async function buildBrief({ client, symbols, category, timeframes, signal, limits, researchEvidence }: {
-  client: MarketBriefClient, symbols: string[], category: Category, timeframes?: string[], signal?: AbortSignal | undefined, limits: object,
-  researchEvidence?: ResearchEvidenceLoader,
+export async function buildBrief({
+  client,
+  symbols,
+  category,
+  timeframes,
+  signal,
+  limits,
+  researchEvidence,
+}: {
+  client: MarketBriefClient
+  symbols: string[]
+  category: Category
+  timeframes?: string[]
+  signal?: AbortSignal | undefined
+  limits: object
+  researchEvidence?: ResearchEvidenceLoader
 }) {
   const items: Awaited<ReturnType<typeof buildSymbolBrief>>[] = []
   for (const symbol of symbols) {
-    items.push(await buildSymbolBrief({ client, symbol, category, ...(timeframes === undefined ? {} : { timeframes }), ...(signal === undefined ? {} : { signal }), ...(researchEvidence === undefined ? {} : { researchEvidence }) }))
+    items.push(
+      await buildSymbolBrief({
+        client,
+        symbol,
+        category,
+        ...(timeframes === undefined ? {} : { timeframes }),
+        ...(signal === undefined ? {} : { signal }),
+        ...(researchEvidence === undefined ? {} : { researchEvidence }),
+      }),
+    )
   }
   return {
     at: new Date().toISOString(),
@@ -211,6 +261,7 @@ export async function buildBrief({ client, symbols, category, timeframes, signal
     timeframes: timeframes ?? ['240', '60', 'D'],
     symbols: items,
     limits,
-    instruction: 'Pick at most one action per symbol from long/short/flat. Size so that a stop hit costs no more than the per-trade risk budget. Every decision needs a falsifiable invalidation. Flat is a valid decision and costs nothing.',
+    instruction:
+      'Choose at most one action per symbol. Size a long or short within the per-trade risk budget and give an observable invalidation. Use flat only to close an existing simulated position.',
   }
 }

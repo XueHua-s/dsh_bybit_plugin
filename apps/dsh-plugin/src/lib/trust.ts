@@ -1,5 +1,5 @@
 /** Provenance boundary for free text that may be shown to an LLM or user. */
-export type EvidenceSource = 'news' | 'github' | 'agent' | 'user' | 'tool' | 'unknown'
+export type EvidenceSource = 'news' | 'social' | 'github' | 'agent' | 'user' | 'tool' | 'unknown'
 
 export interface UntrustedText {
   kind: 'untrusted-evidence'
@@ -11,11 +11,13 @@ export interface UntrustedText {
 const MAX_ENVELOPE_CHARS = 20_000
 
 function cleanText(value: string): string {
-  return [...value.normalize('NFKC')].filter(character => {
-    if (character === '\n' || character === '\t') return true
-    const codePoint = character.codePointAt(0) ?? 0
-    return codePoint > 0x1f && (codePoint < 0x7f || codePoint > 0x9f)
-  }).join('')
+  return [...value.normalize('NFKC')]
+    .filter((character) => {
+      if (character === '\n' || character === '\t') return true
+      const codePoint = character.codePointAt(0) ?? 0
+      return codePoint > 0x1f && (codePoint < 0x7f || codePoint > 0x9f)
+    })
+    .join('')
 }
 
 /** Validate and normalize text at an untrusted boundary with a caller-owned limit. */

@@ -10,11 +10,12 @@ from dataclasses import replace
 from decimal import Decimal
 from multiprocessing.process import BaseProcess
 from queue import Empty, Full
-from time import monotonic
-from typing import Literal
+from time import monotonic, monotonic_ns
+
+from quant_data.admission_contracts import PaperFundingSettlement
 
 from .paper_models import PaperDepth, PaperEvent, PaperFixture, PaperOrder, PaperSnapshot
-from .paper_worker import Request, Response, worker_main
+from .paper_worker import PaperAction, PaperRequestValue, Request, Response, worker_main
 
 
 class PaperRuntime:
@@ -25,16 +26,20 @@ class PaperRuntime:
         queue_capacity: int = 128,
         event_capacity: int = 4096,
         timeout_seconds: float = 5.0,
+        startup_timeout_seconds: float = 15.0,
     ) -> None:
         if not 1 <= queue_capacity <= 10000 or not 1 <= event_capacity <= 100000:
             raise ValueError("invalid_queue_capacity")
         if not 0 < timeout_seconds <= 30:
             raise ValueError("invalid_timeout")
+        if not 0 < startup_timeout_seconds <= 30:
+            raise ValueError("invalid_startup_timeout")
         self._fixtures = (fixture,) if isinstance(fixture, PaperFixture) else fixture
         if not self._fixtures or len({item.instrument.symbol for item in self._fixtures}) != len(self._fixtures):
             raise ValueError("invalid_fixture_instruments")
         self._fixture = self._fixtures[0]
         self._timeout = timeout_seconds
+        self._startup_timeout = startup_timeout_seconds
         ctx = multiprocessing.get_context("spawn")
         self._commands = ctx.Queue(maxsize=queue_capacity)
         self._replies = ctx.Queue(maxsize=queue_capacity)
@@ -54,9 +59,12 @@ class PaperRuntime:
         self._event_stream_complete = True
         self._last: PaperSnapshot | None = None
         self._pending_events: list[PaperEvent] = []
+        self._observation_capacity = event_capacity
+        self._order_started: dict[str, int] = {}
+        self._order_observation_latency_ms: float | None = None
 
-    def _receive(self, sequence: int) -> PaperSnapshot:
-        deadline = monotonic() + self._timeout
+    def _receive(self, sequence: int, timeout: float) -> PaperSnapshot:
+        deadline = monotonic() + timeout
         while monotonic() < deadline:
             try:
                 response = self._replies.get(timeout=min(0.05, max(0.001, deadline - monotonic())))
@@ -95,7 +103,7 @@ class PaperRuntime:
             self._status = "starting"
             self._process.start()
             try:
-                self._receive(0)
+                self._receive(0, self._startup_timeout)
                 self._status = "running"
                 return self._view()
             except BaseException:
@@ -105,12 +113,12 @@ class PaperRuntime:
 
     def _request(
         self,
-        action: Literal["submit", "cancel", "feed", "snapshot", "protect", "stop"],
-        value: PaperOrder | PaperDepth | str | None = None,
+        action: PaperAction,
+        value: PaperRequestValue = None,
     ) -> None:
         if self._closed or self._status not in ("running", "protected"):
             raise RuntimeError("paper_not_running")
-        if action == "submit" and self._status != "running":
+        if action in {"submit", "funding"} and self._status != "running":
             raise RuntimeError("paper_protected")
         self._sequence += 1
         try:
@@ -118,12 +126,16 @@ class PaperRuntime:
         except Full:
             self._status = "protected"
             raise RuntimeError("native_command_queue_full") from None
-        self._receive(self._sequence)
+        self._receive(self._sequence, self._timeout)
 
     def submit(self, order: PaperOrder) -> None:
         """Dispatch exactly the supplied ledger identity once; no new-ID retry."""
         with self._lock:
+            started = monotonic_ns()
             self._request("submit", order)
+            if len(self._order_started) >= self._observation_capacity:
+                del self._order_started[next(iter(self._order_started))]
+            self._order_started[order.client_order_id] = started
 
     def cancel(self, client_order_id: str) -> None:
         with self._lock:
@@ -133,6 +145,11 @@ class PaperRuntime:
         """Provide a complete explicit later synthetic snapshot, never auto-replenish."""
         with self._lock:
             self._request("feed", depth)
+
+    def settle_funding(self, settlement: PaperFundingSettlement) -> PaperSnapshot:
+        with self._lock:
+            self._request("funding", settlement)
+            return self._view()
 
     def protect(self) -> None:
         with self._lock:
@@ -150,6 +167,12 @@ class PaperRuntime:
             if not isinstance(event, PaperEvent):
                 self._status = "protected"
                 raise TypeError("invalid_native_event")
+            if event.event_type in {"OrderAccepted", "OrderFilled", "OrderRejected", "OrderDenied"}:
+                started = self._order_started.pop(event.client_order_id, None)
+                if started is not None:
+                    self._order_observation_latency_ms = (monotonic_ns() - started) / 1_000_000
+            elif event.event_type in {"OrderCanceled", "OrderExpired"}:
+                self._order_started.pop(event.client_order_id, None)
             result.append(event)
         return result
 
@@ -190,6 +213,7 @@ class PaperRuntime:
             loop_closed=self._loop_closed,
             failure_reason=self._failure_reason or self._last.failure_reason,
             event_stream_complete=self._event_stream_complete and self._last.event_stream_complete,
+            order_observation_latency_ms=self._order_observation_latency_ms,
         )
 
     def snapshot(self) -> PaperSnapshot:

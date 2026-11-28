@@ -17,6 +17,11 @@ from pathlib import Path
 import httpx
 import psutil
 import pytest
+from alembic import command
+from quant_data.migrations import migration_config
+from quant_data.runtime_order_metrics import read_postgres_order_totals
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 from test_admission import config_at, proposal
 
 
@@ -87,7 +92,7 @@ class PaperChildren:
 
 @contextmanager
 def server(
-    database: Path, session: str, *, authenticated: bool = True
+    database: Path | str, session: str, *, authenticated: bool = True
 ) -> Iterator[tuple[subprocess.Popen[bytes], str, dict[str, str]]]:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -101,7 +106,7 @@ def server(
             sys.executable,
             "-m",
             "quant_engine.paper_bootstrap",
-            "--database",
+            "--database" if isinstance(database, Path) else "--postgres-service",
             str(database),
             "--session",
             session,
@@ -121,7 +126,7 @@ def server(
         deadline = time.monotonic() + 12
         while True:
             try:
-                response = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=0.5)
+                response = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=0.5, trust_env=False)
                 assert response.status_code in {200, 401}
                 break
             except httpx.TransportError:
@@ -144,30 +149,38 @@ def server(
 def test_process_private_auth_http_independent_lifetime_and_sigterm(tmp_path: Path, pause_tracker: bool) -> None:
     config = config_at(tmp_path)
     with server(config.database, config.session_id) as (process, url, headers):
-        unauth = httpx.get(url + "/api/v1/trading/status", timeout=2)
+        unauth = httpx.get(url + "/api/v1/trading/status", timeout=2, trust_env=False)
         assert unauth.status_code == 401
         session = {"environment": "internal_paper", "session_id": config.session_id}
-        started = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=8)
+        started = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=8, trust_env=False)
         assert started.status_code == 200
         assert started.json()["ready"]
+        assert started.json()["order_observation_latency_ms"] is None
         children = PaperChildren.capture(process.pid)
         # Each httpx call closes its own client; native worker remains owned by service.
         submitted = httpx.post(
-            url + "/api/v1/trading/commands", headers=headers, json=proposal().model_dump(), timeout=5
+            url + "/api/v1/trading/commands", headers=headers, json=proposal().model_dump(), timeout=5, trust_env=False
         )
         assert submitted.status_code == 202
         receipt = submitted.json()
         deadline = time.monotonic() + 8
         while True:
-            response = httpx.get(url + "/api/v1/trading/commands/by-request/req-1", headers=headers, timeout=3)
+            response = httpx.get(
+                url + "/api/v1/trading/commands/by-request/req-1", headers=headers, timeout=3, trust_env=False
+            )
             assert response.status_code == 200
             if response.json()["state"] == "filled":
                 break
             assert time.monotonic() < deadline
             time.sleep(0.05)
         assert response.json()["command_id"] == receipt["command_id"]
-        status = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2)
+        book = httpx.get(url + "/api/v1/trading/book", headers=headers, timeout=2, trust_env=False)
+        assert book.status_code == 200
+        assert book.json()["positions"][0]["quantity"] == "0.001"
+        assert book.json()["orders"] == []
+        status = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert status.json()["native_process_alive"]
+        assert status.json()["order_observation_latency_ms"] >= 0
         try:
             if pause_tracker:
                 for tracker in children.trackers:
@@ -191,22 +204,122 @@ def test_process_private_auth_http_independent_lifetime_and_sigterm(tmp_path: Pa
                         pass
         children.assert_shutdown(graceful=True)
     with server(config.database, config.session_id) as (_process, url, headers):
-        response = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2)
+        response = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert response.json()["state"] == "protected"
-        refused = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=2)
+        refused = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=2, trust_env=False)
         assert refused.status_code == 503
+
+
+def test_postgres_ownership_loss_fences_running_process_and_preserves_receipt(
+    postgres_engine: Engine, postgres_service: str
+) -> None:
+    with postgres_engine.connect() as db:
+        config = migration_config()
+        config.attributes["connection"] = db
+        command.upgrade(config, "head")
+    session_id = "session-fixture"
+    session = {"environment": "internal_paper", "session_id": session_id}
+    endpoint = "/api/v1/trading"
+    with server(postgres_service, session_id) as (owner, url, headers):
+        with (
+            pytest.raises(AssertionError, match="paper_process_not_ready"),
+            server(f"{postgres_service}-alias", session_id),
+        ):
+            pytest.fail("a second owner acquired the same database")
+        with httpx.Client(base_url=url, headers=headers, timeout=6, trust_env=False) as api:
+            assert api.post(endpoint + "/start", json=session).json()["ready"]
+            children = PaperChildren.capture(owner.pid)
+            submitted = api.post(endpoint + "/commands", json=proposal().model_dump())
+            assert submitted.status_code == 202
+            deadline = time.monotonic() + 6
+            while True:
+                receipt = api.get(endpoint + "/commands/by-request/req-1").json()
+                if receipt.get("state") == "filled":
+                    break
+                assert time.monotonic() < deadline
+                time.sleep(0.05)
+            assert receipt["command_id"] == submitted.json()["command_id"]
+            totals = read_postgres_order_totals(postgres_engine, "internal_paper", session_id)
+            assert totals is not None and totals.not_rejected == 1 and totals.rejected == 0
+            with postgres_engine.begin() as db:
+                lease = db.scalar(
+                    text("""
+                    SELECT lock.pid FROM pg_catalog.pg_locks AS lock
+                    JOIN pg_catalog.pg_stat_activity AS activity ON activity.pid = lock.pid
+                    WHERE activity.application_name = current_schema() AND lock.granted
+                      AND lock.locktype = 'advisory' AND lock.classid = 1113149780::oid
+                      AND lock.objid = 1::oid AND lock.objsubid = 2
+                """)
+                )
+                assert isinstance(lease, int)
+                assert db.scalar(text("SELECT pg_catalog.pg_terminate_backend(:backend)"), {"backend": lease}) is True
+            deadline = time.monotonic() + 6
+            while True:
+                status = api.get(endpoint + "/status").json()
+                if status.get("state") == "protected":
+                    assert status["ready"] is False
+                    break
+                assert time.monotonic() < deadline
+                time.sleep(0.05)
+            blocked = api.post(endpoint + "/commands", json=proposal("after-failover").model_dump())
+            assert blocked.status_code == 503 and blocked.json() == {"detail": "paper_unavailable"}
+
+        with (
+            server(f"{postgres_service}-alias", session_id) as (_, new_url, new_headers),
+            httpx.Client(base_url=new_url, headers=new_headers, timeout=5, trust_env=False) as successor,
+        ):
+            assert successor.get(endpoint + "/status").json()["state"] == "protected"
+            assert successor.post(endpoint + "/start", json=session).status_code == 503
+            assert successor.get(endpoint + "/commands/by-request/req-1").json() == receipt
+        with postgres_engine.connect() as db:
+            assert db.scalar(text("SELECT COUNT(*) FROM execution_commands")) == 1
+    children.assert_shutdown(graceful=True)
+
+
+def test_emergency_stop_is_durable_and_reaps_worker(tmp_path: Path) -> None:
+    config = config_at(tmp_path)
+    endpoint = "/api/v1/trading/"
+    session = {"environment": "internal_paper", "session_id": config.session_id}
+    with (
+        server(config.database, config.session_id) as (process, origin, headers),
+        httpx.Client(base_url=origin + endpoint, headers=headers, timeout=10, trust_env=False) as client,
+    ):
+        assert client.post("start", json=session).json()["state"] == "running"
+        children = PaperChildren.capture(process.pid)
+        assert client.post("commands", json=proposal().model_dump()).status_code == 202
+        deadline = time.monotonic() + 8
+        while client.get("commands/by-request/req-1").json()["state"] != "filled":
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        assert client.post("emergency-stop", json={**session, "session_id": "other"}).status_code == 403
+        stopped = client.post("emergency-stop", json=session)
+        assert stopped.status_code == 200
+        assert stopped.json()["state"] == "stopped" and not stopped.json()["native_process_alive"]
+        children.assert_native_reaped()
+        result = client.get("book").json()
+        assert result["protected"] and result["source"] == "paper_durable"
+        assert result["equity_usdt"] is None and result["valuation_time_ms"] is None
+        assert result["positions"][0]["quantity"] == "0.001"
+        assert client.post("start", json=session).status_code == 503
+    with (
+        server(config.database, config.session_id) as (_process, origin, headers),
+        httpx.Client(base_url=origin + endpoint, headers=headers, timeout=5, trust_env=False) as client,
+    ):
+        result = client.get("book").json()
+        assert result["protected"] and result["positions"][0]["quantity"] == "0.001"
+        assert client.post("start", json=session).status_code == 503
 
 
 def test_crash_preserves_session_and_never_auto_restarts(tmp_path: Path) -> None:
     config = config_at(tmp_path)
     with server(config.database, config.session_id) as (process, url, headers):
         # No native child started here; crash is a durable ownership/session boundary.
-        before = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2)
+        before = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert before.json()["state"] == "idle"
         process.kill()
         process.wait(timeout=3)
     with server(config.database, config.session_id) as (_process, url, headers):
-        after = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2)
+        after = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert after.json()["state"] == "protected"
         assert not after.json()["native_process_alive"]
 
@@ -215,12 +328,14 @@ def test_crash_after_dispatch_preserves_order_and_reaps_orphan(tmp_path: Path) -
     config = config_at(tmp_path)
     with server(config.database, config.session_id) as (process, url, headers):
         session = {"environment": "internal_paper", "session_id": config.session_id}
-        started = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=8)
+        started = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=8, trust_env=False)
         assert started.status_code == 200
         # Crossing LIMIT dispatch leaves filled/nonflat or uncertain state across crash;
         # neither state authorizes replay into an empty Sandbox.
         resting = proposal("crash-order").model_dump()
-        submitted = httpx.post(url + "/api/v1/trading/commands", headers=headers, json=resting, timeout=5)
+        submitted = httpx.post(
+            url + "/api/v1/trading/commands", headers=headers, json=resting, timeout=5, trust_env=False
+        )
         assert submitted.status_code == 202
         command_id = submitted.json()["command_id"]
         children = PaperChildren.capture(process.pid)
@@ -228,75 +343,114 @@ def test_crash_after_dispatch_preserves_order_and_reaps_orphan(tmp_path: Path) -
         process.wait(timeout=3)
         children.assert_shutdown(graceful=False)
     with server(config.database, config.session_id) as (_process, url, headers):
-        status = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2)
+        status = httpx.get(url + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert status.json()["state"] == "protected"
-        record = httpx.get(url + "/api/v1/trading/commands/" + command_id, headers=headers, timeout=2)
+        record = httpx.get(url + "/api/v1/trading/commands/" + command_id, headers=headers, timeout=2, trust_env=False)
         assert record.status_code == 200
         assert record.json()["command_id"] == command_id
         assert not status.json()["native_process_alive"]
 
 
-def test_bootstrap_exposes_authenticated_fixture_and_durable_ai_cycle(tmp_path: Path) -> None:
-    """The deployed CLI provisions its trusted fixture registry and receipt API."""
-    config = config_at(tmp_path)
-    with server(config.database, config.session_id) as (_process, url, headers):
-        snapshot = httpx.get(url + "/api/v1/trading/fixtures/builtin-synthetic", headers=headers, timeout=3)
-        assert snapshot.status_code == 200, snapshot.text
-        fixture = snapshot.json()
-        assert fixture["fixture_id"] == "builtin-synthetic"
-        assert [item["symbol"] for item in fixture["candidates"]] == ["BTCUSDT"]
-        candidate = fixture["candidates"][0]
-        evidence = candidate["selector_evidence"][0]
-        session = {"environment": "internal_paper", "session_id": config.session_id}
-        started = httpx.post(url + "/api/v1/trading/start", headers=headers, json=session, timeout=10)
-        assert started.status_code == 200, started.text
-        assert started.json()["ready"] is True
-        body: dict[str, object] = {
-            "schema_version": "1",
-            "environment": "internal_paper",
-            "request_id": "process-cycle-order",
-            "session_id": config.session_id,
-            "fixture_id": fixture["fixture_id"],
-            "bundle_digest": fixture["bundle_digest"],
-            "cycle_id": "process-cycle",
-            "universe_digest": fixture["bundle_digest"],
-            "expires_at_ns": fixture["expires_at_ns"],
-            "decision": {
-                "decision_id": "process-decision-order",
-                "symbol": candidate["symbol"],
-                "strategy_id": evidence["strategy_id"],
-                "strategy_version": evidence["version"],
-                "action": "long",
-                "target_exposure": 0.01,
-                "evidence_digest": evidence["evidence_digest"],
-            },
-        }
-        body["payload_digest"] = hashlib.sha256(
-            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
-        ).hexdigest()
-        posted = httpx.post(url + "/api/v1/trading/ai-cycles", headers=headers, json=body, timeout=5)
-        assert posted.status_code == 202, posted.text
-        receipt = posted.json()
-        assert receipt["request_id"] == body["request_id"]
-        assert receipt["payload_digest"] == body["payload_digest"]
-        deadline = time.monotonic() + 8
-        while receipt["status"] not in {"filled", "risk_rejected", "rejected", "protected", "unknown"}:
-            assert time.monotonic() < deadline, "ai_cycle_terminal_deadline"
-            time.sleep(0.05)
-            refreshed = httpx.get(
-                url + "/api/v1/trading/ai-cycles/by-request/" + str(body["request_id"]),
-                headers=headers,
-                timeout=3,
-            )
-            assert refreshed.status_code == 200, refreshed.text
-            receipt = refreshed.json()
-        assert receipt["status"] == "filled", receipt
-        assert isinstance(receipt["command_id"], str)
-        assert isinstance(receipt["native_client_order_id"], str)
-        recovered = httpx.get(
-            url + "/api/v1/trading/ai-cycles/by-request/" + str(body["request_id"]), headers=headers, timeout=3
-        )
+def _paper_decision(snapshot: dict, session_id: str, request_id: str, *, close: bool = False) -> dict:
+    candidate = snapshot["candidates"][0]
+    evidence = candidate["selector_evidence"][0]
+    body = {
+        "schema_version": "1",
+        "environment": "internal_paper",
+        "request_id": request_id,
+        "session_id": session_id,
+        "fixture_id": snapshot["fixture_id"],
+        "bundle_digest": snapshot["bundle_digest"],
+        "cycle_id": f"cycle-{request_id}",
+        "universe_digest": snapshot["bundle_digest"],
+        "expires_at_ns": snapshot["expires_at_ns"],
+        "decision": {
+            "decision_id": f"decision-{request_id}",
+            "symbol": candidate["symbol"],
+            "strategy_id": evidence["strategy_id"],
+            "strategy_version": evidence["version"],
+            "action": "flat" if close else "long",
+            "target_exposure": 0.0 if close else 0.01,
+            "evidence_digest": evidence["evidence_digest"],
+        },
+    }
+    body["payload_digest"] = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    ).hexdigest()
+    return body
+
+
+def _filled_cycle(client: httpx.Client, body: dict) -> dict:
+    posted = client.post("ai-cycles", json=body)
+    assert posted.status_code == 202, posted.text
+    request_id = body["request_id"]
+    receipt = posted.json()
+    assert receipt["request_id"] == request_id and receipt["payload_digest"] == body["payload_digest"]
+    deadline = time.monotonic() + 8
+    while receipt["status"] not in {"filled", "risk_rejected", "rejected", "protected", "unknown"}:
+        assert time.monotonic() < deadline, "ai_cycle_terminal_deadline"
+        time.sleep(0.05)
+        recovered = client.get(f"ai-cycles/by-request/{request_id}")
         assert recovered.status_code == 200, recovered.text
-        assert recovered.json() == receipt
-        unauthenticated = httpx.get(url + "/api/v1/trading/fixtures/builtin-synthetic", timeout=3)
+        receipt = recovered.json()
+    assert receipt["status"] == "filled", receipt
+    assert isinstance(receipt["command_id"], str) and isinstance(receipt["native_client_order_id"], str)
+    return receipt
+
+
+def test_bootstrap_refreshes_fixture_and_preserves_durable_ai_cycles(tmp_path: Path) -> None:
+    config = config_at(tmp_path)
+    fixture_path = "fixtures/builtin-synthetic"
+    with (
+        server(config.database, config.session_id) as (process, url, headers),
+        httpx.Client(base_url=url + "/api/v1/trading/", headers=headers, timeout=8, trust_env=False) as client,
+    ):
+        snapshot = client.get(fixture_path)
+        assert snapshot.status_code == 200, snapshot.text
+        old = snapshot.json()
+        assert [item["symbol"] for item in old["candidates"]] == ["BTCUSDT"]
+        session = {"environment": "internal_paper", "session_id": config.session_id}
+        started = client.post("start", json=session, timeout=12)
+        assert started.status_code == 200 and started.json()["ready"] is True, started.text
+        native_workers = PaperChildren.capture(process.pid).native
+        original = _paper_decision(old, config.session_id, "first-window")
+        receipt = _filled_cycle(client, original)
+        assert client.get("ai-cycles/by-request/first-window").json() == receipt
+
+        deadline = time.monotonic() + max(0, (old["expires_at_ns"] - time.time_ns()) / 1_000_000_000) + 12
+        while True:
+            snapshot = client.get(fixture_path)
+            if snapshot.status_code == 200 and snapshot.json()["bundle_digest"] != old["bundle_digest"]:
+                refreshed = snapshot.json()
+                break
+            assert snapshot.status_code in {200, 404}, snapshot.text
+            assert time.monotonic() < deadline, "synthetic_publication_deadline"
+            time.sleep(0.25)
+        assert refreshed["observed_at_ns"] >= old["expires_at_ns"]
+        assert refreshed["candidates"][0]["ask"] != old["candidates"][0]["ask"]
+        assert refreshed["candidates"][0]["bars"][-1]["close"] == refreshed["candidates"][0]["ask"]
+        assert PaperChildren.capture(process.pid).native == native_workers
+        assert client.get("status").json()["ready"] is True
+        assert client.get("ai-cycles/by-request/first-window").json() == receipt
+        assert client.post("ai-cycles", json=original).json() == receipt
+        assert (
+            client.post("ai-cycles", json=_paper_decision(old, config.session_id, "retired-window")).status_code == 422
+        )
+        assert (
+            client.post("ai-cycles", json=_paper_decision(refreshed, config.session_id, "first-window")).status_code
+            == 409
+        )
+
+        closed = _filled_cycle(client, _paper_decision(refreshed, config.session_id, "second-window", close=True))
+        assert closed["command_id"] != receipt["command_id"]
+        assert not client.get("book").json()["positions"]
+        engine = create_engine(f"sqlite:///{config.database}")
+        try:
+            with engine.connect() as db:
+                assert (
+                    db.execute(text("SELECT count(*) FROM execution_commands WHERE state='filled'")).scalar_one() == 2
+                )
+        finally:
+            engine.dispose()
+        unauthenticated = httpx.get(url + "/api/v1/trading/" + fixture_path, timeout=3, trust_env=False)
         assert unauthenticated.status_code == 401

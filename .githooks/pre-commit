@@ -1,4 +1,4 @@
 #!/bin/sh
 # Policy and argv handling live in typed workspace tooling.
 set -eu
-exec node scripts/git-hooks.ts pre-commit
+exec pnpm exec lefthook run pre-commit --no-auto-install

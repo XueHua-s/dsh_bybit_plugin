@@ -3,6 +3,7 @@ packages:
   - "packages/ts/*"
 allowBuilds:
   esbuild: true
+  lefthook: false
   nx: true
 overrides:
   esbuild: 0.28.2

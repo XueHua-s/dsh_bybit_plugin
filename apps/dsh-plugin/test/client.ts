@@ -7,17 +7,30 @@
  * Run from the bundle directory: `node test/client.ts`
  */
 import assert from 'node:assert/strict'
-import { assertDefined, installBundleLoader, type LoadedBundle, type Plugin, type ReactRuntime, type Registration, type TestNode } from './client-fixtures.ts'
+import {
+  assertDefined,
+  installBundleLoader,
+  type LoadedBundle,
+  type Plugin,
+  type ReactRuntime,
+  type Registration,
+  type TestNode,
+} from './client-fixtures.ts'
 
 let loaded: LoadedBundle | undefined
-installBundleLoader(bundle => { loaded = bundle })
+installBundleLoader((bundle) => {
+  loaded = bundle
+})
 
 const React: ReactRuntime = {
   createElement: (type, props, ...children): TestNode => ({ type, props, children }),
-  useState: <T>(initial: T | (() => T)): [T, (next: T | ((previous: T) => T)) => void] => [typeof initial === 'function' ? (initial as () => T)() : initial, () => {}],
+  useState: <T>(initial: T | (() => T)): [T, (next: T | ((previous: T) => T)) => void] => [
+    typeof initial === 'function' ? (initial as () => T)() : initial,
+    () => {},
+  ],
   useEffect: () => {},
-  useMemo: factory => factory(),
-  useCallback: fn => fn,
+  useMemo: (factory) => factory(),
+  useCallback: (fn) => fn,
 }
 
 // The bundle is generated JavaScript; its test-facing contract is captured by LoadedBundle.
@@ -29,7 +42,8 @@ assert.equal(loaded.id, '@bybit-quant/dsh-plugin')
 
 const registrations: Registration[] = []
 const injections: string[] = []
-const locales: Array<{ namespace: string, dictionaries: { zh: Record<string, string>, en: Record<string, string> } }> = []
+const locales: Array<{ namespace: string; dictionaries: { zh: Record<string, string>; en: Record<string, string> } }> =
+  []
 const effects: Array<void | (() => void)> = []
 
 const plugin: Plugin = loaded.factory((specifier) => {
@@ -38,7 +52,9 @@ const plugin: Plugin = loaded.factory((specifier) => {
 })
 
 plugin.apply({
-  effect: (factory) => { effects.push(factory()) },
+  effect: (factory) => {
+    effects.push(factory())
+  },
   locale: {
     register: (namespace, dictionaries) => {
       locales.push({ namespace, dictionaries })
@@ -47,7 +63,10 @@ plugin.apply({
     bind: (namespace) => (key) => `${namespace}.${key}`,
   },
   slots: {
-    inject: (key, factory) => { injections.push(key); return factory() },
+    inject: (key, factory) => {
+      injections.push(key)
+      return factory()
+    },
     register: (options, component) => {
       registrations.push({ options, component })
       return () => {}
@@ -57,8 +76,8 @@ plugin.apply({
 
 assert.deepEqual([...new Set(injections)].sort(), ['main', 'sidebar.panellist'])
 
-const main = registrations.find(entry => entry.options.name === 'main')
-const sidebar = registrations.find(entry => entry.options.name === 'sidebar.panellist')
+const main = registrations.find((entry) => entry.options.name === 'main')
+const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist')
 assert.ok(main !== undefined, 'no main panel registration')
 assert.equal(main.options.key, 'bybit-quant')
 assert.equal(main.options.locale, 'bybitQuant')
@@ -70,7 +89,7 @@ assert.equal(typeof sidebar.options.label, 'function')
 assert.equal((sidebar.options.label as () => string)(), 'bybitQuant.panel')
 assert.equal(typeof sidebar.component, 'function')
 
-const dictionary = locales.find(entry => entry.namespace === 'bybitQuant')
+const dictionary = locales.find((entry) => entry.namespace === 'bybitQuant')
 assertDefined(dictionary, 'no dictionaries registered')
 assert.ok(dictionary.dictionaries.zh !== undefined && dictionary.dictionaries.en !== undefined)
 for (const key of Object.keys(dictionary.dictionaries.zh)) {
@@ -87,4 +106,6 @@ assert.ok(tree.children.length > 0)
 const icon = sidebar.component({ size: 20 })
 assert.equal(icon.type, 'svg')
 
-console.log(`ok client bundle: ${registrations.length} registrations, ${Object.keys(dictionary.dictionaries.zh).length} dictionary keys\n`)
+console.log(
+  `ok client bundle: ${registrations.length} registrations, ${Object.keys(dictionary.dictionaries.zh).length} dictionary keys\n`,
+)

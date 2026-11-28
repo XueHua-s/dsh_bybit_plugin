@@ -23,7 +23,7 @@ class Capability:
     def __post_init__(self) -> None:
         if not 32 <= len(self.token) <= 128 or any(byte < 33 or byte > 126 for byte in self.token):
             raise ValueError("invalid private capability")
-        if not self.scopes or not self.scopes <= {"observe", "control"}:
+        if not self.scopes or not self.scopes <= {"observe", "control", "order"}:
             raise ValueError("invalid principal scope")
 
 
@@ -38,9 +38,17 @@ def capability_from_fd(fd: int, session_id: str) -> Capability:
     return Capability(token, session_id)
 
 
+@dataclass(frozen=True, slots=True)
+class PostgresPaperTarget:
+    service: str
+
+
+type PaperDatabaseTarget = Path | PostgresPaperTarget
+
+
 @dataclass(frozen=True)
-class PaperConfig:
-    database: Path
+class PaperConfig[Target: PaperDatabaseTarget]:
+    database: Target
     session_id: str
     fixture: PaperFixture | tuple[PaperFixture, ...]
     policy: RiskPolicy
@@ -86,7 +94,7 @@ class PaperConfig:
         raise ValueError("unsupported_fixture_symbol")
 
 
-def config_for_bundle(config: PaperConfig, bundle: object) -> PaperConfig:
+def config_for_bundle[Target: PaperDatabaseTarget](config: PaperConfig[Target], bundle: object) -> PaperConfig[Target]:
     """Bind a service config to one validated Python registry bundle's instruments."""
     from .synthetic_fixture_registry import PaperFixtureBundle
 
@@ -98,7 +106,7 @@ def config_for_bundle(config: PaperConfig, bundle: object) -> PaperConfig:
     return replace(config, fixture=bundle.fixtures, correlations=correlations)
 
 
-def synthetic_config(database: Path, session_id: str) -> PaperConfig:
+def synthetic_config[Target: PaperDatabaseTarget](database: Target, session_id: str) -> PaperConfig[Target]:
     """Explicit synthetic fixture, finite size and fresh delivery timestamp; never market truth."""
     instrument = InstrumentSpec(
         "BTCUSDT", "BTC", Decimal("0.1"), Decimal("0.001"), Decimal("0.001"), Decimal(1), Decimal(5)

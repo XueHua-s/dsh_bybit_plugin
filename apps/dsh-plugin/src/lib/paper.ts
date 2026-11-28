@@ -91,9 +91,13 @@ export function paperStatus(state: StateDocument, marks: Record<string, number> 
     positionsValueUsd: round(positionsValue, 2),
     equityUsd: round(equity, 2),
     startingBalanceUsd: round(paper.startingBalance, 2),
-    totalReturnPct: paper.startingBalance === 0 ? 0 : round(((equity - paper.startingBalance) / paper.startingBalance) * 100, 2),
+    totalReturnPct:
+      paper.startingBalance === 0 ? 0 : round(((equity - paper.startingBalance) / paper.startingBalance) * 100, 2),
     realizedPnlUsd: round(paper.realizedPnlUsd, 2),
-    unrealizedPnlUsd: round(positions.reduce((sum, position) => sum + position.unrealizedPnlUsd, 0), 2),
+    unrealizedPnlUsd: round(
+      positions.reduce((sum, position) => sum + position.unrealizedPnlUsd, 0),
+      2,
+    ),
     feesPaidUsd: round(paper.feesPaidUsd, 2),
     positions,
     recentTrades: paper.trades.slice(-8).toReversed() as unknown as Array<Record<string, unknown>>,
@@ -101,7 +105,15 @@ export function paperStatus(state: StateDocument, marks: Record<string, number> 
 }
 
 /** Simulate a long entry. */
-export function paperBuy({ state, category, symbol, price, qty, notionalUsd, note }: {
+export function paperBuy({
+  state,
+  category,
+  symbol,
+  price,
+  qty,
+  notionalUsd,
+  note,
+}: {
   state: StateDocument
   category: string
   symbol: string
@@ -117,8 +129,8 @@ export function paperBuy({ state, category, symbol, price, qty, notionalUsd, not
   const fee = cost * (PAPER_FEE_BPS / 10_000)
   if (cost + fee > paper.balance + 1e-9) {
     throw new Error(
-      `insufficient paper balance: this buy costs ${String(round(cost + fee, 2))} USDT but only ${String(round(paper.balance, 2))} is free; `
-      + 'size it with notionalUsd or reset the book',
+      `insufficient paper balance: this buy costs ${String(round(cost + fee, 2))} USDT but only ${String(round(paper.balance, 2))} is free; ` +
+        'size it with notionalUsd or reset the book',
     )
   }
   const key = positionKey(category, symbol)
@@ -133,13 +145,27 @@ export function paperBuy({ state, category, symbol, price, qty, notionalUsd, not
     existing.qty = totalQty
   }
   paper.trades.push({
-    time: Date.now(), side: 'buy', category, symbol, qty: quantity, price, feeUsd: fee, note: note ?? '',
+    time: Date.now(),
+    side: 'buy',
+    category,
+    symbol,
+    qty: quantity,
+    price,
+    feeUsd: fee,
+    note: note ?? '',
   })
   return { key, quantity, cost, fee, balance: paper.balance, position: paper.positions[key] as PaperPosition }
 }
 
 /** Simulate a long exit. */
-export function paperSell({ state, category, symbol, price, qty, note }: {
+export function paperSell({
+  state,
+  category,
+  symbol,
+  price,
+  qty,
+  note,
+}: {
   state: StateDocument
   category: string
   symbol: string
@@ -155,7 +181,9 @@ export function paperSell({ state, category, symbol, price, qty, note }: {
   const quantity = qty === undefined ? position.qty : Number(qty)
   if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('qty must be a positive number')
   if (quantity > position.qty + 1e-9) {
-    throw new Error(`cannot sell ${String(quantity)} ${symbol}: the paper position holds only ${String(round(position.qty, 8))}`)
+    throw new Error(
+      `cannot sell ${String(quantity)} ${symbol}: the paper position holds only ${String(round(position.qty, 8))}`,
+    )
   }
   const proceeds = quantity * price
   const fee = proceeds * (PAPER_FEE_BPS / 10_000)
@@ -166,7 +194,15 @@ export function paperSell({ state, category, symbol, price, qty, note }: {
   position.qty -= quantity
   if (position.qty <= 1e-9) delete paper.positions[key]
   paper.trades.push({
-    time: Date.now(), side: 'sell', category, symbol, qty: quantity, price, feeUsd: fee, realizedPnlUsd: realized, note: note ?? '',
+    time: Date.now(),
+    side: 'sell',
+    category,
+    symbol,
+    qty: quantity,
+    price,
+    feeUsd: fee,
+    realizedPnlUsd: realized,
+    note: note ?? '',
   })
   return { key, quantity, proceeds, fee, realizedPnlUsd: realized, balance: paper.balance }
 }
@@ -191,7 +227,15 @@ function assertPrice(price: number): void {
 }
 
 /** Accept either an explicit quantity or a USDT notional. */
-function resolveQuantity({ price, qty, notionalUsd }: { price: number, qty?: number | undefined, notionalUsd?: number | undefined }): number {
+function resolveQuantity({
+  price,
+  qty,
+  notionalUsd,
+}: {
+  price: number
+  qty?: number | undefined
+  notionalUsd?: number | undefined
+}): number {
   if (qty !== undefined) {
     const quantity = Number(qty)
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('qty must be a positive number')

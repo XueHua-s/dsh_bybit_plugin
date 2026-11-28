@@ -8,6 +8,9 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
+from typing import Literal
+
+CONDITIONAL_EXIT_TRIGGER_BASIS = "LastPrice"
 
 
 class Environment(StrEnum):
@@ -15,6 +18,7 @@ class Environment(StrEnum):
     INTERNAL_PAPER = "internal_paper"
     DEMO = "demo"
     TESTNET = "testnet"
+    MAINNET = "mainnet"
 
 
 class Side(StrEnum):
@@ -25,6 +29,8 @@ class Side(StrEnum):
 class OrderType(StrEnum):
     MARKET = "market"
     LIMIT = "limit"
+    STOP_LIMIT = "stop_limit"
+    LIMIT_IF_TOUCHED = "limit_if_touched"
 
 
 class CommandState(StrEnum):
@@ -101,18 +107,50 @@ class OrderCommand:
     quantity: Decimal
     limit_price: Decimal | None = None
     reduce_only: bool = False
+    immediate_or_cancel: bool = False
+    expected_position_quantity: Decimal | None = None
+    trigger_price: Decimal | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.environment, Environment) or not isinstance(self.side, Side):
             raise TypeError("typed environment and side required")
-        if not isinstance(self.order_type, OrderType) or not isinstance(self.reduce_only, bool):
+        if not isinstance(self.order_type, OrderType) or type(self.reduce_only) is not bool:
             raise TypeError("typed order type and boolean reduce_only required")
+        if type(self.immediate_or_cancel) is not bool or (
+            self.immediate_or_cancel
+            and (
+                self.environment not in (Environment.DEMO, Environment.TESTNET, Environment.MAINNET)
+                or self.order_type is not OrderType.LIMIT
+            )
+        ):
+            raise ValueError("immediate-or-cancel requires a Bybit native limit order")
         for name in ("account_ref", "request_id", "symbol"):
             identifier(getattr(self, name), name)
         decimal_text(self.quantity)
         if self.quantity <= 0:
             raise ValueError("quantity must be positive")
-        if self.order_type == OrderType.LIMIT:
+        conditional = self.order_type in (OrderType.STOP_LIMIT, OrderType.LIMIT_IF_TOUCHED)
+        if conditional:
+            if (
+                self.environment not in (Environment.DEMO, Environment.TESTNET, Environment.MAINNET)
+                or self.expected_position_quantity is None
+                or self.trigger_price is None
+            ):
+                raise ValueError("conditional orders require a scoped Bybit exit")
+            decimal_text(self.trigger_price)
+            if self.trigger_price <= 0:
+                raise ValueError("conditional order requires a positive trigger")
+        elif self.trigger_price is not None:
+            raise ValueError("ordinary order cannot carry a trigger")
+        if self.expected_position_quantity is not None:
+            decimal_text(self.expected_position_quantity)
+            if (
+                not self.reduce_only
+                or not (self.immediate_or_cancel or conditional)
+                or self.quantity > self.expected_position_quantity
+            ):
+                raise ValueError("position exit requires a bounded reduce-only order")
+        if self.order_type is OrderType.LIMIT or conditional:
             if self.limit_price is not None:
                 decimal_text(self.limit_price)
             if self.limit_price is None or self.limit_price <= 0:
@@ -121,20 +159,85 @@ class OrderCommand:
             raise ValueError("market orders cannot contain a limit price")
 
     def canonical(self) -> str:
-        return canonical(
-            {
-                "schema": "order-command-v1",
-                "environment": self.environment.value,
-                "account_ref": self.account_ref,
-                "request_id": self.request_id,
-                "symbol": self.symbol,
-                "side": self.side.value,
-                "order_type": self.order_type.value,
-                "quantity": decimal_text(self.quantity),
-                "limit_price": None if self.limit_price is None else decimal_text(self.limit_price),
-                "reduce_only": self.reduce_only,
-            }
+        payload: dict[str, str | bool | None] = {
+            "schema": "order-command-v1",
+            "environment": self.environment.value,
+            "account_ref": self.account_ref,
+            "request_id": self.request_id,
+            "symbol": self.symbol,
+            "side": self.side.value,
+            "order_type": self.order_type.value,
+            "quantity": decimal_text(self.quantity),
+            "limit_price": None if self.limit_price is None else decimal_text(self.limit_price),
+            "reduce_only": self.reduce_only,
+        }
+        if self.immediate_or_cancel:
+            payload["immediate_or_cancel"] = True
+        if self.expected_position_quantity is not None:
+            payload["expected_position_quantity"] = decimal_text(self.expected_position_quantity)
+        if self.trigger_price is not None:
+            payload["trigger_price"] = decimal_text(self.trigger_price)
+            payload["trigger_basis"] = CONDITIONAL_EXIT_TRIGGER_BASIS
+            payload["trigger_direction"] = self.trigger_direction
+        return canonical(payload)
+
+    @property
+    def trigger_direction(self) -> Literal["rise", "fall"] | None:
+        if self.trigger_price is None:
+            return None
+        rises = (self.order_type is OrderType.STOP_LIMIT) == (self.side is Side.BUY)
+        return "rise" if rises else "fall"
+
+    @property
+    def exit_mode(self) -> EmergencyState | None:
+        if self.expected_position_quantity is None:
+            return None
+        return (
+            EmergencyState.CLOSE_POSITIONS
+            if self.quantity == self.expected_position_quantity
+            else EmergencyState.REDUCE_ONLY
         )
+
+
+def decode_order_command(document: str) -> OrderCommand:
+    """Read the canonical order document, including older persisted orders."""
+    payload: object = json.loads(document)
+    if not isinstance(payload, dict):
+        raise TypeError("corrupt stored command")
+
+    def field(name: str) -> str:
+        value: object = payload.get(name)
+        if not isinstance(value, str):
+            raise TypeError("corrupt stored command field")
+        return value
+
+    reduce_only: object = payload.get("reduce_only")
+    immediate_or_cancel: object = payload.get("immediate_or_cancel", False)
+    if not isinstance(reduce_only, bool) or not isinstance(immediate_or_cancel, bool):
+        raise TypeError("corrupt stored command boolean")
+    command = OrderCommand(
+        Environment(field("environment")),
+        field("account_ref"),
+        field("request_id"),
+        field("symbol"),
+        Side(field("side")),
+        OrderType(field("order_type")),
+        Decimal(field("quantity")),
+        None if payload.get("limit_price") is None else Decimal(field("limit_price")),
+        reduce_only,
+        immediate_or_cancel,
+        None if payload.get("expected_position_quantity") is None else Decimal(field("expected_position_quantity")),
+        None if payload.get("trigger_price") is None else Decimal(field("trigger_price")),
+    )
+    if command.trigger_price is not None:
+        if (
+            field("trigger_basis") != CONDITIONAL_EXIT_TRIGGER_BASIS
+            or field("trigger_direction") != command.trigger_direction
+        ):
+            raise ValueError("corrupt stored conditional reference")
+    elif "trigger_basis" in payload or "trigger_direction" in payload:
+        raise ValueError("corrupt stored conditional reference")
+    return command
 
 
 @dataclass(frozen=True)

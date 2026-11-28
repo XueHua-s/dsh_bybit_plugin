@@ -9,9 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from .admission_contracts import digest
-from .admission_store import owned, transaction
-from .commands import Environment, LedgerConflict, identifier
-from .models import AiPaperCycleEvent, AiPaperCycleReceipt
+from .admission_models import PaperSession
+from .admission_store import owned
+from .commands import CommandState, Environment, LedgerConflict, identifier
+from .models import AiPaperCycleEvent, AiPaperCycleReceipt, AiPaperDecisionBinding, ExecutionCommand
+from .write_transaction import serialized_write
 
 _TERMINAL = frozenset({"abstained", "rejected", "risk_rejected", "filled", "protected", "unknown"})
 _TRANSITIONS = {
@@ -48,6 +50,69 @@ _TRANSITIONS = {
     ("partially_filled", "unknown"),
 }
 _STATUSES = _TERMINAL | frozenset({"claimed", "selected", "admitted", "accepted", "partially_filled"})
+_BOUND_PENDING = frozenset({"admitted", "accepted", "partially_filled"})
+
+
+def project_native_command(session: Session, paper: PaperSession, command_id: str) -> AiPaperCycleReceipt | None:
+    """Advance a linked cycle from its durable native command under the owner's write fence."""
+    binding = session.scalar(
+        select(AiPaperDecisionBinding).where(
+            AiPaperDecisionBinding.command_id == command_id,
+            AiPaperDecisionBinding.environment == Environment.INTERNAL_PAPER.value,
+            AiPaperDecisionBinding.account_ref == paper.account_ref,
+        )
+    )
+    if binding is None:
+        return None
+    row = session.scalar(
+        select(AiPaperCycleReceipt).where(
+            AiPaperCycleReceipt.environment == binding.environment,
+            AiPaperCycleReceipt.account_ref == binding.account_ref,
+            AiPaperCycleReceipt.request_id == binding.request_id,
+        )
+    )
+    # Explicit SDK paper orders and older command bindings may have no cycle header.
+    if row is None:
+        return None
+    latest = session.scalar(
+        select(AiPaperCycleEvent)
+        .where(AiPaperCycleEvent.receipt_id == row.id)
+        .order_by(AiPaperCycleEvent.sequence.desc())
+        .limit(1)
+    )
+    if latest is None or latest.status not in _BOUND_PENDING:
+        return row
+    command = session.get(ExecutionCommand, command_id)
+    if (
+        command is None
+        or (row.payload_digest, row.decision_id, row.fixture_digest)
+        != (binding.request_digest, binding.decision_id, binding.fixture_digest)
+        or latest.command_id != binding.command_id
+        or latest.client_order_id != binding.native_client_order_id
+        or (command.environment, command.account_ref, command.request_id, command.native_client_order_id)
+        != (binding.environment, binding.account_ref, binding.request_id, binding.native_client_order_id)
+    ):
+        raise LedgerConflict("AI cycle command binding conflict")
+    status = command.state
+    reason = None
+    if status in {CommandState.CANCELLED, CommandState.REJECTED, CommandState.RECONCILIATION_REQUIRED}:
+        status = "protected"
+        reason = "native_order_unresolved"
+    if status != latest.status and (latest.status, status) in _TRANSITIONS:
+        session.add(
+            AiPaperCycleEvent(
+                receipt_id=row.id,
+                event_id=str(uuid4()),
+                sequence=latest.sequence + 1,
+                status=status,
+                reason=reason,
+                command_id=command_id,
+                client_order_id=command.native_client_order_id,
+                generation=paper.generation,
+            )
+        )
+        session.flush()
+    return row
 
 
 class CycleReceiptStore:
@@ -75,7 +140,7 @@ class CycleReceiptStore:
             raise ValueError("invalid_cycle_claim")
         digest(payload_digest)
         digest(fixture_digest)
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id)
             row = session.scalar(
                 select(AiPaperCycleReceipt).where(
@@ -157,10 +222,17 @@ class CycleReceiptStore:
                 raise KeyError(request_id)
             return self._projection(session, row)
 
+    def complete_admission(self, session_id: str, owner_id: str, request_id: str, command_id: str) -> dict[str, object]:
+        with serialized_write(self._sessions) as session:
+            row = project_native_command(session, owned(session, session_id, owner_id), command_id)
+            if row is None or row.request_id != request_id:
+                raise LedgerConflict("AI cycle admission binding missing")
+            return self._projection(session, row)
+
     def protect_inflight(self, session_id: str, owner_id: str) -> int:
         """Fence every unfinished cycle after process restart; never infer replay safety."""
         inflight = {"received", "claimed", "selected", "admitted", "accepted", "partially_filled"}
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id)
             rows = session.scalars(
                 select(AiPaperCycleReceipt).where(
@@ -220,7 +292,7 @@ class CycleReceiptStore:
             identifier(command_id, "command_id")
         if status in {"admitted", "accepted", "partially_filled", "filled"} and command_id is None:
             raise ValueError("command_required_for_admitted_cycle")
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id)
             row = session.scalar(
                 select(AiPaperCycleReceipt).where(

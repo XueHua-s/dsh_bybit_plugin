@@ -1,10 +1,11 @@
 """Transactional paper admission authority. No external execution or blind retries."""
 
+from __future__ import annotations
+
 import json
 import re
-from collections.abc import Iterator
-from contextlib import contextmanager
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import select, text
@@ -20,7 +21,7 @@ from quant_data.admission_contracts import (
     digest,
     timestamp,
 )
-from quant_data.admission_models import PaperPosition, PaperSession, Reservation, RiskDecision
+from quant_data.admission_models import PaperEquity, PaperPosition, PaperSession, Reservation, RiskDecision
 from quant_data.commands import (
     CommandRecord,
     Environment,
@@ -39,25 +40,11 @@ from quant_data.commands import (
 )
 from quant_data.ledger import _event, _record, _required, _same_command, _transition_in_session
 from quant_data.models import ExecutionCommand
+from quant_data.paper_equity import PaperEquityReference, equity_reference, record_equity, seed_equity
+from quant_data.write_transaction import serialized_write
 
-
-@contextmanager
-def transaction(sessions: sessionmaker[Session]) -> Iterator[Session]:
-    """SQLite serializes read/check/write across processes before reading context.
-
-    Other SQL databases are not supported by this bounded single-host paper slice.
-    Engine process lifetime locking remains mandatory: DB locks cannot fence IO.
-    """
-    with sessions() as session:
-        if session.get_bind().dialect.name != "sqlite":
-            raise ValueError("paper admission requires SQLite")
-        try:
-            session.execute(text("BEGIN IMMEDIATE"))
-            yield session
-            session.commit()
-        except BaseException:
-            session.rollback()
-            raise
+if TYPE_CHECKING:
+    from quant_data.paper_risk_history import PaperRiskHistoryEvent
 
 
 def owned(session: Session, session_id: str, owner_id: str, generation: int | None = None) -> PaperSession:
@@ -122,6 +109,8 @@ class AdmissionStore:
         config_fingerprint: str,
         starting_balance: Decimal,
         accounting_model: AccountingModel = AccountingModel.SPOT,
+        *,
+        equity_opened_at_ms: int | None = None,
     ) -> SessionSnapshot:
         if environment is not Environment.INTERNAL_PAPER:
             raise ValueError("explicit internal_paper required")
@@ -133,7 +122,7 @@ class AdmissionStore:
         decimal_text(starting_balance)
         if starting_balance <= 0:
             raise ValueError("positive synthetic starting balance required")
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             row = session.get(PaperSession, session_id)
             if row is None:
                 if session.scalar(select(PaperSession).where(PaperSession.account_ref == account_ref)) is not None:
@@ -153,6 +142,8 @@ class AdmissionStore:
                 )
                 session.add(row)
                 session.flush()
+                if equity_opened_at_ms is not None:
+                    seed_equity(session, session_id, starting_balance, equity_opened_at_ms)
             else:
                 if (
                     row.account_ref != account_ref
@@ -169,6 +160,24 @@ class AdmissionStore:
     def snapshot(self, session_id: str, owner_id: str) -> SessionSnapshot:
         with self._sessions() as session:
             return snapshot_row(session, owned(session, session_id, owner_id))
+
+    def risk_evidence(
+        self, snapshot: SessionSnapshot
+    ) -> tuple[PaperEquityReference | None, tuple[PaperRiskHistoryEvent, ...]]:
+        from quant_data.paper_risk_history import recent_risk_history
+
+        with self._sessions() as session:
+            events = recent_risk_history(session, snapshot)
+            return equity_reference(session.get(PaperEquity, snapshot.session_id)), events
+
+    def observe_equity(
+        self, snapshot: SessionSnapshot, value: Decimal, observed_at_ms: int
+    ) -> PaperEquityReference | None:
+        with serialized_write(self._sessions) as session:
+            row = owned(session, snapshot.session_id, snapshot.owner_id, snapshot.generation)
+            if row.protected:
+                return None
+            return record_equity(session.get(PaperEquity, snapshot.session_id), value, observed_at_ms)
 
     def get(self, command_id: str, session_id: str, owner_id: str) -> CommandRecord:
         with self._sessions() as session:
@@ -197,14 +206,14 @@ class AdmissionStore:
     ) -> CommandRecord:
         from quant_data.admission_events import record_native
 
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             return record_native(
                 session, owned(session, session_id, owner_id), command_id, event_id, event_type, occurred_at_ns
             )
 
     def protect(self, session_id: str, owner_id: str, reason: str) -> SessionSnapshot:
         identifier(reason, "protection reason")
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             row = owned(session, session_id, owner_id)
             from quant_data.admission_events import protect_record
 
@@ -234,7 +243,7 @@ class AdmissionStore:
             raise ValueError("invalid_decision_binding")
         if decision_id is not None:
             identifier(decision_id, "decision_id")
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id)
             if command.environment is not Environment.INTERNAL_PAPER or command.account_ref != paper.account_ref:
                 raise ValueError("command/session scope mismatch")
@@ -373,7 +382,7 @@ class AdmissionStore:
 
     def get_decision_receipt(self, request_id: str, session_id: str, owner_id: str) -> dict[str, object]:
         identifier(request_id, "request_id")
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id)
             row = session.execute(
                 text(
@@ -397,7 +406,7 @@ class AdmissionStore:
         self, session_id: str, owner_id: str, expected_generation: int, command_id: str, now_ns: int
     ) -> tuple[bool, CommandRecord]:
         timestamp(now_ns)
-        with transaction(self._sessions) as session:
+        with serialized_write(self._sessions) as session:
             paper = owned(session, session_id, owner_id, expected_generation)
             decision = session.get(RiskDecision, command_id)
             if decision is None or decision.session_id != session_id:
@@ -436,9 +445,13 @@ class AdmissionStore:
 
     def observe(self, session_id: str, owner_id: str, observation: NativeObservation) -> CommandRecord:
         from quant_data.admission_events import observe
+        from quant_data.cycle_receipt_store import project_native_command
 
-        with transaction(self._sessions) as session:
-            return observe(session, owned(session, session_id, owner_id), observation)
+        with serialized_write(self._sessions) as session:
+            paper = owned(session, session_id, owner_id)
+            command = observe(session, paper, observation)
+            project_native_command(session, paper, command.id)
+            return command
 
 
 def _scope(session: Session, command_id: str, session_id: str) -> RiskDecision:

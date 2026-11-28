@@ -1,6 +1,6 @@
 # Architecture implementation audit
 
-Original audit date: 2026-11-19 · Current-state refresh: 2026-11-22
+Original audit date: 2026-11-19 · Current-state refresh: 2026-11-26
 Source of truth: the user supplied architecture brief (`pasted-text-1.txt`),
 `sdd/features/DEFINE_BYBIT_AI_QUANT.md`, and the current workspace source.
 
@@ -13,8 +13,33 @@ credential-free fixture registry and the Host process harness reaches the
 Python selector → portfolio planner → independent risk → synthetic OMS path.
 Those receipts do not change the separate Testnet/Mainnet execution boundary,
 the prompt-evaluation gate, or the scheduler's durable lease/restart status.
+The 2026-11-25 scheduler recovery report now records local Profile leases and
+restart protection. The dated snapshot below preserves the earlier findings.
 
-## Current capability
+## Current acceptance summary
+
+The installed market and research engine now enforces brokered local HTTP authentication. A disposable DSH Web Profile reached the wheel-installed Python service on public Testnet data. The supervised service restarted cleanly and an official Collector received its operational metrics. [Market engine and installed Web evidence](BUILD_REPORT_MARKET_ENGINE_AUTHENTICATION.md)
+
+The shared capability broker now recovers a verified stale socket. A supervised market engine restarted after SIGKILL and the same installed DSH Web session reached the replacement. The brokered paper process recovered its existing synthetic order receipt in protected mode. [Broker crash recovery](BUILD_REPORT_CAPABILITY_BROKER_RECOVERY.md)
+
+The research data plane now accepts verified Parquet input alongside historical JSON. A frozen model used its archived training data to resume a public Testnet review, and local DuckDB verified the new window. Native replay and model study reproduced the original evidence. [Parquet research archive](BUILD_REPORT_PARQUET_RESEARCH_ARCHIVE.md)
+
+The local Compose deployment now supplies PostgreSQL and the OpenTelemetry Collector. The market engine recovered writes after a database outage without a process restart. A verified logical restore and the source database both survived Compose recreation. An officially installed disposable DSH Web Profile observed engine readiness, and the Collector received metrics from the engine and DSH Host. [Local infrastructure deployment](BUILD_REPORT_LOCAL_COMPOSE_INFRASTRUCTURE.md)
+
+The Compose Collector now forwards metrics to local Prometheus. An actual Collector outage fired the missing-telemetry alert and recovery cleared it while the public Testnet engine stayed ready. Container recreation retained historical metrics. A native Sandbox fixture and an installed disposable DSH Web Profile supplied execution and Agent observations. [Compose monitoring](BUILD_REPORT_COMPOSE_OPERATOR_MONITORING.md)
+
+Operators now have a packaged Demo and Testnet owner launcher. It creates a protected local credential record, runs signed read-only preflight, and passes credentials and any separately approved action by distinct inherited pipes. Both mock-backed Nautilus Sandbox owners exercised the launcher and reconciled synthetic fills. [Owner launcher verification](BUILD_REPORT_BYBIT_OWNER_LAUNCHER.md)
+
+| Requirement | Verified evidence | Open acceptance |
+|---|---|---|
+| Official DSH Bundle declaration, patch, Host and Client | The repository gate checks the packaged entries and accepts an exact deployment archive. Disposable Profiles exercised installation, upgrade, failure restoration, rollback and removal. The actual Desktop Profile moved to the 1.4.6 archive, preserved its state and reached the authenticated public engine before and after a managed restart. [Desktop market connection](BUILD_REPORT_DESKTOP_PUBLIC_MARKET_CONNECTION.md) · [Desktop deployment](BUILD_REPORT_DESKTOP_BUNDLE_DEPLOYMENT.md) | Integration with the intended signed account owners, which requires separate acceptance. |
+| Operational PostgreSQL, Alembic and backups | PostgreSQL services cover market observations, internal paper, the three Bybit owners, strategy approvals, model evidence, scheduled reviews, prospective trials and Lab results. A logical archive restored to a separate PostgreSQL cluster and preserved audit records through a confirmed CLI upgrade. [Migration and recovery](BUILD_REPORT_POSTGRESQL_MIGRATION_COMMAND.md) · [Research runtime](BUILD_REPORT_POSTGRESQL_RESEARCH_RUNTIME.md) | Provisioning, recovery and cutover in the intended deployment. |
+| Native execution and reconciliation | Nautilus Sandbox and signed fixtures cover Demo and Testnet orders and cancellations, Testnet strategy execution, and the separate Mainnet entry, reduction and emergency authorization paths. Database lease loss and original receipt recovery were exercised. [Testnet evidence](BUILD_REPORT_POSTGRESQL_TESTNET_OWNER.md) · [Demo evidence](BUILD_REPORT_POSTGRESQL_DEMO_OWNER.md) · [Mainnet evidence](BUILD_REPORT_POSTGRESQL_MAINNET_OWNER.md) | Signed exchange acceptance with a scoped account and credentials. Real Mainnet actions require separate authorization. |
+| Runtime monitoring and recovery | Loopback OTLP verified resource and latency metrics, native ownership, reject and risk counts, and the strategy request phase in service fixtures. The opt-in DSH scheduler uses a local Profile lease with a durable dispatch checkpoint. Competing Host processes verified crash takeover, and the built Host resolved a persisted original request through the Python paper service. [Scheduler recovery](BUILD_REPORT_AI_SCHEDULER_RECOVERY.md) · [Operator telemetry](BUILD_REPORT_OPERATOR_TELEMETRY.md) · [Strategy telemetry](BUILD_REPORT_NATIVE_STRATEGY_TELEMETRY.md) | Collector and supervisor acceptance for the intended private owners and research deployment. |
+| Isolated research and model validation | The packed operator launcher exercised filesystem and network isolation, time limits, and container cleanup. The DSH research and background suites exercised real model turns. A scoped model froze strategy parameters, measured a disjoint public Testnet archive and preserved a public-quote simulated fill. The pinned offline replay reproduced that evidence. A disposable approval rehearsal retained the exact candidate and abstained on its negative OOS score. The native Testnet Sandbox exercised scoped approval, a granted simulated fill and restoration of the prior version. An opt-in scheduled study recovered its degradation trigger across restarts and compared a candidate with the frozen model on 47 independent public Testnet samples. [Scheduled model evolution](BUILD_REPORT_SCHEDULED_MODEL_EVOLUTION.md) · [Sandbox verification](BUILD_REPORT_ALGORITHM_SANDBOX_LIFECYCLE.md) · [Research model evaluation](BUILD_REPORT_DSH_RESEARCH_MODEL_EVAL.md) · [Background model evaluation](BUILD_REPORT_DSH_BACKGROUND_MODEL_EVAL.md) · [Continuous synthetic paper verification](BUILD_REPORT_CONTINUOUS_SYNTHETIC_PAPER.md) · [Independent candidate validation](BUILD_REPORT_STRATEGY_CANDIDATE_VALIDATION.md) · [Candidate paper verification](BUILD_REPORT_STRATEGY_CANDIDATE_PAPER_TRIAL.md) · [Scoped approval and rollback](BUILD_REPORT_FROZEN_CANDIDATE_APPROVAL.md) | Acceptance on the intended deployed route and continuing strategy evolution under the operator's policy. |
+| Workspace verification and publication | The full local gate completed with 841 Python passes and the compiled Host process probes enabled. All 35 opt-in cases in the GitHub Actions PostgreSQL matrix passed in the earlier isolated PostgreSQL 17.12 verification. SBOMs, dependency audits and secret scanning have dated receipts. [Full local gate](BUILD_REPORT_BYBIT_OWNER_LAUNCHER.md) · [PostgreSQL runtime verification](BUILD_REPORT_POSTGRESQL_RESEARCH_RUNTIME.md) | Hosted CI for the current worktree and final release, commit and push. |
+
+## Earlier capability snapshot
 
 | Area | Evidence | Status |
 |---|---|---|
@@ -43,7 +68,7 @@ The following commands were executed in this workspace on 2026-11-19:
 | `pnpm run sbom` | 0 | CycloneDX SBOM written with 200 npm components; Python SBOM is tracked from the locked workspace. |
 | `nx show projects` | 0 | 8 Nx projects discovered, including `quant-engine`, `quant-strategies`, `quant-execution`, `quant-data`, risk, contracts, SDK and DSH plugin. |
 
-## Acceptance boundary
+## Acceptance boundary at the original audit
 
 The project is not ready to claim unattended Bybit Testnet trading. Internal-paper now has a synthetic Host-to-Python process receipt, but the Bybit provider is still read-only. A safe execution slice must add the architecture-mandated Nautilus Testnet adapter behind engine admission and prove, with Testnet-only credentials and fixtures, account identity, balance, instrument constraints, idempotent command recovery, order/position reconciliation, stale-data protection, emergency stop and restart behavior. The adapter must remain unavailable by default and Mainnet must remain separately locked.
 
@@ -1113,3 +1138,565 @@ This is an offline integration slice only. There is still no live Nautilus
 Bybit factory, private WebSocket/order reconciliation, emergency state machine,
 engine API/DSH Host bridge, restart recovery, or Testnet order E2E. The provider
 remains GET-only and Testnet/Mainnet order submission remains disabled.
+
+## 2026-11-23 disposable Host lifecycle
+
+The installed DSH 0.2.2-rc.5 SDK profile now has runtime evidence for
+`plugin_manager` installation and removal, official service upgrade,
+automatic restoration after an invalid archive is rejected, and tool
+registration and cleanup. Six synthetic user-state files kept their hashes.
+This updates the historical CLI-only finding. Installed desktop browser
+authentication and active-profile testing remain open.
+[Exact operations and receipts](PLUGIN_MANAGER_LIFECYCLE_2026-11-17.md#official-host-activation-upgrade-and-failed-update-recovery-2026-11-23).
+
+## 2026-11-23 SQLite recovery
+
+The Alembic backup can now be restored into a new SQLite filename with
+`pnpm db:restore`. Tests validate the published SHA-256, preserve
+strategy configuration, trade and audit records, and successfully migrate
+a recovered copy. PostgreSQL recovery and active-service cutover remain open.
+[Recovery receipt](BUILD_REPORT_SQLITE_RECOVERY.md).
+
+## 2026-11-23 Testnet order report settlement
+
+Complete normalized reports can now settle the original durable native
+command and adjust its reservation in the reconciliation transaction.
+Conflicts protect the account and roll back the revision's settlement effects.
+This extends the restart fence with an offline path for resolving the original
+order. The authenticated venue producer and Testnet runtime still require
+validation. [Settlement build receipt](BUILD_REPORT_TESTNET_REPORT_SETTLEMENT.md).
+
+## 2026-11-23 signed Testnet reconciliation reads
+
+The Testnet session can now construct and settle a reconciliation revision
+through the GET-only signed provider. Fixtures covered original order lookup
+after restart, account identity verification, authentic payload shape, and
+preservation of protection on incomplete evidence. The production private
+WebSocket owner and live account verification remain open.
+[Read-side reconciliation receipt](BUILD_REPORT_TESTNET_READ_RECONCILIATION.md).
+
+## 2026-11-23 private Testnet WebSocket owner
+
+The engine now has a private Testnet reader with verified-profile
+authentication, bounded linear order/execution events, generation fencing
+and a coherent signed REST join. Offline tests covered reconnect and
+protection after stream failures. Deploying the owner and running the live
+Testnet order lifecycle remain open.
+[Private stream receipt](BUILD_REPORT_TESTNET_PRIVATE_STREAM.md).
+
+## 2026-11-23 independent Testnet reconciliation process
+
+The packaged `quant-engine-testnet` worker now owns the private reader and
+periodic signed reconciliation. Isolated process tests verified inherited
+credential provisioning, exclusive database ownership, reconnect and
+protected SIGTERM shutdown. Live Testnet credentials and the separate order
+entry service remain unverified.
+[Owner build receipt](BUILD_REPORT_TESTNET_PRIVATE_OWNER.md).
+
+## 2026-11-23 durable native order handoff
+
+A second one-shot ledger gate now hands the persisted Testnet order identity
+to an owner-loop Nautilus Strategy. The pinned Bybit node builds without
+connecting, and native sandbox execution produces an acceptance latency
+sample. The deployed execution owner, cancel commands and live Testnet
+venue receipt remain open.
+[Nautilus handoff receipt](BUILD_REPORT_NAUTILUS_TESTNET_HANDOFF.md).
+
+## 2026-11-23 independent native Testnet node lifecycle
+
+The owner can start the pinned Nautilus node with scoped instruments after
+the signed Testnet account identity check. It reports native socket and queue
+health, CPU, peak RSS and reconciliation timing under the existing database
+lock. A real sandbox worker test covers protected SIGTERM, startup timeout,
+transport loss and replacement. Venue credentials, activation, order entry and
+cancellation still require acceptance.
+[Native owner receipt](BUILD_REPORT_TESTNET_NATIVE_OWNER.md).
+
+## 2026-11-23 native market and wallet evidence
+
+Native preparation now requires fresh scoped quote and funding evidence and
+validates the limit against visible liquidity and the venue minimum. Preflight
+binds funded evidence to the same symbol and account generation. Native
+reservations use the evaluator's more conservative price. Signed wallet reports
+keep their account totals in USD and add separate USDT risk capital only when
+priced collateral evidence supports it. The complete production risk context
+and authenticated order lifecycle remain open.
+[Native market and wallet receipt](BUILD_REPORT_TESTNET_NATIVE_MARKET_EVIDENCE.md).
+
+## 2026-11-23 signed Testnet risk book
+
+Native admission now fences the reconciliation and pending reservations under
+the account write lock. Tests prove that one concurrent approval wins and that
+a second review includes the first reservation. The evaluator consumes signed
+USDT balances, gross position valuations and complete pending-order coverage.
+Production loss and portfolio estimates, activation and authenticated venue
+acceptance remain open.
+[Risk book build receipt](BUILD_REPORT_TESTNET_NATIVE_RISK_BOOK.md).
+
+## 2026-11-23 verified Testnet equity history
+
+Native admission now requires a recorded transfer-adjusted loss checkpoint.
+The provider validates signed Unified transaction windows against wallet cash
+and rechecks preceding coverage. The SQLite restore test confirms that loss
+history survives a generation change. The series covers observed wallet
+marks from the first verified sample. Production liquidation and correlation
+inputs and the authenticated Testnet lifecycle still require acceptance.
+[Equity history build receipt](BUILD_REPORT_TESTNET_EQUITY_HISTORY.md).
+
+## 2026-11-23 native Testnet risk estimates
+
+An engine-owned estimate source now combines signed margin and leverage
+evidence, Nautilus marks and executable quotes, Bybit maintenance tiers,
+and aligned closed mark-price histories. The SQLite test exercises native
+admission with these estimates. Public Testnet data was read for BTCUSDT and
+ETHUSDT. Protected worker activation and authenticated venue acceptance remain
+open.
+[Native risk estimates receipt](BUILD_REPORT_TESTNET_RISK_ESTIMATES.md).
+
+## 2026-11-23 operator-authorized Testnet order
+
+The packaged worker now opens one protected, expiring Testnet order
+authorization from a trusted inherited descriptor. The Nautilus sandbox
+produced a fill through the full admission and dispatch path. Signed read
+fixtures then settled its original durable order ID across worker runs.
+Authenticated venue acceptance, explicit cancel, dedicated reductions and
+position closings, and the autonomous Host pathway remain open.
+[Operator order build receipt](BUILD_REPORT_TESTNET_OPERATOR_ORDER.md).
+
+## 2026-11-23 operator-authorized Testnet cancel
+
+The worker accepts a separate expiring cancellation for one existing
+Testnet command. It freezes exposure and journals the claim before native
+dispatch, matches the signed target with the Nautilus cache, and waits for
+the original order's terminal reconciliation. A restarted worker observes
+the existing claim. The sandbox and signed fixture tests cover cancellation,
+partial fill preservation and the pending cancel activation fence.
+Authenticated venue acceptance, broader emergency controls, position
+reductions and autonomous DSH activation remain open.
+[Operator cancel build receipt](BUILD_REPORT_TESTNET_OPERATOR_CANCEL.md).
+
+## 2026-11-23 operator-authorized Testnet position exits
+
+The independent worker now accepts separate exact-position approvals for
+partial reduction and full close. The account stays protected, and IOC
+reduce-only commands reconcile by their original IDs. The isolated Nautilus
+fixtures verified an actual position reduction, flat-after-close, receipt
+replay and wrong-position rejection. The ledger independently refuses a
+hedged position and requires signed reduce-only confirmation before
+settlement. Global freeze and autonomous Host execution remain open, along
+with authenticated venue acceptance.
+[Position exit build receipt](BUILD_REPORT_TESTNET_OPERATOR_EXIT.md).
+
+## 2026-11-23 Testnet emergency freeze and managed-order stop
+
+The standalone credential-free operator command can freeze new entries or
+request a stop while the native worker runs or is offline. The persistent
+latch survives restart. An explicit resume checks the current revision
+and does not carry forward any earlier opening authorization. The native
+worker drains verified managed orders through per-order durable cancellation,
+and already authorized reductions remain independently controlled.
+Authenticated Testnet acceptance and the DSH scheduler integration remain
+open. [Emergency stop build receipt](BUILD_REPORT_TESTNET_EMERGENCY_STOP.md).
+
+## 2026-11-23 DSH Testnet observation and scheduling gate
+
+The built DSH Host can retrieve the native Testnet owner's redacted status
+and an original command receipt over a scoped same-user capability. The
+read-only dashboard exposes the observed entry control and reconciliation.
+The configured Testnet scheduler checks the same durable entry revision
+before starting a simulated research cycle and before writing its decision.
+The packed Bundle passed an installed Web-profile run with a Nautilus
+sandbox owner, including authentication, rejection of a foreign Origin and
+the frozen-state update in the browser. The profile was disposable.
+Execution proposal ingress, engine authorization for automated orders and
+authenticated venue acceptance remain open.
+[DSH Testnet bridge build receipt](BUILD_REPORT_DSH_TESTNET_STATUS_BRIDGE.md).
+
+## 2026-11-23 native Testnet strategy plan
+
+The DSH Host can request a plan for markets in a private operator-reviewed
+roster. The native owner joins publicly fetched closed-hour Testnet candles,
+current native funding, and signed USDT portfolio evidence, then runs the
+version-bound selector and deterministic portfolio planner. A Testnet entry
+revision change or stale or incomplete evidence interrupts planning.
+The plan is advisory and is independent of the simulated decision ledger.
+[Testnet strategy plan build receipt](BUILD_REPORT_TESTNET_STRATEGY_PLAN.md).
+
+## 2026-11-23 native Testnet strategy requests
+
+An optional trusted launcher grant arms bounded native entry requests for
+reviewed Testnet symbols. The DSH Host uses a distinct submission principal.
+The Python owner persists the original request, validates the current plan,
+and routes one eligible IOC increase through independent risk and Nautilus.
+The integrated sandbox verified a real native fill and recovery of its
+original receipt after owner restart. The tested grant is separate from
+manual cancellation, reduction and closure. Authenticated venue operation,
+longer-lived production-model evidence and automated portfolio exits remain
+open. [Testnet strategy execution build receipt](BUILD_REPORT_TESTNET_STRATEGY_EXECUTION.md).
+
+## 2026-11-23 native Testnet strategy position transitions
+
+The owner supports explicitly granted single-order rebalancing and two-leg
+reversals. The sandbox filled the close and opposite entry as distinct
+commands after signed and native flatness and the risk cooldown. A freeze or
+owner restart between legs prevented the opposite entry. Migration `0009`
+retains both order identities and the refreshed plan, and the TypeScript SDK
+decodes each leg separately. Authenticated venue execution and the research
+and promotion lifecycle remain open.
+[Testnet strategy transition build receipt](BUILD_REPORT_TESTNET_STRATEGY_TRANSITIONS.md).
+
+## 2026-11-23 protected automatic native Testnet recovery
+
+The owner retains its database lock across a bounded replacement of the
+Nautilus node. A replacement passes signed identity verification, advances
+the account generation and restores observation without the original launch
+grant. A Nautilus Sandbox process with an unresolved order recovered the
+same order identity through signed fixture reports. The built DSH Host read
+the restart count and separate strategy-grant status. Authenticated venue
+recovery remains open.
+[Testnet native recovery build receipt](BUILD_REPORT_TESTNET_NATIVE_RECOVERY.md).
+
+## 2026-11-23 research evidence and Testnet approval
+
+The local research CLI retains canonical evaluation evidence, appends scoped
+approval and rollback decisions, and supplies the exact strategy roster
+entry for the current approval. The Testnet owner rejects an unrecorded or
+superseded evaluation before it starts a strategy execution launch. Tests
+cover invalid time windows, incomplete results, code mismatch, lock and
+scope checks, history retention and backup recovery. The evidence fixtures
+are synthetic, and independent reproduction of real strategy results and
+the autonomous research loop remain open.
+[Research approval build receipt](BUILD_REPORT_STRATEGY_APPROVAL_LEDGER.md).
+
+## 2026-11-23 offline research replay on public Testnet data
+
+The engine CLI now derives chronological strategy evidence from archived
+one-hour candles and funding. It applies a positive signal delay, bounded
+modeled depth and explicit execution costs, and obtains event-driven IOC
+fills in Nautilus. The archived Testnet snapshot reproduced results byte
+for byte for two installed strategies under the same costs. Separate paper
+evidence and explicit review remain required for strategy deployment.
+Full-fidelity market microstructure, model evaluation and automated paper
+evidence collection remain open.
+[Historical research replay build receipt](BUILD_REPORT_HISTORICAL_RESEARCH_REPLAY.md).
+
+## 2026-11-23 prospective paper evidence
+
+The research CLI now carries a recorded historical result into a fresh
+Nautilus paper session driven by public Testnet quotes. It seals an
+append-only observation journal and a new, linked evaluation after
+reconciling the paper ledger and stopping the worker. SOLUSDT completed
+five observations with three simulated fills and two vetoes. A BTCUSDT
+rehearsal retained its funding-risk veto and produced no completed
+evaluation. The SOLUSDT experiment spans about eleven seconds. Longer
+observations, funding settlement, external Demo and authenticated Testnet
+execution remain open.
+[Prospective paper build receipt](BUILD_REPORT_PROSPECTIVE_PAPER_EVIDENCE.md).
+
+## 2026-11-23 paper funding settlement
+
+After a scheduled rollover, the paper owner obtains the exact public
+historical rate and the preceding closed mark candle. The native Sandbox
+wallet accounts for the funding separately from trading P&L. The owner
+reconciles the native and durable positions and balances before advancing
+the next order. The append-only evidence supports trials with and without
+settlements under the existing schema. The independent real-clock SOLUSDT
+trial completed 24 observations with two simulated fills and one actual
+public settlement applied to 5.1 simulated SOL. The native and SQLite
+cash debit, journal seal and evaluation digests were independently
+verified. The journal also reproduced from a verified backup and a
+migrated copy. [Paper funding build receipt](BUILD_REPORT_PAPER_FUNDING_SETTLEMENT.md).
+
+## 2026-11-23 historical trade performance
+
+The replay accounts for closed and still-open exposure episodes from
+native fills and carried-position funding. Every validation window now
+reports net episode performance, hourly tail risk, and modeled slippage
+alongside execution shortfall. Two BTCUSDT candidates on common public
+data and costs reproduced identical outputs in the host and isolated
+runtime, and retained their earlier native execution digests.
+[Historical performance build receipt](BUILD_REPORT_HISTORICAL_PERFORMANCE.md).
+
+## 2026-11-23 historical parameter sensitivity
+
+The research CLI now validates declared legal parameter grids under common
+execution assumptions. A rolling calibration selects each candidate using
+only prior data. The final block evaluates the locked candidate and
+baseline. The nine-variant public BTCUSDT study reproduced in an isolated
+runtime and its selected 16 / 48 SMA variant underperformed the default on
+the final block. The artifact remains in research.
+[Parameter sensitivity build receipt](BUILD_REPORT_RESEARCH_PARAMETER_SENSITIVITY.md).
+
+## 2026-11-23 supervised purged model study
+
+The offline research CLI now fits a ridge model on the existing five
+Alpha158 factors and purges candidate training labels using their actual
+end times. The BTCUSDT study retained an independent forecast and native
+execution holdout and reproduced in the isolated runtime. The selected
+model underperformed the forecast and native trading baselines on that
+sample. [Purged model build receipt](BUILD_REPORT_RESEARCH_PURGED_MODEL.md).
+
+## 2026-11-23 combinatorial purged development paths
+
+The offline research CLI now fits all declared combinations of tested
+development groups, purges overlapping label intervals, applies a
+post-test embargo and assembles continuous native forecast paths. The
+six-group BTCUSDT exercise produced 15 fits and five paths and reproduced
+in the credential-free isolated runtime. The final chronological
+holdout stayed independent. [CPCV build receipt](BUILD_REPORT_RESEARCH_CPCV.md).
+
+## 2026-11-23 durable trained-model evidence
+
+The offline research database retains immutable model versions and the
+original reports for byte-verified, independently reproduced runs. A
+trained BTCUSDT version and matching CPCV report were recorded and
+recovered from a verified backup on separate SQLite copies. The rejected
+penalty mismatch and zero approval rows were verified. Periodic
+review evidence can now be collected by the scheduled worker below.
+The frozen model's prospective native Sandbox smoke is recorded separately.
+[Registry build receipt](BUILD_REPORT_TRAINED_MODEL_EVIDENCE_REGISTRY.md).
+
+## 2026-11-23 frozen model performance review
+
+A locally scheduled invocation can now compare a registered fit and
+its original baselines with later, disjoint outcomes. A 47-hour public
+BTCUSDT replay reproduced its evidence digest in the isolated runtime.
+Its native replay exceeded the configured degradation threshold. The
+registry retained an experiment proposal and the original model reference
+without creating a trading approval. The scheduled worker below collects
+public Bybit archives. The prospective Sandbox now reads the registry fit.
+[Frozen review build receipt](BUILD_REPORT_FROZEN_MODEL_REVIEW.md).
+
+## 2026-11-23 scheduled public model reviews
+
+The research worker fetches exact closed Bybit Testnet candles and funding
+for each due window, checks the registered template and commits the
+evidence with its input bytes. Two due BTCUSDT windows ran through the
+watch entry point and the later window triggered a candidate proposal.
+The second run reproduced from an isolated wheel install. A restart
+resumed from the third window. A competing worker was rejected while the
+owner lease was held. Both completed input exports matched their restored
+SQLite copy. This supports scheduled candidate detection and lineage under
+AT-030. Forward validation, unattended exchange execution and production
+operator deployment still require evidence.
+[Scheduled review build receipt](BUILD_REPORT_SCHEDULED_MODEL_REVIEW.md).
+
+## 2026-11-23 prospective model-driven paper
+
+The frozen ridge fit now generates delayed hourly targets for the existing
+independent paper owner. BTCUSDT public Testnet quotes produced four native
+Sandbox fills and an immutable model evidence document. An independent
+factor calculation matched the archived prediction. The journal and model
+report also matched their restored SQLite copy. The short smoke left one
+forecast horizon open. A separate longer public run was observed recording
+and is intended to exercise mature labels and the funding boundary.
+[Frozen model paper build receipt](BUILD_REPORT_FROZEN_MODEL_PAPER_TRIAL.md).
+
+## 2026-11-23 Python workspace dependency graph
+
+The `quant-execution` project now declares its existing `quant-data`
+dependency to Nx. `pnpm exec nx show projects --json`, `pnpm exec nx graph
+--file=/tmp/bybit-quant-current-graph.json`, and `pnpm exec nx run
+quant-execution:typecheck --graph=/tmp/bybit-quant-execution-task-graph.json`
+all exited 0 with `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`. A
+`python3 -` comparison found nine projects and exact agreement between the
+six Python project edges and the package manifests. Early assertions used
+the wrong task JSON key and object shape and each exited 1. The corrected
+comparison exited 0 and found the `quant-data:typecheck` prerequisite.
+The uncached `pnpm exec nx run quant-execution:typecheck --skip-nx-cache
+--output-style=static` ran both tasks, exited 0 and reported zero errors.
+[Design](../features/DESIGN_NX_PYTHON_DEPENDENCY_GRAPH.md).
+
+## 2026-11-23 market ingress and native order monitoring
+
+The current public market CLI read and persisted BTCUSDT and SOLUSDT
+updates from the direct Bybit Testnet WebSocket. It reported readiness,
+queue depth, exchange lag, process RSS and CPU time, and closed cleanly
+on SIGTERM. The native Testnet observation contract and DSH dashboard
+now expose the existing monotonic acceptance latency. The real process
+sandbox verified a measured value and the null value on a recovered node
+through the built Host. [Monitoring build receipt](BUILD_REPORT_ENGINE_MONITORING.md).
+
+## 2026-11-23 DSH multi-role research
+
+The Bundle provides an explicit eight-role research job for an eligible
+Testnet instrument. The Host owns role access, proposal limits, provenance,
+expiry, and checksummed record storage. The packed tools registered through
+the official Host manager, and the built Host accepted public Testnet
+market and real local engine evidence with deterministic Agent handles.
+This advances AT-023 and AT-027. A production model run, external news,
+social and repository evidence, and research quality evaluation remain open.
+[DSH research team build receipt](BUILD_REPORT_DSH_RESEARCH_TEAM.md).
+
+## 2026-11-23 DSH sentiment sources and Python verification
+
+The compiled Host read real Cointelegraph and Hacker News samples together
+with unsigned Testnet funding and open interest via `quant_analyze_sentiment`.
+The research team gives raw external excerpts only to the sentiment role.
+The official manager activated and restored the tool in a disposable Profile.
+The lower-load full Python gate passed all 719 tests. Live model quality and
+external repository research remain open. The previous protected model
+paper session was preserved, and a separate public retry was observed
+recording. [Sentiment build receipt](BUILD_REPORT_DSH_SENTIMENT_EVIDENCE.md) ·
+[Forward trial receipt](BUILD_REPORT_FROZEN_MODEL_PAPER_TRIAL.md)
+
+## 2026-11-23 DSH repository evidence
+
+The §6.2 follow-up verified the current defaults, exact commits, core source,
+manifests, licenses and test paths for TradingAgents, RD-Agent and Qlib.
+The built DSH reference tool verified three files from pinned GitHub commits.
+Its Strategy Researcher receives only the review notes and provenance. Bundled
+regression verified that external notes cannot substitute for a ready local
+strategy when the engine is unavailable. The official manager activated and
+unloaded the tool in a disposable Profile. Other repository reviews, open
+discovery and actual model evaluation remain open.
+[Repository evidence build receipt](BUILD_REPORT_DSH_REPOSITORY_EVIDENCE.md)
+
+## 2026-11-23 packaged DSH product Skills
+
+All six §17 Skills install under the Bundle's packaged provider. The real
+SDK Profile listed them and loaded their bodies with the official `skill`
+tool. A changed upgrade body took effect, recovery from a rejected update
+retained that version, and removal cleared the entries. Synthetic user
+state survived all steps. This satisfies the six Skill delivery and
+lifecycle checks under AT-027. The separate named tool inventory and
+production-model behavior remain open.
+[Product Skills build receipt](BUILD_REPORT_DSH_PRODUCT_SKILLS.md)
+
+### 2026-11-23 DSH Bybit read tools
+
+The six named §17 Bybit tools are now registered alongside the general reads. They provide closed input and output schemas, fixed public and signed routing, and retained pagination. All public variants passed an actual credential-free Testnet run. Signed requests were verified using mocks. The official DSH disposable Profile verified registration during install, upgrade, restore, and unload. See [build evidence](BUILD_REPORT_DSH_BYBIT_READ_TOOLS.md) and [design](../features/DESIGN_DSH_BYBIT_READ_TOOLS.md).
+
+### 2026-11-23 DSH market analysis and regime observations
+
+The Market Analysis group now has all four named §17 entries. The two added tools classify an explicit Bybit symbol using contiguous closed candles and a bounded order-book read. They report unavailable data and restrict results to research observations. Four credential-free Testnet cases verified coverage across spot and linear intervals. The official disposable Profile verified registration and removal. See [build evidence](BUILD_REPORT_DSH_MARKET_ANALYSIS_TOOLS.md) and [design](../features/DESIGN_DSH_MARKET_ANALYSIS_TOOLS.md).
+
+### 2026-11-23 Strategy catalogue, native replay tools, and prospective recovery
+
+The six named Strategy entry points expose the Python registry, offline native backtests and comparable windows, process-local performance results and the protected Testnet selector. The real public archive was reproduced through the built Host. The protected selector and its freeze fence were checked against a simulated native owner. See [strategy verification](BUILD_REPORT_DSH_STRATEGY_TOOLS.md).
+
+The second long BTCUSDT trial sealed after five observations. New bounded recovery retains strict market validation and records the final sanitized diagnostic on protection. A new independent session began using the same frozen fit and a verified SQLite copy. See [market recovery verification](BUILD_REPORT_PAPER_MARKET_RECOVERY.md).
+
+### 2026-11-23 AI Research lab tools
+
+Four named DSH entry points now measure archived factors, retain structured candidate configurations, evaluate registered frozen models on later archives, and retrieve retained reports. Alembic 0015 provides a separate append-only research ledger. The built Host reproduced 47 predictions and both execution traces from a real Testnet archive. The model stayed degraded and no approval was recorded. Official Bundle and installed-wheel verification passed. [Build evidence](BUILD_REPORT_DSH_AI_RESEARCH_TOOLS.md)
+
+### 2026-11-23 DSH trading ledger and protective controls
+
+Verified six named §17 entries in the official disposable Bundle lifecycle. The three ledger views read the configured paper or reconciled Testnet owner. Approved paper controls target the synthetic session. Approved Testnet stop freezes entries and emergency stop starts the durable tracked-order drain through a separate owner capability. The native sandbox exercised cancellation by original order identity and retained protection across restart. Mainnet execution and the enable tool remain open, and the prospective paper trial continues independently. [Build evidence](BUILD_REPORT_DSH_TRADING_TOOLS.md)
+
+### 2026-11-23 Mainnet account preflight
+
+The independently installed operator CLI verifies the bound Mainnet subaccount, credential permissions, UTA cross margin, eligible USDT capital, positions, working orders and instrument rules with bounded signed GET requests. It emits a redacted preflight receipt with no order authority. The installed-wheel fixture confirms the Mainnet route and reused transport without dialing the exchange. Mainnet native ownership, private reconciliation, activation and dispatch stay open. [Build evidence](BUILD_REPORT_MAINNET_PREFLIGHT.md)
+
+### 2026-11-23 Protected Mainnet owner and reconciliation
+
+The Mainnet owner holds one account and database, reuses the signed private read boundary, and persists each generation's events and reconciliation evidence. The process fixture exercised an authenticated private-stream disconnect, a protected restart, and refusal of a second database for the same UID. Temporary migration fixtures preserved prior Testnet evidence across the new account-scope constraint. In a configured DSH live Profile, the three ledger tools read the separate loopback book and expose reconciliation completeness. Activation records, native Mainnet order dispatch, the DSH enable tool, and Mainnet dashboard presentation remain open. [Build evidence](BUILD_REPORT_MAINNET_OWNER.md)
+
+### 2026-11-23 Mainnet authorization transactions
+
+Alembic 0017 retains stable Mainnet approval facts and append-only prepare, confirm, revoke and protection events. Fixture approval remains valid across unchanged reconciliation heartbeats. Changing and restoring the account facts, stale evidence, approval reuse, revocation, and generation changes cannot reopen it. The independent Mainnet owner process retained audit receipts after shutdown and restart with zero execution commands. Nautilus dispatch, final native risk and approval enforcement, DSH activation, and dashboard presentation remain open. [Build evidence](BUILD_REPORT_MAINNET_AUTHORITY.md)
+
+### 2026-11-23 Mainnet native IOC handoff
+
+Alembic 0018 binds a Mainnet entry to the grant used by the independent risk evaluator. The protected handoff rechecks that grant and the current reconciliation while holding the account lock through a synchronous Nautilus enqueue. The isolated Nautilus sandbox verified one fill under the original client order ID, no enqueue after refusal, and reconciliation of an uncertain submission without another order. The production Mainnet CLI and DSH expose read-only observation. Operator control, native lifecycle wiring, Mainnet emergency cancellation, and dashboard presentation remain open. [Build evidence](BUILD_REPORT_MAINNET_DISPATCH.md)
+
+### 2026-11-24 Mainnet owner control and DSH authorization
+
+The Mainnet owner accepts a separately supplied operator policy. The DSH Host previews the limits, requests approval for its actual tool call, and confirms the exact prepared digest. The owner supervises a native node while entry is authorized and revokes admission before retirement. A separate operator socket provides IOC entry and read-only receipts by request identity. A signed venue fixture, built Host approval adapter, and native sandbox exercised activation, rejection, fill, revocation, and restart. The official temporary DSH Profile verified registration and Bundle lifecycle. Mainnet emergency cancellation, reduce-only dispatch, dashboard presentation, and actual exchange acceptance remain open. [Build evidence](BUILD_REPORT_MAINNET_CONTROL.md)
+
+### 2026-11-24 Mainnet emergency stop
+
+Alembic 0019 binds single-action emergency authorization to the same transaction that revokes Mainnet entry. The owner reconciles and cancels verified tracked working orders by original identity through Nautilus. A signed foreign order keeps entry protected and stays visible for operator action. The built DSH Host and isolated sandbox exercised refusal, one cancellation, delayed confirmation, replay, and a protected restart. Mainnet reduce-only dispatch, independently authorized external-order handling, dashboard presentation, and actual exchange acceptance remain open. The BTCUSDT paper trial recorded its first funding settlement at 16:00 UTC. [Emergency build evidence](BUILD_REPORT_MAINNET_EMERGENCY.md) · [Paper recovery evidence](BUILD_REPORT_PAPER_MARKET_RECOVERY.md)
+
+### 2026-11-24 Mainnet position reduction
+
+Alembic 0020 retains a separate one-time DSH approval for a single reduce-only IOC order. Confirmation revokes entry, and the owner checks signed position continuity and native state before enqueue by original order identity. The built Host and Nautilus sandbox verified partial reduction and full close with signed fixture settlement. A depleted book produced a partial fill, and the signed fixture reported cancellation of the remainder. The built Client presents Mainnet readiness, protection, and the latest reduction through the read-only status card. Disposable DSH management and installed-wheel migration and recovery passed. The remaining §18 dashboard views, independently authorized external-order handling, and exchange acceptance remain open. [Position reduction evidence](BUILD_REPORT_MAINNET_POSITION_EXIT.md)
+
+### 2026-11-24 DSH account and trading book
+
+The installed Web Bundle reads its Profile's signed reconciliation book. It shows Unified account equity, exact USDT wallet and P&L values, working orders, position exit prices, and a bounded history of reconciled managed fills. A real temporary DSH browser session showed the signed Testnet fixture wallet and a sandbox fill. Scoped process checks exercised both owners and retained fill history. Broader venue order history, other §18 views and authenticated exchange acceptance remain open. [Exchange book evidence](BUILD_REPORT_DSH_EXCHANGE_BOOK.md)
+
+### 2026-11-24 DSH instruments and watchlist
+
+The installed Web Bundle browses complete spot and USDT perpetual catalogues, searches across venue pages, and shows exact trading rules. The authenticated dashboard can save up to 24 selections across markets in its environment-specific display preference. A disposable DSH Web Profile and Chrome verified real public Testnet catalogue data, pagination, a mixed watchlist save with the chart unavailable, and retention after the Host restarted. The AI allow-list and exchange state retain separate storage. Other §18 views remain open. [Instruments evidence](BUILD_REPORT_DSH_INSTRUMENTS_PANEL.md)
+
+### 2026-11-24 DSH research team dashboard
+
+The Testnet dashboard shows role progress, job model provenance, market and strategy reports, bull and bear cases, and the portfolio manager's research rationale and expiry. A restricted eight-role Host fixture and the real installed DSH Web Client verified status, latest and archived receipts, bounded text rendering, and readback after the disposable Host restarted. The official Bundle lifecycle preserved the latest-job index and immutable receipts. Actual model quality and remaining Strategy Center, Risk Management and Settings views are still open. [Research dashboard evidence](BUILD_REPORT_DSH_RESEARCH_TEAM_PANEL.md)
+
+### 2026-11-24 DSH Strategy Center and sealed forward trial
+
+The Strategy Center reads exact installed versions, completed Nautilus archive results and retained research candidates. The local Testnet observation capability supplies authorized versions and recent recorded strategy transitions with their planned weights and order receipts. The installed DSH Web Client displayed an actual archive-backed report and correctly marked a different version unmeasured. The native process checks verified authorized versions, planned weights, a fill and readback after restart. Risk Management and Settings remain open. [Strategy center evidence](BUILD_REPORT_DSH_STRATEGY_CENTER.md)
+
+The BTCUSDT prospective simulation completed all 45 observations. Independent verification reproduced three resolved labels, three native sandbox fills and a public Testnet funding charge. Five forecasts were unresolved at shutdown. The frozen model's MAE exceeded the training-mean baseline on the three resolved labels, and the approval ledger remained empty. [Sealed trial evidence](BUILD_REPORT_PAPER_MARKET_RECOVERY.md)
+
+### 2026-11-24 DSH Risk Management
+
+The risk panel shows configured Testnet and Mainnet limits, signed account exposure and recent scoped ledger events. Freshness fences withhold expired account and mark evidence. AI simulation limits have a separate source. The installed DSH Web Client prepared an unsent Testnet emergency draft through the official Workspace API. Settings, a native internal-paper risk view and authenticated venue acceptance remain open. [Risk management evidence](BUILD_REPORT_DSH_RISK_DASHBOARD.md)
+
+### 2026-11-24 DSH Settings
+
+The installed Web Client showed the active Testnet configuration and linked to the dedicated strategy and risk views. Opening Settings does not request signed exchange data. An explicit permission check uses the configured credential boundary. The mock exchange case projected only a verified access mode and supported permission flags. The temporary Web Profile exercised the missing-credential result and the link to Risk Management. The full local Python suite with built Host probes passed 789 tests. Hosted CI, authenticated venue acceptance and the other open original-scope items remain pending. [Settings evidence](BUILD_REPORT_DSH_SETTINGS_DASHBOARD.md) · [Python acceptance](BUILD_REPORT_DSH_RISK_DASHBOARD.md)
+
+### 2026-11-24 DSH venue history
+
+The Testnet and Mainnet native owners provide closed USDT perpetual orders and executions through read-only, account-bound signed requests. Each continuation is scoped to its original range and kind. The installed DSH Web Client browsed a signed Testnet fixture, loaded a deduplicated second page, and switched to fills. The full Python suite with built Host probes passed 791 tests. Authenticated Testnet exchange acceptance and the native internal-paper risk view remain pending. [Venue history evidence](BUILD_REPORT_DSH_VENUE_HISTORY.md)
+
+### 2026-11-24 DSH internal paper risk
+
+The paper owner persists its UTC day reference and session equity peak in the separate Alembic-managed paper book. Order admission and the observe-only bridge use one conservative valuation of positions and reservations. The protected restart retains available references and preserves legacy history with a missing-reference state. A disposable official Web Profile rendered a synthetic fill, equity references and a recorded risk rejection. The full Python suite with built Host probes passed 795 tests. Authenticated Testnet order acceptance remains pending. [Paper risk evidence](BUILD_REPORT_DSH_PAPER_RISK.md)
+
+### 2026-11-24 authenticated Testnet reads
+
+The built Host client authenticated to Testnet and read key metadata, the Unified wallet, USDT linear positions and USDT linear open orders. The observed key included wallet transfer permission, the wallet evidence showed no positive available margin, and the operator's expected UID was missing. Authenticated order, cancellation and recovery acceptance remain pending. [Signed read receipt](BUILD_REPORT_TESTNET_READONLY_PREFLIGHT_2026-11-19.md)
+
+### 2026-11-24 OpenTelemetry runtime metrics
+
+The public market process, internal paper process and two isolated exchange owners provide numeric runtime and latency metrics to an explicitly configured loopback OTLP receiver. Protobuf receipts exercise private-stream recovery, reconciliation and native paper order latency with fixtures. An official Collector accepted periodic and final shutdown data from the real public Testnet feed. The full Python suite with built Host probes passed 799 tests. Durable rejection and risk-event rates, DSH Agent metrics and authenticated exchange order acceptance remain pending. [OpenTelemetry evidence](BUILD_REPORT_OPERATOR_TELEMETRY.md)
+
+### 2026-11-24 Durable order outcomes and Agent telemetry
+
+SQLite projects each order's first verified response and categorized risk events into session totals that survive owner restarts. The migration restored a versioned backup and verified that historical rows were preserved. The official OpenTelemetry Collector decoded the native order and risk series plus the DSH background and research state, including shutdown. The official Plugin Manager preserved fixture state through Bundle lifecycle checks. The full Python suite with built Host probes passed 801 tests. Separate native strategy lifecycle metrics, authenticated exchange order acceptance and hosted CI remain pending. [Metrics evidence](BUILD_REPORT_DURABLE_ORDER_METRICS.md)
+
+## 2026-11-25 PostgreSQL migration verification
+
+PostgreSQL 17.12 ran the full Alembic chain from a fresh schema and from a pre-Demo-counting revision with synthetic historical orders. Tests verified retained audit rows, transactional rollback of a refused downgrade, and one-time approval claims across transactions with overlapping snapshots. Wheel-installed migrations passed against the same isolated server. An offline cluster archive restored all three sample orders and six audit events into a new PostgreSQL directory. Production ownership and recovery on the deployment environment remain open, and GitHub Actions has yet to run the new service job. [Migration evidence](BUILD_REPORT_POSTGRESQL_SCHEMA.md)
+
+The public market CLI opened PostgreSQL through libpq. The actual HTTP process reported degraded persistence during a database stop, then returned to ready after restart and another fixture tick. Concurrent admission and dispatch claims used a real PostgreSQL ledger. The 17.12 client tools also restored a logical archive to a different isolated cluster with original order, audit and sequence evidence. The complete workspace check and repeat dependency audit passed. [Runtime and logical recovery evidence](BUILD_REPORT_POSTGRESQL_RUNTIME.md)
+
+The synthetic-paper CLI and its private capability broker now run on PostgreSQL. Separate processes using different service aliases competed for the same database lock. Terminating the lock backend protected the first runtime and left one original filled receipt available to its successor. Restarting an entire isolated PostgreSQL cluster produced the same protection. The actual paper broker exported committed order and risk counts to a loopback OTLP receiver. [Paper ownership and recovery evidence](BUILD_REPORT_POSTGRESQL_PAPER_OWNER.md)
+
+The Testnet owner, protective control CLI, and strategy approvals now share a PostgreSQL ledger and retain their prior SQLite launch options. Sandbox tests verified mutual exclusion, native fills, cancellation, reductions, full close, freeze and replay. Terminating the owner after native preparation but before send preserved the order identity for reconciliation. The built DSH Host completed a PostgreSQL-backed strategy run through the existing capability path. A logical restore upgraded a distinct cluster to revision 0025. [Testnet ownership and recovery evidence](BUILD_REPORT_POSTGRESQL_TESTNET_OWNER.md)
+
+Demo and Mainnet owners now also select PostgreSQL through libpq and keep exclusive leases across database aliases. Nautilus Sandbox process tests verified protected teardown after losing the lease during order preparation, recovery with the original identity, Demo order and cancellation, and Mainnet authorization, reduction and emergency cancellation. The built DSH Host participated in the PostgreSQL acceptance matrix. Production database cutover, remaining SQLite research launch paths, authenticated venue acceptance and hosted CI are open. [Demo evidence](BUILD_REPORT_POSTGRESQL_DEMO_OWNER.md) · [Mainnet evidence](BUILD_REPORT_POSTGRESQL_MAINNET_OWNER.md)
+
+The PostgreSQL migration CLI now confirms the database, schema and starting revision and checks the new revision inside the Alembic transaction. A checksum-verified logical archive was restored to a distinct PostgreSQL 17.12 cluster and upgraded with the new CLI. Orders, audit events, sequences and append-only guards survived. [Migration and restore evidence](BUILD_REPORT_POSTGRESQL_MIGRATION_COMMAND.md)
+
+The model registry CLI and the Lab's read-only model source now accept a PostgreSQL service. Concurrent registration returned one version and one evidence receipt, and the Lab's source connection rejected writes. Scheduled research, prospective trial launchers and the Lab's result artifact store retain SQLite. [Model registry evidence](BUILD_REPORT_POSTGRESQL_MODEL_REGISTRY.md)
+
+Scheduled reviews, prospective strategy and model trials, and the Lab result store now support PostgreSQL. The research acceptance checked publication against an active database lease, resumed the original review window after a terminated lease, retained native paper receipts and funding, and rejected a result destination alias that pointed to the market database. [Research runtime evidence](BUILD_REPORT_POSTGRESQL_RESEARCH_RUNTIME.md)
+
+### 2026-11-24 Native strategy runtime telemetry
+
+The Testnet owner exposes sampled strategy readiness and the current generation's durable request phase. The official Collector decoded an actively evaluating sandbox request, the recovered observe-only state, and shutdown. The fixture recovered the original fill and rejected new requests under the previous grant. The full Python suite with built Host probes passed 802 tests. The Bybit Demo native execution and recovery path, authenticated exchange acceptance, the Oxfmt gate, and hosted CI remain open. [Strategy telemetry evidence](BUILD_REPORT_NATIVE_STRATEGY_TELEMETRY.md) · [Demo design](../features/DESIGN_NATIVE_BYBIT_DEMO.md)
+
+### 2026-11-25 Bybit Demo reconciliation and DSH account book
+
+The Demo owner verifies a separate signed identity, fences reconciliation by generation and serves its book through a dedicated loopback broker. The built DSH Host reads fixture wallet, position and order evidence through the generated SDK and denies Demo reads from another Profile. The migration backup restored the previous Testnet and Mainnet rows unchanged. The full Python suite passed 806 tests, and the final Demo fixture with the built Host passed 4 focused checks. Official Bundle lifecycle preserved disposable Profile state. Native Demo orders, installed Web Demo observation, venue-authenticated acceptance, the Oxfmt gate and hosted CI remain open. [Demo evidence](BUILD_REPORT_NATIVE_BYBIT_DEMO.md)
+
+### 2026-11-25 Authorized Demo IOC entry and recovery
+
+The Demo owner accepts one independently framed IOC limit order and uses the shared risk and dispatch ledger. The Nautilus sandbox lost the native transport after handoff and recovered the original order from later fixture reports. The built DSH Host read the original receipt, and replay did not rearm the runtime. A separate signed fixture with transfer scope could not start the native node. The Demo metrics migration recovered the audit ledger and rebuilt the bounded session counts. The full Python regression passed 810 tests. Independently authorized Demo cancellation, installed Web Demo observation, authenticated exchange acceptance, formatting and hosted CI remain open. [Native Demo order evidence](BUILD_REPORT_NATIVE_BYBIT_DEMO_ORDER.md)
+
+### 2026-11-25 Separately authorized Demo cancellation
+
+The protected Demo owner can journal and hand off one cancellation of an existing managed order. Signed scope and the Nautilus cache must agree on the venue order and its outstanding quantity. After a sandbox transport failure, a new observation capability read the same order and recovered its terminal cancellation report. Replay and request ID conflict checks kept the original journal and avoided another native launch. The official Bundle lifecycle verified registration and cleanup of the two Demo receipt tools. The full Python regression passed 812 tests. Venue-authenticated acceptance and installed Web Profile interaction remain open. [Cancellation evidence](BUILD_REPORT_NATIVE_BYBIT_DEMO_CANCEL.md)
+
+### 2026-11-25 Oxfmt gate and installed Demo Web Profile
+
+The frozen workspace runs Oxfmt over 205 handwritten sources, and a disposable formatting regression exercised its failure path. CI runs the same Verify Gate, an Nx affected build and the built Host to Demo integration. Local gates passed including the 812-test Python regression, the nine-test Demo target and the 23-test Testnet target. The official CLI installed the Bundle into an isolated Web Profile, where the browser displayed the reconciled Demo fixture book, then removed the Bundle. Venue-authenticated execution and hosted CI for the current worktree remain open. [Formatting and Web Profile evidence](BUILD_REPORT_WORKSPACE_FORMAT_GATE.md)
+
+### 2026-11-25 Workspace developer commands and PostgreSQL baseline
+
+The four root developer commands are wired to the workspace build and verification paths. An isolated Git repository and stock Lefthook exercised sensitive-path and format rejection before accepting a clean fixture commit. The Nx graph contains nine projects, and the full local check ran 812 Python tests. A disposable PostgreSQL 17.12 cluster reproduced the first migration incompatibility at revision 0006 and verified transaction rollback. PostgreSQL production runtime and backup recovery, venue-authenticated execution, and hosted CI for the current worktree remain open. [Command, hook and database evidence](BUILD_REPORT_WORKSPACE_COMMANDS_AND_HOOKS.md)

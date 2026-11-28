@@ -7,7 +7,11 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from quant_data.market_store import MarketSnapshotRecord, MarketSnapshotRepository
+from quant_strategies.venue_observation import PerpetualTick
 
+from .bybit_liquidations import LiquidationWindow
+from .bybit_order_book import OrderBookSnapshot
+from .bybit_public_trades import PublicTradeWindow
 from .market_data import BybitMarketDataAdapter, Connector, MarketDataHealth, TickerEvent
 from .runtime import EngineRuntime
 from .supervisor import EngineSupervisor
@@ -55,28 +59,29 @@ class MarketWorker:
         return health
 
     def latest(self, symbol: str) -> TickerEvent | None:
-        return self._latest.get(symbol)
+        event = self._latest.get(symbol)
+        return event if event is not None and self._adapter.is_current(event) else None
+
+    def order_book(self, symbol: str) -> OrderBookSnapshot | None:
+        return self._adapter.order_book(symbol)
+
+    def liquidations(self, symbol: str) -> LiquidationWindow | None:
+        return self._adapter.liquidations(symbol)
+
+    def trades(self, symbol: str) -> PublicTradeWindow | None:
+        return self._adapter.trades(symbol)
+
+    def interest_reference(self, event: TickerEvent) -> PerpetualTick | None:
+        return self._adapter.interest_reference(event)
 
     async def _consume(self) -> None:
         while True:
             event = await self._adapter.next_event()
-            if event.symbol in self._symbols:
-                merged = self._merge(self._latest.get(event.symbol), event)
-                if self._market_store is not None:
-                    await self._persist(merged)
-                self._latest[event.symbol] = merged
-
-    @staticmethod
-    def _merge(previous: TickerEvent | None, event: TickerEvent) -> TickerEvent:
-        """Apply Bybit ticker delta fields without erasing known market values."""
-        if previous is None:
-            return event
-        return replace(
-            event,
-            last_price=event.last_price if event.last_price is not None else previous.last_price,
-            bid_price=event.bid_price if event.bid_price is not None else previous.bid_price,
-            ask_price=event.ask_price if event.ask_price is not None else previous.ask_price,
-        )
+            if event.symbol not in self._symbols or not self._adapter.is_current(event):
+                continue
+            if self._market_store is not None:
+                await self._persist(event)
+            self._latest[event.symbol] = event
 
     async def _persist(self, event: TickerEvent) -> None:
         assert self._market_store is not None
@@ -127,7 +132,11 @@ class EngineService:
 
     def _new_worker(self) -> tuple[MarketWorker, EngineRuntime]:
         adapter = (
-            BybitMarketDataAdapter() if self._connector is None else BybitMarketDataAdapter(connector=self._connector)
+            BybitMarketDataAdapter(subscribe_order_book=True, subscribe_liquidations=True, subscribe_trades=True)
+            if self._connector is None
+            else BybitMarketDataAdapter(
+                connector=self._connector, subscribe_order_book=True, subscribe_liquidations=True, subscribe_trades=True
+            )
         )
         self.worker = MarketWorker(adapter, self.market_store)
         return self.worker, EngineRuntime()
@@ -144,6 +153,18 @@ class EngineService:
 
     def latest(self, symbol: str) -> TickerEvent | None:
         return self.worker.latest(symbol) if self.worker is not None else None
+
+    def order_book(self, symbol: str) -> OrderBookSnapshot | None:
+        return self.worker.order_book(symbol) if self.worker is not None else None
+
+    def liquidations(self, symbol: str) -> LiquidationWindow | None:
+        return self.worker.liquidations(symbol) if self.worker is not None else None
+
+    def trades(self, symbol: str) -> PublicTradeWindow | None:
+        return self.worker.trades(symbol) if self.worker is not None else None
+
+    def interest_reference(self, event: TickerEvent) -> PerpetualTick | None:
+        return self.worker.interest_reference(event) if self.worker is not None else None
 
     async def persisted_latest(self, symbol: str) -> MarketSnapshotRecord | None:
         if self.market_store is None:

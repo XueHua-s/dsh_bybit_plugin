@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from enum import StrEnum
 
 from quant_data.commands import CommandState, RiskCode, Side, decimal_text, identifier
@@ -64,6 +64,29 @@ def digest(value: str) -> str:
 def timestamp(value: int) -> None:
     if type(value) is not int or not 0 <= value <= 2**63 - 1:
         raise ValueError("expected nonnegative nanosecond timestamp")
+
+
+@dataclass(frozen=True, slots=True)
+class PaperFundingSettlement:
+    """Settled linear-perpetual rate and the mark used to value the carried position."""
+
+    symbol: str
+    settled_at_ms: int
+    rate: Decimal
+    mark_price: Decimal
+
+    def __post_init__(self) -> None:
+        identifier(self.symbol, "funding_symbol")
+        if type(self.settled_at_ms) is not int or not 0 < self.settled_at_ms <= (2**63 - 1) // 1_000_000:
+            raise ValueError("invalid_paper_funding_time")
+        decimal_text(abs(self.rate))
+        decimal_text(self.mark_price)
+        if abs(self.rate) > Decimal("0.1") or self.mark_price <= 0:
+            raise ValueError("invalid_paper_funding_terms")
+
+    def cash_delta(self, position: Decimal) -> Decimal:
+        """Positive rates debit longs and credit shorts, rounded once to USDT precision."""
+        return (-position * self.mark_price * self.rate).quantize(Decimal("0.00000001"), rounding=ROUND_HALF_EVEN)
 
 
 @dataclass(frozen=True)

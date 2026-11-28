@@ -1,6 +1,454 @@
 {
   "components": {
     "schemas": {
+      "BookObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "ask_sizes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ask Sizes",
+            "type": "array"
+          },
+          "best_ask": {
+            "title": "Best Ask",
+            "type": "string"
+          },
+          "best_bid": {
+            "title": "Best Bid",
+            "type": "string"
+          },
+          "bid_sizes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Bid Sizes",
+            "type": "array"
+          },
+          "event_time_ms": {
+            "title": "Event Time Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_time_ms",
+          "best_bid",
+          "best_ask",
+          "bid_sizes",
+          "ask_sizes"
+        ],
+        "title": "BookObservation",
+        "type": "object"
+      },
+      "CandidateMeasurement": {
+        "additionalProperties": false,
+        "properties": {
+          "annualized_hourly_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annualized Hourly Sharpe"
+          },
+          "filled_orders": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Filled Orders",
+            "type": "integer"
+          },
+          "impaired": {
+            "title": "Impaired",
+            "type": "boolean"
+          },
+          "max_drawdown": {
+            "title": "Max Drawdown",
+            "type": "number"
+          },
+          "net_return": {
+            "title": "Net Return",
+            "type": "number"
+          },
+          "ready_samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Ready Samples",
+            "type": "integer"
+          },
+          "trace_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Trace Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ready_samples",
+          "filled_orders",
+          "net_return",
+          "max_drawdown",
+          "annualized_hourly_sharpe",
+          "impaired",
+          "trace_sha256"
+        ],
+        "title": "CandidateMeasurement",
+        "type": "object"
+      },
+      "CandidateParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "CandidateParameter",
+        "type": "object"
+      },
+      "CandidateRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Created At Ms",
+            "type": "integer"
+          },
+          "report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CandidateSummary"
+          }
+        },
+        "required": [
+          "report_sha256",
+          "created_at_ms",
+          "summary"
+        ],
+        "title": "CandidateRecord",
+        "type": "object"
+      },
+      "CandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "expected_relationship": {
+            "enum": [
+              "positive",
+              "negative"
+            ],
+            "title": "Expected Relationship",
+            "type": "string"
+          },
+          "factor_report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Factor Report Sha256",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateParameter"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          }
+        },
+        "required": [
+          "dataset_version",
+          "factor_report_sha256",
+          "strategy",
+          "expected_relationship",
+          "parameters"
+        ],
+        "title": "CandidateRequest",
+        "type": "object"
+      },
+      "CandidateSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "base_strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          },
+          "configuration": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateValue"
+            },
+            "title": "Configuration",
+            "type": "array"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/StrategyDataset"
+          },
+          "evidence_last_label_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Evidence Last Label Ms",
+            "type": "integer"
+          },
+          "expected_relationship": {
+            "enum": [
+              "positive",
+              "negative"
+            ],
+            "title": "Expected Relationship",
+            "type": "string"
+          },
+          "factor_report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Factor Report Sha256",
+            "type": "string"
+          },
+          "implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Implementation Sha256",
+            "type": "string"
+          },
+          "kind": {
+            "const": "strategy_candidate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "required_validation": {
+            "items": {
+              "enum": [
+                "isolation",
+                "backtest",
+                "out_of_sample",
+                "walk_forward",
+                "paper",
+                "review"
+              ],
+              "type": "string"
+            },
+            "title": "Required Validation",
+            "type": "array"
+          },
+          "source_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Commit"
+          },
+          "source_repository": {
+            "title": "Source Repository",
+            "type": "string"
+          },
+          "status": {
+            "const": "awaiting_independent_validation",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset",
+          "factor_report_sha256",
+          "evidence_last_label_ms",
+          "expected_relationship",
+          "base_strategy",
+          "implementation_sha256",
+          "source_repository",
+          "source_commit",
+          "license",
+          "configuration",
+          "status",
+          "required_validation"
+        ],
+        "title": "CandidateSummary",
+        "type": "object"
+      },
+      "CandidateValidationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candidate Report Sha256",
+            "type": "string"
+          },
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_report_sha256",
+          "dataset_version"
+        ],
+        "title": "CandidateValidationRequest",
+        "type": "object"
+      },
+      "CandidateValidationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candidate Report Sha256",
+            "type": "string"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/StrategyDataset"
+          },
+          "discovery_archive_end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Discovery Archive End Ms",
+            "type": "integer"
+          },
+          "engine": {
+            "const": "nautilus_trader",
+            "title": "Engine",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Implementation Sha256",
+            "type": "string"
+          },
+          "kind": {
+            "const": "strategy_candidate_validation",
+            "title": "Kind",
+            "type": "string"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateValidationWindow"
+            },
+            "maxItems": 19,
+            "minItems": 5,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "candidate_report_sha256",
+          "discovery_archive_end_ms",
+          "dataset",
+          "strategy",
+          "implementation_sha256",
+          "engine",
+          "engine_version",
+          "windows"
+        ],
+        "title": "CandidateValidationSummary",
+        "type": "object"
+      },
+      "CandidateValidationWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/CandidateMeasurement"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/CandidateMeasurement"
+          },
+          "end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "backtest",
+              "out_of_sample",
+              "walk_forward",
+              "native"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "start_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "start_ms",
+          "end_ms",
+          "samples",
+          "candidate",
+          "baseline"
+        ],
+        "title": "CandidateValidationWindow",
+        "type": "object"
+      },
+      "CandidateValue": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "CandidateValue",
+        "type": "object"
+      },
       "ErrorResponse": {
         "additionalProperties": false,
         "properties": {
@@ -54,6 +502,307 @@
           }
         },
         "title": "ExecutionMetrics",
+        "type": "object"
+      },
+      "FactorName": {
+        "enum": [
+          "ROC5",
+          "MA5",
+          "STD5",
+          "RSV5",
+          "SUMP5"
+        ],
+        "type": "string"
+      },
+      "FactorRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "factor": {
+            "$ref": "#/components/schemas/FactorName"
+          },
+          "horizon_hours": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Horizon Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_version",
+          "factor",
+          "horizon_hours"
+        ],
+        "title": "FactorRequest",
+        "type": "object"
+      },
+      "FactorSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/StrategyDataset"
+          },
+          "factor": {
+            "$ref": "#/components/schemas/FactorName"
+          },
+          "factor_source": {
+            "title": "Factor Source",
+            "type": "string"
+          },
+          "feature_code_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Feature Code Sha256",
+            "type": "string"
+          },
+          "horizon_hours": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Horizon Hours",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "factor",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "const": "future_open_to_open_return_bps",
+            "title": "Label",
+            "type": "string"
+          },
+          "observation_delay_hours": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Observation Delay Hours",
+            "type": "integer"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/FactorWindow"
+            },
+            "maxItems": 18,
+            "minItems": 4,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset",
+          "factor",
+          "feature_code_sha256",
+          "observation_delay_hours",
+          "horizon_hours",
+          "factor_source",
+          "label",
+          "windows"
+        ],
+        "title": "FactorSummary",
+        "type": "object"
+      },
+      "FactorWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "earliest_cutoff_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Cutoff Ms"
+          },
+          "end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "latest_cutoff_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Cutoff Ms"
+          },
+          "latest_label_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Label Ms"
+          },
+          "mean_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Factor"
+          },
+          "mean_return_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Return Bps"
+          },
+          "pearson_ic": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": -1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pearson Ic"
+          },
+          "phase": {
+            "enum": [
+              "backtest",
+              "out_of_sample",
+              "walk_forward"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "sample_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sample Sha256",
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "start_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "constant_series",
+              "insufficient_samples"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "start_ms",
+          "end_ms",
+          "earliest_cutoff_ms",
+          "latest_cutoff_ms",
+          "latest_label_ms",
+          "samples",
+          "sample_sha256",
+          "status",
+          "pearson_ic",
+          "mean_factor",
+          "mean_return_bps"
+        ],
+        "title": "FactorWindow",
+        "type": "object"
+      },
+      "ForecastMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "mae_bps": {
+            "pattern": "^-?[0-9]{1,28}(?:\\.[0-9]{1,36})?$",
+            "title": "Mae Bps",
+            "type": "string"
+          },
+          "mse_bps2": {
+            "pattern": "^-?[0-9]{1,28}(?:\\.[0-9]{1,36})?$",
+            "title": "Mse Bps2",
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "samples",
+          "mse_bps2",
+          "mae_bps"
+        ],
+        "title": "ForecastMetrics",
+        "type": "object"
+      },
+      "FrozenReviewSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "end_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "multipleOf": 3600000.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "forecast_gap_increase_bps": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Forecast Gap Increase Bps",
+            "type": "integer"
+          },
+          "format_version": {
+            "const": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "native_gap_increase_bps": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Native Gap Increase Bps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format_version",
+          "end_ms",
+          "forecast_gap_increase_bps",
+          "native_gap_increase_bps"
+        ],
+        "title": "FrozenReviewSpec",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -144,6 +893,335 @@
         ],
         "title": "HealthResponse",
         "type": "object"
+      },
+      "InstrumentCategory": {
+        "enum": [
+          "linear",
+          "spot"
+        ],
+        "type": "string"
+      },
+      "InstrumentMetadataResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "execution_ready": {
+            "const": false,
+            "default": false,
+            "title": "Execution Ready",
+            "type": "boolean"
+          },
+          "first_observed_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "First Observed Ms",
+            "type": "integer"
+          },
+          "freshness": {
+            "enum": [
+              "fresh",
+              "stale"
+            ],
+            "title": "Freshness",
+            "type": "string"
+          },
+          "instrument": {
+            "$ref": "#/components/schemas/PublicInstrument"
+          },
+          "metadata_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Metadata Sha256",
+            "type": "string"
+          },
+          "observed_at_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Observed At Ms",
+            "type": "integer"
+          },
+          "source": {
+            "const": "bybit_v5_public_instruments",
+            "default": "bybit_v5_public_instruments",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "freshness",
+          "first_observed_ms",
+          "observed_at_ms",
+          "metadata_sha256",
+          "instrument"
+        ],
+        "title": "InstrumentMetadataResponse",
+        "type": "object"
+      },
+      "LabReport": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Created At Ms",
+            "type": "integer"
+          },
+          "deployment_eligible": {
+            "const": false,
+            "title": "Deployment Eligible",
+            "type": "boolean"
+          },
+          "report_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "research_only": {
+            "const": true,
+            "title": "Research Only",
+            "type": "boolean"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactorSummary"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateSummary"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateValidationSummary"
+              },
+              {
+                "$ref": "#/components/schemas/ModelEvaluationSummary"
+              },
+              {
+                "$ref": "#/components/schemas/RegisteredEvidenceSummary"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "report_sha256",
+          "created_at_ms",
+          "research_only",
+          "deployment_eligible",
+          "summary"
+        ],
+        "title": "LabReport",
+        "type": "object"
+      },
+      "LifecycleStatus": {
+        "enum": [
+          "research",
+          "candidate",
+          "approved",
+          "disabled",
+          "retired",
+          "rejected"
+        ],
+        "title": "LifecycleStatus",
+        "type": "string"
+      },
+      "LinearMarketObservation": {
+        "additionalProperties": false,
+        "description": "Optional inputs independently attest to coverage of each public stream.",
+        "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "captured_at_ms": {
+            "title": "Captured At Ms",
+            "type": "integer"
+          },
+          "interest_reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerpetualTick"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liquidations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiquidationObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerpetualTick"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MatchedTrade"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          }
+        },
+        "required": [
+          "captured_at_ms",
+          "ticker",
+          "interest_reference",
+          "book",
+          "liquidations",
+          "trades"
+        ],
+        "title": "LinearMarketObservation",
+        "type": "object"
+      },
+      "LiquidationEventResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "bankruptcy_price": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Bankruptcy Price",
+            "type": "string"
+          },
+          "event_time_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Event Time Ms",
+            "type": "integer"
+          },
+          "executed_size": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Executed Size",
+            "type": "string"
+          },
+          "position_side": {
+            "enum": [
+              "Buy",
+              "Sell"
+            ],
+            "title": "Position Side",
+            "type": "string"
+          },
+          "received_at_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Received At Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_time_ms",
+          "received_at_ms",
+          "position_side",
+          "bankruptcy_price",
+          "executed_size"
+        ],
+        "title": "LiquidationEventResponse",
+        "type": "object"
+      },
+      "LiquidationObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "long_size": {
+            "title": "Long Size",
+            "type": "string"
+          },
+          "short_size": {
+            "title": "Short Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "long_size",
+          "short_size",
+          "event_count"
+        ],
+        "title": "LiquidationObservation",
+        "type": "object"
+      },
+      "LiquidationsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/LiquidationEventResponse"
+            },
+            "maxItems": 60,
+            "title": "Events",
+            "type": "array"
+          },
+          "observing_since_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Observing Since Ms",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environment",
+          "symbol",
+          "observing_since_ms",
+          "truncated",
+          "events"
+        ],
+        "title": "LiquidationsResponse",
+        "type": "object"
+      },
+      "Market": {
+        "enum": [
+          "spot",
+          "linear",
+          "inverse",
+          "options"
+        ],
+        "title": "Market",
+        "type": "string"
       },
       "MarketHealth": {
         "additionalProperties": false,
@@ -388,6 +1466,407 @@
         "title": "MarketResponse",
         "type": "object"
       },
+      "MatchedTrade": {
+        "additionalProperties": false,
+        "properties": {
+          "event_time_ms": {
+            "title": "Event Time Ms",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_time_ms",
+          "price",
+          "size"
+        ],
+        "title": "MatchedTrade",
+        "type": "object"
+      },
+      "ModelCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "current_gap_bps": {
+            "pattern": "^-?[0-9]{1,28}(?:\\.[0-9]{1,36})?$",
+            "title": "Current Gap Bps",
+            "type": "string"
+          },
+          "gap_increase_bps": {
+            "pattern": "^-?[0-9]{1,28}(?:\\.[0-9]{1,36})?$",
+            "title": "Gap Increase Bps",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "forecast_error",
+              "native_return"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "prior_gap_bps": {
+            "pattern": "^-?[0-9]{1,28}(?:\\.[0-9]{1,36})?$",
+            "title": "Prior Gap Bps",
+            "type": "string"
+          },
+          "triggered": {
+            "title": "Triggered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "prior_gap_bps",
+          "current_gap_bps",
+          "gap_increase_bps",
+          "triggered"
+        ],
+        "title": "ModelCheck",
+        "type": "object"
+      },
+      "ModelEvaluationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "review": {
+            "$ref": "#/components/schemas/FrozenReviewSpec"
+          },
+          "training_evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Training Evidence Sha256",
+            "type": "string"
+          },
+          "version_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_version",
+          "version_sha256",
+          "training_evidence_sha256",
+          "review"
+        ],
+        "title": "ModelEvaluationRequest",
+        "type": "object"
+      },
+      "ModelEvaluationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/StrategyDataset"
+          },
+          "evaluation_end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Evaluation End Ms",
+            "type": "integer"
+          },
+          "evaluation_start_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Evaluation Start Ms",
+            "type": "integer"
+          },
+          "first_signal_cutoff_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "First Signal Cutoff Ms",
+            "type": "integer"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ForecastMetrics"
+          },
+          "kind": {
+            "const": "model_evaluation",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_label_end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Last Label End Ms",
+            "type": "integer"
+          },
+          "last_original_label_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Last Original Label Ms",
+            "type": "integer"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyMetric"
+            },
+            "title": "Native",
+            "type": "array"
+          },
+          "native_artifact_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Native Artifact Sha256",
+            "type": "string"
+          },
+          "native_baseline": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyMetric"
+            },
+            "title": "Native Baseline",
+            "type": "array"
+          },
+          "native_baseline_trace_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Native Baseline Trace Sha256",
+            "type": "string"
+          },
+          "native_trace_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Native Trace Sha256",
+            "type": "string"
+          },
+          "review": {
+            "$ref": "#/components/schemas/FrozenReviewSpec"
+          },
+          "review_code_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Review Code Sha256",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "within_tolerances",
+              "degraded",
+              "impaired"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "training_evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Training Evidence Sha256",
+            "type": "string"
+          },
+          "training_mean_baseline": {
+            "$ref": "#/components/schemas/ForecastMetrics"
+          },
+          "version_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset",
+          "version_sha256",
+          "training_evidence_sha256",
+          "native_artifact_sha256",
+          "review_code_sha256",
+          "review",
+          "last_original_label_ms",
+          "first_signal_cutoff_ms",
+          "evaluation_start_ms",
+          "evaluation_end_ms",
+          "last_label_end_ms",
+          "state",
+          "forecast",
+          "training_mean_baseline",
+          "native_trace_sha256",
+          "native_baseline_trace_sha256",
+          "native",
+          "native_baseline",
+          "checks"
+        ],
+        "title": "ModelEvaluationSummary",
+        "type": "object"
+      },
+      "OrderBookLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "price": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Price",
+            "type": "string"
+          },
+          "size": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "price",
+          "size"
+        ],
+        "title": "OrderBookLevel",
+        "type": "object"
+      },
+      "OrderBookResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "age_seconds": {
+            "minimum": 0.0,
+            "title": "Age Seconds",
+            "type": "number"
+          },
+          "asks": {
+            "items": {
+              "$ref": "#/components/schemas/OrderBookLevel"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Asks",
+            "type": "array"
+          },
+          "bids": {
+            "items": {
+              "$ref": "#/components/schemas/OrderBookLevel"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Bids",
+            "type": "array"
+          },
+          "environment": {
+            "const": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "event_time_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Event Time Ms",
+            "type": "integer"
+          },
+          "exchange_lag_seconds": {
+            "title": "Exchange Lag Seconds",
+            "type": "number"
+          },
+          "received_at": {
+            "title": "Received At",
+            "type": "string"
+          },
+          "sequence": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "update_id": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Update Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "symbol",
+          "bids",
+          "asks",
+          "update_id",
+          "sequence",
+          "event_time_ms",
+          "received_at",
+          "exchange_lag_seconds",
+          "age_seconds"
+        ],
+        "title": "OrderBookResponse",
+        "type": "object"
+      },
+      "PassiveStrategyId": {
+        "enum": [
+          "grid",
+          "market_making"
+        ],
+        "type": "string"
+      },
+      "PerpetualTick": {
+        "additionalProperties": false,
+        "properties": {
+          "event_time_ms": {
+            "title": "Event Time Ms",
+            "type": "integer"
+          },
+          "funding_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Rate"
+          },
+          "index_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Price"
+          },
+          "mark_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark Price"
+          },
+          "open_interest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Interest"
+          }
+        },
+        "required": [
+          "event_time_ms",
+          "mark_price",
+          "index_price",
+          "funding_rate",
+          "open_interest"
+        ],
+        "title": "PerpetualTick",
+        "type": "object"
+      },
       "ProcessMetrics": {
         "additionalProperties": false,
         "properties": {
@@ -410,6 +1889,656 @@
           "cpu_system_seconds"
         ],
         "title": "ProcessMetrics",
+        "type": "object"
+      },
+      "PublicInstrument": {
+        "additionalProperties": false,
+        "properties": {
+          "base_asset": {
+            "pattern": "^[A-Z0-9]{1,24}$",
+            "title": "Base Asset",
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/InstrumentCategory"
+          },
+          "funding_interval_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Interval Minutes"
+          },
+          "maximum_limit_quantity": {
+            "maxLength": 40,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+            "title": "Maximum Limit Quantity",
+            "type": "string"
+          },
+          "maximum_market_quantity": {
+            "maxLength": 40,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+            "title": "Maximum Market Quantity",
+            "type": "string"
+          },
+          "minimum_notional": {
+            "maxLength": 40,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+            "title": "Minimum Notional",
+            "type": "string"
+          },
+          "minimum_quantity": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Quantity"
+          },
+          "quantity_step": {
+            "maxLength": 40,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+            "title": "Quantity Step",
+            "type": "string"
+          },
+          "quote_asset": {
+            "pattern": "^[A-Z0-9]{1,24}$",
+            "title": "Quote Asset",
+            "type": "string"
+          },
+          "quote_step": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Step"
+          },
+          "status": {
+            "enum": [
+              "PreLaunch",
+              "PendingOpen",
+              "Trading",
+              "Delivering",
+              "Closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{2,32}$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "tick_size": {
+            "maxLength": 40,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]*[1-9])?|0\\.[0-9]*[1-9])$",
+            "title": "Tick Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "symbol",
+          "status",
+          "base_asset",
+          "quote_asset",
+          "tick_size",
+          "quantity_step",
+          "quote_step",
+          "minimum_quantity",
+          "minimum_notional",
+          "maximum_limit_quantity",
+          "maximum_market_quantity",
+          "funding_interval_minutes"
+        ],
+        "title": "PublicInstrument",
+        "type": "object"
+      },
+      "PublicTradeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "block_trade": {
+            "title": "Block Trade",
+            "type": "boolean"
+          },
+          "event_time_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Event Time Ms",
+            "type": "integer"
+          },
+          "price": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Price",
+            "type": "string"
+          },
+          "received_at_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Received At Ms",
+            "type": "integer"
+          },
+          "rpi_trade": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpi Trade"
+          },
+          "sequence": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 9007199254740991.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "size": {
+            "maxLength": 170,
+            "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$",
+            "title": "Size",
+            "type": "string"
+          },
+          "taker_side": {
+            "enum": [
+              "Buy",
+              "Sell"
+            ],
+            "title": "Taker Side",
+            "type": "string"
+          },
+          "trade_id": {
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "title": "Trade Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trade_id",
+          "event_time_ms",
+          "received_at_ms",
+          "sequence",
+          "taker_side",
+          "price",
+          "size",
+          "block_trade",
+          "rpi_trade"
+        ],
+        "title": "PublicTradeResponse",
+        "type": "object"
+      },
+      "RecentTradesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "observing_since_ms": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 253402300799999.0,
+            "title": "Observing Since Ms",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTradeResponse"
+            },
+            "maxItems": 60,
+            "title": "Trades",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "window_seconds": {
+            "const": 60,
+            "title": "Window Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "environment",
+          "symbol",
+          "observing_since_ms",
+          "window_seconds",
+          "truncated",
+          "trades"
+        ],
+        "title": "RecentTradesResponse",
+        "type": "object"
+      },
+      "RegisteredEvidenceSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "evidence_kind": {
+            "enum": [
+              "purged_model",
+              "cpcv",
+              "frozen_review",
+              "model_paper"
+            ],
+            "title": "Evidence Kind",
+            "type": "string"
+          },
+          "kind": {
+            "const": "registered_model_evidence",
+            "title": "Kind",
+            "type": "string"
+          },
+          "report_bytes_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Report Bytes Sha256",
+            "type": "string"
+          },
+          "version_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Version Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "version_sha256",
+          "evidence_kind",
+          "artifact_sha256",
+          "report_bytes_sha256"
+        ],
+        "title": "RegisteredEvidenceSummary",
+        "type": "object"
+      },
+      "StrategyBacktestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyRef"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Strategies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_version",
+          "strategies"
+        ],
+        "title": "StrategyBacktestRequest",
+        "type": "object"
+      },
+      "StrategyCandidateList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRecord"
+            },
+            "maxItems": 12,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "StrategyCandidateList",
+        "type": "object"
+      },
+      "StrategyCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "datasets": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StrategyDataset"
+                },
+                {
+                  "$ref": "#/components/schemas/StrategyVenueDataset"
+                },
+                {
+                  "$ref": "#/components/schemas/StrategyPassiveDataset"
+                }
+              ]
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyEntry"
+            },
+            "title": "Strategies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "strategies",
+          "datasets"
+        ],
+        "title": "StrategyCatalog",
+        "type": "object"
+      },
+      "StrategyDataset": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_bytes_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Archive Bytes Sha256",
+            "type": "string"
+          },
+          "assumptions_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assumptions Sha256",
+            "type": "string"
+          },
+          "candles": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Candles",
+            "type": "integer"
+          },
+          "cost_model_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Cost Model Sha256",
+            "type": "string"
+          },
+          "data_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Data Sha256",
+            "type": "string"
+          },
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "first_bar_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "First Bar Ms",
+            "type": "integer"
+          },
+          "last_close_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Last Close Ms",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "bybit_testnet_public",
+              "bybit_demo_archive",
+              "offline_fixture"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_version",
+          "symbol",
+          "source",
+          "candles",
+          "first_bar_ms",
+          "last_close_ms",
+          "archive_bytes_sha256",
+          "data_sha256",
+          "cost_model_sha256",
+          "assumptions_sha256"
+        ],
+        "title": "StrategyDataset",
+        "type": "object"
+      },
+      "StrategyDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "backtest_metrics": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyMetric"
+            },
+            "title": "Backtest Metrics",
+            "type": "array"
+          },
+          "configuration_schema": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyField"
+            },
+            "title": "Configuration Schema",
+            "type": "array"
+          },
+          "current_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySetting"
+            },
+            "title": "Defaults",
+            "type": "array"
+          },
+          "entry_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Entry Conditions",
+            "type": "array"
+          },
+          "exit_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exit Conditions",
+            "type": "array"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required_features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Features",
+            "type": "array"
+          },
+          "risk_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risk Constraints",
+            "type": "array"
+          },
+          "source_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Commit"
+          },
+          "source_repository": {
+            "title": "Source Repository",
+            "type": "string"
+          },
+          "strategy_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "supported_instruments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported Instruments",
+            "type": "array"
+          },
+          "supported_markets": {
+            "items": {
+              "$ref": "#/components/schemas/Market"
+            },
+            "title": "Supported Markets",
+            "type": "array"
+          },
+          "target_exposure": {
+            "title": "Target Exposure",
+            "type": "string"
+          },
+          "timeframes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Timeframes",
+            "type": "array"
+          },
+          "validation_status": {
+            "$ref": "#/components/schemas/ValidationStatus"
+          },
+          "version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Version",
+            "type": "string"
+          },
+          "warmup_period": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Warmup Period",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "name",
+          "supported_markets",
+          "supported_instruments",
+          "timeframes",
+          "validation_status",
+          "current_status",
+          "source_repository",
+          "source_commit",
+          "license",
+          "required_features",
+          "warmup_period",
+          "configuration_schema",
+          "defaults",
+          "entry_conditions",
+          "exit_conditions",
+          "target_exposure",
+          "risk_constraints",
+          "backtest_metrics"
+        ],
+        "title": "StrategyDetail",
+        "type": "object"
+      },
+      "StrategyEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "current_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "strategy_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "supported_instruments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supported Instruments",
+            "type": "array"
+          },
+          "supported_markets": {
+            "items": {
+              "$ref": "#/components/schemas/Market"
+            },
+            "title": "Supported Markets",
+            "type": "array"
+          },
+          "timeframes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Timeframes",
+            "type": "array"
+          },
+          "validation_status": {
+            "$ref": "#/components/schemas/ValidationStatus"
+          },
+          "version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "name",
+          "supported_markets",
+          "supported_instruments",
+          "timeframes",
+          "validation_status",
+          "current_status"
+        ],
+        "title": "StrategyEntry",
         "type": "object"
       },
       "StrategyEvidenceBarRequest": {
@@ -702,6 +2831,564 @@
         "title": "StrategyEvidenceResult",
         "type": "object"
       },
+      "StrategyField": {
+        "additionalProperties": false,
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "integer",
+              "number",
+              "boolean",
+              "string",
+              "enum"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_length": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Max Length",
+            "type": "integer"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "min_length": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Min Length",
+            "type": "integer"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "required",
+          "minimum",
+          "maximum",
+          "choices",
+          "min_length",
+          "max_length"
+        ],
+        "title": "StrategyField",
+        "type": "object"
+      },
+      "StrategyMetric": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "StrategyMetric",
+        "type": "object"
+      },
+      "StrategyPassiveDataset": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_bytes_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Archive Bytes Sha256",
+            "type": "string"
+          },
+          "assumptions_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assumptions Sha256",
+            "type": "string"
+          },
+          "capture_implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Capture Implementation Sha256",
+            "type": "string"
+          },
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "depth_records": {
+            "maximum": 20000.0,
+            "minimum": 8.0,
+            "title": "Depth Records",
+            "type": "integer"
+          },
+          "first_capture_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "First Capture Ms",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "passive_tape",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_capture_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Last Capture Ms",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "bybit_testnet_public",
+              "offline_fixture"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "strategy_ids": {
+            "items": {
+              "$ref": "#/components/schemas/PassiveStrategyId"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Strategy Ids",
+            "type": "array"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "trades": {
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Trades",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset_version",
+          "symbol",
+          "source",
+          "depth_records",
+          "trades",
+          "first_capture_ms",
+          "last_capture_ms",
+          "archive_bytes_sha256",
+          "assumptions_sha256",
+          "capture_implementation_sha256",
+          "strategy_ids"
+        ],
+        "title": "StrategyPassiveDataset",
+        "type": "object"
+      },
+      "StrategyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "strategy_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version"
+        ],
+        "title": "StrategyRef",
+        "type": "object"
+      },
+      "StrategyReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "defaults_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Defaults Sha256",
+            "type": "string"
+          },
+          "engine": {
+            "const": "nautilus_trader",
+            "title": "Engine",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Implementation Sha256",
+            "type": "string"
+          },
+          "metrics_code_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Metrics Code Sha256",
+            "type": "string"
+          },
+          "strategy_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Version",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyWindow"
+            },
+            "maxItems": 19,
+            "minItems": 5,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "engine",
+          "engine_version",
+          "implementation_sha256",
+          "defaults_sha256",
+          "metrics_code_sha256",
+          "windows"
+        ],
+        "title": "StrategyReplay",
+        "type": "object"
+      },
+      "StrategyResearchError": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "StrategyResearchError",
+        "type": "object"
+      },
+      "StrategySetting": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "StrategySetting",
+        "type": "object"
+      },
+      "StrategyStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyDataset"
+              },
+              {
+                "$ref": "#/components/schemas/StrategyVenueDataset"
+              },
+              {
+                "$ref": "#/components/schemas/StrategyPassiveDataset"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "deployment_eligible": {
+            "const": false,
+            "title": "Deployment Eligible",
+            "type": "boolean"
+          },
+          "replays": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyReplay"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Replays",
+            "type": "array"
+          },
+          "research_only": {
+            "const": true,
+            "title": "Research Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dataset",
+          "replays",
+          "research_only",
+          "deployment_eligible"
+        ],
+        "title": "StrategyStudy",
+        "type": "object"
+      },
+      "StrategyVenueDataset": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_bytes_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Archive Bytes Sha256",
+            "type": "string"
+          },
+          "assumptions_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assumptions Sha256",
+            "type": "string"
+          },
+          "capture_implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Capture Implementation Sha256",
+            "type": "string"
+          },
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "first_capture_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "First Capture Ms",
+            "type": "integer"
+          },
+          "interval_ms": {
+            "maximum": 60000.0,
+            "minimum": 1000.0,
+            "title": "Interval Ms",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "market_events",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_capture_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Last Capture Ms",
+            "type": "integer"
+          },
+          "samples": {
+            "maximum": 4096.0,
+            "minimum": 9.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "bybit_testnet_public",
+              "offline_fixture"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "strategy_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Strategy Ids",
+            "type": "array"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset_version",
+          "symbol",
+          "source",
+          "samples",
+          "interval_ms",
+          "first_capture_ms",
+          "last_capture_ms",
+          "archive_bytes_sha256",
+          "assumptions_sha256",
+          "capture_implementation_sha256",
+          "strategy_ids"
+        ],
+        "title": "StrategyVenueDataset",
+        "type": "object"
+      },
+      "StrategyWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "end_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyMetric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "phase": {
+            "enum": [
+              "backtest",
+              "out_of_sample",
+              "walk_forward",
+              "native"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "signal_ready_samples": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Signal Ready Samples",
+            "type": "integer"
+          },
+          "start_ms": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "trace_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Trace Sha256",
+            "type": "string"
+          },
+          "train_end_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train End Ms"
+          },
+          "train_start_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Start Ms"
+          }
+        },
+        "required": [
+          "phase",
+          "start_ms",
+          "end_ms",
+          "samples",
+          "signal_ready_samples",
+          "trace_sha256",
+          "artifact_sha256",
+          "train_start_ms",
+          "train_end_ms",
+          "metrics"
+        ],
+        "title": "StrategyWindow",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -741,6 +3428,272 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "ValidationStatus": {
+        "enum": [
+          "not_started",
+          "backtest_passed",
+          "oos_passed",
+          "walk_forward_passed",
+          "paper_passed",
+          "failed"
+        ],
+        "title": "ValidationStatus",
+        "type": "string"
+      },
+      "VenueCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "liquidations": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "incomplete",
+              "stale",
+              "warming_up",
+              "truncated",
+              "quiet"
+            ],
+            "title": "Liquidations",
+            "type": "string"
+          },
+          "open_interest": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "incomplete",
+              "stale",
+              "warming_up",
+              "truncated",
+              "quiet"
+            ],
+            "title": "Open Interest",
+            "type": "string"
+          },
+          "order_book": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "incomplete",
+              "stale",
+              "warming_up",
+              "truncated",
+              "quiet"
+            ],
+            "title": "Order Book",
+            "type": "string"
+          },
+          "ticker": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "incomplete",
+              "stale",
+              "warming_up",
+              "truncated",
+              "quiet"
+            ],
+            "title": "Ticker",
+            "type": "string"
+          },
+          "trades": {
+            "enum": [
+              "ready",
+              "unavailable",
+              "incomplete",
+              "stale",
+              "warming_up",
+              "truncated",
+              "quiet"
+            ],
+            "title": "Trades",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "open_interest",
+          "order_book",
+          "liquidations",
+          "trades"
+        ],
+        "title": "VenueCoverage",
+        "type": "object"
+      },
+      "VenueEvidenceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "linear",
+            "default": "linear",
+            "title": "Category",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/VenueCoverage"
+          },
+          "deployment_eligible": {
+            "const": false,
+            "default": false,
+            "title": "Deployment Eligible",
+            "type": "boolean"
+          },
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "implementation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Implementation Sha256",
+            "type": "string"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/LinearMarketObservation"
+          },
+          "inputs_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Inputs Sha256",
+            "type": "string"
+          },
+          "observation_started_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Started Ms"
+          },
+          "research_only": {
+            "const": true,
+            "default": true,
+            "title": "Research Only",
+            "type": "boolean"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/VenueSignal"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "title": "Strategies",
+            "type": "array"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "window_seconds": {
+            "const": 60,
+            "default": 60,
+            "title": "Window Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "symbol",
+          "implementation_sha256",
+          "inputs_sha256",
+          "coverage",
+          "inputs",
+          "strategies"
+        ],
+        "title": "VenueEvidenceResponse",
+        "type": "object"
+      },
+      "VenueFeature": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "VenueFeature",
+        "type": "object"
+      },
+      "VenueSignal": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_eligible": {
+            "const": false,
+            "default": false,
+            "title": "Deployment Eligible",
+            "type": "boolean"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/VenueFeature"
+            },
+            "maxItems": 21,
+            "title": "Features",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "research_only": {
+            "const": true,
+            "default": true,
+            "title": "Research Only",
+            "type": "boolean"
+          },
+          "research_target_exposure": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": -1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Target Exposure"
+          },
+          "strategy_id": {
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "ready",
+          "research_target_exposure",
+          "reason",
+          "features"
+        ],
+        "title": "VenueSignal",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -764,6 +3717,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -775,6 +3748,11 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Health"
       }
     },
@@ -803,6 +3781,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -834,7 +3832,277 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Market"
+      }
+    },
+    "/api/v1/market/{symbol}/instrument": {
+      "get": {
+        "operationId": "instrument_metadata_api_v1_market__symbol__instrument_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "enum": [
+                "linear",
+                "spot"
+              ],
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstrumentMetadataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Instrument Metadata"
+      }
+    },
+    "/api/v1/market/{symbol}/liquidations": {
+      "get": {
+        "operationId": "liquidations_api_v1_market__symbol__liquidations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiquidationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Liquidations"
+      }
+    },
+    "/api/v1/market/{symbol}/orderbook": {
+      "get": {
+        "operationId": "order_book_api_v1_market__symbol__orderbook_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderBookResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Order Book"
       }
     },
     "/api/v1/market/{symbol}/provenance": {
@@ -862,6 +4130,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -893,12 +4181,1001 @@
             "description": "Service Unavailable"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Market Provenance"
+      }
+    },
+    "/api/v1/market/{symbol}/trades": {
+      "get": {
+        "operationId": "trades_api_v1_market__symbol__trades_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentTradesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trades"
+      }
+    },
+    "/api/v1/market/{symbol}/venue-evidence": {
+      "get": {
+        "description": "Read public derivative strategy inputs and research signals from the current connection.",
+        "operationId": "venue_evidence_api_v1_market__symbol__venue_evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueEvidenceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Venue Evidence"
+      }
+    },
+    "/api/v1/research/candidate-validations": {
+      "post": {
+        "operationId": "candidate_validation_api_v1_research_candidate_validations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Candidate Validation"
+      }
+    },
+    "/api/v1/research/candidates": {
+      "get": {
+        "operationId": "candidates_api_v1_research_candidates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyCandidateList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Candidates"
+      },
+      "post": {
+        "operationId": "candidate_api_v1_research_candidates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Candidate"
+      }
+    },
+    "/api/v1/research/factors": {
+      "post": {
+        "operationId": "factor_api_v1_research_factors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Factor"
+      }
+    },
+    "/api/v1/research/model-evaluations": {
+      "post": {
+        "operationId": "model_api_v1_research_model_evaluations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelEvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Model"
+      }
+    },
+    "/api/v1/research/reports/{kind}/{report_sha256}": {
+      "get": {
+        "operationId": "report_api_v1_research_reports__kind___report_sha256__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "factor",
+                "strategy_candidate",
+                "strategy_candidate_validation",
+                "model_evaluation",
+                "registered_model_evidence"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "report_sha256",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Report Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Report"
+      }
+    },
+    "/api/v1/research/strategies": {
+      "get": {
+        "operationId": "strategies_api_v1_research_strategies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Strategies"
+      }
+    },
+    "/api/v1/research/strategies/{strategy_id}/{version}": {
+      "get": {
+        "operationId": "strategy_api_v1_research_strategies__strategy_id___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "strategy_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Strategy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Strategy"
+      }
+    },
+    "/api/v1/research/strategy-backtests": {
+      "post": {
+        "operationId": "strategy_backtests_api_v1_research_strategy_backtests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyBacktestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyStudy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Strategy Backtests"
       }
     },
     "/api/v1/research/strategy-evidence": {
       "post": {
-        "description": "Evaluate deterministic strategy families as explicitly research-only evidence.",
+        "description": "Evaluate closed candles as explicitly research-only evidence.",
         "operationId": "strategy_evidence_api_v1_research_strategy_evidence_post",
         "requestBody": {
           "content": {
@@ -921,6 +5198,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "413": {
             "content": {
               "application/json": {
@@ -942,7 +5239,115 @@
             "description": "Unprocessable Entity"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Strategy Evidence"
+      }
+    },
+    "/api/v1/research/strategy-performance/{dataset_version}/{strategy_id}/{version}": {
+      "get": {
+        "operationId": "strategy_performance_api_v1_research_strategy_performance__dataset_version___strategy_id___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_version",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+              "title": "Dataset Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "strategy_id",
+            "required": true,
+            "schema": {
+              "title": "Strategy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyStudy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyResearchError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Strategy Performance"
       }
     }
   }

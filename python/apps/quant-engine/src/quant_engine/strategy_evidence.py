@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from quant_strategies import MarketSnapshot, Signal, evaluate
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 from quant_strategies.metadata import Market, StrategyMetadata
+from quant_strategies.passive import PASSIVE_STRATEGIES
+from quant_strategies.venue_observation import LinearMarketObservation
+from quant_strategies.venue_rules import VENUE_RULES
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,8 +28,8 @@ class StrategyFamilyEvidence:
     research_target_exposure: float | None
     reason: str
     features: tuple[tuple[str, float], ...]
-    research_only: bool = True
-    deployment_eligible: bool = False
+    research_only: Literal[True] = True
+    deployment_eligible: Literal[False] = False
 
 
 def evaluate_strategy_families(
@@ -40,9 +44,19 @@ def evaluate_strategy_families(
 
     results: list[StrategyFamilyEvidence] = []
     for metadata in STRATEGY_METADATA:
+        if metadata.strategy_id in VENUE_RULES or metadata.strategy_id in PASSIVE_STRATEGIES:
+            continue
         signal = _evaluate_one(metadata, snapshot, market, stale=stale)
         results.append(_evidence(metadata, signal))
     return tuple(results)
+
+
+def evaluate_venue_families(snapshot: LinearMarketObservation) -> tuple[StrategyFamilyEvidence, ...]:
+    return tuple(
+        _evidence(metadata, evaluate(metadata.strategy_id, snapshot))
+        for metadata in STRATEGY_METADATA
+        if metadata.strategy_id in VENUE_RULES
+    )
 
 
 def _evaluate_one(

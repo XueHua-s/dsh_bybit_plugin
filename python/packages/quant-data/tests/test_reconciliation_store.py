@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,10 +14,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from alembic import command
-from quant_data.commands import EmergencyState, LedgerConflict
+from quant_data.commands import EmergencyState, InvalidTransition, LedgerConflict
 from quant_data.migrations import upgrade_sqlite
 from quant_data.models import EmergencyState as EmergencyStateRow
+from quant_data.reconciliation_contracts import ReconciliationEnvironment
 from quant_data.reconciliation_events import NativeEventEvidence
+from quant_data.reconciliation_history import FILL_HISTORY_WINDOW_NS
 from quant_data.reconciliation_store import ReconciliationEvidence, ReconciliationStore
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -118,6 +121,136 @@ def test_restart_increments_generation_and_keeps_account_protected(database: Pat
         with pytest.raises(LedgerConflict, match="stale reconciliation generation"):
             result.record(evidence(1, generation=0))
         assert result.record(evidence(1, generation=1)).generation == 1
+    finally:
+        engine.dispose()
+
+
+def test_account_observation_pairs_the_exact_revision_in_its_own_generation(database: Path) -> None:
+    store, engine = opened(database)
+    try:
+        first = store.record(evidence(1, generation=0))
+        account, snapshot = store.account_observation("test-session")
+        assert account.reconciliation_revision == first.revision and snapshot == first
+        store.begin_generation("test-session", 0)
+        account, snapshot = store.account_observation("test-session")
+        assert account.generation == 1 and account.reconciliation_revision == 1 and snapshot is None
+        later = store.record(evidence(2, generation=1))
+        account, snapshot = store.account_observation("test-session")
+        assert account.reconciliation_revision == later.revision and snapshot == later
+        mainnet = ReconciliationStore(sessionmaker(engine), environment=ReconciliationEnvironment.MAINNET)
+        with pytest.raises(KeyError, match="unknown account session"):
+            mainnet.account_observation("test-session")
+    finally:
+        engine.dispose()
+
+
+def test_fill_history_deduplicates_complete_reports_across_restart_and_honors_snapshot(database: Path) -> None:
+    ledger, engine = opened(database)
+    now = 2 * FILL_HISTORY_WINDOW_NS
+
+    def fill(trade_id: str, timestamp: int) -> dict[str, str | int]:
+        return {
+            "trade_id": trade_id,
+            "venue_order_id": "venue-fixture",
+            "timestamp_ns": timestamp,
+            "quantity": "0.1",
+            "symbol": "BTCUSDT",
+            "side": "BUY",
+            "price": "19000",
+        }
+
+    keep = fill("keep", now - 4)
+    try:
+        ledger.record(replace(evidence(1, observed_at_ns=now - 1), executions=[keep, fill("too-old", 1)]))
+        ledger.record(replace(evidence(2, observed_at_ns=now), executions=[keep]))
+        ledger.record(
+            replace(evidence(3, complete=False, observed_at_ns=now + 1), executions=[fill("partial-evidence", now)])
+        )
+        ledger.begin_generation("test-session", 0)
+        captured = ledger.record(evidence(4, generation=1, observed_at_ns=now + 2))
+        newer = fill("newer", now + 3)
+        latest = ledger.record(replace(evidence(5, generation=1, observed_at_ns=now + 4), executions=[newer]))
+        ledger.open_session("other-session", "other-account", FINGERPRINT, expected_uid="uid-33")
+        ledger.record(
+            replace(evidence(1, observed_at_ns=now), session_id="other-session", executions=[fill("foreign", now)])
+        )
+        assert ledger.recent_fills(captured) == (keep,)
+        assert ledger.recent_fills(latest) == (newer, keep)
+    finally:
+        engine.dispose()
+
+
+def test_mainnet_account_and_revisions_cannot_use_the_testnet_store(database: Path) -> None:
+    testnet, engine = opened(database)
+    try:
+        mainnet = ReconciliationStore(sessionmaker(engine), environment=ReconciliationEnvironment.MAINNET)
+        created = mainnet.open_session("mainnet-session", "account-alias", FINGERPRINT, expected_uid="uid-42")
+        assert created.environment == "mainnet" and created.protected
+        with pytest.raises(LedgerConflict, match="another generation"):
+            mainnet.open_session("another-session", "another-alias", FINGERPRINT, expected_uid="uid-42")
+        with pytest.raises(LedgerConflict, match="configuration mismatch"):
+            testnet.open_session("mainnet-session", "account-alias", FINGERPRINT, expected_uid="uid-42")
+        with pytest.raises(KeyError):
+            testnet.account_session("mainnet-session")
+        with pytest.raises(KeyError):
+            mainnet.protect("test-session", "wrong_environment")
+        with pytest.raises(LedgerConflict, match="environment mismatch"):
+            mainnet.record(replace(evidence(1), session_id="mainnet-session"))
+        market = replace(evidence(1), session_id="mainnet-session", environment=ReconciliationEnvironment.MAINNET)
+        assert mainnet.record(market).complete
+        with pytest.raises(KeyError):
+            testnet.latest("mainnet-session")
+        with pytest.raises(InvalidTransition, match="Mainnet activation"):
+            mainnet.activate("mainnet-session", 0, 1, 1)
+        assert mainnet.account_session("mainnet-session").protected
+        with engine.begin() as conn, pytest.raises(IntegrityError, match="expected_uid"):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO account_sessions
+                      (id, environment, account_ref, expected_uid, category, generation, status, protected,
+                       protection_reason, reconciliation_revision, config_fingerprint)
+                    SELECT 'duplicate-uid', environment, 'duplicate-alias', expected_uid, category, generation, status,
+                           protected, protection_reason, reconciliation_revision, config_fingerprint
+                    FROM account_sessions WHERE id = 'mainnet-session'
+                    """
+                )
+            )
+    finally:
+        engine.dispose()
+
+
+def test_mainnet_scope_migration_keeps_prior_testnet_evidence_and_can_downgrade(tmp_path: Path) -> None:
+    path = tmp_path / "previous-reconciliation.sqlite"
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{path}")
+    command.upgrade(config, "0015_research_artifacts")
+    original, engine = opened(path)
+    try:
+        previous = original.record(evidence(1))
+    finally:
+        engine.dispose()
+
+    migration = upgrade_sqlite(path)
+    assert migration.database == path.resolve()
+    updated, engine = store(path)
+    try:
+        assert updated.latest("test-session") == previous
+        with engine.connect() as conn:
+            assert (
+                conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == "0028_market_instrument_metadata"
+            )
+    finally:
+        engine.dispose()
+
+    command.downgrade(config, "0015_research_artifacts")
+    restored, engine = store(path)
+    try:
+        assert restored.latest("test-session") == previous
+        with engine.connect() as conn:
+            indexes = conn.execute(text("PRAGMA index_list('account_sessions')")).all()
+            assert all(index[1] != "uq_mainnet_account_uid" for index in indexes)
     finally:
         engine.dispose()
 
@@ -334,7 +467,7 @@ def test_migration_0007_keeps_existing_audit_rows_and_verified_backup(tmp_path: 
     with create_engine(f"sqlite:///{database}").connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0007_native_execution_state"
+            == "0028_market_instrument_metadata"
         )
         assert connection.execute(text("SELECT count(*) FROM account_sessions")).scalar_one() == 0
     with create_engine(f"sqlite:///{restored}").connect() as connection:

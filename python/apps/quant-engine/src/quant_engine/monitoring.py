@@ -8,7 +8,9 @@ from typing import Literal
 import psutil
 from pydantic import BaseModel, ConfigDict
 
+from .bybit_order_book import OrderBookSnapshot
 from .market_data import TickerEvent
+from .market_wire import MAX_CLOCK_SKEW_SECONDS
 from .service import EngineService
 
 
@@ -68,12 +70,12 @@ class HealthMonitor:
     def exchange_lag(self, event_time_ms: int) -> float:
         return datetime.now(UTC).timestamp() - event_time_ms / 1000
 
-    def is_fresh(self, event: TickerEvent | None) -> bool:
+    def is_fresh(self, event: TickerEvent | OrderBookSnapshot | None) -> bool:
         """One freshness policy for readiness and market queries, including clock skew."""
         return (
             event is not None
             and self.age(event.received_at) <= self._stale_after
-            and -5 <= self.exchange_lag(event.event_time_ms) <= self._stale_after
+            and -MAX_CLOCK_SKEW_SECONDS <= self.exchange_lag(event.event_time_ms) <= self._stale_after
         )
 
     def snapshot(self) -> HealthResponse:

@@ -44,7 +44,10 @@ check('indicators are aligned', () => {
   assert.ok(Number.isNaN(average[1]))
   assert.equal(average[2], 2)
   assert.equal(average[5], 5)
-  const strength = rsi(values.map(value => value * 10), 3)
+  const strength = rsi(
+    values.map((value) => value * 10),
+    3,
+  )
   assert.equal(strength[3], 100)
 })
 
@@ -69,7 +72,14 @@ check('trade pnl matches the price move', () => {
   for (let index = 0; index < 40; index += 1) closes.push(100 + index)
   for (let index = 0; index < 40; index += 1) closes.push(139 - index)
   for (let index = 0; index < 40; index += 1) closes.push(100 + index * 0.5)
-  const bars = closes.map((price, index) => ({ t: index * 3_600_000, o: price, h: price + 0.5, l: price - 0.5, c: price, v: 1 }))
+  const bars = closes.map((price, index) => ({
+    t: index * 3_600_000,
+    o: price,
+    h: price + 0.5,
+    l: price - 0.5,
+    c: price,
+    v: 1,
+  }))
   const { targets } = evaluateStrategy(bars, { strategy: 'ma_cross', params: { fast: 3, slow: 8 } })
   const result = runBacktest(bars, targets, { feeBps: 6, slippageBps: 2 })
   assert.ok(result.metrics.exposurePct > 0 && result.metrics.exposurePct <= 100)
@@ -77,7 +87,11 @@ check('trade pnl matches the price move', () => {
   for (const trade of result.trades) {
     const move = trade.exitPrice - trade.entryPrice
     if (Math.abs(move) < trade.entryPrice * 0.01) continue
-    assert.equal(Math.sign(trade.pnlPct), Math.sign(move), `trade ${trade.entryPrice} -> ${trade.exitPrice} reported ${trade.pnlPct}%`)
+    assert.equal(
+      Math.sign(trade.pnlPct),
+      Math.sign(move),
+      `trade ${trade.entryPrice} -> ${trade.exitPrice} reported ${trade.pnlPct}%`,
+    )
   }
 })
 
@@ -97,18 +111,24 @@ check('paper book buy, sell, reset', () => {
   const directory = mkdtempSync(join(tmpdir(), 'bybit-quant-'))
   try {
     const store = createStore({ file: join(directory, 'state.json'), startingBalance: 1000 })
-    const buy = store.mutate(state => paperBuy({ state, category: 'linear', symbol: 'BTCUSDT', price: 100, notionalUsd: 100 }))
+    const buy = store.mutate((state) =>
+      paperBuy({ state, category: 'linear', symbol: 'BTCUSDT', price: 100, notionalUsd: 100 }),
+    )
     assert.equal(buy.quantity, 1)
     let status = paperStatus(store.get(), { 'linear:BTCUSDT': 110 })
     assert.ok(status.equityUsd > 1000)
     assert.equal(status.positions.length, 1)
-    const sell = store.mutate(state => paperSell({ state, category: 'linear', symbol: 'BTCUSDT', price: 110 }))
+    const sell = store.mutate((state) => paperSell({ state, category: 'linear', symbol: 'BTCUSDT', price: 110 }))
     assert.ok(sell.realizedPnlUsd > 0)
     status = paperStatus(store.get(), {})
     assert.equal(status.positions.length, 0)
     assert.ok(status.balanceUsd > 1000)
-    store.mutate(state => { state.paper.balance = 1000 })
-    assert.throws(() => store.mutate(state => paperBuy({ state, category: 'linear', symbol: 'ETHUSDT', price: 10, notionalUsd: 5000 })))
+    store.mutate((state) => {
+      state.paper.balance = 1000
+    })
+    assert.throws(() =>
+      store.mutate((state) => paperBuy({ state, category: 'linear', symbol: 'ETHUSDT', price: 10, notionalUsd: 5000 })),
+    )
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

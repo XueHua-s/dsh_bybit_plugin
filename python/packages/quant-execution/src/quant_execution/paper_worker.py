@@ -10,16 +10,20 @@ from queue import Empty, Full
 from typing import Literal
 
 from nautilus_trader.live.node import TradingNode
+from quant_data.admission_contracts import PaperFundingSettlement
 
 from .paper_models import PaperDepth, PaperEvent, PaperFixture, PaperOrder, PaperSnapshot
 from .paper_native import NativePaper
+
+PaperAction = Literal["submit", "cancel", "feed", "funding", "snapshot", "protect", "stop"]
+PaperRequestValue = PaperOrder | PaperDepth | PaperFundingSettlement | str | None
 
 
 @dataclass(frozen=True)
 class Request:
     sequence: int
-    action: Literal["submit", "cancel", "feed", "snapshot", "protect", "stop"]
-    value: PaperOrder | PaperDepth | str | None = None
+    action: PaperAction
+    value: PaperRequestValue = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +135,10 @@ async def _serve(
                     if not isinstance(request.value, PaperDepth):
                         raise ValueError("invalid_private_depth")
                     native.feed(request.value, symbol=request.value.symbol)
+                elif request.action == "funding":
+                    if protected or not isinstance(request.value, PaperFundingSettlement):
+                        raise RuntimeError("paper_funding_not_permitted")
+                    native.settle_funding(request.value)
                 await asyncio.sleep(0.01)
                 replies.put_nowait(Response(request.sequence, snapshot()))
             except ValueError as exc:

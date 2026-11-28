@@ -34,6 +34,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trading/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Book */
+        get: operations["book_api_v1_trading_book_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trading/commands": {
         parameters: {
             query?: never;
@@ -85,6 +102,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trading/emergency-stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Emergency Stop */
+        post: operations["emergency_stop_api_v1_trading_emergency_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trading/fixtures/{fixture_id}": {
         parameters: {
             query?: never;
@@ -94,6 +128,23 @@ export interface paths {
         };
         /** Fixture Snapshot */
         get: operations["fixture_snapshot_api_v1_trading_fixtures__fixture_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trading/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk */
+        get: operations["risk_api_v1_trading_risk_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -157,6 +208,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        BookState: "pending" | "open" | "partial" | "conditional";
         /** Candidate */
         Candidate: {
             /** Ask */
@@ -340,10 +393,103 @@ export interface components {
             /** Size Increment */
             size_increment: string;
         };
+        /** ObservedRiskExposure */
+        ObservedRiskExposure: {
+            /** Daily Loss Usdt */
+            daily_loss_usdt: string | null;
+            /** Drawdown Usdt */
+            drawdown_usdt: string | null;
+            /** Equity Usdt */
+            equity_usdt: string | null;
+            /** Gross Position Usdt */
+            gross_position_usdt: string;
+            /** Net Position Usdt */
+            net_position_usdt: string;
+            /** Position Count */
+            position_count: number;
+            /** Reserved Usdt */
+            reserved_usdt: string | null;
+        };
+        /** ObservedRiskLimits */
+        ObservedRiskLimits: {
+            /** Max Account Exposure Usdt */
+            max_account_exposure_usdt: string;
+            /** Max Daily Loss Fraction */
+            max_daily_loss_fraction: string;
+            /** Max Drawdown Fraction */
+            max_drawdown_fraction: string;
+            /** Max Leverage */
+            max_leverage: string;
+            /** Max Position Usdt */
+            max_position_usdt: string;
+        };
         /** PaperError */
         PaperError: {
             /** Detail */
             detail: string;
+        };
+        /** PaperRiskEvent */
+        PaperRiskEvent: {
+            /** At Ms */
+            at_ms: number | null;
+            /** Code */
+            code: string;
+            /** Generation */
+            generation: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "risk_rejection" | "protection";
+            /** Reasons */
+            reasons: string[];
+            /** Symbol */
+            symbol: string | null;
+        };
+        /** PaperRiskObservation */
+        PaperRiskObservation: {
+            /** Capture Time Ms */
+            capture_time_ms: number;
+            /**
+             * Environment
+             * @constant
+             */
+            environment: "internal_paper";
+            /** Events */
+            events: components["schemas"]["PaperRiskEvent"][];
+            exposure: components["schemas"]["ObservedRiskExposure"] | null;
+            /** Generation */
+            generation: number;
+            limits: components["schemas"]["ObservedRiskLimits"];
+            /** Protected */
+            protected: boolean;
+            /** Protection Reason */
+            protection_reason: string | null;
+            /** Reconciliation Complete */
+            reconciliation_complete: boolean;
+            reference: components["schemas"]["PaperRiskReference"] | null;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Source
+             * @constant
+             */
+            source: "synthetic_native";
+            /** Valuation Time Ms */
+            valuation_time_ms: number | null;
+        };
+        /** PaperRiskReference */
+        PaperRiskReference: {
+            /** Daily Reference Usdt */
+            daily_reference_usdt: string;
+            /** Last Equity Usdt */
+            last_equity_usdt: string;
+            /** Observed At Ms */
+            observed_at_ms: number;
+            /** Peak Equity Usdt */
+            peak_equity_usdt: string;
+            /** Utc Day Start Ms */
+            utc_day_start_ms: number;
         };
         /** PaperStatus */
         PaperStatus: {
@@ -357,6 +503,8 @@ export interface components {
             generation: number;
             /** Native Process Alive */
             native_process_alive: boolean;
+            /** Order Observation Latency Ms */
+            order_observation_latency_ms?: number | null;
             /** Pending Reservations */
             pending_reservations: number;
             /** Ready */
@@ -460,6 +608,110 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** TradingBook */
+        TradingBook: {
+            /** Account Equity Usd */
+            account_equity_usd?: string | null;
+            /** Available Usdt */
+            available_usdt: string | null;
+            /** Capture Time Ms */
+            capture_time_ms: number;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "internal_paper" | "testnet";
+            /** Equity Usdt */
+            equity_usdt: string | null;
+            /** Generation */
+            generation: number;
+            /** Ledger Balance Usdt */
+            ledger_balance_usdt: string | null;
+            /** Orders */
+            orders: components["schemas"]["TradingOrder"][];
+            /** Positions */
+            positions: components["schemas"]["TradingPosition"][];
+            /** Protected */
+            protected: boolean;
+            /** Realized Pnl Usdt */
+            realized_pnl_usdt: string | null;
+            /** Recent Fills */
+            recent_fills?: components["schemas"]["TradingFill"][] | null;
+            /** Reconciliation Revision */
+            reconciliation_revision: number | null;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "paper_native" | "paper_durable" | "testnet_reconciliation";
+            /** Unrealized Pnl Usdt */
+            unrealized_pnl_usdt: string | null;
+            /** Valuation Time Ms */
+            valuation_time_ms: number | null;
+        };
+        /** TradingFill */
+        TradingFill: {
+            /** Filled At Ms */
+            filled_at_ms: number;
+            /** Order Id */
+            order_id: string;
+            /** Price */
+            price: string;
+            /** Quantity */
+            quantity: string;
+            side: components["schemas"]["VenueSide"];
+            /** Symbol */
+            symbol: string;
+            /** Trade Id */
+            trade_id: string;
+        };
+        /** TradingOrder */
+        TradingOrder: {
+            /** Filled Quantity */
+            filled_quantity: string;
+            /** Limit Price */
+            limit_price: string | null;
+            /** Order Id */
+            order_id: string;
+            /** Quantity */
+            quantity: string;
+            /** Reduce Only */
+            reduce_only: boolean | null;
+            side: components["schemas"]["VenueSide"];
+            state: components["schemas"]["BookState"];
+            /** Stop Order Type */
+            stop_order_type?: ("Stop" | "TakeProfit" | "StopLoss" | "PartialTakeProfit" | "PartialStopLoss" | "TrailingStop" | "MmRateClose") | null;
+            /** Symbol */
+            symbol: string;
+            /** Trigger Basis */
+            trigger_basis?: ("LastPrice" | "MarkPrice" | "IndexPrice") | null;
+            /** Trigger Direction */
+            trigger_direction?: ("rise" | "fall") | null;
+            /** Trigger Price */
+            trigger_price?: string | null;
+        };
+        /** TradingPosition */
+        TradingPosition: {
+            /** Average Entry Price */
+            average_entry_price: string | null;
+            /** Mark Price */
+            mark_price: string | null;
+            /** Position Index */
+            position_index: (0 | 1 | 2) | null;
+            /** Quantity */
+            quantity: string;
+            side: components["schemas"]["VenueSide"];
+            /** Stop Loss */
+            stop_loss?: string | null;
+            /** Symbol */
+            symbol: string;
+            /** Take Profit */
+            take_profit?: string | null;
+        };
+        /** @enum {string} */
+        VenueSide: "buy" | "sell";
     };
     responses: never;
     parameters: never;
@@ -578,6 +830,62 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+        };
+    };
+    book_api_v1_trading_book_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradingBook"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -808,6 +1116,66 @@ export interface operations {
             };
         };
     };
+    emergency_stop_api_v1_trading_emergency_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperStatus"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+        };
+    };
     fixture_snapshot_api_v1_trading_fixtures__fixture_id__get: {
         parameters: {
             query?: never;
@@ -848,6 +1216,62 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+        };
+    };
+    risk_api_v1_trading_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperRiskObservation"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

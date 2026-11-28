@@ -69,9 +69,9 @@ export interface BacktestMetrics {
 /** Backtest result. */
 export interface BacktestResult {
   metrics: BacktestMetrics
-  openPosition: { since: number, bars: number } | null
+  openPosition: { since: number; bars: number } | null
   trades: BacktestTrade[]
-  curve: Array<{ t: number, e: number }>
+  curve: Array<{ t: number; e: number }>
 }
 
 /** Backtest options. */
@@ -144,11 +144,11 @@ function priorExtreme(values: readonly number[], lookback: number, pick: 'max' |
  */
 export function evaluateStrategy(
   bars: readonly Bar[],
-  { strategy, params = {} }: { strategy: StrategyName, params?: StrategyParams },
+  { strategy, params = {} }: { strategy: StrategyName; params?: StrategyParams },
 ): StrategyEvaluation {
-  const closes = bars.map(bar => bar.c)
-  const highs = bars.map(bar => bar.h)
-  const lows = bars.map(bar => bar.l)
+  const closes = bars.map((bar) => bar.c)
+  const highs = bars.map((bar) => bar.h)
+  const lows = bars.map((bar) => bar.l)
   const targets: number[] = Array.from({ length: bars.length }, () => 0)
   const last = bars.length - 1
 
@@ -217,7 +217,11 @@ export function evaluateStrategy(
 /**
  * Long-only backtest: full notional per trade, fees and slippage on both sides.
  */
-export function runBacktest(bars: readonly Bar[], targets: readonly number[], options: BacktestOptions = {}): BacktestResult {
+export function runBacktest(
+  bars: readonly Bar[],
+  targets: readonly number[],
+  options: BacktestOptions = {},
+): BacktestResult {
   const feeRate = (options.feeBps ?? 6) / 10_000
   const slippage = (options.slippageBps ?? 2) / 10_000
   const barMs = options.barMs ?? 3_600_000
@@ -231,8 +235,8 @@ export function runBacktest(bars: readonly Bar[], targets: readonly number[], op
   let peak = 1
   let maxDrawdown = 0
   let feesPaid = 0
-  let entry: { time: number, price: number, fee: number, capital: number } | null = null
-  const equityCurve: Array<{ t: number, e: number }> = []
+  let entry: { time: number; price: number; fee: number; capital: number } | null = null
+  const equityCurve: Array<{ t: number; e: number }> = []
   const trades: BacktestTrade[] = []
 
   for (let index = 0; index < bars.length; index += 1) {
@@ -283,7 +287,7 @@ export function runBacktest(bars: readonly Bar[], targets: readonly number[], op
     maxDrawdown = Math.max(maxDrawdown, (peak - equity) / peak)
   }
 
-  const finalEquity = (equityCurve.at(-1) as { t: number, e: number }).e
+  const finalEquity = (equityCurve.at(-1) as { t: number; e: number }).e
   const first = bars[0] as Bar
   const lastBar = bars.at(-1) as Bar
   const buyHold = (lastBar.c / first.c) * (1 - feeRate) - 1
@@ -291,10 +295,12 @@ export function runBacktest(bars: readonly Bar[], targets: readonly number[], op
   for (let index = 1; index < equityCurve.length; index += 1) {
     returns.push((equityCurve[index] as { e: number }).e / (equityCurve[index - 1] as { e: number }).e - 1)
   }
-  const cleanTrades = trades.filter(trade => Number.isFinite(trade.pnlPct))
-  const wins = cleanTrades.filter(trade => trade.pnlPct > 0)
+  const cleanTrades = trades.filter((trade) => Number.isFinite(trade.pnlPct))
+  const wins = cleanTrades.filter((trade) => trade.pnlPct > 0)
   const grossWin = wins.reduce((sum, trade) => sum + trade.pnlPct, 0)
-  const grossLoss = cleanTrades.filter(trade => trade.pnlPct <= 0).reduce((sum, trade) => sum + Math.abs(trade.pnlPct), 0)
+  const grossLoss = cleanTrades
+    .filter((trade) => trade.pnlPct <= 0)
+    .reduce((sum, trade) => sum + Math.abs(trade.pnlPct), 0)
   const barsPerYear = (365 * 24 * 60 * 60 * 1000) / barMs
 
   return {
@@ -306,9 +312,12 @@ export function runBacktest(bars: readonly Bar[], targets: readonly number[], op
       maxDrawdownPct: round(maxDrawdown * 100, 2),
       trades: cleanTrades.length,
       winRatePct: cleanTrades.length === 0 ? 0 : round((wins.length / cleanTrades.length) * 100, 1),
-      avgTradePct: cleanTrades.length === 0 ? 0 : round(cleanTrades.reduce((sum, trade) => sum + trade.pnlPct, 0) / cleanTrades.length, 3),
-      bestTradePct: cleanTrades.length === 0 ? 0 : round(Math.max(...cleanTrades.map(trade => trade.pnlPct)), 3),
-      worstTradePct: cleanTrades.length === 0 ? 0 : round(Math.min(...cleanTrades.map(trade => trade.pnlPct)), 3),
+      avgTradePct:
+        cleanTrades.length === 0
+          ? 0
+          : round(cleanTrades.reduce((sum, trade) => sum + trade.pnlPct, 0) / cleanTrades.length, 3),
+      bestTradePct: cleanTrades.length === 0 ? 0 : round(Math.max(...cleanTrades.map((trade) => trade.pnlPct)), 3),
+      worstTradePct: cleanTrades.length === 0 ? 0 : round(Math.min(...cleanTrades.map((trade) => trade.pnlPct)), 3),
       profitFactor: grossLoss === 0 ? null : round(grossWin / grossLoss, 2),
       exposurePct: round((barsInMarket / bars.length) * 100, 1),
       feeDragPct: round(feesPaid * 100, 2),
@@ -335,11 +344,14 @@ function annualisedSharpe(returns: readonly number[], barsPerYear: number): numb
 /**
  * Keep at most `limit` evenly spaced points, always including both ends.
  */
-export function downsample(points: readonly { t: number, e: number }[], limit: number): Array<{ t: number, e: number }> {
+export function downsample(
+  points: readonly { t: number; e: number }[],
+  limit: number,
+): Array<{ t: number; e: number }> {
   if (points.length <= limit) return [...points]
   const step = (points.length - 1) / (limit - 1)
-  const out: Array<{ t: number, e: number }> = []
-  for (let index = 0; index < limit; index += 1) out.push(points[Math.round(index * step)] as { t: number, e: number })
+  const out: Array<{ t: number; e: number }> = []
+  for (let index = 0; index < limit; index += 1) out.push(points[Math.round(index * step)] as { t: number; e: number })
   return out
 }
 

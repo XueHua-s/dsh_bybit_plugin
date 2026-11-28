@@ -1,0 +1,36 @@
+import type { AnalystReport, ResearchInstrument, ResearchProposal, TeamRole } from './lib/research-team-contract.js'
+
+export const RESEARCH_PANEL_PATH = '/api/bybit-quant/research-team'
+
+export type ResearchPanelRole = {
+  role: TeamRole
+  phase: 'pending' | 'running' | 'complete' | 'missing'
+  report: AnalystReport | null
+}
+
+export type ResearchPanelProposal = Pick<
+  ResearchProposal,
+  | 'direction'
+  | 'strategy_id'
+  | 'target_exposure'
+  | 'confidence'
+  | 'reasoning_summary'
+  | 'risk_summary'
+  | 'expiry'
+  | 'data_timestamp'
+>
+
+export type ResearchPanelJob = {
+  state: 'running' | 'completed' | 'failed' | 'unsealed'
+  jobId: string
+  instrument: ResearchInstrument | null
+  model: { provider: string; model: string } | null
+  startedAt: number | null
+  reason: string | null
+  roles: ResearchPanelRole[]
+  proposal: ResearchPanelProposal | null
+}
+
+export type ResearchPanelResponse =
+  | { ok: true; environment: 'testnet'; job: ResearchPanelJob | null }
+  | { ok: false; code: 'disabled' | 'invalid_job' | 'job_not_found' | 'unavailable' }

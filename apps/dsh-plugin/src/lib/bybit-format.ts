@@ -69,8 +69,11 @@ export function mapInstrument(row: Record<string, unknown>, category: Category):
   const price = record(row.priceFilter)
   const leverage = record(row.leverageFilter)
   return {
-    symbol: String(row.symbol), category, status: String(row.status ?? ''),
-    baseCoin: String(row.baseCoin ?? ''), quoteCoin: String(row.quoteCoin ?? ''),
+    symbol: String(row.symbol),
+    category,
+    status: String(row.status ?? ''),
+    baseCoin: String(row.baseCoin ?? ''),
+    quoteCoin: String(row.quoteCoin ?? ''),
     contractType: typeof row.contractType === 'string' ? row.contractType : category === 'spot' ? 'Spot' : undefined,
     qtyStep: stringValue(lot.qtyStep ?? lot.basePrecision),
     minOrderQty: number(lot.minOrderQty ?? lot.minOrderAmt),
@@ -113,7 +116,7 @@ export function number(value: unknown): number {
 }
 
 function record(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }
 
 function stringValue(value: unknown): string | undefined {

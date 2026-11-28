@@ -17,6 +17,8 @@ from nautilus_trader.adapters.bybit.config import (
 )
 from nautilus_trader.core.nautilus_pyo3 import BybitEnvironment, BybitProductType
 
+from .bybit_preflight import BybitRestEndpoint, ProfileBinding
+
 _PROFILE_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}\Z")
 
 
@@ -90,16 +92,37 @@ def build_testnet_linear_configs(
 
     if not isinstance(binding, BybitAccountBinding) or not isinstance(credentials, BybitCredentialMaterial):
         raise TypeError("trusted account binding and credential material are required")
+    return _linear_configs(BybitEnvironment.TESTNET, credentials)
+
+
+def build_mainnet_linear_configs(binding: ProfileBinding, credentials: BybitCredentialMaterial) -> NativeBybitConfigs:
+    """Build only from the separately verified Mainnet account binding and isolated credential."""
+    if not isinstance(binding, ProfileBinding) or not BybitRestEndpoint.MAINNET.matches(binding):
+        raise ValueError("native Mainnet account binding is required")
+    if not isinstance(credentials, BybitCredentialMaterial):
+        raise TypeError("trusted credential material is required")
+    return _linear_configs(BybitEnvironment.MAINNET, credentials)
+
+
+def build_demo_linear_configs(binding: ProfileBinding, credentials: BybitCredentialMaterial) -> NativeBybitConfigs:
+    if not isinstance(binding, ProfileBinding) or not BybitRestEndpoint.DEMO.matches(binding):
+        raise ValueError("native Demo account binding is required")
+    if not isinstance(credentials, BybitCredentialMaterial):
+        raise TypeError("trusted credential material is required")
+    return _linear_configs(BybitEnvironment.DEMO, credentials)
+
+
+def _linear_configs(environment: BybitEnvironment, credentials: BybitCredentialMaterial) -> NativeBybitConfigs:
     common = {
         "api_key": credentials.api_key,
         "api_secret": credentials.api_secret,
-        "environment": BybitEnvironment.TESTNET,
+        "environment": environment,
         "product_types": (BybitProductType.LINEAR,),
     }
-    return NativeBybitConfigs(
-        data=BybitDataClientConfig(**common),
-        execution=BybitExecClientConfig(**common),
-    )
+    # The strategies consume scoped instrument definitions and live prices. The unused
+    # global status seed can delay all subscriptions past the native startup window.
+    data = BybitDataClientConfig(**common, instrument_status_poll_secs=None)
+    return NativeBybitConfigs(data=data, execution=BybitExecClientConfig(**common))
 
 
 def resolve_testnet_credentials(

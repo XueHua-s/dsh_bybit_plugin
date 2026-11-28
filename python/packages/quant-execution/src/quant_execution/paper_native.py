@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from decimal import Decimal
+from time import time_ns
 
 from nautilus_trader.adapters.sandbox.config import SandboxExecutionClientConfig
 from nautilus_trader.config import LiveExecEngineConfig, LoggingConfig, StrategyConfig, TradingNodeConfig
@@ -12,11 +13,13 @@ from nautilus_trader.model.data import BookOrder, OrderBookDelta, OrderBookDelta
 from nautilus_trader.model.enums import BookAction, OrderSide
 from nautilus_trader.model.events import OrderEvent, OrderFilled
 from nautilus_trader.model.identifiers import AccountId, ClientOrderId, TraderId, Venue
+from nautilus_trader.model.objects import Money
 from nautilus_trader.trading.strategy import Strategy
+from quant_data.admission_contracts import PaperFundingSettlement
 
 from .fixtures import make_instrument
 from .paper_models import InstrumentSnapshot, PaperDepth, PaperEvent, PaperFixture, PaperOrder
-from .paper_sandbox import SandboxLiveExecClientFactory
+from .paper_sandbox import PAPER_FUNDING_ENDPOINT, SandboxLiveExecClientFactory
 
 
 class _PaperStrategy(Strategy):
@@ -100,6 +103,7 @@ class NativePaper:
         self.node.add_exec_client_factory("SIM", SandboxLiveExecClientFactory)
         self.node.build()
         self.seen: set[str] = set()
+        self._funded_at: dict[str, int] = {}
 
     def validate_depth(self, symbol: str, depth: PaperDepth, previous: int) -> None:
         if isinstance(depth.timestamp_ns, bool) or not isinstance(depth.timestamp_ns, int):
@@ -202,6 +206,25 @@ class NativePaper:
         if order is None:
             raise ValueError("unknown_client_order_id")
         self.strategy.cancel_order(order)
+
+    def settle_funding(self, settlement: PaperFundingSettlement) -> None:
+        instrument = self.instrument_by_symbol.get(settlement.symbol)
+        due_ns = settlement.settled_at_ms * 1_000_000
+        if (
+            instrument is None
+            or settlement.settled_at_ms <= self._funded_at.get(settlement.symbol, 0)
+            or not self.depth_by_symbol[settlement.symbol].timestamp_ns < due_ns <= time_ns()
+            or self.node.cache.orders_open()
+        ):
+            raise ValueError("invalid_paper_funding_boundary")
+        quantity = sum(
+            (p.signed_decimal_qty() for p in self.node.cache.positions_open() if p.instrument_id == instrument.id),
+            Decimal(0),
+        )
+        adjustment = settlement.cash_delta(quantity)
+        if adjustment:
+            self.node.kernel.msgbus.send(endpoint=PAPER_FUNDING_ENDPOINT, msg=Money(adjustment, USDT))
+        self._funded_at[settlement.symbol] = settlement.settled_at_ms
 
     def account(self) -> tuple[Decimal, Decimal, Decimal, tuple[str, ...]]:
         account = self.node.cache.account_for_venue(Venue("SIM"))

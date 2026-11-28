@@ -5,22 +5,37 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import secrets
+import socket
+from contextlib import ExitStack
 from pathlib import Path
+from typing import Never
 
 import uvicorn
 from quant_data.market_store import MarketSnapshotStore
+from quant_data.research_artifacts import ResearchArtifactStore
 
 from .api import create_app, validate_symbols
+from .bybit_public_instrument import BybitPublicInstrumentReader
+from .local_capability import MARKET_CAPABILITY_SESSION, LocalCapabilityBroker
+from .market_instrument_api import InstrumentMetadata
+from .operator_telemetry import add_telemetry_argument, runtime_telemetry
+from .paper_config import Capability
+from .research_lab_model import ResearchModelLedger
+from .research_passive_datasets import load_passive_datasets
+from .research_strategy_api import load_strategy_datasets
+from .research_venue_datasets import load_venue_datasets
 from .service import EngineService
 
 
 def loopback_host(value: str) -> str:
     try:
-        if ipaddress.ip_address(value).is_loopback:
-            return value
+        address = ipaddress.ip_address(value)
+        if address.is_loopback:
+            return str(address)
     except ValueError:
         pass
-    raise argparse.ArgumentTypeError("only loopback IP addresses are allowed; remote authentication is not implemented")
+    raise argparse.ArgumentTypeError("only loopback IP addresses are allowed")
 
 
 def main() -> None:
@@ -28,22 +43,111 @@ def main() -> None:
     parser.add_argument("--symbols", nargs="+", required=True)
     parser.add_argument("--host", type=loopback_host, default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--capability-socket", required=True, help="private Unix socket for local observation access")
     parser.add_argument("--stale-after", type=float, default=30.0)
+    storage = parser.add_mutually_exclusive_group(required=True)
+    storage.add_argument("--database", type=Path, help="existing migrated SQLite database")
+    storage.add_argument("--postgres-service", help="libpq service for an existing migrated PostgreSQL database")
     parser.add_argument(
-        "--database", type=Path, required=True, help="existing SQLite database migrated to Alembic head"
+        "--strategy-dataset", type=Path, action="append", default=[], help="load a local closed-candle research archive"
     )
+    parser.add_argument(
+        "--venue-dataset",
+        nargs=2,
+        type=Path,
+        metavar=("ARCHIVE", "SPEC"),
+        action="append",
+        default=[],
+        help="load a recorded market-event archive and its offline replay settings",
+    )
+    parser.add_argument(
+        "--passive-dataset",
+        nargs=2,
+        type=Path,
+        metavar=("ARCHIVE", "SPEC"),
+        action="append",
+        default=[],
+        help="load a sealed order-book and trade archive with research window settings",
+    )
+    artifacts = parser.add_mutually_exclusive_group()
+    artifacts.add_argument("--research-artifacts", type=Path, help="existing migrated research SQLite destination")
+    artifacts.add_argument("--research-artifacts-postgres-service", help="separate migrated research libpq destination")
+    model = parser.add_mutually_exclusive_group()
+    model.add_argument("--research-model-ledger", type=Path, help="existing model SQLite source opened read-only")
+    model.add_argument("--research-model-postgres-service", help="existing libpq model ledger source opened read-only")
+    add_telemetry_argument(parser)
     args = parser.parse_args()
-    if not 1 <= args.port <= 65535:
-        parser.error("port must be between 1 and 65535")
+    market_target = args.database if args.postgres_service is None else args.postgres_service
+    artifact_target = (
+        args.research_artifacts
+        if args.research_artifacts_postgres_service is None
+        else args.research_artifacts_postgres_service
+    )
+    model_source: Path | str | None = (
+        args.research_model_ledger
+        if args.research_model_postgres_service is None
+        else args.research_model_postgres_service
+    )
+    if not 1 <= args.port <= 65535 or args.port == 80:
+        parser.error("an explicit non-default HTTP port is required")
     try:
         symbols = validate_symbols(tuple(args.symbols))
-        store = MarketSnapshotStore.sqlite(args.database)
-        app = create_app(symbols, service=EngineService(symbols, market_store=store), stale_after=args.stale_after)
+        store = (
+            MarketSnapshotStore.postgres(args.postgres_service)
+            if args.postgres_service is not None
+            else MarketSnapshotStore.sqlite(args.database)
+        )
+        with ExitStack() as resources:
+            resources.callback(store.close)
+            host, port = args.host, args.port
+            authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+            capability = Capability(
+                secrets.token_urlsafe(48).encode("ascii"), MARKET_CAPABILITY_SESSION, frozenset({"observe"})
+            )
+            broker = LocalCapabilityBroker(
+                args.capability_socket, capability, f"http://{authority}", environment="market"
+            )
+            telemetry = resources.enter_context(runtime_telemetry(args.telemetry_port, "market"))
+            artifact_store = None
+            if artifact_target is not None:
+                sources = (market_target,) if model_source is None else (market_target, model_source)
+                artifact_store = ResearchArtifactStore(artifact_target, separate_from=sources)
+                resources.callback(artifact_store.close)
+            model_ledger = None if model_source is None else ResearchModelLedger(model_source)
+            if model_ledger is not None:
+                resources.callback(model_ledger.close)
+            app = create_app(
+                symbols,
+                capability=capability,
+                authority=authority,
+                broker=broker,
+                service=EngineService(symbols, market_store=store),
+                stale_after=args.stale_after,
+                strategy_datasets=load_strategy_datasets(args.strategy_dataset),
+                venue_datasets=(*load_venue_datasets(args.venue_dataset), *load_passive_datasets(args.passive_dataset)),
+                instrument_metadata=(
+                    None
+                    if store.instruments is None
+                    else InstrumentMetadata(store.instruments, BybitPublicInstrumentReader())
+                ),
+                research_artifacts=artifact_store,
+                model_ledger=model_ledger,
+                telemetry=telemetry,
+            )
+            listener = resources.enter_context(socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET))
+            listener.bind((host, port))
+            listener.listen(128)
+            listener.setblocking(False)
+            server = uvicorn.Server(uvicorn.Config(app, access_log=False, timeout_graceful_shutdown=10))
+            server.run(sockets=[listener])
+            if not server.started:
+                raise ValueError("market_engine_startup_failed")
     except ValueError as error:
         parser.error(str(error))
     except (FileNotFoundError, RuntimeError) as error:
         parser.error(str(error))
-    uvicorn.run(app, host=args.host, port=args.port)
+    except OSError:
+        parser.error("market_engine_listener_unavailable")
 
 
 def export_openapi() -> None:
@@ -51,18 +155,56 @@ def export_openapi() -> None:
     parser = argparse.ArgumentParser(description="Export deterministic engine OpenAPI without starting ingestion")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--paper", action="store_true", help="Export the separate optional internal-paper application")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--paper", action="store_true", help="Export the separate optional internal-paper application")
+    kind.add_argument("--demo", action="store_true", help="Export Demo observation without opening its listener")
+    kind.add_argument("--testnet", action="store_true", help="Export Testnet observation without opening its listener")
+    kind.add_argument("--mainnet", action="store_true", help="Export Mainnet observation without opening its listener")
     args = parser.parse_args()
     if args.paper:
         from .paper_api import create_paper_app
-        from .paper_config import Capability, synthetic_config
+        from .paper_config import synthetic_config
 
         app = create_paper_app(
             synthetic_config(Path("/nonexistent/schema-only"), "schema-session"),
             Capability(b"x" * 32, "schema-session"),
         )
+    elif args.demo:
+        from .bybit_demo_status import create_demo_status_app
+
+        def unused_demo() -> Never:
+            raise RuntimeError("schema-only")
+
+        app = create_demo_status_app(
+            Capability(b"x" * 32, "schema-session"),
+            "127.0.0.1:8769",
+            unused_demo,
+            unused_demo,
+            lambda _: None,
+            lambda _: None,
+        )
+    elif args.testnet:
+        from .bybit_status_api import create_testnet_status_app
+
+        def unused_status() -> Never:
+            raise RuntimeError("schema-only")
+
+        app = create_testnet_status_app(
+            Capability(b"x" * 32, "schema-session"), "127.0.0.1:8767", unused_status, lambda _: None
+        )
+    elif args.mainnet:
+        from .bybit_mainnet_status import create_mainnet_status_app
+
+        def unused_observation() -> Never:
+            raise RuntimeError("schema-only")
+
+        app = create_mainnet_status_app(
+            Capability(b"x" * 32, "schema-session"), "127.0.0.1:8768", unused_observation, unused_observation
+        )
     else:
-        app = create_app(("BTCUSDT",))
+        app = create_app(
+            ("BTCUSDT",), capability=Capability(b"x" * 32, MARKET_CAPABILITY_SESSION), authority="127.0.0.1:8765"
+        )
     serialized = json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
     if args.check:
         if not args.output.exists() or args.output.read_text() != serialized:

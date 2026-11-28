@@ -19,7 +19,7 @@
       "command": "uv run --project python --locked pytest python/apps/quant-engine/tests"
     },
     "serve": {
-      "command": "uv run --project python --locked quant-engine --symbols BTCUSDT --database /path/to/existing/quant.sqlite",
+      "command": "uv run --project python --locked quant-engine",
       "cache": false
     },
     "openapi": {
@@ -27,7 +27,10 @@
       "options": {
         "commands": [
           "uv run --project python --locked quant-engine-openapi --output contracts/openapi/quant-engine.v1.json",
-          "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json"
+          "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json",
+          "uv run --project python --locked quant-engine-openapi --demo --output contracts/openapi/quant-demo.v1.json",
+          "uv run --project python --locked quant-engine-openapi --testnet --output contracts/openapi/quant-testnet.v1.json",
+          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json"
         ],
         "parallel": false
       },
@@ -38,7 +41,10 @@
       "options": {
         "commands": [
           "uv run --project python --locked quant-engine-openapi --output contracts/openapi/quant-engine.v1.json --check",
-          "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json --check"
+          "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json --check",
+          "uv run --project python --locked quant-engine-openapi --demo --output contracts/openapi/quant-demo.v1.json --check",
+          "uv run --project python --locked quant-engine-openapi --testnet --output contracts/openapi/quant-testnet.v1.json --check",
+          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json --check"
         ],
         "parallel": false
       }

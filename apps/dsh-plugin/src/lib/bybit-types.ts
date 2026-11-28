@@ -26,7 +26,7 @@ export interface WalletBalance {
   accountType: string
   totalEquityUsd: number
   availableUsd: number
-  coins: Array<{ coin: string, walletBalance: number, usdValue: number }>
+  coins: Array<{ coin: string; walletBalance: number; usdValue: number }>
   time: number
 }
 

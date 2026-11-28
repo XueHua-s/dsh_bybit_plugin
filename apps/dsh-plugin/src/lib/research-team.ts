@@ -1,0 +1,320 @@
+import { randomUUID } from 'node:crypto'
+import { RESEARCH_TEAM_PROMPT_VERSION } from '../prompts/bybit-quant/research-team-v4.js'
+import { isAgentServices, safeSelection, type AgentServices, type ModelSelection } from './ai-agent-services.js'
+import { abortable, runResearchTurn } from './research-team-agent.js'
+import { createResearchStore } from './research-team-store.js'
+import {
+  RESEARCH_PROPOSAL_MAX_AGE_MS,
+  RESEARCH_ROLES,
+  availableResearchEvidence,
+  flatResearchReport,
+  validateAnalyst,
+  validateProposal,
+  type AnalystReport,
+  type ResearchInstrument,
+  type ResearchProposal,
+  type ResearchSnapshot,
+  type TeamRole,
+} from './research-team-contract.js'
+
+const TEAM_DEADLINE_MS = 180_000
+const ANALYST_BATCH = 3
+const MAX_SNAPSHOT_BYTES = 32_768
+const REQUIRED_DIRECTIONAL_ROLES = new Set(['market', 'technical', 'strategy', 'risk'])
+
+function supportsDirectionalReport(snapshot: ResearchSnapshot, reports: readonly AnalystReport[]): boolean {
+  return (
+    snapshot.strategyIds.length > 0 &&
+    !reports.some((report) => report.stance === 'unavailable' && REQUIRED_DIRECTIONAL_ROLES.has(report.role))
+  )
+}
+
+type Receipt = AnalystReport | ResearchProposal
+type Ticket = {
+  role: TeamRole
+  snapshot: ResearchSnapshot
+  signal: AbortSignal
+  reports: readonly AnalystReport[]
+  complete(): void
+  receipt?: Receipt
+}
+type ResearchJob = {
+  id: string
+  request: ResearchInstrument
+  selection: ModelSelection
+  startedAt: number
+  controller: AbortController
+  reports: AnalystReport[]
+}
+
+export type ResearchRuntimeStatus = {
+  state: 'not_configured' | 'idle' | 'running' | 'blocked' | 'stopping'
+  runningRoles: number
+  lastOutcome: 'completed' | 'failed' | 'unsealed' | null
+}
+
+export function createResearchTeam(options: { directory: string; deadlineMs?: number; now?: () => number }) {
+  const clock = options.now ?? Date.now
+  const store = createResearchStore(options.directory)
+  const tickets = new Map<string, Ticket>()
+  let services: AgentServices | undefined
+  let active: ResearchJob | undefined
+  let lastStarted: string | undefined
+  let work: Promise<void> | undefined
+  let storageFailure: Record<string, unknown> | undefined
+  let disposed = false
+  let cleanupUncertain = false
+  let lastOutcome: ResearchRuntimeStatus['lastOutcome'] = null
+
+  function configure(value: unknown): void {
+    if (isAgentServices(value)) services = value
+  }
+
+  function markUncertain(): void {
+    cleanupUncertain = true
+  }
+
+  async function collectRole(
+    role: TeamRole,
+    snapshot: ResearchSnapshot,
+    signal: AbortSignal,
+    selection: ModelSelection,
+    runtime: AgentServices,
+    reports: readonly AnalystReport[],
+  ): Promise<Receipt> {
+    const ticket = randomUUID()
+    let complete!: () => void
+    const accepted = new Promise<void>((resolve) => {
+      complete = resolve
+    })
+    const slot: Ticket = { role, snapshot, signal, reports, complete }
+    tickets.set(ticket, slot)
+    try {
+      const { externalSentiment, externalRepositories, ...sharedSnapshot } = snapshot
+      await runResearchTurn({
+        role,
+        selection,
+        ticket,
+        services: runtime,
+        signal,
+        markUncertain,
+        available: availableResearchEvidence(snapshot),
+        directionalReady: supportsDirectionalReport(snapshot, reports),
+        accepted,
+        facts: JSON.stringify({
+          snapshot: {
+            ...sharedSnapshot,
+            ...(role === 'sentiment' ? { externalSentiment } : {}),
+            ...(role === 'strategy' ? { externalRepositories } : {}),
+          },
+          ...(role === 'portfolio' ? { analyst_reports: reports } : {}),
+        }),
+      })
+      if (signal.aborted || slot.receipt === undefined) throw new Error('research_report_missing')
+      return slot.receipt
+    } finally {
+      tickets.delete(ticket)
+    }
+  }
+
+  async function execute(
+    job: ResearchJob,
+    runtime: AgentServices,
+    selection: ModelSelection,
+    gather: (signal: AbortSignal) => Promise<ResearchSnapshot>,
+  ): Promise<void> {
+    const deadline = AbortSignal.timeout(options.deadlineMs ?? TEAM_DEADLINE_MS)
+    const signal = AbortSignal.any([deadline, job.controller.signal])
+    let snapshot: ResearchSnapshot | undefined
+    let proposal: ResearchProposal | undefined
+    let outcome = 'source_unavailable'
+    try {
+      const gathered = await abortable(gather(signal), signal)
+      assertSnapshot(gathered, job.request, clock())
+      snapshot = gathered
+      outcome = 'analyst_evidence_incomplete'
+      for (let offset = 0; offset < RESEARCH_ROLES.length; offset += ANALYST_BATCH) {
+        const batch = RESEARCH_ROLES.slice(offset, offset + ANALYST_BATCH)
+        const results = await Promise.allSettled(
+          batch.map(async (role) => {
+            const receipt = await collectRole(role, gathered, signal, selection, runtime, [])
+            if (!('role' in receipt)) throw new Error('research_report_missing')
+            job.reports.push(receipt)
+            job.reports.sort((left, right) => RESEARCH_ROLES.indexOf(left.role) - RESEARCH_ROLES.indexOf(right.role))
+          }),
+        )
+        if (results.some((result) => result.status === 'rejected')) throw new Error(outcome)
+      }
+      if (job.reports.length !== RESEARCH_ROLES.length) throw new Error(outcome)
+      outcome = 'portfolio_proposal_unavailable'
+      const output = await collectRole('portfolio', snapshot, signal, selection, runtime, job.reports)
+      if (!('instrument_id' in output) || clock() >= output.expiry) throw new Error(outcome)
+      proposal = output
+    } catch {
+      if (cleanupUncertain) outcome = 'research_cleanup_unconfirmed'
+      else if (deadline.aborted) outcome = 'research_deadline_elapsed'
+      else if (job.controller.signal.aborted) outcome = 'research_interrupted'
+    }
+    const base = {
+      jobId: job.id,
+      request: job.request,
+      startedAt: job.startedAt,
+      completedAt: clock(),
+      purpose: 'research_only',
+      model: selection,
+      prompt_version: RESEARCH_TEAM_PROMPT_VERSION,
+      snapshot: snapshot ?? null,
+      reports: job.reports,
+    }
+    const result =
+      proposal === undefined
+        ? { ...base, state: 'failed', reason: outcome, proposal: null }
+        : { ...base, state: 'completed', proposal }
+    try {
+      store.append(job.id, 'terminal', result)
+      lastOutcome = proposal === undefined ? 'failed' : 'completed'
+    } catch {
+      storageFailure = { jobId: job.id, state: 'failed', reason: 'research_record_not_persisted', proposal: null }
+      lastOutcome = 'unsealed'
+    } finally {
+      active = undefined
+    }
+  }
+
+  function start(request: ResearchInstrument, gather: (signal: AbortSignal) => Promise<ResearchSnapshot>) {
+    if (disposed || cleanupUncertain || services === undefined) return { ok: false, code: 'research_team_unavailable' }
+    if (active !== undefined) return { ok: false, code: 'research_team_busy' }
+    const selection = safeSelection(services)
+    if (selection === undefined) return { ok: false, code: 'research_model_unavailable' }
+    const id = randomUUID()
+    const startedAt = clock()
+    try {
+      store.append(id, 'started', { jobId: id, request, startedAt, purpose: 'research_only', model: selection })
+    } catch {
+      return { ok: false, code: 'research_store_unavailable' }
+    }
+    lastStarted = id
+    try {
+      store.remember(id)
+    } catch {
+      /* The immutable job and its explicit ID remain readable. */
+    }
+    const job = { id, request, selection, startedAt, controller: new AbortController(), reports: [] }
+    active = job
+    work = execute(job, services, selection, gather)
+    return { ok: true, jobId: id, state: 'running', model: selection }
+  }
+
+  function submit(ticket: string, value: unknown) {
+    const slot = tickets.get(ticket)
+    if (slot === undefined || slot.signal.aborted || slot.receipt !== undefined)
+      return { ok: false, code: 'research_ticket_inactive' }
+    try {
+      let receipt: Receipt
+      if (slot.role === 'portfolio') {
+        const proposal = validateProposal(value, slot.snapshot, clock())
+        if (proposal.direction !== 'flat' && !supportsDirectionalReport(slot.snapshot, slot.reports)) {
+          throw new Error('research_directional_evidence_missing')
+        }
+        receipt = proposal
+      } else {
+        receipt = validateAnalyst(slot.role, value, slot.snapshot)
+      }
+      if (JSON.stringify(receipt).toLowerCase().includes(ticket)) throw new Error('research_ticket_in_report')
+      slot.receipt = receipt
+      slot.complete()
+      return { ok: true, state: 'accepted' }
+    } catch {
+      return { ok: false, code: 'research_report_invalid' }
+    }
+  }
+
+  function submitAbstention(ticket: string, value: unknown) {
+    const slot = tickets.get(ticket)
+    if (slot?.role !== 'portfolio' || supportsDirectionalReport(slot.snapshot, slot.reports)) {
+      return { ok: false, code: 'research_ticket_inactive' }
+    }
+    try {
+      return submit(ticket, flatResearchReport(value))
+    } catch {
+      return { ok: false, code: 'research_report_invalid' }
+    }
+  }
+
+  function status(id: string) {
+    if (active?.id === id)
+      return { ok: true, jobId: id, state: 'running', model: active.selection, analystReceipts: active.reports.length }
+    if (storageFailure?.jobId === id) return { ok: true, ...storageFailure }
+    try {
+      const result = store.read(id, 'terminal')
+      if (result !== undefined) return { ok: true, ...result }
+      const started = store.read(id, 'started')
+      if (started !== undefined) return { ok: true, ...started, state: 'unsealed' }
+      return { ok: false, code: 'research_job_not_found' }
+    } catch {
+      return { ok: false, code: 'research_record_unavailable' }
+    }
+  }
+
+  function panelStatus(id: string | undefined): Record<string, unknown> {
+    try {
+      const selected = id ?? lastStarted ?? store.latest()
+      if (selected === undefined) return { ok: true, state: 'empty' }
+      if (active?.id !== selected) return status(selected)
+      return {
+        ok: true,
+        state: 'running',
+        jobId: selected,
+        request: active.request,
+        startedAt: active.startedAt,
+        model: active.selection,
+        reports: active.reports,
+        runningRoles: [...tickets.values()].map((ticket) => ticket.role),
+      }
+    } catch {
+      return { ok: false, code: 'research_record_unavailable' }
+    }
+  }
+
+  async function close(): Promise<void> {
+    disposed = true
+    active?.controller.abort()
+    await work
+  }
+
+  function runtimeStatus(): ResearchRuntimeStatus {
+    const state = cleanupUncertain
+      ? 'blocked'
+      : disposed
+        ? 'stopping'
+        : active !== undefined
+          ? 'running'
+          : services === undefined
+            ? 'not_configured'
+            : 'idle'
+    return { state, runningRoles: tickets.size, lastOutcome }
+  }
+
+  return { configure, start, submit, submitAbstention, status, panelStatus, runtimeStatus, close }
+}
+
+function assertSnapshot(snapshot: ResearchSnapshot, request: ResearchInstrument, now: number): void {
+  if (
+    snapshot.symbol !== request.symbol ||
+    snapshot.category !== request.category ||
+    !Number.isSafeInteger(snapshot.dataTimestamp) ||
+    snapshot.dataTimestamp > now ||
+    now - snapshot.dataTimestamp >= RESEARCH_PROPOSAL_MAX_AGE_MS ||
+    !Number.isFinite(snapshot.referencePrice) ||
+    snapshot.referencePrice <= 0 ||
+    !Number.isFinite(snapshot.maximumExposure) ||
+    snapshot.maximumExposure <= 0 ||
+    snapshot.maximumExposure > 1 ||
+    !Number.isFinite(snapshot.maximumLossFraction) ||
+    snapshot.maximumLossFraction <= 0 ||
+    snapshot.maximumLossFraction > 1 ||
+    Buffer.byteLength(JSON.stringify(snapshot)) > MAX_SNAPSHOT_BYTES
+  ) {
+    throw new Error('research_snapshot_invalid')
+  }
+}

@@ -42,7 +42,7 @@ def database(tmp_path: Path) -> Path:
     with create_engine(f"sqlite:///{path}").connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0007_native_execution_state"
+            == "0028_market_instrument_metadata"
         )
         assert {"execution_commands", "command_events", "market_snapshot_projections"} <= set(
             inspect(connection).get_table_names()
@@ -66,7 +66,7 @@ def native_ready(path: Path) -> tuple[CommandLedger, ReconciliationStore]:
     return CommandLedger(sessions), reconciliation
 
 
-def native_admit(store: CommandLedger, request_id: str = "native-request") -> str:
+def native_admit(store: CommandLedger, request_id: str = "native-request", *, version: str | None = None) -> str:
     row = store.admit_native(
         replace(intent(), request_id=request_id),
         "native-session",
@@ -74,6 +74,7 @@ def native_admit(store: CommandLedger, request_id: str = "native-request") -> st
         1,
         True,
         RiskCode.APPROVED,
+        risk_book_version=version or store.native_risk_book("native-session", "account-fixture", 0, 1, 10).version,
         policy_fingerprint="c" * 64,
         context_fingerprint="d" * 64,
         evaluated_at_ns=10,
@@ -194,7 +195,7 @@ def test_native_admission_rejects_protected_and_incomplete_account(database: Pat
         )
     )
     with pytest.raises(InvalidTransition, match="protected"):
-        native_admit(ledger(database))
+        native_admit(ledger(database), version="0" * 64)
 
 
 def test_native_rejected_risk_has_no_reservation(database: Path) -> None:
@@ -206,6 +207,7 @@ def test_native_rejected_risk_has_no_reservation(database: Path) -> None:
         1,
         False,
         RiskCode.BALANCE,
+        risk_book_version=store.native_risk_book("native-session", "account-fixture", 0, 1, 10).version,
         policy_fingerprint="c" * 64,
         context_fingerprint="d" * 64,
         evaluated_at_ns=10,
@@ -251,6 +253,7 @@ def test_native_admission_idempotency_conflict_and_single_claim(database: Path) 
             1,
             True,
             RiskCode.APPROVED,
+            risk_book_version=store.native_risk_book("native-session", "account-fixture", 0, 1, 10).version,
             policy_fingerprint="c" * 64,
             context_fingerprint="d" * 64,
             evaluated_at_ns=10,
@@ -270,9 +273,10 @@ def test_native_admission_idempotency_conflict_and_single_claim(database: Path) 
 
 def test_native_idempotent_replay_returns_receipt_while_protected(database: Path) -> None:
     store, reconciliation = native_ready(database)
-    command_id = native_admit(store)
+    version = store.native_risk_book("native-session", "account-fixture", 0, 1, 10).version
+    command_id = native_admit(store, version=version)
     reconciliation.protect("native-session", "operator_stop")
-    assert native_admit(store) == command_id
+    assert native_admit(store, version=version) == command_id
     assert not store.claim_native_dispatch(command_id, "native-session", 0, 1, 99)[0]
 
 
@@ -366,12 +370,12 @@ def test_hostile_quantity_rejected(quantity: Decimal) -> None:
 
 def test_no_arbitrary_payload_mainnet_or_reserved_events(database: Path) -> None:
     with pytest.raises(ValueError):
-        Environment("mainnet")
-    with pytest.raises(ValueError):
         replace(intent(), account_ref="untrusted\ntext")
     with pytest.raises(ValueError):
         replace(intent(), order_type=OrderType.MARKET)
     store = ledger(database)
+    with pytest.raises(ValueError, match="native admission ledger"):
+        store.admit(replace(intent(), environment=Environment.MAINNET))
     cid = dispatched(store)
     with pytest.raises(ValueError):
         store.observe(cid, "internal:dispatch", S.FILLED, Decimal(1))
@@ -434,3 +438,63 @@ def test_audit_insert_failure_rolls_back_state_and_version(database: Path) -> No
     with pytest.raises(IntegrityError, match="fixture audit failure"):
         store.observe(cid, "fault-injection", S.FILLED, Decimal(1))
     assert (store.get(cid), store.events(cid)) == before
+
+
+def test_native_restart_preserves_uncertain_identity_and_demands_order_resolution(database: Path) -> None:
+    store, reconciliation = native_ready(database)
+    command_id = native_admit(store)
+    unclaimed = native_admit(store, request_id="unclaimed")
+    claimed, original = store.claim_native_dispatch(command_id, "native-session", 0, 1, 99)
+    assert claimed
+    assert reconciliation.begin_generation("native-session", 0).protected
+    uncertain = store.get(command_id)
+    assert uncertain.state is S.RECONCILIATION_REQUIRED
+    assert uncertain.native_client_order_id == original.native_client_order_id
+    assert store.get(unclaimed).state is S.READY
+    assert [event.event_id for event in store.events(command_id)].count("internal:native-restart") == 1
+
+    assert reconciliation.begin_generation("native-session", 1).protected
+    assert store.get(command_id).version == uncertain.version
+    reconciliation.record(
+        ReconciliationEvidence("native-session", 2, {"total_equity": "1000"}, [], [], [], True, 101, generation=2)
+    )
+    with pytest.raises(InvalidTransition, match="outcome remains unresolved"):
+        reconciliation.activate("native-session", 2, 2, 102)
+    assert reconciliation.account_session("native-session").protected
+    assert not store.claim_native_dispatch(command_id, "native-session", 2, 2, 103)[0]
+    with create_engine(f"sqlite:///{database}").connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT remaining_quantity FROM execution_reservations WHERE command_id=:id"), {"id": command_id}
+            ).scalar_one()
+            == "1"
+        )
+
+    store.observe(command_id, "fixture-venue-rejection", S.REJECTED, Decimal(0))
+    assert not reconciliation.activate("native-session", 2, 2, 104).protected
+    assert not store.claim_native_dispatch(command_id, "native-session", 2, 2, 105)[0]
+
+
+def test_native_claim_and_restart_share_the_account_write_fence(database: Path) -> None:
+    store, reconciliation = native_ready(database)
+    command_id = native_admit(store)
+    barrier = Barrier(2)
+
+    def claim() -> bool:
+        barrier.wait(timeout=5)
+        return store.claim_native_dispatch(command_id, "native-session", 0, 1, 99)[0]
+
+    def restart() -> int:
+        barrier.wait(timeout=5)
+        return reconciliation.begin_generation("native-session", 0).generation
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        claim_task = pool.submit(claim)
+        restart_task = pool.submit(restart)
+        claimed = claim_task.result(timeout=10)
+        assert restart_task.result(timeout=10) == 1
+
+    expected = S.RECONCILIATION_REQUIRED if claimed else S.READY
+    assert store.get(command_id).state is expected
+    assert reconciliation.account_session("native-session").protected
+    assert not store.claim_native_dispatch(command_id, "native-session", 0, 1, 99)[0]

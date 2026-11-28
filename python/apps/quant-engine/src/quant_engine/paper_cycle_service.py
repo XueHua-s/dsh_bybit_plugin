@@ -5,26 +5,37 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, cast
 from uuid import uuid4
 
 from quant_data.admission_contracts import SessionSnapshot
 from quant_data.commands import LedgerConflict
-from quant_execution.paper_models import PaperSnapshot
+from quant_execution.paper_models import PaperFixture, PaperSnapshot
 from quant_portfolio import PortfolioPolicy, PositionExposure, TargetProposal, plan_targets
 from sqlalchemy.exc import SQLAlchemyError
 
 from .ai_paper_contracts import CycleReceipt, DecisionRequest
+from .builtin_paper_market import PaperFixtureSource
 from .paper_api_models import SubmitRequest
 from .paper_context import selector_inputs
 from .paper_order_mapper import map_exposure_delta
 from .portfolio import selection_to_proposal
 from .strategy_selector import select_strategy
-from .synthetic_fixture_registry import PaperFixtureBundle, SyntheticFixtureRegistry
+from .synthetic_fixture_registry import PAPER_FIXTURE_TTL_NS, PaperFixtureBundle
 
 if TYPE_CHECKING:
     from .paper_admission import PaperAdmission
+
+
+@dataclass(frozen=True)
+class AiOrderBinding:
+    request_digest: str
+    decision_id: str
+    fixture_digest: str
+    fixture: PaperFixture
+    expires_at_ns: int
 
 
 async def planning_snapshot(admission: PaperAdmission) -> tuple[SessionSnapshot, PaperSnapshot]:
@@ -37,6 +48,7 @@ async def planning_snapshot(admission: PaperAdmission) -> tuple[SessionSnapshot,
                 from .paper_admission import PaperUnavailable
 
                 raise PaperUnavailable("paper_not_running")
+            admission._require_owner()
             admission._drain()
             durable = store.snapshot(admission.config.session_id, admission._owner)
             native = runtime.snapshot()
@@ -56,18 +68,6 @@ async def planning_snapshot(admission: PaperAdmission) -> tuple[SessionSnapshot,
             return durable, native
 
     return await asyncio.to_thread(read)
-
-
-async def submit_ai_order(
-    admission: PaperAdmission,
-    request: SubmitRequest,
-    *,
-    request_digest: str,
-    decision_id: str,
-    fixture_digest: str,
-):
-    """Submit a mapped AI order with durable identity binding."""
-    return await admission._submit_async(request, (request_digest, decision_id, fixture_digest))
 
 
 async def get_by_request(admission: PaperAdmission, request_id: str):
@@ -93,9 +93,17 @@ async def get_by_request(admission: PaperAdmission, request_id: str):
 class PaperCycleService:
     """Run a decision through fixture-owned selector, planner, mapper and admission."""
 
-    def __init__(self, admission: PaperAdmission, registry: SyntheticFixtureRegistry) -> None:
+    def __init__(self, admission: PaperAdmission, registry: PaperFixtureSource) -> None:
         self._admission = admission
         self._registry = registry
+
+    def resolve_fixture(self, request: DecisionRequest) -> PaperFixtureBundle:
+        bundle = self._registry.resolve(request.fixture_id, request.bundle_digest)
+        if request.universe_digest != bundle.digest:
+            raise ValueError("stale_or_mismatched_ai_cycle")
+        if request.decision.action != "abstain":
+            bundle.resolve(request.decision.symbol)
+        return bundle
 
     async def submit(self, request: DecisionRequest) -> CycleReceipt:
         admission = self._admission
@@ -104,19 +112,26 @@ class PaperCycleService:
             from .paper_admission import PaperUnavailable
 
             raise PaperUnavailable("database_unavailable")
-        bundle = self._registry.resolve(request.fixture_id, request.bundle_digest)
+        # A durable replay keeps its idempotency semantics after its fixture retires.
+        try:
+            receipts.get(admission.config.session_id, admission._owner, request.request_id)
+        except KeyError:
+            bundle = self.resolve_fixture(request)
+        else:
+            bundle = None
         header, created = receipts.begin(
             admission.config.session_id,
             admission._owner,
             request.request_id,
             request.payload_digest,
             request.decision.decision_id,
-            bundle.digest,
+            request.bundle_digest,
             claim_owner=str(uuid4()),
             claim_deadline_ns=time.time_ns() + 30_000_000_000,
         )
         if not created:
             return _receipt(header)
+        assert bundle is not None
         try:
             return await self._execute(request, bundle)
         except LedgerConflict:
@@ -155,7 +170,7 @@ class PaperCycleService:
         session_id, owner = admission.config.session_id, admission._owner
         now_ns = time.time_ns()
         try:
-            snapshot = bundle.snapshot(now_ns=now_ns, ttl_ns=60_000_000_000)
+            snapshot = bundle.snapshot(now_ns=now_ns, ttl_ns=PAPER_FIXTURE_TTL_NS)
         except ValueError as error:
             return _receipt(
                 receipts.append(session_id, owner, request.request_id, "rejected", reason=_reason(str(error)))
@@ -269,7 +284,8 @@ class PaperCycleService:
             limit_price=str(mapped.executable_price),
         )
         command = await admission.submit_ai_order(
-            submit, request_digest=request.payload_digest, decision_id=track.decision_id, fixture_digest=bundle.digest
+            submit,
+            AiOrderBinding(request.payload_digest, track.decision_id, bundle.digest, fixture, request.expires_at_ns),
         )
         command_state = command.state.value
         generation = (await admission.status()).generation
@@ -316,28 +332,7 @@ class PaperCycleService:
                 client_order_id=command.native_client_order_id,
                 generation=generation,
             )
-            terminal = {"accepted": "accepted", "partially_filled": "partially_filled", "filled": "filled"}
-            if command_state in terminal:
-                header = receipts.append(
-                    session_id,
-                    owner,
-                    request.request_id,
-                    terminal[command_state],
-                    command_id=command.id,
-                    client_order_id=command.native_client_order_id,
-                    generation=generation,
-                )
-            elif command_state not in {"admitted", "ready", "dispatching"}:
-                header = receipts.append(
-                    session_id,
-                    owner,
-                    request.request_id,
-                    "protected",
-                    reason="unknown_oms_state",
-                    command_id=command.id,
-                    client_order_id=command.native_client_order_id,
-                    generation=generation,
-                )
+            header = receipts.complete_admission(session_id, owner, request.request_id, command.id)
         return _receipt(header)
 
 

@@ -29,8 +29,25 @@ try {
     }`,
   })
   assert.equal(result.ok, true, result.error)
+  assert.equal(result.cleanupConfirmed, true)
   assert.deepEqual(JSON.parse(result.output), { hostFileVisible: false, network: false, rootWritable: false })
   console.log('ok generated code runs with no host filesystem, network, or writable root')
 } finally {
   await rm(directory, { recursive: true, force: true })
 }
+
+const timed = await runAlgorithmSandbox({
+  code: 'export default async () => { await new Promise(resolve => setTimeout(resolve, 60_000)); }',
+  timeoutMs: 2000,
+})
+assert.equal(timed.timedOut, true)
+assert.equal(timed.ok, false)
+assert.equal(timed.cleanupConfirmed, true)
+console.log('ok execution deadline removes the actual container')
+
+const failed = await runAlgorithmSandbox({ code: 'throw new Error("fixture candidate failure")' })
+assert.equal(failed.ok, false)
+assert.equal(failed.timedOut, false)
+assert.equal(failed.cleanupConfirmed, true)
+assert.match(failed.error ?? '', /fixture candidate failure/u)
+console.log('ok abnormal candidate exit is reported and cleaned up')

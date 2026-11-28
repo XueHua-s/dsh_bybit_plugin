@@ -7,35 +7,102 @@
  * runtime's global `fetch`, `node:crypto`, and `AbortSignal`.
  */
 import { createHmac } from 'node:crypto'
-import type { Env, Category, Candle, Ticker, OrderBookSnapshot, FundingRate, Instrument, WalletBalance, ApiKeyInfo, Position, OpenOrder } from './bybit-types.js'
+import type {
+  Env,
+  Category,
+  Candle,
+  Ticker,
+  OrderBookSnapshot,
+  FundingRate,
+  Instrument,
+  WalletBalance,
+  ApiKeyInfo,
+  Position,
+  OpenOrder,
+} from './bybit-types.js'
 import { ENDPOINTS, MARKET_ENDPOINT } from './bybit-constants.js'
-import { BybitError } from './bybit-error.js'
+import { BybitCredentialsUnavailable, BybitError } from './bybit-error.js'
+import { createBybitAccountReads } from './bybit-read-account.js'
+import { requestBybitEnvelope } from './bybit-transport.js'
+import { createBybitMarketReads } from './bybit-read-market.js'
 import { mapInstrument, mapLevels, mapTicker, number as num, toQuery } from './bybit-format.js'
-export { formatQuantity, intervalLabel, intervalMs, normalizeCategory, normalizeInterval, normalizeSymbol, trimNumber } from './bybit-format.js'
+export {
+  formatQuantity,
+  intervalLabel,
+  intervalMs,
+  normalizeCategory,
+  normalizeInterval,
+  normalizeSymbol,
+  trimNumber,
+} from './bybit-format.js'
 export { BybitError } from './bybit-error.js'
 export { ENDPOINTS, INTERVALS, MARKET_ENDPOINT, MARKET_ENDPOINTS } from './bybit-constants.js'
-export type { Env, Category, Candle, Ticker, OrderBookSnapshot, FundingRate, Instrument, WalletBalance, ApiKeyInfo, Position, OpenOrder } from './bybit-types.js'
+export type {
+  Env,
+  Category,
+  Candle,
+  Ticker,
+  OrderBookSnapshot,
+  FundingRate,
+  Instrument,
+  WalletBalance,
+  ApiKeyInfo,
+  Position,
+  OpenOrder,
+} from './bybit-types.js'
 
-/** Split a fetch failure into a readable message. */
-function describeTransportError(error: unknown, endpoint: string): string {
-  const named = error as { name?: string, message?: string, cause?: { code?: string, message?: string } }
-  if (named?.name === 'AbortError' || named?.name === 'TimeoutError') {
-    return `request to ${endpoint} was cancelled or timed out`
-  }
-  const cause = named?.cause?.code ?? named?.cause?.message ?? named?.message
-  return `cannot reach ${endpoint} (${cause ?? 'unknown network error'})`
+type BybitRead = {
+  method: 'GET'
+  base: string
+  path: string
+  params?: Record<string, unknown>
+  signed?: boolean
+  signal?: AbortSignal | undefined
 }
 
 /** Bybit REST client bound to one environment and one API key pair. */
 export class BybitClient {
-  #options: { env: Env, marketEndpoint: string, apiKey: string | undefined, apiSecret: string | undefined, recvWindow: number, timeoutMs: number }
-  #resolveCredentials: (() => Promise<{ apiKey?: string | undefined, apiSecret?: string | undefined }>) | undefined
-  #observeRequest: ((metric: { operation: string, signed: boolean, ok: boolean, latencyMs: number, status?: number }) => void) | undefined
+  #options: {
+    env: Env
+    marketEndpoint: string
+    apiKey: string | undefined
+    apiSecret: string | undefined
+    recvWindow: number
+    timeoutMs: number
+  }
+  #resolveCredentials: (() => Promise<{ apiKey?: string | undefined; apiSecret?: string | undefined }>) | undefined
+  #observeRequest:
+    | ((metric: { operation: string; signed: boolean; ok: boolean; latencyMs: number; status?: number }) => void)
+    | undefined
   #observeQueue: ((depth: number) => void) | undefined
   #inFlight = 0
-  #metrics = { requests: 0, failures: 0, lastRequestLatencyMs: null as number | null, lastSuccessAt: null as number | null, lastErrorAt: null as number | null }
+  #metrics = {
+    requests: 0,
+    failures: 0,
+    lastRequestLatencyMs: null as number | null,
+    lastSuccessAt: null as number | null,
+    lastErrorAt: null as number | null,
+  }
 
-  constructor(options: { env?: Env, marketEndpoint?: string, apiKey?: string | undefined, apiSecret?: string | undefined, recvWindow?: number, timeoutMs?: number, resolveCredentials?: () => Promise<{ apiKey?: string | undefined, apiSecret?: string | undefined }>, observeRequest?: (metric: { operation: string, signed: boolean, ok: boolean, latencyMs: number, status?: number }) => void, observeQueue?: (depth: number) => void } = {}) {
+  constructor(
+    options: {
+      env?: Env
+      marketEndpoint?: string
+      apiKey?: string | undefined
+      apiSecret?: string | undefined
+      recvWindow?: number
+      timeoutMs?: number
+      resolveCredentials?: () => Promise<{ apiKey?: string | undefined; apiSecret?: string | undefined }>
+      observeRequest?: (metric: {
+        operation: string
+        signed: boolean
+        ok: boolean
+        latencyMs: number
+        status?: number
+      }) => void
+      observeQueue?: (depth: number) => void
+    } = {},
+  ) {
     const env = options.env ?? 'demo'
     if (!Object.hasOwn(ENDPOINTS, env)) throw new BybitError(`unknown env "${env}"; use live, demo, or testnet`)
     this.#options = {
@@ -83,14 +150,7 @@ export class BybitClient {
   }
 
   /** Perform one request and unwrap Bybit's envelope. */
-  async #request(input: {
-    method: 'GET'
-    base: string
-    path: string
-    params?: Record<string, unknown>
-    signed?: boolean
-    signal?: AbortSignal | undefined
-  }): Promise<Record<string, unknown>> {
+  async #request(input: BybitRead): Promise<Record<string, unknown>> {
     this.#inFlight += 1
     this.#observeQueue?.(this.#inFlight)
     try {
@@ -101,14 +161,14 @@ export class BybitClient {
     }
   }
 
-  async #performRequest({ method, base, path, params = {}, signed = false, signal }: {
-    method: 'GET'
-    base: string
-    path: string
-    params?: Record<string, unknown>
-    signed?: boolean
-    signal?: AbortSignal | undefined | undefined
-  }): Promise<Record<string, unknown>> {
+  async #performRequest({
+    method,
+    base,
+    path,
+    params = {},
+    signed = false,
+    signal,
+  }: BybitRead): Promise<Record<string, unknown>> {
     const startedAt = Date.now()
     const recordMetric = (ok: boolean) => {
       const latencyMs = Date.now() - startedAt
@@ -128,7 +188,9 @@ export class BybitClient {
       const resolved = await this.#resolveCredentials?.()
       if (resolved !== undefined) this.setCredentials(resolved.apiKey, resolved.apiSecret)
       if (!this.hasCredentials) {
-        throw new BybitError('this call needs a Bybit API key; set the environment-scoped variables or the plugin config fields')
+        throw new BybitCredentialsUnavailable(
+          'this call needs a Bybit API key; set the environment-scoped variables or the plugin config fields',
+        )
       }
       const timestamp = Date.now().toString()
       const signature = createHmac('sha256', this.#options.apiSecret as string)
@@ -142,36 +204,15 @@ export class BybitClient {
 
     const timeout = AbortSignal.timeout(this.#options.timeoutMs)
     const composed = signal === undefined ? timeout : AbortSignal.any([signal, timeout])
-    let response: Response
-    try {
-      response = await fetch(url, { method, headers, signal: composed, redirect: 'error' })
-    } catch (error) {
-      recordMetric(false)
-      throw new BybitError(describeTransportError(error, base), { endpoint: path })
-    }
-
-    const text = await response.text()
-    let payload: Record<string, unknown>
-    try {
-      payload = JSON.parse(text) as Record<string, unknown>
-    } catch {
-      recordMetric(false)
-      throw new BybitError(`Bybit returned a non-JSON response (HTTP ${String(response.status)})`, {
-        endpoint: path, status: response.status,
-      })
-    }
-    if (payload.retCode !== 0) {
-      recordMetric(false)
-      throw new BybitError(`Bybit ${path} failed: ${String(payload.retMsg ?? 'unknown error')} (retCode ${String(payload.retCode)})`, {
-        retCode: Number(payload.retCode), retMsg: String(payload.retMsg ?? ''), endpoint: path, status: response.status,
-      })
-    }
-    recordMetric(true)
-    return (payload.result ?? {}) as Record<string, unknown>
+    return requestBybitEnvelope({ url, base, path, method, headers, signal: composed, recordMetric })
   }
 
   /** Public market request on the live venue. */
-  async publicRequest(path: string, params: Record<string, unknown>, signal?: AbortSignal | undefined | undefined): Promise<Record<string, unknown>> {
+  async publicRequest(
+    path: string,
+    params: Record<string, unknown>,
+    signal?: AbortSignal | undefined | undefined,
+  ): Promise<Record<string, unknown>> {
     return this.#request({ method: 'GET', base: this.#options.marketEndpoint, path, params, signal })
   }
 
@@ -179,12 +220,28 @@ export class BybitClient {
    * Signed read on the selected environment. Exchange writes belong to the
    * engine-owned execution authority and are intentionally unavailable here.
    */
-  async #signedGet(path: string, params: Record<string, unknown>, signal?: AbortSignal | undefined): Promise<Record<string, unknown>> {
+  async #signedGet(
+    path: string,
+    params: Record<string, unknown>,
+    signal?: AbortSignal | undefined,
+  ): Promise<Record<string, unknown>> {
     return this.#request({ method: 'GET', base: this.tradingBase, path, params, signed: true, signal })
   }
 
+  readonly accountReads = createBybitAccountReads((path, query, signal) => this.#signedGet(path, query, signal))
+
+  readonly marketReads = createBybitMarketReads((path, query, signal) => this.publicRequest(path, query, signal))
+
   /** 24h ticker snapshot for one symbol. */
-  async ticker({ category, symbol, signal }: { category: Category, symbol: string, signal?: AbortSignal | undefined }): Promise<Ticker> {
+  async ticker({
+    category,
+    symbol,
+    signal,
+  }: {
+    category: Category
+    symbol: string
+    signal?: AbortSignal | undefined
+  }): Promise<Ticker> {
     const result = await this.publicRequest('/v5/market/tickers', { category, symbol }, signal)
     const row = (result.list as Array<Record<string, unknown>> | undefined)?.[0]
     if (row === undefined) throw new BybitError(`Bybit returned no ticker for ${symbol}`)
@@ -192,14 +249,20 @@ export class BybitClient {
   }
 
   /** One public 24-hour market snapshot for every symbol in a category. */
-  async tickers({ category, signal }: { category: Category, signal?: AbortSignal | undefined }): Promise<Ticker[]> {
+  async tickers({ category, signal }: { category: Category; signal?: AbortSignal | undefined }): Promise<Ticker[]> {
     const result = await this.publicRequest('/v5/market/tickers', { category }, signal)
-    const rows = Array.isArray(result.list) ? result.list as Array<Record<string, unknown>> : []
-    return rows.map(row => mapTicker(row, category))
+    const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
+    return rows.map((row) => mapTicker(row, category))
   }
 
   /** Candles as oldest-first bars. Bybit returns newest first; this reverses it. */
-  async klines({ category, symbol, interval, limit = 200, signal }: {
+  async klines({
+    category,
+    symbol,
+    interval,
+    limit = 200,
+    signal,
+  }: {
     category: Category
     symbol: string
     interval: string
@@ -212,15 +275,25 @@ export class BybitClient {
       signal,
     )
     const rows = Array.isArray(result.list) ? (result.list as string[][]) : []
-    const bars: Candle[] = rows.map(row => ({
-      t: Number(row[0]), o: num(row[1]), h: num(row[2]), l: num(row[3]), c: num(row[4]), v: num(row[5]),
+    const bars: Candle[] = rows.map((row) => ({
+      t: Number(row[0]),
+      o: num(row[1]),
+      h: num(row[2]),
+      l: num(row[3]),
+      c: num(row[4]),
+      v: num(row[5]),
     }))
     bars.sort((left, right) => left.t - right.t)
     return bars
   }
 
   /** Top-of-book depth for one symbol. */
-  async orderbook({ category, symbol, limit = 10, signal }: {
+  async orderbook({
+    category,
+    symbol,
+    limit = 10,
+    signal,
+  }: {
     category: Category
     symbol: string
     limit?: number
@@ -241,7 +314,12 @@ export class BybitClient {
   }
 
   /** Recent funding settlements for a perpetual. */
-  async funding({ category, symbol, limit = 8, signal }: {
+  async funding({
+    category,
+    symbol,
+    limit = 8,
+    signal,
+  }: {
     category: Category
     symbol: string
     limit?: number
@@ -253,7 +331,7 @@ export class BybitClient {
       signal,
     )
     const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
-    return rows.map(row => ({
+    return rows.map((row) => ({
       symbol: String(row.symbol),
       ratePct: num(row.fundingRate) * 100,
       time: Number(row.fundingRateTimestamp),
@@ -261,7 +339,15 @@ export class BybitClient {
   }
 
   /** Contract or spot instrument metadata, including quantity and price steps. */
-  async instrument({ category, symbol, signal }: { category: Category, symbol: string, signal?: AbortSignal | undefined }): Promise<Instrument> {
+  async instrument({
+    category,
+    symbol,
+    signal,
+  }: {
+    category: Category
+    symbol: string
+    signal?: AbortSignal | undefined
+  }): Promise<Instrument> {
     const result = await this.publicRequest('/v5/market/instruments-info', { category, symbol }, signal)
     const row = (result.list as Array<Record<string, unknown>> | undefined)?.[0]
     if (row === undefined) throw new BybitError(`unknown ${category} symbol ${symbol}`)
@@ -269,13 +355,21 @@ export class BybitClient {
   }
 
   /** Read the complete Bybit instrument catalogue, following every cursor page. */
-  async instruments({ category, limit = 1000, signal }: { category: Category, limit?: number, signal?: AbortSignal | undefined }): Promise<Instrument[]> {
+  async instruments({
+    category,
+    limit = 1000,
+    signal,
+  }: {
+    category: Category
+    limit?: number
+    signal?: AbortSignal | undefined
+  }): Promise<Instrument[]> {
     const instruments = new Map<string, Instrument>()
     const cursors = new Set<string>()
     let cursor: string | undefined
     for (let page = 0; page < 20; page += 1) {
       const result = await this.publicRequest('/v5/market/instruments-info', { category, limit, cursor }, signal)
-      const rows = Array.isArray(result.list) ? result.list as Array<Record<string, unknown>> : []
+      const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
       for (const row of rows) {
         const instrument = mapInstrument(row, category)
         instruments.set(instrument.symbol, instrument)
@@ -294,7 +388,10 @@ export class BybitClient {
    * classic one, so the unified view is tried first and the answer reports which
    * account type replied.
    */
-  async walletBalance({ accountType, signal }: { accountType?: string, signal?: AbortSignal | undefined } = {}): Promise<WalletBalance> {
+  async walletBalance({
+    accountType,
+    signal,
+  }: { accountType?: string; signal?: AbortSignal | undefined } = {}): Promise<WalletBalance> {
     const candidates = accountType === undefined ? ['UNIFIED', 'CONTRACT', 'SPOT'] : [accountType]
     let lastError: unknown
     for (const type of candidates) {
@@ -310,8 +407,8 @@ export class BybitClient {
           totalEquityUsd: num(account.totalEquity),
           availableUsd: num(account.totalAvailableBalance),
           coins: coins
-            .filter(coin => num(coin.walletBalance) !== 0)
-            .map(coin => ({
+            .filter((coin) => num(coin.walletBalance) !== 0)
+            .map((coin) => ({
               coin: String(coin.coin),
               walletBalance: num(coin.walletBalance),
               usdValue: num(coin.usdValue),
@@ -351,13 +448,17 @@ export class BybitClient {
   }
 
   /** Open perpetual positions. */
-  async positions({ category = 'linear', symbol, signal }: { category?: Category, symbol?: string, signal?: AbortSignal | undefined } = {}): Promise<Position[]> {
+  async positions({
+    category = 'linear',
+    symbol,
+    signal,
+  }: { category?: Category; symbol?: string; signal?: AbortSignal | undefined } = {}): Promise<Position[]> {
     const scope = symbol === undefined ? { settleCoin: 'USDT' } : { symbol }
     const result = await this.#signedGet('/v5/position/list', { category, ...scope }, signal)
     const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
     return rows
-      .filter(position => num(position.size) !== 0)
-      .map(position => ({
+      .filter((position) => num(position.size) !== 0)
+      .map((position) => ({
         symbol: String(position.symbol),
         side: String(position.side),
         size: num(position.size),
@@ -372,13 +473,16 @@ export class BybitClient {
   }
 
   /** Open orders. */
-  async openOrders({ category = 'linear', symbol, signal }: { category?: Category, symbol?: string, signal?: AbortSignal | undefined } = {}): Promise<OpenOrder[]> {
-    const scope = symbol === undefined
-      ? category === 'linear' ? { settleCoin: 'USDT' } : { baseCoin: 'USDT' }
-      : { symbol }
+  async openOrders({
+    category = 'linear',
+    symbol,
+    signal,
+  }: { category?: Category; symbol?: string; signal?: AbortSignal | undefined } = {}): Promise<OpenOrder[]> {
+    const scope =
+      symbol === undefined ? (category === 'linear' ? { settleCoin: 'USDT' } : { baseCoin: 'USDT' }) : { symbol }
     const result = await this.#signedGet('/v5/order/realtime', { category, ...scope }, signal)
     const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
-    return rows.map(order => ({
+    return rows.map((order) => ({
       orderId: String(order.orderId),
       symbol: String(order.symbol),
       side: String(order.side),
@@ -390,5 +494,4 @@ export class BybitClient {
       createdTime: Number(order.createdTime),
     }))
   }
-
 }

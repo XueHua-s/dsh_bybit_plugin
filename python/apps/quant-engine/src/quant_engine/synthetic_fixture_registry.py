@@ -9,15 +9,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from types import MappingProxyType
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from quant_execution.paper_models import PaperFixture
 
 from .strategy_selector import Regime, SelectionCandidate
 
-if TYPE_CHECKING:
-    from .paper_config import PaperConfig
-
+PAPER_FIXTURE_TTL_NS = 60_000_000_000
 _SYMBOL = re.compile(r"^[A-Z0-9]+(?:[-._][A-Z0-9]+)*$")
 _FIXTURE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
 _MAX_BARS_PER_SYMBOL = 32
@@ -421,62 +419,3 @@ class SyntheticFixtureRegistry:
 
     def snapshot(self, fixture_id: str, *, now_ns: int, ttl_ns: int) -> dict[str, object]:
         return self.resolve(fixture_id).snapshot(now_ns=now_ns, ttl_ns=ttl_ns)
-
-
-def builtin_synthetic_fixture_registry(config: PaperConfig) -> SyntheticFixtureRegistry:
-    """Build the one trusted fixture bundle used by the paper service.
-
-    The bundle is deliberately derived from the already-created ``synthetic_config``
-    fixture.  It does not read a file, call a network, or accept strategy/market
-    data from a caller.  The public API still requires an explicit ``PaperConfig``
-    so tests and launchers cannot accidentally provision an exchange fixture.
-    """
-
-    from .paper_config import PaperConfig
-
-    if type(config) is not PaperConfig or config.policy.environment != "internal_paper":
-        raise ValueError("builtin_fixture_requires_internal_paper")
-    fixtures = config.fixtures
-    if len(fixtures) != 1 or fixtures[0].instrument.symbol != "BTCUSDT":
-        raise ValueError("builtin_fixture_requires_canonical_instrument")
-    fixture = fixtures[0]
-    stamp = fixture.initial_depth.timestamp_ns
-    if stamp <= 32_000_000_000:
-        raise ValueError("builtin_fixture_timestamp_unavailable")
-
-    bars: list[SyntheticBar] = []
-    for index in range(32):
-        timestamp_ns = stamp - (31 - index) * 1_000_000_000
-        close = Decimal(49900) + Decimal(index * 5)
-        bars.append(
-            SyntheticBar(
-                timestamp_ns,
-                close - Decimal(1),
-                close + Decimal(2),
-                close - Decimal(2),
-                close,
-                Decimal(10),
-            )
-        )
-    evidence = SyntheticSelectionEvidence(
-        "sma_cross",
-        "0.1.0",
-        "fixture-approval:builtin-synthetic",
-        1.0,
-        0.8,
-        2.0,
-        "fixture-evidence:builtin-synthetic",
-        stamp - 1_000_000_000,
-        stamp + 60_000_000_000,
-        64,
-        (Regime.TREND_UP, Regime.TREND_DOWN, Regime.RANGE, Regime.VOLATILE),
-        True,
-    )
-    bundle = PaperFixtureBundle(
-        "builtin-synthetic",
-        (fixture,),
-        {fixture.instrument.symbol: tuple(bars)},
-        {fixture.instrument.symbol: (evidence,)},
-        (),
-    )
-    return SyntheticFixtureRegistry((bundle,))

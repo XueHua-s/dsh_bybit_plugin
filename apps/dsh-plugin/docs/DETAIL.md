@@ -2,11 +2,30 @@
 
 A Bybit toolkit for DeepSeek Harness: the agent can read live market data, backtest a
 strategy on real candles, run an **AI decision track** whose views are journaled and scored,
-run a simulated USDT book, and validate exchange-order intent as a preview. Exchange writes
-are unavailable in this Bundle. A **Bybit** entry in the sidebar opens a read-only panel with the candle chart, the AI
-decision card, the paper book, and the last backtest. Symbol, market, and timeframe controls
-on that panel change only the displayed market data; they do not select a coin, direction, size,
-or other AI decision input.
+run a simulated USDT book, and validate exchange-order intent as a preview. An independently
+launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** entry in the sidebar opens a dashboard with the candle chart, the AI decision card, the paper book, and the last backtest. Chart symbol, market, and timeframe controls change the displayed market data.
+
+- **Instruments and watchlist** shows spot and USDT perpetual listings, trading status,
+  price ticks, quantity steps and minimums. Search covers the entire category, including
+  results from later exchange pages. Save up to 24 selections across markets and pages.
+  The Host stores the display preference beside its state file, separately for each environment. This view
+  uses public Testnet data in a Testnet Profile and public Mainnet data in Demo and Live.
+- **AI research team** displays Testnet research job progress, analyst reports and advisory
+  conclusions. Open the latest job or look up an earlier report by its job ID. Stored job
+  metadata identifies the provider and model used for each job.
+- **Strategy center** reads installed strategy versions, completed replay reports and retained
+  research candidates. With Testnet native observation configured, it shows authorized versions
+  and up to 12 recorded strategy plans with their order receipts and planned portfolio weights.
+- **Risk management** reads the configured Testnet or Mainnet owner's policy, signed exposure,
+  order reservations and up to 20 recent risk, emergency or authorization events. Account evidence
+  expires after 30 seconds. AI simulation limits have their own section. The emergency button prepares
+  a scoped DSH conversation draft for the operator to send and review through the one-time approval flow.
+- **Settings** shows the active environment, default instrument, analysis intervals, simulated risk limits,
+  and automation state. It links to the individual strategy versions and native risk settings. An
+  explicit API permission check returns the key's access mode and supported permission flags.
+- **Exchange history** searches Bybit for closed USDT perpetual orders or fills through the configured native
+  account owner. Select a UTC date range of up to seven days. Pagination retains the selected range and
+  omits duplicated records from later pages. Run a fresh search after the page handle expires.
 
 - **Market data** — ticker, candles, order book, funding history, and instrument rules for
   USDT perpetuals (`linear`) and spot. Public data is always read from the live venue, so a
@@ -95,6 +114,9 @@ profile's `cordis.patch.yml`).
 | `recvWindowMs` | `5000` | Signed-request receive window |
 | `timeoutMs` | `15000` | Per-request HTTP timeout |
 | `stateFile` | `$DSH_HOME/bybit-quant/state.json` | Testnet/demo paper book and journal; `env: live` defaults to `$DSH_HOME/bybit-quant/live/state.json` |
+| `mainnetStatusBaseUrl` | `http://127.0.0.1:8768` | Loopback origin for the independently configured Mainnet owner |
+| `mainnetSessionId`, `mainnetObservationSocket` | — | Owner session and private observation socket |
+| `mainnetControlSocket` | — | Separate private socket for Mainnet activation, stop, emergency cancellation and position reduction, backed by DSH one-time approval |
 | `aiEnabled` | `true` | Turns the AI decision track on or off |
 | `aiStartEquity` | `paperBalanceUsd` | Starting equity of the AI track |
 | `aiRiskPerTradePct` | `1` | A stop hit may cost at most this share of equity; enforced in code |
@@ -125,11 +147,17 @@ keys after an update. The plugin ignores those keys; no configuration option ena
 
 - Trading state lives under `$DSH_HOME/bybit-quant/`, never in your workspace. Mainnet credentials and state use the separate `live/` subdirectory by default; explicit `credentialsFile` or `stateFile` settings override those paths.
 - The panel is **read-only**: no browser path can place an order or move the paper book.
+- In Testnet and live Profiles, **Account and trading** reads the Profile's reconciled owner and shows USD equity, USDT balances and P&L, signed positions and working orders, and recent managed-order fills.
 - The plugin validates preview quantities against the instrument step, minimum quantity,
   minimum notional, and `maxOrderNotionalUsd`; this ceiling is preview-only and grants no
   exchange execution capability.
-- The shipped Bundle uses `[TESTNET]`; Testnet credentials and read requests stay on the Testnet host.
-  Mainnet reads require separate environment-scoped credentials; exchange writes remain unavailable.
+- The shipped Bundle uses `[TESTNET]`. Mainnet requires a live Profile and separate credentials.
+  Mainnet order admission defaults to protected. `quant_enable_live_trading` requests bounded activation,
+  `quant_get_mainnet_observation` reports readiness and cancellation progress, and `quant_stop_trading` revokes new entry.
+  `quant_emergency_stop` also authorizes cancellation of tracked working orders.
+  `quant_reduce_mainnet_position` requests independent approval for one reduce-only IOC limit order and revokes entry at confirmation.
+  In a live Profile, **System and runtime status** includes a read-only **Check Mainnet** action.
+  The separate operator order socket belongs to the owner process.
 - Credential loading fails closed: a missing or malformed file, environment mismatch, partial
   environment pair, or partial Harness Credential Store pair is rejected. Key and secret halves
   are never combined across sources.

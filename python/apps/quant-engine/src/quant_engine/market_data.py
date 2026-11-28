@@ -11,16 +11,23 @@ import asyncio
 import json
 import random
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
-from typing import Protocol, cast
+from decimal import Decimal
+from typing import Literal, Protocol, cast
 
 import websockets.asyncio.client
+from quant_strategies.venue_observation import PerpetualTick
+
+from .bybit_liquidations import BybitLiquidations, LiquidationWindow
+from .bybit_order_book import ORDER_BOOK_DEPTH, BybitOrderBook, OrderBookSnapshot
+from .bybit_public_trades import BybitPublicTrades, PublicTradeWindow
+from .market_derivatives import DerivativeFields, InterestHistory
+from .market_wire import decode_frame, market_number, plausible_event_time, sequence, timestamp_ms
 
 
 class WebSocketConnection(Protocol):
-    async def send(self, data: str) -> None: ...
+    async def send(self, data: str, /) -> None: ...
 
     async def recv(self) -> str | bytes: ...
 
@@ -29,9 +36,6 @@ class WebSocketConnection(Protocol):
 
 Connector = Callable[[str], Awaitable[WebSocketConnection]]
 Sleeper = Callable[[float], Awaitable[None]]
-
-# Keep untrusted epoch milliseconds within datetime year 9999 and numeric consumer bounds.
-_MAX_EVENT_TIME_MS = 253402300799999
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +48,10 @@ class TickerEvent:
     ask_price: Decimal | None
     event_time_ms: int
     received_at: str
+    kind: Literal["snapshot", "delta"] = "snapshot"
+    generation: int = 0
+    sequence: int | None = None
+    derivatives: DerivativeFields = field(default_factory=DerivativeFields)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,12 +65,12 @@ class MarketDataHealth:
     last_event_at: str | None
 
 
-def _connect(url: str) -> Awaitable[WebSocketConnection]:
-    return cast(Awaitable[WebSocketConnection], websockets.asyncio.client.connect(url))
+async def _connect(url: str) -> WebSocketConnection:
+    return await websockets.asyncio.client.connect(url, proxy=None)
 
 
 class BybitMarketDataAdapter:
-    """Subscribe to public Testnet tickers with bounded, graceful lifecycle."""
+    """Subscribe to public Testnet market data with bounded recovery and shutdown."""
 
     TESTNET_URL = "wss://stream-testnet.bybit.com/v5/public/linear"
 
@@ -74,12 +82,29 @@ class BybitMarketDataAdapter:
         max_backoff: float = 30.0,
         jitter: Callable[[], float] = random.random,
         sleeper: Sleeper = asyncio.sleep,
+        subscribe_order_book: bool = False,
+        subscribe_liquidations: bool = False,
+        subscribe_trades: bool = False,
+        heartbeat_interval: float = 20.0,
+        idle_timeout: float = 45.0,
     ) -> None:
         if queue_size < 1:
             raise ValueError("queue_size must be positive")
         if max_backoff <= 0:
             raise ValueError("max_backoff must be positive")
+        if not 0 < heartbeat_interval < idle_timeout:
+            raise ValueError("heartbeat must fit inside the stream idle timeout")
         self._connector = connector
+        self._subscribe_order_book = subscribe_order_book
+        self._subscribe_liquidations = subscribe_liquidations
+        self._subscribe_trades = subscribe_trades
+        self._heartbeat_interval = heartbeat_interval
+        self._idle_timeout = idle_timeout
+        self._generation = 0
+        self._books: dict[str, BybitOrderBook] = {}
+        self._liquidations: BybitLiquidations | None = None
+        self._trades: BybitPublicTrades | None = None
+        self._interest = InterestHistory()
         self._events: asyncio.Queue[TickerEvent] = asyncio.Queue(maxsize=queue_size)
         self._max_backoff = max_backoff
         self._jitter = jitter
@@ -145,33 +170,63 @@ class BybitMarketDataAdapter:
             last_event_at=self._last_event_at,
         )
 
+    def is_current(self, event: TickerEvent) -> bool:
+        return self._state == "connected" and event.generation == self._generation
+
+    def order_book(self, symbol: str) -> OrderBookSnapshot | None:
+        book = self._books.get(f"orderbook.{ORDER_BOOK_DEPTH}.{symbol}")
+        if self._state == "connected" and book is not None:
+            return book.snapshot
+        return None
+
+    def liquidations(self, symbol: str) -> LiquidationWindow | None:
+        feed = self._liquidations
+        return feed.window(symbol) if self._state == "connected" and feed is not None else None
+
+    def trades(self, symbol: str) -> PublicTradeWindow | None:
+        feed = self._trades
+        return feed.window(symbol) if self._state == "connected" and feed is not None else None
+
+    def interest_reference(self, event: TickerEvent) -> PerpetualTick | None:
+        return self._interest.reference(event.symbol, event.event_time_ms) if self.is_current(event) else None
+
     async def _run(self, symbols: tuple[str, ...]) -> None:
-        topics = [f"tickers.{symbol}" for symbol in symbols]
+        latest: dict[str, TickerEvent] = {}
         backoff = 0.5
         try:
             while not self._closed:
                 socket: WebSocketConnection | None = None
+                parsed_before = self._parsed
                 try:
                     self._state = "connecting"
+                    self._generation += 1
+                    self._books = (
+                        {f"orderbook.{ORDER_BOOK_DEPTH}.{symbol}": BybitOrderBook(symbol) for symbol in symbols}
+                        if self._subscribe_order_book
+                        else {}
+                    )
+                    self._liquidations = BybitLiquidations(symbols) if self._subscribe_liquidations else None
+                    self._trades = BybitPublicTrades(symbols) if self._subscribe_trades else None
+                    self._interest = InterestHistory()
+                    # Obsolete events cannot delay a replacement snapshot.
+                    while not self._events.empty():
+                        self._events.get_nowait()
                     socket = await self._connector(self.TESTNET_URL)
+                    topics = [*(f"tickers.{symbol}" for symbol in symbols), *self._books]
+                    for feed in (self._liquidations, self._trades):
+                        if feed is not None:
+                            topics.extend(feed.topics)
+                    async with asyncio.timeout(self._heartbeat_interval):
+                        await socket.send(json.dumps({"op": "subscribe", "args": topics}))
                     self._state = "connected"
-                    await socket.send(json.dumps({"op": "subscribe", "args": topics}))
-                    backoff = 0.5
-                    while not self._closed:
-                        raw = await socket.recv()
-                        self._received += 1
-                        event = self._parse(raw)
-                        if event is None:
-                            self._discarded += 1
-                            continue
-                        await self._events.put(event)
-                        self._parsed += 1
-                        self._last_event_at = event.received_at
+                    await self._pump(socket, symbols, latest)
                 except (ConnectionError, OSError, RuntimeError, websockets.exceptions.WebSocketException):
                     if self._closed:
                         break
                     self._state = "reconnecting"
                     self._reconnects += 1
+                    if self._parsed > parsed_before:
+                        backoff = 0.5
                 finally:
                     # Only this worker owns sockets, including during cancellation.
                     if socket is not None:
@@ -199,78 +254,148 @@ class BybitMarketDataAdapter:
             return
         self._state = "closed" if self._closed else "stopped"
 
+    async def _pump(
+        self, socket: WebSocketConnection, symbols: tuple[str, ...], latest: dict[str, TickerEvent]
+    ) -> None:
+        loop = asyncio.get_running_loop()
+        started_at = loop.time()
+        next_ping = started_at + self._heartbeat_interval
+        bootstrap_deadline = started_at + self._idle_timeout
+        deadlines = dict.fromkeys(symbols, bootstrap_deadline)
+        pending_books = set(self._books)
+        feeds = tuple(feed for feed in (self._liquidations, self._trades) if feed is not None)
+        ticker_topics = {f"tickers.{symbol}": symbol for symbol in symbols}
+        while not self._closed:
+            now = loop.time()
+            idle_deadline = min(deadlines.values())
+            if pending_books or any(not feed.ready for feed in feeds):
+                idle_deadline = min(idle_deadline, bootstrap_deadline)
+            if now >= idle_deadline:
+                raise ConnectionError("public market stream timed out")
+            if now >= next_ping:
+                async with asyncio.timeout_at(idle_deadline):
+                    await socket.send('{"op":"ping"}')
+                next_ping = loop.time() + self._heartbeat_interval
+            wait = asyncio.timeout_at(min(next_ping, idle_deadline))
+            try:
+                async with wait:
+                    raw = await socket.recv()
+            except TimeoutError:
+                if not wait.expired():
+                    raise
+                continue
+            frame = decode_frame(raw)
+            if frame.get("op") == "subscribe":
+                if frame.get("success") is False:
+                    raise ConnectionError("public subscription rejected")
+                if frame.get("success") is True:
+                    for feed in feeds:
+                        feed.acknowledge()
+            topic = frame.get("topic")
+            if any(feed.consume(topic, frame) for feed in feeds):
+                continue
+            if isinstance(topic, str) and topic in self._books:
+                book = self._books[topic]
+                book.apply(frame)
+                if book.snapshot is not None:
+                    pending_books.discard(topic)
+                continue
+            self._received += 1
+            symbol = ticker_topics.get(topic) if isinstance(topic, str) else None
+            previous = latest.get(symbol) if symbol is not None else None
+            event = self._parse(frame) if symbol is not None else None
+            if event is None:
+                self._discarded += 1
+                if previous is not None and previous.generation == self._generation:
+                    raise ConnectionError("invalid subscribed ticker frame")
+                continue
+            event = self._advance_ticker(previous, event)
+            if event is None:
+                self._discarded += 1
+                continue
+            if self._events.full():
+                # Give the consumer until the next heartbeat. Reconnect if input remains blocked.
+                async with asyncio.timeout_at(min(next_ping, idle_deadline)):
+                    await self._events.put(event)
+            else:
+                self._events.put_nowait(event)
+            self._interest.observe(event.symbol, event.derivatives.tick(event.event_time_ms))
+            latest[event.symbol] = event
+            self._parsed += 1
+            self._last_event_at = event.received_at
+            deadlines[event.symbol] = loop.time() + self._idle_timeout
+
+    def _advance_ticker(self, previous: TickerEvent | None, event: TickerEvent) -> TickerEvent | None:
+        base = previous if previous is not None and previous.generation == self._generation else None
+        if not plausible_event_time(event.event_time_ms, datetime.now(UTC)):
+            if base is not None:
+                raise ConnectionError("invalid subscribed ticker time")
+            return None
+        if previous is not None and event.event_time_ms < previous.event_time_ms:
+            return None
+        if (
+            base is not None
+            and base.sequence is not None
+            and event.sequence is not None
+            and event.sequence <= base.sequence
+        ):
+            return None
+        if event.kind == "snapshot":
+            last_sequence = base.sequence if base is not None else None
+            return replace(
+                event, generation=self._generation, sequence=last_sequence if event.sequence is None else event.sequence
+            )
+        if base is None:
+            return None
+        return replace(
+            event,
+            generation=self._generation,
+            last_price=base.last_price if event.last_price is None else event.last_price,
+            bid_price=base.bid_price if event.bid_price is None else event.bid_price,
+            ask_price=base.ask_price if event.ask_price is None else event.ask_price,
+            derivatives=base.derivatives.with_delta(event.derivatives),
+            sequence=base.sequence if event.sequence is None else event.sequence,
+        )
+
     @staticmethod
     async def _close_socket(socket: WebSocketConnection) -> None:
         async with asyncio.timeout(5):
             await socket.close()
 
     @staticmethod
-    def _parse(raw: str | bytes) -> TickerEvent | None:
-        try:
-            decoded = json.loads(raw.decode() if isinstance(raw, bytes) else raw, parse_float=Decimal)
-        except (UnicodeDecodeError, json.JSONDecodeError):
+    def _parse(frame: Mapping[str, object]) -> TickerEvent | None:
+        topic = frame.get("topic")
+        kind = frame.get("type")
+        if not isinstance(topic, str) or not topic.startswith("tickers.") or (kind != "snapshot" and kind != "delta"):
             return None
-        if not isinstance(decoded, dict) or not isinstance(decoded.get("topic"), str):
-            return None
-        topic = decoded["topic"]
-        if not topic.startswith("tickers."):
-            return None
-        topic_symbol = topic.removeprefix("tickers.").strip()
+        topic_symbol = topic.removeprefix("tickers.")
         if not topic_symbol:
             return None
-        payload = decoded.get("data")
-        if isinstance(payload, dict):
-            item = cast(Mapping[str, object], payload)
-        elif isinstance(payload, list) and payload and isinstance(payload[0], dict):
-            item = cast(Mapping[str, object], payload[0])
-        else:
+        payload = frame.get("data")
+        if isinstance(payload, list) and payload:
+            payload = payload[0]
+        if not isinstance(payload, dict):
             return None
-        symbol = item.get("symbol")
-        if "symbol" not in item:
-            symbol = topic_symbol
-        elif not isinstance(symbol, str) or not symbol.strip():
-            return None
-        else:
-            symbol = symbol.strip()
+        item = cast(Mapping[str, object], payload)
+        symbol = item.get("symbol", topic_symbol)
         if symbol != topic_symbol:
             return None
-        event_time = decoded.get("ts")
-        if isinstance(event_time, bool) or not isinstance(event_time, (int, Decimal)):
+        event_time = timestamp_ms(frame.get("ts"))
+        cross_sequence = sequence(frame.get("cs"))
+        if event_time is None or ("cs" in frame and cross_sequence is None):
             return None
-        if isinstance(event_time, Decimal) and (
-            not event_time.is_finite() or event_time != event_time.to_integral_value()
-        ):
+        keys = ("lastPrice", "bid1Price", "ask1Price")
+        prices = tuple(market_number(item.get(key)) for key in keys)
+        if any(key in item and price is None for key, price in zip(keys, prices, strict=True)):
             return None
-        if event_time <= 0 or event_time > _MAX_EVENT_TIME_MS:
-            return None
-
-        def number(key: str) -> Decimal | None:
-            value = item.get(key)
-            if value is None or isinstance(value, bool):
-                return None
-            if not isinstance(value, (int, Decimal, str)):
-                return None
-            text = str(value)
-            if len(text) > 64:
-                return None
-            try:
-                parsed = Decimal(text)
-            except InvalidOperation:
-                return None
-            if not parsed.is_finite() or parsed <= 0 or abs(parsed.adjusted()) > 100:
-                return None
-            return parsed
-
-        prices = tuple(number(key) for key in ("lastPrice", "bid1Price", "ask1Price"))
-        for key, price in zip(("lastPrice", "bid1Price", "ask1Price"), prices, strict=True):
-            if key in item and price is None:
-                return None
-
         return TickerEvent(
-            symbol=symbol,
+            symbol=topic_symbol,
             last_price=prices[0],
             bid_price=prices[1],
             ask_price=prices[2],
-            event_time_ms=int(event_time),
+            event_time_ms=event_time,
             received_at=datetime.now(UTC).isoformat(),
+            kind="snapshot" if kind == "snapshot" else "delta",
+            sequence=cross_sequence,
+            derivatives=DerivativeFields.from_wire(item),
         )

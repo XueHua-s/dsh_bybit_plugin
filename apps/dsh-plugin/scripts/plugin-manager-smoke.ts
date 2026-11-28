@@ -8,20 +8,39 @@
  * not a simulated pass.
  */
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { throws } from 'node:assert/strict'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { pnpmEnvironment } from './pnpm-environment.ts'
+import { smokeHost } from './plugin-manager-host-smoke.ts'
+import { PRODUCT_SKILL_NAMES, PRODUCT_SKILL_PROVIDER } from '../dist/lib/product-skills.js'
+import { inspectBundleArchive } from './bundle-archive.ts'
 
-const root = resolve(decodeURIComponent(new URL('..', import.meta.url).pathname))
+const root = fileURLToPath(new URL('..', import.meta.url))
 const packageName = '@bybit-quant/dsh-plugin'
+const upgradeSkillMarker = 'Synthetic lifecycle check for the upgraded Skill body.'
 const tempHome = mkdtempSync(join(tmpdir(), 'bybit-dsh-plugin-smoke-'))
 const userState = join(tempHome, 'bybit-quant')
 const stateFiles: Array<readonly [string, string]> = [
-  ['credentials.testnet', 'synthetic-testnet-credential-sentinel'],
-  ['state.json', '{"paper":{"balanceUsd":10000,"history":["fixture"]}}'],
-  ['strategy-config.json', '{"version":1,"strategy":"fixture"}'],
+  ['credentials.json', '{"env":"testnet","fixture":"credentials"}'],
+  ['oauth-token.json', '{"fixture":"oauth"}'],
+  [
+    'state.json',
+    '{"version":1,"watchlist":["BTCUSDT"],"strategy":{"capitalFraction":0.01},"paper":{"trades":[{"note":"fixture"}]}}',
+  ],
+  ['state.json.dashboard-watchlist-testnet.json', '{"version":1,"entries":[{"category":"spot","symbol":"ETHUSDT"}]}'],
+  ['research-team/394156cd-99e4-4832-bd76-79366904f281.terminal.json', '{"fixture":"research audit record"}'],
+  ['research-team/latest.json', '"394156cd-99e4-4832-bd76-79366904f281"'],
+  ['live/credentials.json', '{"env":"live","fixture":"credentials"}'],
+  ['live/oauth-token.json', '{"fixture":"oauth-live"}'],
+  ['live/state.json', '{"version":1,"paper":{"trades":[{"note":"live-fixture"}]}}'],
+  [
+    'live/state.json.dashboard-watchlist-live.json',
+    '{"version":1,"entries":[{"category":"linear","symbol":"BTCUSDT"}]}',
+  ],
 ]
 
 function sha256(path: string): string {
@@ -36,7 +55,8 @@ function command(binary: string, args: string[], label: string): string {
   const result = spawnSync(binary, args, {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, DSH_HOME: tempHome },
+    env: { ...pnpmEnvironment(), HOME: tempHome, DSH_HOME: tempHome },
+    timeout: 60_000,
   })
   if (result.status !== 0) {
     const detail = `${result.stderr ?? ''}`.trim().split('\n').slice(-3).join(' ')
@@ -65,17 +85,24 @@ function packArtifact(): string {
     env: pnpmEnvironment(),
   })
   if (result.status !== 0) throw new Error(`pnpm pack failed: ${(result.stderr ?? '').trim()}`)
-  const archive = readdirSync(packedDir).find(file => file.endsWith('.tgz'))
+  const archive = readdirSync(packedDir).find((file) => file.endsWith('.tgz'))
   if (archive === undefined) throw new Error('pnpm pack produced no archive')
   return join(packedDir, archive)
 }
 
-/** Build a second local archive without changing the checked-in package version. */
-function packUpgradeArtifact(sourceArchive: string): { archive: string, previousVersion: string, version: string } {
+function extractPackage(sourceArchive: string): string {
   const stage = mkdtempSync(join(tempHome, 'upgrade-stage-'))
   const extract = spawnSync('tar', ['-xzf', sourceArchive, '-C', stage], { encoding: 'utf8' })
   if (extract.status !== 0) throw new Error(`tar extract failed: ${(extract.stderr ?? '').trim()}`)
-  const packageDir = join(stage, 'package')
+  return join(stage, 'package')
+}
+
+/** Pack a synthetic upgrade, or a deliberately invalid Bundle for rollback testing. */
+function packUpgradeArtifact(
+  sourceArchive: string,
+  broken = false,
+): { archive: string; previousVersion: string; version: string } {
+  const packageDir = extractPackage(sourceArchive)
   const packageFile = join(packageDir, 'package.json')
   const manifest = JSON.parse(readFileSync(packageFile, 'utf8')) as Record<string, unknown>
   const currentVersion = manifest.version
@@ -86,11 +113,23 @@ function packUpgradeArtifact(sourceArchive: string): { archive: string, previous
   const major = parts[0]
   const minor = parts[1]
   const patch = Number(parts[2])
-  if (major === undefined || minor === undefined || !Number.isSafeInteger(patch) || patch < 0 || patch >= Number.MAX_SAFE_INTEGER) {
+  if (
+    major === undefined ||
+    minor === undefined ||
+    !Number.isSafeInteger(patch) ||
+    patch < 0 ||
+    patch > Number.MAX_SAFE_INTEGER - 2
+  ) {
     throw new Error('packed Bundle version cannot be incremented safely')
   }
-  const version = `${major}.${minor}.${patch + 1}`
-  writeFileSync(packageFile, `${JSON.stringify({ ...manifest, version }, null, 2)}\n`)
+  const version = `${major}.${minor}.${patch + (broken ? 2 : 1)}`
+  const updated: Record<string, unknown> = { ...manifest, version }
+  if (broken) delete updated.dsh
+  else {
+    const skill = join(packageDir, 'skills', PRODUCT_SKILL_NAMES[0], 'SKILL.md')
+    writeFileSync(skill, `${readFileSync(skill, 'utf8').trimEnd()}\n\n${upgradeSkillMarker}\n`)
+  }
+  writeFileSync(packageFile, `${JSON.stringify(updated, null, 2)}\n`)
   const packedDir = mkdtempSync(join(tempHome, 'packed-upgrade-'))
   const result = spawnSync('pnpm', ['pack', '--pack-destination', packedDir, '--dir', packageDir], {
     cwd: root,
@@ -98,7 +137,7 @@ function packUpgradeArtifact(sourceArchive: string): { archive: string, previous
     env: pnpmEnvironment(),
   })
   if (result.status !== 0) throw new Error(`pnpm pack upgrade failed: ${(result.stderr ?? '').trim()}`)
-  const archive = readdirSync(packedDir).find(file => file.endsWith('.tgz'))
+  const archive = readdirSync(packedDir).find((file) => file.endsWith('.tgz'))
   if (archive === undefined) throw new Error('pnpm pack upgrade produced no archive')
   return { archive: join(packedDir, archive), previousVersion: currentVersion, version }
 }
@@ -110,41 +149,90 @@ function installedVersion(): string {
   return value.version
 }
 
-function main(): void {
+function assertStatePreserved(before: Record<string, string>, operation: string): void {
+  const after = stateHashes()
+  for (const [name, hash] of Object.entries(before)) {
+    if (after[name] !== hash) throw new Error(`user-owned state changed after ${operation}: ${name}`)
+  }
+}
+
+async function main(): Promise<void> {
   const dsh = findDsh()
   if (dsh === undefined) {
     console.error('BLOCKED: official DSH CLI was not found; set DSH_BIN to run this smoke.')
     process.exitCode = 2
     return
   }
-  mkdirSync(userState, { recursive: true, mode: 0o700 })
-  for (const [name, contents] of stateFiles) writeFileSync(join(userState, name), contents, { mode: 0o600 })
+  for (const [name, contents] of stateFiles) {
+    const file = join(userState, name)
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+    writeFileSync(file, contents, { mode: 0o600 })
+  }
   const before = stateHashes()
   const archive = packArtifact()
   const upgrade = packUpgradeArtifact(archive)
   const dshVersion = command(dsh, ['--version'], 'dsh --version').trim().split('\n').at(-1) ?? 'unknown'
   command(dsh, ['plugin', '--profile', 'sdk', 'add', archive], 'plugin install')
   const installedConfig = command(dsh, ['--profile', 'sdk', '--dump-config'], 'installed profile inspection')
-  if (!installedConfig.includes(packageName)) throw new Error('official CLI reported success but the disposable profile does not select the Bundle')
+  if (!installedConfig.includes(packageName))
+    throw new Error('official CLI reported success but the disposable profile does not select the Bundle')
   const installed = installedVersion()
   if (installed !== upgrade.previousVersion) throw new Error(`unexpected installed Bundle version: ${installed}`)
+  assertStatePreserved(before, 'install')
   command(dsh, ['plugin', '--profile', 'sdk', 'add', upgrade.archive], 'plugin upgrade')
   const upgradedConfig = command(dsh, ['--profile', 'sdk', '--dump-config'], 'upgraded profile inspection')
   if (!upgradedConfig.includes(packageName)) throw new Error('upgraded profile no longer selects the Bundle')
   const upgraded = installedVersion()
   if (upgraded !== upgrade.version) throw new Error(`Bundle upgrade did not install ${upgrade.version}`)
-  const afterUpgrade = stateHashes()
-  if (JSON.stringify(before) !== JSON.stringify(afterUpgrade)) throw new Error('user-owned state changed across install/upgrade')
+  assertStatePreserved(before, 'upgrade')
+  command(dsh, ['plugin', '--profile', 'sdk', 'add', archive], 'plugin downgrade')
+  const downgradedConfig = command(dsh, ['--profile', 'sdk', '--dump-config'], 'downgraded profile inspection')
+  if (!downgradedConfig.includes(packageName)) throw new Error('downgraded profile no longer selects the Bundle')
+  const downgraded = installedVersion()
+  if (downgraded !== installed) throw new Error(`Bundle downgrade did not restore ${installed}`)
+  assertStatePreserved(before, 'downgrade')
   command(dsh, ['plugin', '--profile', 'sdk', 'remove', packageName], 'plugin uninstall')
   const removedConfig = command(dsh, ['--profile', 'sdk', '--dump-config'], 'removed profile inspection')
-  if (removedConfig.includes(packageName)) throw new Error('Bundle remains selected in the disposable profile after uninstall')
-  const after = stateHashes()
-  if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error('user-owned state changed across install/remove')
-  console.log(JSON.stringify({ ok: true, dshVersion, package: packageName, lifecycle: ['install', 'upgrade', 'remove'], versions: { installed, upgraded }, selectedAfterInstall: true, selectedAfterUpgrade: true, selectedAfterUninstall: false, statePreserved: true, exchangeRequests: 0, dshHome: '<temporary>' }))
+  if (removedConfig.includes(packageName))
+    throw new Error('Bundle remains selected in the disposable profile after uninstall')
+  assertStatePreserved(before, 'remove')
+  const broken = packUpgradeArtifact(archive, true)
+  inspectBundleArchive(archive)
+  inspectBundleArchive(upgrade.archive)
+  throws(() => inspectBundleArchive(broken.archive), /dsh\.bundle\.patch/u)
+  const hostHome = mkdtempSync(join(tempHome, 'host-'))
+  cpSync(userState, join(hostHome, 'bybit-quant'), { recursive: true })
+  const host = await smokeHost({
+    dsh,
+    home: hostHome,
+    packageName,
+    artifacts: [{ archive, version: installed }, upgrade, broken],
+    linkedPackageDirectory: extractPackage(archive),
+    statePaths: stateFiles.map(([name]) => name),
+    skillProbe: { names: PRODUCT_SKILL_NAMES, provider: PRODUCT_SKILL_PROVIDER, upgradeMarker: upgradeSkillMarker },
+  })
+  console.log(
+    JSON.stringify({
+      ok: true,
+      dshVersion,
+      package: packageName,
+      lifecycle: ['install', 'upgrade', 'downgrade', 'remove'],
+      versions: { installed, upgraded, downgraded },
+      selectedAfterInstall: true,
+      selectedAfterUpgrade: true,
+      selectedAfterDowngrade: true,
+      selectedAfterUninstall: false,
+      statePreserved: true,
+      missingBundleDeclarationRejectedBeforeLocalInstall: true,
+      host,
+      exchangeRequests: 0,
+      dshHome: '<temporary>',
+    }),
+  )
 }
 
 try {
-  main()
+  await main()
 } finally {
   rmSync(tempHome, { recursive: true, force: true })
 }

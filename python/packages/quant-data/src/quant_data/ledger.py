@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import select, update
@@ -18,18 +18,21 @@ from quant_data.commands import (
     InvalidTransition,
     LedgerConflict,
     OrderCommand,
-    OrderType,
     RiskCode,
-    Side,
     canonical,
     decimal_text,
+    decode_order_command,
     fingerprint,
     identifier,
 )
 from quant_data.models import (
     CommandEvent,
     ExecutionCommand,
+    NativeAdmissionDecision,
 )
+
+if TYPE_CHECKING:
+    from quant_data.native_risk_book import NativeRiskBook
 
 S = CommandState
 _OBSERVATIONS = {S.ACCEPTED, S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.RECONCILIATION_REQUIRED}
@@ -54,6 +57,8 @@ class CommandLedger:
 
     def admit(self, command: OrderCommand) -> CommandRecord:
         """Persist identity before sending; identical scoped retries reuse it forever."""
+        if command.environment is Environment.MAINNET:
+            raise ValueError("Mainnet requires the authorized native admission ledger")
         payload = command.canonical()
         digest = fingerprint(payload)
         with self._sessions() as session:
@@ -68,25 +73,7 @@ class CommandLedger:
                     )
                     if existing is not None:
                         return _same_command(existing, digest)
-                    scope = canonical(
-                        {
-                            "environment": command.environment.value,
-                            "account_ref": command.account_ref,
-                            "request_id": command.request_id,
-                        }
-                    )
-                    row = ExecutionCommand(
-                        id=str(uuid4()),
-                        environment=command.environment.value,
-                        account_ref=command.account_ref,
-                        request_id=command.request_id,
-                        command_json=payload,
-                        fingerprint=digest,
-                        native_client_order_id="q" + fingerprint(scope)[:32],
-                        state=S.ADMITTED.value,
-                        cumulative_filled="0",
-                        version=0,
-                    )
+                    row = _new_command(command)
                     session.add(row)
                     session.flush()
                     session.add(_event(row, "internal:admitted", fingerprint("admitted"), None))
@@ -106,6 +93,30 @@ class CommandLedger:
                     raise
                 return _same_command(existing, digest)
 
+    def native_risk_book(
+        self,
+        session_id: str,
+        account_ref: str,
+        generation: int,
+        revision: int,
+        now_ns: int,
+        *,
+        position_exit: bool = False,
+        environment: Environment = Environment.TESTNET,
+    ) -> NativeRiskBook:
+        from quant_data.native_ledger import capture_risk_book
+
+        return capture_risk_book(
+            self._sessions,
+            session_id,
+            account_ref,
+            generation,
+            revision,
+            now_ns,
+            position_exit=position_exit,
+            environment=environment,
+        )
+
     def admit_native(
         self,
         command: OrderCommand,
@@ -115,6 +126,7 @@ class CommandLedger:
         allowed: bool,
         decision_code: RiskCode,
         *,
+        risk_book_version: str,
         policy_fingerprint: str,
         context_fingerprint: str,
         evaluated_at_ns: int,
@@ -131,6 +143,7 @@ class CommandLedger:
             reconciliation_revision,
             allowed,
             decision_code,
+            risk_book_version=risk_book_version,
             policy_fingerprint=policy_fingerprint,
             context_fingerprint=context_fingerprint,
             evaluated_at_ns=evaluated_at_ns,
@@ -145,6 +158,8 @@ class CommandLedger:
         expected_generation: int,
         reconciliation_revision: int,
         now_ns: int,
+        *,
+        handoff: bool = False,
     ) -> tuple[bool, CommandRecord]:
         from quant_data.native_ledger import claim_native_dispatch
 
@@ -156,11 +171,43 @@ class CommandLedger:
             expected_generation,
             reconciliation_revision,
             now_ns,
+            handoff=handoff,
         )
 
     def get(self, command_id: str) -> CommandRecord:
         with self._sessions() as session:
             return _record(_required(session, command_id))
+
+    def find(self, command: OrderCommand) -> CommandRecord | None:
+        """Read an immutable order by its request scope without acquiring dispatch authority."""
+        with self._sessions() as session:
+            row = session.scalar(
+                select(ExecutionCommand).where(
+                    ExecutionCommand.environment == command.environment.value,
+                    ExecutionCommand.account_ref == command.account_ref,
+                    ExecutionCommand.request_id == command.request_id,
+                )
+            )
+            return None if row is None else _same_command(row, fingerprint(command.canonical()))
+
+    def native_request(
+        self, session_id: str, account_ref: str, request_id: str, *, environment: Environment = Environment.TESTNET
+    ) -> CommandRecord | None:
+        """Observation by the original request ID for a native Demo or Testnet session."""
+        if environment not in (Environment.DEMO, Environment.TESTNET):
+            raise ValueError("native request environment invalid")
+        with self._sessions() as session:
+            row = session.scalar(
+                select(ExecutionCommand)
+                .join(NativeAdmissionDecision, NativeAdmissionDecision.command_id == ExecutionCommand.id)
+                .where(
+                    NativeAdmissionDecision.session_id == session_id,
+                    ExecutionCommand.environment == environment.value,
+                    ExecutionCommand.account_ref == account_ref,
+                    ExecutionCommand.request_id == request_id,
+                )
+            )
+            return None if row is None else _record(row)
 
     def events(self, command_id: str) -> tuple[AuditRecord, ...]:
         with self._sessions() as session:
@@ -184,6 +231,8 @@ class CommandLedger:
             raise TypeError("typed risk decision required")
         if allowed != (decision_code == RiskCode.APPROVED):
             raise ValueError("risk code contradicts allowed flag")
+        if self.get(command_id).command.environment is Environment.MAINNET:
+            raise InvalidTransition("Mainnet requires the authorized native admission ledger")
         return self._transition(
             command_id,
             "internal:risk",
@@ -195,6 +244,9 @@ class CommandLedger:
 
     def claim_dispatch(self, command_id: str) -> tuple[bool, CommandRecord]:
         """Exactly one caller wins ready -> dispatching; losers MUST NOT submit."""
+        record = self.get(command_id)
+        if record.command.environment is Environment.MAINNET:
+            return False, record
         try:
             result = self._transition(
                 command_id, "internal:dispatch", S.DISPATCHING, Decimal(0), None, {S.READY}, replay=False
@@ -215,13 +267,22 @@ class CommandLedger:
             raise ValueError("reserved event ID namespace")
         if not isinstance(state, S) or state not in _OBSERVATIONS:
             raise ValueError("unsupported execution observation")
+        if self.get(command_id).command.environment is Environment.MAINNET:
+            raise InvalidTransition("Mainnet reports require the native reconciliation ledger")
         decimal_text(cumulative_filled)
         return self._transition(command_id, event_id, state, cumulative_filled, None, None)
 
     def recover_inflight(self) -> tuple[CommandRecord, ...]:
         """Mark interrupted dispatch unknown, without exchange calls or resubmission."""
         with self._sessions() as session:
-            ids = tuple(session.scalars(select(ExecutionCommand.id).where(ExecutionCommand.state == S.DISPATCHING)))
+            ids = tuple(
+                session.scalars(
+                    select(ExecutionCommand.id).where(
+                        ExecutionCommand.state == S.DISPATCHING,
+                        ExecutionCommand.environment != Environment.MAINNET.value,
+                    )
+                )
+            )
         recovered: list[CommandRecord] = []
         for command_id in ids:
             try:
@@ -284,6 +345,29 @@ class CommandLedger:
     ) -> CommandRecord:
         with self._sessions.begin() as session:
             return _transition_in_session(session, command_id, event_id, state, filled, code, allowed, replay)
+
+
+def _new_command(command: OrderCommand) -> ExecutionCommand:
+    payload = command.canonical()
+    scope = canonical(
+        {
+            "environment": command.environment.value,
+            "account_ref": command.account_ref,
+            "request_id": command.request_id,
+        }
+    )
+    return ExecutionCommand(
+        id=str(uuid4()),
+        environment=command.environment.value,
+        account_ref=command.account_ref,
+        request_id=command.request_id,
+        command_json=payload,
+        fingerprint=fingerprint(payload),
+        native_client_order_id="q" + fingerprint(scope)[:32],
+        state=S.ADMITTED.value,
+        cumulative_filled="0",
+        version=0,
+    )
 
 
 def _transition_in_session(
@@ -363,30 +447,7 @@ def _same_command(row: ExecutionCommand, digest: str) -> CommandRecord:
 
 
 def _record(row: ExecutionCommand) -> CommandRecord:
-    payload: object = json.loads(row.command_json)
-    if not isinstance(payload, dict):
-        raise TypeError("corrupt stored command")
-
-    def field(name: str) -> str:
-        value: object = payload.get(name)
-        if not isinstance(value, str):
-            raise TypeError("corrupt stored command field")
-        return value
-
-    reduce_only: object = payload.get("reduce_only")
-    if not isinstance(reduce_only, bool):
-        raise TypeError("corrupt stored command boolean")
-    command = OrderCommand(
-        Environment(field("environment")),
-        field("account_ref"),
-        field("request_id"),
-        field("symbol"),
-        Side(field("side")),
-        OrderType(field("order_type")),
-        Decimal(field("quantity")),
-        None if payload.get("limit_price") is None else Decimal(field("limit_price")),
-        reduce_only,
-    )
+    command = decode_order_command(row.command_json)
     if fingerprint(command.canonical()) != row.fingerprint:
         raise ValueError("stored command fingerprint mismatch")
     return CommandRecord(

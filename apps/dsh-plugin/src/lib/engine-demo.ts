@@ -1,0 +1,42 @@
+import { createDemoReadClient } from '@bybit-quant/quant-api-client'
+import { createLocalCapabilityProvider, localCapabilityScope } from './local-capability.js'
+
+export function createDemoObserver(config: Record<string, unknown>) {
+  const configured = ['demoObservationSocket', 'demoSessionId', 'demoStatusBaseUrl'].some(
+    (key) => config[key] !== undefined,
+  )
+  const scope = configured
+    ? localCapabilityScope(
+        config.demoObservationSocket,
+        config.demoStatusBaseUrl ?? 'http://127.0.0.1:8769',
+        config.demoSessionId,
+        'demo',
+      )
+    : undefined
+  const provider = scope === undefined ? undefined : createLocalCapabilityProvider(scope)
+  const client =
+    scope === undefined || provider === undefined
+      ? undefined
+      : createDemoReadClient({ baseUrl: scope.origin, sessionId: scope.sessionId, serviceCapability: provider.resolve })
+  const disabled = { ok: false, code: 'demo_observation_disabled' } as const
+
+  return {
+    configured,
+    status(signal?: AbortSignal) {
+      return client?.status(signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    },
+    book(signal?: AbortSignal) {
+      return client?.book(signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    },
+    command(requestId: string, signal?: AbortSignal) {
+      return client?.command(requestId, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    },
+    cancellation(requestId: string, signal?: AbortSignal) {
+      return client?.cancellation(requestId, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    },
+    close() {
+      client?.close()
+      provider?.close()
+    },
+  }
+}

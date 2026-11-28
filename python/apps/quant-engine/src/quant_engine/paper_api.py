@@ -1,5 +1,6 @@
 """Authenticated local paper control; transport cannot construct trusted risk context."""
 
+import asyncio
 import hmac
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -12,6 +13,8 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from quant_data.commands import LedgerConflict
 
+from .builtin_paper_market import BuiltinPaperMarket, PaperFixtureSource
+from .operator_telemetry import RuntimeTelemetry
 from .paper_admission import PaperAdmission, PaperUnavailable
 from .paper_api_models import (
     AiPaperCycleReceipt,
@@ -27,7 +30,11 @@ from .paper_api_models import (
 from .paper_capability import PaperCapabilityBroker
 from .paper_config import Capability, PaperConfig, config_for_bundle
 from .paper_cycle_service import PaperCycleService
-from .synthetic_fixture_registry import SyntheticFixtureRegistry
+from .paper_risk_read import PaperRiskObservation, capture_paper_risk
+from .paper_trading_read import capture_paper_book
+from .synthetic_fixture_registry import PAPER_FIXTURE_TTL_NS
+from .telemetry_adapters import MeasureHttp
+from .trading_observation import TradingBook
 
 AiCycleHandler = Callable[[AiPaperCycleRequest], Awaitable[AiPaperCycleReceipt]]
 
@@ -38,21 +45,23 @@ def create_paper_app(
     *,
     service: PaperAdmission | None = None,
     broker: PaperCapabilityBroker | None = None,
-    fixture_registry: SyntheticFixtureRegistry | None = None,
+    fixture_registry: PaperFixtureSource | None = None,
     test_only: bool = False,
     ai_cycle_handler: AiCycleHandler | None = None,
     ai_cycle_lookup: Callable[[str], Awaitable[AiPaperCycleReceipt]] | None = None,
+    telemetry: RuntimeTelemetry | None = None,
 ) -> FastAPI:
     """Construct offline; lifespan owns a single explicit paper service and no market network."""
     if capability.session_id != config.session_id:
         raise ValueError("principal_scope_mismatch")
     if (ai_cycle_handler is not None or ai_cycle_lookup is not None) and not test_only:
         raise ValueError("paper_cycle_overrides_are_test_only")
+    market = fixture_registry if isinstance(fixture_registry, BuiltinPaperMarket) else None
     if fixture_registry is not None:
         config = config_for_bundle(config, fixture_registry.only_bundle)
-        if service is not None and service.config != config:
+        if service is not None and (service.config != config or service._market is not market):
             raise ValueError("paper_service_fixture_mismatch")
-    engine = service or PaperAdmission(config)
+    engine = service or PaperAdmission(config, telemetry=telemetry, market=market)
     cycle_service = None if fixture_registry is None else PaperCycleService(engine, fixture_registry)
 
     @asynccontextmanager
@@ -67,9 +76,15 @@ def create_paper_app(
                 if broker is not None:
                     await broker.close()
             finally:
-                await engine.close()
+                try:
+                    await engine.close()
+                finally:
+                    if telemetry is not None:
+                        await asyncio.to_thread(telemetry.close)
 
     app = FastAPI(title="Bybit Quant Internal Paper", version="0.1.0", lifespan=lifespan, redirect_slashes=False)
+    if telemetry is not None:
+        app.add_middleware(MeasureHttp, telemetry=telemetry)
     bearer = HTTPBearer(auto_error=False)
 
     async def observe(
@@ -147,6 +162,14 @@ def create_paper_app(
     async def status() -> PaperStatus:
         return await engine.status()
 
+    @app.get("/api/v1/trading/book", dependencies=[Depends(observe)], responses=errors)
+    async def book() -> TradingBook:
+        return await capture_paper_book(engine)
+
+    @app.get("/api/v1/trading/risk", dependencies=[Depends(observe)], responses=errors)
+    async def risk() -> PaperRiskObservation:
+        return await capture_paper_risk(engine)
+
     @app.post("/api/v1/trading/start", response_model=PaperStatus, dependencies=[Depends(control)], responses=errors)
     async def start(request: SessionRequest) -> PaperStatus:
         scope(request)
@@ -156,6 +179,11 @@ def create_paper_app(
     async def stop(request: SessionRequest) -> PaperStatus:
         scope(request)
         return await engine.stop()
+
+    @app.post("/api/v1/trading/emergency-stop", dependencies=[Depends(control)], responses=errors)
+    async def emergency_stop(request: SessionRequest) -> PaperStatus:
+        scope(request)
+        return await engine.stop(emergency=True)
 
     @app.post(
         "/api/v1/trading/commands",
@@ -200,7 +228,7 @@ def create_paper_app(
         if fixture_registry is None:
             raise HTTPException(503, "fixture_unavailable")
         try:
-            payload = fixture_registry.snapshot(fixture_id, now_ns=time.time_ns(), ttl_ns=60_000_000_000)
+            payload = fixture_registry.snapshot(fixture_id, now_ns=time.time_ns(), ttl_ns=PAPER_FIXTURE_TTL_NS)
             candidates = cast(list[dict[str, object]], payload["candidates"])
             payload["candidates"] = tuple(
                 {
@@ -235,12 +263,8 @@ def create_paper_app(
             raise HTTPException(503, "paper_cycle_unavailable")
         try:
             request.validate_payload_digest()
-            bundle = fixture_registry.resolve(request.fixture_id, request.bundle_digest)
-            if request.universe_digest != bundle.digest:
-                raise ValueError("stale_or_mismatched_ai_cycle")
-            if request.decision.action != "abstain":
-                bundle.resolve(request.decision.symbol)
             if ai_cycle_handler is not None:
+                cycle_service.resolve_fixture(request)
                 return await ai_cycle_handler(request)
             return await cycle_service.submit(request)
         except LedgerConflict:

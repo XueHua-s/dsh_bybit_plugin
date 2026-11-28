@@ -11,7 +11,18 @@ export default defineConfig([
     target: 'node22',
     platform: 'node',
     // Private workspace packages must travel inside the linked DSH Bundle.
-    deps: { alwaysBundle: [/^@bybit-quant\//, 'openapi-fetch', 'ajv', 'fast-deep-equal', 'fast-uri', 'json-schema-traverse', 'require-from-string'] },
+    deps: {
+      alwaysBundle: [
+        /^@bybit-quant\//,
+        '@rgrove/parse-xml',
+        'openapi-fetch',
+        'ajv',
+        'fast-deep-equal',
+        'fast-uri',
+        'json-schema-traverse',
+        'require-from-string',
+      ],
+    },
     sourcemap: true,
     clean: true,
     outDir: 'dist',

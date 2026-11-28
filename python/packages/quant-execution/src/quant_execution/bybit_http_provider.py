@@ -1,113 +1,69 @@
-"""Host-owned, signed GET-only Bybit Testnet provider.
-
-This module deliberately has no submit/cancel/account-setting method. Credentials
-are resolved by an injected host boundary and are never part of profile DTOs.
-"""
+"""Named V5 evidence reads and Testnet owner reconciliation."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import json
 import time
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from email.message import Message
-from typing import Protocol
-from urllib.parse import urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .bybit_preflight import ProfileBinding, ProviderUnavailable, ReadOnlyTestnetProvider
+from quant_data.equity_history import EquityAnchor, EquitySample
+from quant_data.reconciliation_contracts import ReconciliationEnvironment
+from quant_data.reconciliation_events import NativeEventEvidence
 
-TESTNET_HOST = "api-testnet.bybit.com"
-TESTNET_ENDPOINT = f"https://{TESTNET_HOST}"
-_RECV_WINDOW_MS = 5_000
-_MAX_RESPONSE_BYTES = 1_000_000
-_MAX_REPORT_PAGES = 10
+from .bybit_klines import KLINE_PATH, ClosedKlines, closed_window_query, parse_closed_klines
+from .bybit_preflight import (
+    BybitRestEndpoint,
+    ProfileBinding,
+    ProviderUnavailable,
+    ReadOnlyTestnetProvider,
+    trade_key_reasons,
+)
+from .bybit_projection import AccountKeyEvidence, ProjectionError
+from .bybit_read_transport import (
+    PUBLIC_FUNDING_HISTORY_PATH,
+    PUBLIC_PAPER_ORDERBOOK_PATH,
+    PUBLIC_PAPER_TICKERS_PATH,
+    TESTNET_ENDPOINT,
+    BybitCredential,
+    BybitSignedReader,
+    CredentialResolver,
+    ReadTransport,
+    UrllibReadTransport,
+    _NoRedirect,
+)
+from .bybit_reconciliation import BybitReconciliationBatch
+from .bybit_report_reader import AccountReports, ReadResult, collect_account_reports, parse_v5_result, report_rows
+from .bybit_risk_reference import (
+    MARK_HISTORY_PATH,
+    RISK_LIMIT_PATH,
+    CrossRiskReference,
+    collect_position_exit_fee,
+    collect_risk_reference,
+    read_settled_funding,
+    require_cross_account,
+)
+from .bybit_transaction_log import collect_equity_flow
+from .bybit_venue_history import HistoryKind, VenuePage, read_venue_page
+from .bybit_wallet import wallet_amounts
 
+__all__ = [
+    "PUBLIC_FUNDING_HISTORY_PATH",
+    "PUBLIC_PAPER_ORDERBOOK_PATH",
+    "PUBLIC_PAPER_TICKERS_PATH",
+    "TESTNET_ENDPOINT",
+    "BybitAccountReader",
+    "BybitCredential",
+    "BybitReadOnlyProvider",
+    "BybitReconciliationReader",
+    "CredentialResolver",
+    "ReadTransport",
+    "UrllibReadTransport",
+    "_NoRedirect",
+    "parse_v5_result",
+]
 
-@dataclass(frozen=True, repr=False)
-class BybitCredential:
-    """Short-lived secret material delivered only by a trusted host resolver."""
-
-    api_key: str
-    api_secret: bytes = field(repr=False)
-
-    def __post_init__(self) -> None:
-        if (
-            not isinstance(self.api_key, str)
-            or not 8 <= len(self.api_key) <= 128
-            or any(char.isspace() for char in self.api_key)
-        ):
-            raise ValueError("invalid api key")
-        if not isinstance(self.api_secret, bytes) or not 16 <= len(self.api_secret) <= 256:
-            raise ValueError("invalid api secret")
-        if any(byte < 33 or byte > 126 for byte in self.api_secret):
-            raise ValueError("invalid api secret")
-
-
-class CredentialResolver(Protocol):
-    """Host-owned credential lookup; implementations must not use model input."""
-
-    def resolve(self, profile_ref: str) -> BybitCredential | None: ...
-
-
-class ReadTransport(Protocol):
-    """Only the fixed GET primitive needed by this provider."""
-
-    def get(
-        self,
-        url: str,
-        query: str,
-        headers: Mapping[str, str],
-        timeout_seconds: float,
-    ) -> bytes: ...
-
-
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req: Request, fp: object, code: int, msg: str, headers: Message, newurl: str) -> None:
-        raise ProviderUnavailable("redirect_denied")
-
-
-class UrllibReadTransport:
-    """Bounded HTTPS GET transport with exact host and redirect denial."""
-
-    def __init__(self, max_response_bytes: int = _MAX_RESPONSE_BYTES) -> None:
-        if not 1_024 <= max_response_bytes <= 10_000_000:
-            raise ValueError("invalid response cap")
-        self._max_response_bytes = max_response_bytes
-        self._opener = build_opener(_NoRedirect)
-
-    def get(
-        self,
-        url: str,
-        query: str,
-        headers: Mapping[str, str],
-        timeout_seconds: float,
-    ) -> bytes:
-        parsed = urlsplit(url)
-        if parsed.scheme != "https" or parsed.hostname != TESTNET_HOST or parsed.username or parsed.password:
-            raise ProviderUnavailable("endpoint_denied")
-        if parsed.path != "/v5/" + parsed.path.removeprefix("/v5/") or not parsed.path.startswith("/v5/"):
-            raise ProviderUnavailable("path_denied")
-        target = f"{url}?{query}" if query else url
-        request = Request(target, method="GET", headers=dict(headers))
-        try:
-            with self._opener.open(request, timeout=timeout_seconds) as response:
-                payload = response.read(self._max_response_bytes + 1)
-        except ProviderUnavailable:
-            raise
-        except Exception:  # noqa: BLE001 - transport is a secret-bearing boundary; sanitize all failures
-            raise ProviderUnavailable("transport_failed") from None
-        if len(payload) > self._max_response_bytes:
-            raise ProviderUnavailable("response_too_large")
-        return payload
-
-
-def _canonical_query(params: Mapping[str, str | int]) -> str:
-    return urlencode(sorted((key, str(value)) for key, value in params.items()), doseq=False)
+_RECONCILIATION_DEADLINE_SECONDS = 20
 
 
 def _decimal_text(value: object) -> str:
@@ -162,34 +118,30 @@ def _flag(value: object) -> bool:
     raise ProviderUnavailable("boolean_field_invalid")
 
 
-class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
-    """Named Bybit Testnet reads mapped into the preflight projection schema."""
+class BybitAccountReader(ReadOnlyTestnetProvider):
+    """Project authenticated Bybit account and instrument evidence across fixed venues."""
 
-    def __init__(
-        self,
-        resolver: CredentialResolver,
-        transport: ReadTransport,
-        clock_ms: Callable[[], int] | None = None,
-        timeout_seconds: float = 5.0,
-    ) -> None:
-        if not 0.1 <= timeout_seconds <= 10:
-            raise ValueError("invalid timeout")
-        self._resolver = resolver
-        self._transport = transport
-        self._clock_ms = clock_ms or (lambda: time.time_ns() // 1_000_000)
-        self._timeout_seconds = timeout_seconds
+    def __init__(self, reader: BybitSignedReader) -> None:
+        self._signed = reader
 
     def get_api_key_evidence(self, profile: ProfileBinding, timeout_seconds: float) -> Mapping[str, object]:
-        result = self._read(profile, "/v5/user/query-api", {})
+        return self.key_evidence(self._signed.read(profile, "/v5/user/query-api", {}, timeout_seconds=timeout_seconds))
+
+    @classmethod
+    def key_evidence(cls, result: Mapping[str, object]) -> Mapping[str, object]:
+        bindings = cls._ips(result.get("ips"))
+        expiry = result.get("expiredAt")
+        # The V5 IP-bound key example uses an epoch sentinel instead of a scheduled expiry.
+        never_expires = bool(bindings) and expiry in ("1970-01-01T00:00:00Z", "1970-01-01T00:00:00.000Z")
         return {
-            "user_id": self._digits(result.get("userID")),
-            "parent_uid": self._optional_digits(result.get("parentUID", result.get("parentUid"))),
+            "user_id": cls._digits(result.get("userID")),
+            "parent_uid": cls._optional_digits(result.get("parentUID", result.get("parentUid"))),
             "is_master": _flag(result.get("isMaster", result.get("is_master", False))),
             "read_only": _flag(result.get("readOnly")),
-            "unified": _flag(result.get("unified")),
-            "expires_at_ms": _timestamp_ms(result.get("expiredAt")),
-            "ip_bindings": self._ips(result.get("ips")),
-            "permissions": self._permissions(result.get("permissions")),
+            "unified": _flag(result.get("uta", result.get("unified"))),
+            "expires_at_ms": None if never_expires else _timestamp_ms(expiry),
+            "ip_bindings": bindings,
+            "permissions": cls._permissions(result.get("permissions")),
         }
 
     def get_wallet_evidence(
@@ -197,40 +149,66 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
     ) -> Mapping[str, object]:
         if account_type != "UNIFIED":
             raise ProviderUnavailable("account_type_denied")
-        result = self._read(profile, "/v5/account/wallet-balance", {"accountType": account_type})
+        result = self._signed.read(
+            profile, "/v5/account/wallet-balance", {"accountType": account_type}, timeout_seconds=timeout_seconds
+        )
         rows = result.get("list")
         if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], Mapping):
             raise ProviderUnavailable("wallet_result_invalid")
-        account = rows[0]
+        wallet = wallet_amounts(rows[0])
+        if wallet.capital_usdt is None:
+            raise ProviderUnavailable("wallet_usdt_valuation_unavailable")
+        equity, available = wallet.capital_usdt
         return {
-            "observed_at_ms": self._now(),
+            "observed_at_ms": self._signed.now(),
             "account_type": account_type,
-            "total_equity_usdt": _decimal_text(account.get("totalEquity")),
-            "available_margin_usdt": _decimal_text(account.get("totalAvailableBalance")),
+            "total_equity_usdt": equity,
+            "available_margin_usdt": available,
         }
 
     def get_linear_instrument_evidence(
-        self, profile: ProfileBinding, symbol: str, timeout_seconds: float
+        self, profile: ProfileBinding, symbol: str, timeout_seconds: float, *, require_active: bool = False
     ) -> Mapping[str, object]:
         if not symbol.isalnum():
             raise ProviderUnavailable("symbol_invalid")
-        result = self._read(profile, "/v5/market/instruments-info", {"category": "linear", "symbol": symbol})
+        result = self._signed.read(
+            profile,
+            "/v5/market/instruments-info",
+            {"category": "linear", "symbol": symbol},
+            timeout_seconds=timeout_seconds,
+        )
+        return self.instrument_evidence(result, self._signed.now(), require_active_usdt_perpetual=require_active)
+
+    @staticmethod
+    def instrument_evidence(
+        result: Mapping[str, object], observed_at_ms: int, *, require_active_usdt_perpetual: bool = False
+    ) -> Mapping[str, object]:
         rows = result.get("list")
         if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], Mapping):
             raise ProviderUnavailable("instrument_result_invalid")
         row = rows[0]
+        if require_active_usdt_perpetual and (
+            result.get("category") != "linear"
+            or row.get("contractType") != "LinearPerpetual"
+            or row.get("settleCoin") != "USDT"
+            or row.get("status") != "Trading"
+        ):
+            raise ProviderUnavailable("instrument_scope_unsupported")
         price_filter = row.get("priceFilter")
         lot_filter = row.get("lotSizeFilter")
         if not isinstance(price_filter, Mapping) or not isinstance(lot_filter, Mapping):
             raise ProviderUnavailable("instrument_rules_missing")
-        return {
+        evidence = {
             "symbol": row.get("symbol"),
-            "observed_at_ms": self._now(),
+            "observed_at_ms": observed_at_ms,
             "tick_size": _decimal_text(price_filter.get("tickSize")),
             "quantity_step": _decimal_text(lot_filter.get("qtyStep")),
             "minimum_quantity": _decimal_text(lot_filter.get("minOrderQty")),
             "minimum_notional_usdt": _decimal_text(lot_filter.get("minNotionalValue", "0")),
         }
+        if "maxOrderQty" in lot_filter:
+            evidence["maximum_limit_quantity"] = _decimal_text(lot_filter["maxOrderQty"])
+        return evidence
 
     def get_initial_report_coverage(
         self, profile: ProfileBinding, symbol: str, timeout_seconds: float
@@ -240,7 +218,7 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
         self._count_pages(profile, "/v5/execution/list", {"category": "linear", "symbol": symbol})
         return {
             "symbol": symbol,
-            "observed_at_ms": self._now(),
+            "observed_at_ms": self._signed.now(),
             "orders_complete": True,
             "positions_complete": True,
             "executions_complete": True,
@@ -248,70 +226,8 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
             "skipped_symbols": [],
         }
 
-    def _read(self, profile: ProfileBinding, path: str, params: Mapping[str, str]) -> Mapping[str, object]:
-        if profile.environment != "testnet" or profile.category != "linear" or profile.endpoint != TESTNET_ENDPOINT:
-            raise ProviderUnavailable("profile_denied")
-        if path not in {
-            "/v5/user/query-api",
-            "/v5/account/wallet-balance",
-            "/v5/market/instruments-info",
-            "/v5/order/realtime",
-            "/v5/position/list",
-            "/v5/execution/list",
-        }:
-            raise ProviderUnavailable("path_denied")
-        credential = self._resolver.resolve(profile.profile_ref)
-        if credential is None:
-            raise ProviderUnavailable("credential_unavailable")
-        query = _canonical_query(params)
-        timestamp = str(self._now())
-        recv_window = str(_RECV_WINDOW_MS)
-        payload = timestamp + credential.api_key + recv_window + query
-        signature = hmac.new(credential.api_secret, payload.encode("utf-8"), hashlib.sha256).hexdigest()
-        headers = {
-            "X-BAPI-API-KEY": credential.api_key,
-            "X-BAPI-SIGN": signature,
-            "X-BAPI-SIGN-TYPE": "2",
-            "X-BAPI-TIMESTAMP": timestamp,
-            "X-BAPI-RECV-WINDOW": recv_window,
-        }
-        body = self._transport.get(profile.endpoint + path, query, headers, self._timeout_seconds)
-        try:
-            document = json.loads(body.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise ProviderUnavailable("response_invalid") from None
-        if not isinstance(document, Mapping) or document.get("retCode") != 0:
-            raise ProviderUnavailable("exchange_read_rejected")
-        result = document.get("result")
-        if not isinstance(result, Mapping):
-            raise ProviderUnavailable("response_result_invalid")
-        return result
-
     def _count_pages(self, profile: ProfileBinding, path: str, params: Mapping[str, str]) -> int:
-        cursor: str | None = None
-        count = 0
-        for _ in range(_MAX_REPORT_PAGES):
-            request_params = dict(params)
-            if cursor:
-                request_params["cursor"] = cursor
-            result = self._read(profile, path, request_params)
-            rows = result.get("list")
-            if not isinstance(rows, list):
-                raise ProviderUnavailable("report_result_invalid")
-            count += len(rows)
-            next_cursor = result.get("nextPageCursor")
-            if next_cursor in (None, ""):
-                return count
-            if not isinstance(next_cursor, str) or next_cursor == cursor:
-                raise ProviderUnavailable("pagination_invalid")
-            cursor = next_cursor
-        raise ProviderUnavailable("pagination_limit")
-
-    def _now(self) -> int:
-        value = self._clock_ms()
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise ProviderUnavailable("clock_invalid")
-        return value
+        return sum(1 for _ in report_rows(lambda route, query: self._signed.read(profile, route, query), path, params))
 
     @staticmethod
     def _digits(value: object) -> str:
@@ -323,7 +239,7 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
     def _optional_digits(value: object) -> str | None:
         if value in (None, ""):
             return None
-        return BybitReadOnlyProvider._digits(value)
+        return BybitAccountReader._digits(value)
 
     @staticmethod
     def _ips(value: object) -> list[str]:
@@ -363,7 +279,8 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
                 normalized.add("transfer")
             elif key in {"contracttrade", "derivativetrade", "lineartrade"}:
                 if all(isinstance(item, str) and item.lower() in {"order", "position"} for item in active):
-                    normalized.add("linear_trade")
+                    if "order" in labels:
+                        normalized.add("linear_trade")
                 else:
                     normalized.add("unknown:" + raw_key[:48])
             elif key in {"wallet", "read"} and all(
@@ -373,3 +290,203 @@ class BybitReadOnlyProvider(ReadOnlyTestnetProvider):
             else:
                 normalized.add("unknown:" + raw_key[:48])
         return sorted(normalized)
+
+
+class BybitReconciliationReader(BybitAccountReader):
+    """Read reports under one environment and stamp their reconciliation provenance."""
+
+    def _collect_reports(self, read: ReadResult, expected_client_order_ids: Collection[str]) -> AccountReports:
+        return collect_account_reports(read, expected_client_order_ids, self._signed.now)
+
+    def venue_history(
+        self, profile: ProfileBinding, kind: HistoryKind, start_ms: int, end_ms: int, cursor: str | None
+    ) -> VenuePage:
+        """Use one credential to verify the account and read one history page."""
+        credential = self._signed.resolve(profile)
+        deadline = time.monotonic() + 4
+
+        def read(path: str, params: Mapping[str, str]) -> Mapping[str, object]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderUnavailable("venue_history_deadline")
+            result = self._signed.read(profile, path, params, credential=credential, timeout_seconds=remaining)
+            if time.monotonic() >= deadline:
+                raise ProviderUnavailable("venue_history_deadline")
+            return result
+
+        self._verify_identity(profile, read("/v5/user/query-api", {}), credential)
+        return read_venue_page(read, kind, start_ms, end_ms, cursor)
+
+    def reconciliation_batch(
+        self,
+        profile: ProfileBinding,
+        *,
+        session_id: str,
+        generation: int,
+        revision: int,
+        expected_client_order_ids: Collection[str],
+        private_stream_healthy: bool,
+        private_events: tuple[NativeEventEvidence, ...] = (),
+        performance_anchor: EquityAnchor | None = None,
+    ) -> BybitReconciliationBatch:
+        """Collect authenticated reports without treating REST as private-stream evidence."""
+        credential = self._signed.resolve(profile)
+        deadline = time.monotonic() + _RECONCILIATION_DEADLINE_SECONDS
+
+        def read(path: str, params: Mapping[str, str]) -> Mapping[str, object]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderUnavailable("reconciliation_deadline")
+            result = self._signed.read(profile, path, params, credential=credential, timeout_seconds=remaining)
+            if time.monotonic() >= deadline:
+                raise ProviderUnavailable("reconciliation_deadline")
+            category = params.get("category")
+            if category is not None and result.get("category") != category:
+                raise ProviderUnavailable("report_category_mismatch")
+            return result
+
+        self._verify_identity(profile, read("/v5/user/query-api", {}), credential)
+        reports = self._collect_reports(read, expected_client_order_ids)
+        if performance_anchor is not None and "performance_sample" in reports.wallet:
+            sample = EquitySample.parse(reports.wallet["performance_sample"])
+            try:
+                reports.wallet["performance_flow"] = collect_equity_flow(read, performance_anchor, sample).fields()
+            except ProviderUnavailable:
+                # A partial monetary window cannot authorize risk. Order recovery remains usable.
+                pass
+        return BybitReconciliationBatch(
+            session_id=session_id,
+            generation=generation,
+            revision=revision,
+            observed_at_ns=self._signed.now() * 1_000_000,
+            wallet=reports.wallet,
+            positions=reports.positions,
+            orders=reports.orders,
+            executions=reports.executions,
+            orders_complete=reports.orders_complete,
+            private_stream_healthy=private_stream_healthy,
+            expected_client_order_ids=expected_client_order_ids,
+            private_events=private_events,
+            environment=ReconciliationEnvironment(profile.environment),
+        )
+
+    def verified_stream_credential(self, profile: ProfileBinding) -> BybitCredential:
+        """Resolve and verify the identity before a trusted private-stream owner signs in."""
+        credential = self._signed.resolve(profile)
+        identity = self._signed.read(profile, "/v5/user/query-api", {}, credential=credential)
+        self._verify_identity(profile, identity, credential)
+        return credential
+
+    def _verify_identity(
+        self, profile: ProfileBinding, identity: Mapping[str, object], _credential: BybitCredential
+    ) -> None:
+        if self._digits(identity.get("userID")) != profile.expected_uid or (
+            profile.expected_parent_uid is not None
+            and self._optional_digits(identity.get("parentUID", identity.get("parentUid")))
+            != profile.expected_parent_uid
+        ):
+            raise ProviderUnavailable("report_account_identity_mismatch")
+
+    def cross_risk_reference(self, profile: ProfileBinding, symbols: tuple[str, ...]) -> CrossRiskReference:
+        """Read account and market controls away from the order event loop."""
+        observed_at_ms = self._signed.now()
+        return collect_risk_reference(profile, self._verified_risk_reader(profile), symbols, observed_at_ms)
+
+    def position_exit_fee(self, profile: ProfileBinding, symbol: str) -> Decimal:
+        """Read the signed account-bound cross-margin mode and taker fee."""
+        return collect_position_exit_fee(self._verified_risk_reader(profile), symbol)
+
+    def _verified_risk_reader(self, profile: ProfileBinding) -> ReadResult:
+        credential = self._signed.resolve(profile)
+        deadline = time.monotonic() + _RECONCILIATION_DEADLINE_SECONDS
+
+        def read(path: str, params: Mapping[str, str]) -> Mapping[str, object]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderUnavailable("risk_reference_deadline")
+            result = self._signed.read(profile, path, params, credential=credential, timeout_seconds=remaining)
+            if time.monotonic() >= deadline:
+                raise ProviderUnavailable("risk_reference_deadline")
+            if path in (RISK_LIMIT_PATH, MARK_HISTORY_PATH) and result.get("category") != "linear":
+                raise ProviderUnavailable("risk_reference_category_mismatch")
+            if path in ("/v5/position/list", "/v5/order/realtime") and result.get("category") != params.get("category"):
+                raise ProviderUnavailable("risk_reference_category_mismatch")
+            return result
+
+        self._verify_identity(profile, read("/v5/user/query-api", {}), credential)
+        return read
+
+
+class BybitDemoReconciliationReader(BybitReconciliationReader):
+    """Collect signed Unified-account evidence from the isolated Demo origin."""
+
+    def __init__(
+        self,
+        resolver: CredentialResolver,
+        transport: ReadTransport,
+        clock_ms: Callable[[], int] | None = None,
+        *,
+        demo_fee_ceiling: Decimal | None = None,
+    ) -> None:
+        super().__init__(BybitSignedReader(BybitRestEndpoint.DEMO, resolver, transport, clock_ms, 5.0))
+        self._demo_fee_ceiling = demo_fee_ceiling
+
+    def _verify_identity(
+        self, profile: ProfileBinding, identity: Mapping[str, object], credential: BybitCredential
+    ) -> None:
+        super()._verify_identity(profile, identity, credential)
+        if not _flag(identity.get("uta", identity.get("unified"))):
+            raise ProviderUnavailable("demo_unified_account_required")
+
+    def cross_risk_reference(self, profile: ProfileBinding, symbols: tuple[str, ...]) -> CrossRiskReference:
+        if self._demo_fee_ceiling is None:
+            raise ProviderUnavailable("demo_fee_ceiling_required")
+        observed_at_ms = self._signed.now()
+        return collect_risk_reference(
+            profile,
+            self._verified_risk_reader(profile),
+            symbols,
+            observed_at_ms,
+            demo_fee_ceiling=self._demo_fee_ceiling,
+        )
+
+    def position_exit_fee(
+        self, profile: ProfileBinding, symbol: str, *, taker_fee_ceiling: Decimal | None = None
+    ) -> Decimal:
+        if not symbol.isalnum() or taker_fee_ceiling is None or not 0 < taker_fee_ceiling < 1:
+            raise ProviderUnavailable("demo_fee_ceiling_invalid")
+        require_cross_account(self._verified_risk_reader(profile))
+        return taker_fee_ceiling
+
+    def verified_trade_credential(self, profile: ProfileBinding) -> BybitCredential:
+        credential = self._signed.resolve(profile)
+        identity = self._signed.read(profile, "/v5/user/query-api", {}, credential=credential)
+        self._verify_identity(profile, identity, credential)
+        try:
+            key = AccountKeyEvidence.parse(self.key_evidence(identity))
+        except ProjectionError:
+            raise ProviderUnavailable("demo_trade_key_evidence_invalid") from None
+        if trade_key_reasons(profile, key, self._signed.now(), require_ip_binding=False):
+            raise ProviderUnavailable("demo_trade_key_denied")
+        return credential
+
+
+class BybitReadOnlyProvider(BybitReconciliationReader):
+    """Testnet-only account reconciliation and native risk evidence."""
+
+    def __init__(
+        self,
+        resolver: CredentialResolver,
+        transport: ReadTransport,
+        clock_ms: Callable[[], int] | None = None,
+        timeout_seconds: float = 5.0,
+    ) -> None:
+        super().__init__(BybitSignedReader(BybitRestEndpoint.TESTNET, resolver, transport, clock_ms, timeout_seconds))
+
+    def closed_linear_klines(self, symbol: str, end_ms: int) -> ClosedKlines:
+        """Fetch strategy evidence without accessing the credential resolver."""
+        result = self._signed.public(KLINE_PATH, closed_window_query(symbol, end_ms))
+        return parse_closed_klines(result, symbol, end_ms)
+
+    def settled_linear_funding(self, symbol: str, settled_at_ms: int) -> Decimal:
+        return read_settled_funding(self._signed.public, symbol, settled_at_ms)

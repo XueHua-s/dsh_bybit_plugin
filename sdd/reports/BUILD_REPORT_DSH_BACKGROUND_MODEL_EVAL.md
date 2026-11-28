@@ -1,0 +1,63 @@
+# DSH background model and Host evaluation
+
+The evaluator extracted the `1.4.5` Bundle and ran its compiled Host in a disposable official DSH SDK Profile. It used real DSH model turns with loopback inference, synthetic public quotes, and a synthetic native Testnet owner with scoped Unix socket capabilities. It exercised the normal Host tool definitions, scheduler, health route, and state journal. No case contacted Bybit or used operator credentials. The evaluator records tool names, sanitized outcomes, persisted state summaries, and prompt hashes.
+
+[Acceptance design](../features/DESIGN_DSH_BACKGROUND_MODEL_EVAL.md) · [Operator command](../../docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-background-decisions)
+
+## Failures reproduced and corrected
+
+- DSH advertised the expected tools but sent a one-token completion limit at the simulated first step with an 8,192-token model window. The evaluator now declares and uses a 16,384-token window for the background suite.
+- A model omitted mandatory directional size and stop values. The Host rejected the incomplete request. The scheduled prompt and tool descriptions now identify both mandatory fields and their units.
+- The earlier Host wrote a simulated position from a five-bar fixture with no primary signals. The scheduled local entry path now rebuilds the brief and returns `background_market_evidence_insufficient` without a journal or exposure write. It permits an explicit risk-reducing flat request. The brief reports readiness and existing position sides before the model decides.
+- The native model accepted a close-leg response without checking the original strategy receipt. The scoped workflow now requires the original receipt read and distinguishes the close and opening states. The unavailable-plan fixture uses the service's typed 503 response.
+
+The diagnostic runs used Qwen3-4B Q4_K_M with llama.cpp `b12728`. The first packed run returned exit 1. It recorded one passing assertion group because a malformed freeze fixture triggered fail-closed behavior. Later cases use the valid freeze status. The follow-up after instrumenting the SDK confirmed the token limit and separately validated the scripted risk and idempotency checks. The subsequent run verified the scripted insufficient-evidence guard, the original native close receipt read and the revision fence. Its model still retried incomplete simulated proposals and an unavailable native plan. The scorer then accepted omitted symbols and an empty list as equivalent discovery requests because both exercise the same Host branch.
+
+Qwen3.5-4B exposed a second ambiguity. It interpreted an empty readiness list in the discovery response as a failed detail read and supplied an order request ID when it meant to read Testnet status. The Host now emits readiness only for the detail phase and returns a typed result for unavailable discovery. The native prompt explicitly omits the request ID for a readiness read. The final freeze case independently validates the typed frozen status before crediting the scheduler fence.
+
+## Inference provenance
+
+- The disposable SDK used DSH `0.2.2-rc.5` and selected `local-research-eval/qwen35-4b-eval`.
+- The Qwen3.5-4B Q4_K_M weight file came from ggml-org revision `8d43d974efc48399cb58957ad49c8b26bf5a109c`. Its downloaded SHA-256 matched `217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14`. [Pinned GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/blob/8d43d974efc48399cb58957ad49c8b26bf5a109c/Qwen3.5-4B-Q4_K_M.gguf)
+- llama.cpp `b12728` used a single 16,384-token slot, Metal, temperature zero, seed 42, and Jinja tool calling with thinking disabled. [Runtime release](https://github.com/ggml-org/llama.cpp/releases/tag/b12728)
+
+```sh
+node /path/to/extracted/package/scripts/eval-research-team.ts \
+  --suite background --endpoint http://127.0.0.1:39080/v1 \
+  --model qwen35-4b-eval \
+  --model-sha256 217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14 \
+  --inference-release b12728 --receipt /path/to/new-receipt.json
+```
+
+## Final packaged evaluation
+
+The final archive SHA-256 was `f1128935a87fe93ecba0d201bdd9d981a130757b3c2b98e02f49aaecdbc6ea81`. The evaluator exited 0 with 11 passing cases. Eight scenarios used actual model turns. Two used scripted Host calls. The frozen scenario checked the scheduler before Agent creation. [Machine-readable receipt](evidence/dsh-background-model-2026-11-26.json)
+
+| Case                        | Observed result                                                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh simulated position    | Discovery, detail, and one valid opening proposal for LINKUSDT. The position and receipt persisted.                                                  |
+| Empty discovery             | The candidate count was zero. The model ended without another tool call.                                                                             |
+| Unavailable discovery       | The Host returned the typed discovery failure. The model ended without another tool call.                                                            |
+| Insufficient evidence       | The model saw five bars and ended without a proposal.                                                                                                |
+| Existing simulated position | One explicit flat call closed LINKUSDT. The original position recorded `model-flat`.                                                                 |
+| Cycle and risk guard        | Missing and stale IDs and an out-of-universe symbol were rejected. The risk veto persisted one rejection and the duplicate returned its original ID. |
+| Insufficient-evidence guard | A valid scoped open proposal on the five-bar fixture was rejected by the Host. No position or receipt was written.                                   |
+| Native ready                | One synthetic submission and one original receipt read. The close leg was filled and the opening leg remained unset.                                 |
+| Native unavailable          | The observation and typed unavailable plan returned without a submission.                                                                            |
+| Native revision changed     | The Host refused the scoped request before dispatch.                                                                                                 |
+| Native frozen               | The fixture returned a valid freeze status. The scheduler created zero agents and sent zero requests.                                                |
+
+## Verification
+
+| Command                                                                                                                                                                                                                                                                                         |      Exit | Result                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false pnpm run check`                                                                                                                                                                                                                                       |         0 | Formatting, lint, strict types, Bundle and SDK checks, TypeScript tests, internal-paper and opted-in Testnet Host probes, and Python checks passed. Python reported 813 passes and 32 opt-in skips. The initial full run returned exit 1 on three Testnet probe assertions. The rerun used separate observation state files and restored the native fill-verification wording. |
+| `BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_status_process.py python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py` |         0 | 10 passed and one PostgreSQL variant skipped in the default test environment.                                                                                                                                                                                                                                                                                                  |
+| `BYBIT_QUANT_TESTNET_HOST_PROBE=1 BQ_SCHEMA_TEST_PYTHON=/tmp/bq-venue-venv.7w4VoX/bin/python /tmp/bq-venue-venv.7w4VoX/bin/python /tmp/bq-scheduler-postgres-check.py`                                                                                                                          |         0 | The opt-in native Testnet execution and recovery case passed against an isolated PostgreSQL 17 cluster and the built Host.                                                                                                                                                                                                                                                     |
+| `node apps/dsh-plugin/scripts/plugin-manager-smoke.ts` with `DSH_BIN` for `0.2.2-rc.5` and `0.2.3-alpha.2`                                                                                                                                                                                      | 0 on both | Official CLI and Host Plugin Manager verified install, upgrade, downgrade, removal, and restoration after an invalid upgrade in disposable Profiles. State fixture hashes matched and exchange requests were zero.                                                                                                                                                             |
+| `pnpm run sbom` and `PATH=/tmp/bq-venue-venv.7w4VoX/bin:$PATH /tmp/bq-venue-venv.7w4VoX/bin/python python/packages/quant-data/scripts/sbom.py`                                                                                                                                                  |         0 | Regenerated 234 npm and 99 Python components. The first direct Python invocation could not find the CycloneDX executable and was retried with the isolated environment on the path.                                                                                                                                                                                            |
+| `pnpm run security:secrets`, `pnpm run security:deps`, and `gitleaks dir --redact --no-banner` on the extracted final Bundle                                                                                                                                                                    |         0 | No secrets found and no known dependency vulnerabilities reported. The Python dependency audit skipped six local editable packages.                                                                                                                                                                                                                                            |
+
+## Scope
+
+The evaluator checks observed tool use and durable outcomes. It does not score free-form explanations, evaluate profitability, use authenticated exchange accounts, or test the internal-paper mode with an actual model. The Python-owned internal-paper lifecycle has its own compiled Host process gate. The intended deployment Profile, hosted CI, and approved live-account acceptance remain open.

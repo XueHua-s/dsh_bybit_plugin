@@ -3,7 +3,16 @@
 from dataclasses import fields
 from decimal import Decimal
 
-from .models import AccountSnapshot, Correlation, Exposure, MarketSnapshot, OrderIntent, RiskContext, RiskPolicy
+from .models import (
+    AccountSnapshot,
+    Correlation,
+    EquityLossWindow,
+    Exposure,
+    MarketSnapshot,
+    OrderIntent,
+    RiskContext,
+    RiskPolicy,
+)
 
 ENVIRONMENTS = ("backtest", "internal_paper", "demo", "testnet", "mainnet")
 
@@ -149,6 +158,11 @@ def context_valid(context: RiskContext) -> bool:
         )
         and type(context.emergency_stop) is bool
         and account_valid(context.account)
+        and _loss_window_valid(context.equity_loss_window)
+        and (
+            context.venue_order_leverage is None
+            or (number(context.venue_order_leverage, positive=True) and context.venue_order_leverage >= 1)
+        )
         and market_valid(context.market)
         and type(context.positions) is tuple
         and type(context.reservations) is tuple
@@ -178,3 +192,14 @@ def context_valid(context: RiskContext) -> bool:
             return False
         pairs.add(key)
     return True
+
+
+def _loss_window_valid(window: EquityLossWindow | None) -> bool:
+    return window is None or (
+        type(window) is EquityLossWindow
+        and integer(window.observed_at_ms, positive=True)
+        and number(window.daily_reference, positive=True)
+        and number(window.daily_loss)
+        and number(window.drawdown_reference, positive=True)
+        and number(window.drawdown_loss)
+    )

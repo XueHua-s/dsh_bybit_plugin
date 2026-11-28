@@ -11,10 +11,13 @@ from time import time_ns
 import pytest
 from quant_data.commands import CommandState
 from quant_data.migrations import upgrade_sqlite
+from quant_engine.builtin_paper_market import BuiltinPaperMarket, FixtureSuperseded
 from quant_engine.paper_admission import PaperAdmission, PaperUnavailable
 from quant_engine.paper_api_models import SubmitRequest
-from quant_engine.paper_config import synthetic_config
+from quant_engine.paper_config import config_for_bundle, synthetic_config
 from quant_engine.paper_context import risk_context
+from quant_engine.paper_cycle_service import AiOrderBinding
+from quant_engine.paper_risk_mark import mark_book
 from quant_execution.models import InstrumentSpec
 from quant_execution.paper_models import PaperDepth, PaperFixture
 from quant_risk.evaluator import evaluate
@@ -51,6 +54,35 @@ async def settled(service: PaperAdmission, command_id: str):
             await asyncio.sleep(0.02)
 
 
+def test_paper_start_renews_old_seed_and_admission_fences_a_racing_quote(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        config = config_at(tmp_path)
+        seed = config.fixtures[0]
+        old_depth = replace(seed.initial_depth, timestamp_ns=time_ns() - 120_000_000_000)
+        config = replace(config, fixture=replace(seed, initial_depth=old_depth))
+        market = BuiltinPaperMarket(config)
+        service = PaperAdmission(config_for_bundle(config, market.only_bundle), market=market)
+        await service.open()
+        try:
+            assert (await service.start()).ready
+            current = market.only_bundle
+            assert current.observed_at_ns > old_depth.timestamp_ns + 60_000_000_000
+            fixture = current.fixtures[0]
+            binding = AiOrderBinding("a" * 64, "decision-race", current.digest, fixture, time_ns() + 30_000_000_000)
+            await service.advance_research_market(
+                replace(fixture.initial_depth, timestamp_ns=time_ns()), Decimal(0), None
+            )
+            with pytest.raises(FixtureSuperseded, match="fixture_superseded"):
+                await service.submit_ai_order(proposal("retired-before-dispatch"), binding)
+            with pytest.raises(KeyError):
+                await service.get_by_request("retired-before-dispatch")
+            assert (await service.status()).ready
+        finally:
+            await service.close()
+
+    asyncio.run(scenario())
+
+
 def test_two_symbol_admission_uses_matching_fixture_quotes_and_positions(tmp_path: Path) -> None:
     async def scenario() -> None:
         config = config_at(tmp_path)
@@ -82,15 +114,17 @@ def test_two_symbol_admission_uses_matching_fixture_quotes_and_positions(tmp_pat
             durable = service._store.snapshot(config.session_id, service._owner)
             native = service._runtime.snapshot()
             intent = OrderIntent("alpha-probe", "ALPHA-PERP", "BUY", Decimal("0.5"), Decimal("10.001"), Decimal(1))
+            now = time_ns()
             context = risk_context(
                 config,
                 durable,
                 native,
                 intent,
-                time_ns() // 1_000_000,
+                now // 1_000_000,
                 Decimal(0),
                 Decimal(0),
-                config.fixtures[0].starting_balance,
+                mark_book(config, durable, native, now),
+                service._store.risk_evidence(durable)[0],
             )
             decision = evaluate(intent, context, config.policy)
             assert decision.approved, decision.reasons

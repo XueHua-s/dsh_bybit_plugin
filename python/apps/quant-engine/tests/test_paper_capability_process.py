@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from test_admission import config_at
+from test_admission import config_at, proposal
 from test_paper_process import PaperChildren
 
 
@@ -39,12 +39,12 @@ def free_port() -> int:
         return listener.getsockname()[1]
 
 
-def arguments(database: Path, session: str, port: int) -> list[str]:
+def arguments(database: Path | str, session: str, port: int) -> list[str]:
     return [
         sys.executable,
         "-m",
         "quant_engine.paper_bootstrap",
-        "--database",
+        "--database" if isinstance(database, Path) else "--postgres-service",
         str(database),
         "--session",
         session,
@@ -53,8 +53,8 @@ def arguments(database: Path, session: str, port: int) -> list[str]:
     ]
 
 
-def fetch_capability(path: Path, session: str, origin: str) -> str:
-    fields = {"version": 1, "environment": "internal_paper", "session_id": session, "origin": origin}
+def fetch_capability(path: Path, session: str, origin: str, *, environment: str = "internal_paper") -> str:
+    fields = {"version": 1, "environment": environment, "session_id": session, "origin": origin}
     frame = (json.dumps(fields, ensure_ascii=True, separators=(",", ":")) + "\n").encode()
     with socket.socket(socket.AF_UNIX) as peer:
         peer.settimeout(1)
@@ -87,11 +87,13 @@ def require_silent_startup_failure(completed: subprocess.CompletedProcess[bytes]
 
 @contextmanager
 def running(
-    database: Path, session: str, path: Path, *, fd_mode: bool = False
+    database: Path | str, session: str, path: Path, *, fd_mode: bool = False, telemetry_port: int | None = None
 ) -> Iterator[tuple[subprocess.Popen[bytes], str, dict[str, str]]]:
     port = free_port()
     origin = f"http://127.0.0.1:{port}"
     argv = arguments(database, session, port)
+    if telemetry_port is not None:
+        argv += ["--telemetry-port", str(telemetry_port)]
     read_fd = None
     if fd_mode:
         read_fd, write_fd = os.pipe()
@@ -102,13 +104,19 @@ def running(
     else:
         token = ""
         argv += ["--capability-socket", str(path)]
+    child_environment = process_environment()
+    if isinstance(database, str):
+        for variable in ("PGSERVICEFILE", "PGPASSWORD", "DYLD_FALLBACK_LIBRARY_PATH"):
+            value = os.environ.get(variable)
+            if value is not None:
+                child_environment[variable] = value
     process = subprocess.Popen(
         argv,
         pass_fds=() if read_fd is None else (read_fd,),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        env=process_environment(),
+        env=child_environment,
     )
     if read_fd is not None:
         os.close(read_fd)
@@ -121,7 +129,7 @@ def running(
                 if not token:
                     token = fetch_capability(path, session, origin)
                 headers = {"Authorization": "Bearer " + token}
-                response = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=0.5)
+                response = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=0.5, trust_env=False)
                 if response.status_code == 200:
                     break
             except (OSError, ValueError, httpx.TransportError):
@@ -151,19 +159,23 @@ def assert_listener_closed(origin: str) -> None:
 def test_actual_broker_native_sigterm_and_protected_restart(tmp_path: Path, private_path: Path) -> None:
     config = config_at(tmp_path)
     with running(config.database, config.session_id, private_path) as (process, origin, headers):
-        assert httpx.get(origin + "/api/v1/trading/status", timeout=2).status_code == 401
+        assert httpx.get(origin + "/api/v1/trading/status", timeout=2, trust_env=False).status_code == 401
         with pytest.raises(ValueError, match="^broker_refused$"):
             fetch_capability(private_path, "wrong-session", origin)
         with pytest.raises(ValueError, match="^broker_refused$"):
             fetch_capability(private_path, config.session_id, "http://127.0.0.1:1")
         session = {"environment": "internal_paper", "session_id": config.session_id}
-        started = httpx.post(origin + "/api/v1/trading/start", headers=headers, json=session, timeout=8)
+        started = httpx.post(
+            origin + "/api/v1/trading/start", headers=headers, json=session, timeout=8, trust_env=False
+        )
         assert started.status_code == 200
         assert started.json()["native_process_alive"]
         children = PaperChildren.capture(process.pid)
         # Closing provisioning/HTTP peers does not own the service or native process.
         assert process.poll() is None
-        assert httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2).json()["native_process_alive"]
+        assert httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False).json()[
+            "native_process_alive"
+        ]
         process.send_signal(signal.SIGTERM)
         process.wait(timeout=12)
         assert process.returncode in {0, -signal.SIGTERM}
@@ -171,11 +183,50 @@ def test_actual_broker_native_sigterm_and_protected_restart(tmp_path: Path, priv
         assert not private_path.exists()
         assert_listener_closed(origin)
     with running(config.database, config.session_id, private_path) as (_process, origin, headers):
-        state = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2).json()
+        state = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False).json()
         assert state["state"] == "protected"
         assert not state["native_process_alive"]
-        refused = httpx.post(origin + "/api/v1/trading/start", headers=headers, json=session, timeout=2)
+        refused = httpx.post(
+            origin + "/api/v1/trading/start", headers=headers, json=session, timeout=2, trust_env=False
+        )
         assert refused.status_code == 503
+    assert not private_path.exists()
+
+
+def test_brokered_crash_recovers_receipt_and_keeps_native_engine_protected(tmp_path: Path, private_path: Path) -> None:
+    config = config_at(tmp_path)
+    session = {"environment": "internal_paper", "session_id": config.session_id}
+    status_path = "/api/v1/trading/status"
+    start_path = "/api/v1/trading/start"
+    commands_path = "/api/v1/trading/commands"
+    with running(config.database, config.session_id, private_path) as (process, origin, old_headers):
+        started = httpx.post(origin + start_path, headers=old_headers, json=session, timeout=8, trust_env=False)
+        assert started.status_code == 200 and started.json()["native_process_alive"]
+        order = httpx.post(
+            origin + commands_path,
+            headers=old_headers,
+            json=proposal("brokered-crash-order").model_dump(),
+            timeout=5,
+            trust_env=False,
+        )
+        assert order.status_code == 202
+        command = f"{commands_path}/{order.json()['command_id']}"
+        children = PaperChildren.capture(process.pid)
+        process.kill()
+        assert process.wait(timeout=3) == -signal.SIGKILL
+        children.assert_shutdown(graceful=False)
+        assert private_path.is_socket()
+
+    with running(config.database, config.session_id, private_path) as (_process, origin, headers):
+        assert httpx.get(origin + status_path, headers=old_headers, timeout=2, trust_env=False).status_code == 401
+        recovered = httpx.get(origin + status_path, headers=headers, timeout=2, trust_env=False).json()
+        assert recovered["state"] == "protected" and not recovered["native_process_alive"]
+        receipt = httpx.get(origin + command, headers=headers, timeout=2, trust_env=False)
+        assert receipt.status_code == 200 and receipt.json()["command_id"] == order.json()["command_id"]
+        assert (
+            httpx.post(origin + start_path, headers=headers, json=session, timeout=2, trust_env=False).status_code
+            == 503
+        )
     assert not private_path.exists()
 
 
@@ -183,12 +234,22 @@ def test_old_fifo_mode_remains_independent(tmp_path: Path, private_path: Path) -
     config = config_at(tmp_path)
     with running(config.database, config.session_id, private_path, fd_mode=True) as (process, origin, headers):
         assert not private_path.exists()
-        status = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2)
+        status = httpx.get(origin + "/api/v1/trading/status", headers=headers, timeout=2, trust_env=False)
         assert status.json()["state"] == "idle"
         session = {"environment": "internal_paper", "session_id": config.session_id}
-        assert httpx.post(origin + "/api/v1/trading/start", headers=headers, json=session, timeout=8).status_code == 200
+        assert (
+            httpx.post(
+                origin + "/api/v1/trading/start", headers=headers, json=session, timeout=8, trust_env=False
+            ).status_code
+            == 200
+        )
         children = PaperChildren.capture(process.pid)
-        assert httpx.post(origin + "/api/v1/trading/stop", headers=headers, json=session, timeout=8).status_code == 200
+        assert (
+            httpx.post(
+                origin + "/api/v1/trading/stop", headers=headers, json=session, timeout=8, trust_env=False
+            ).status_code
+            == 200
+        )
         children.assert_native_reaped()
     children.assert_shutdown(graceful=True)
     assert_listener_closed(origin)

@@ -40,7 +40,7 @@ export interface JournalDecision extends AgentDecision {
   briefHash: string
   context: unknown
   status: 'open' | 'closed' | 'flat' | 'rejected'
-  gate: { allowed: boolean, reasons: string[] } | null
+  gate: { allowed: boolean; reasons: string[] } | null
   result: DecisionResult | null
 }
 export interface DecisionTrack {
@@ -55,7 +55,7 @@ export interface DecisionTrack {
   dayStartEquity: number
   positions: Record<string, TrackPosition>
   decisions: JournalDecision[]
-  equityCurve: Array<{ t: number, e: number }>
+  equityCurve: Array<{ t: number; e: number }>
 }
 export interface RiskConfig {
   aiRiskPerTradePct: number
@@ -67,7 +67,7 @@ export interface RiskConfig {
 
 export interface RiskGateResult {
   allowed: boolean
-  checks: Array<{ name: string, ok: boolean, detail: string }>
+  checks: Array<{ name: string; ok: boolean; detail: string }>
   reasons: string[]
   notional?: number
   riskUsd?: number
@@ -77,7 +77,7 @@ export interface MarketBriefSymbol {
   price: number
   primary: Record<string, unknown>
   fundingRatePct: number | null
-  book?: { imbalancePct?: number, spreadBps?: number | null }
+  book?: { imbalancePct?: number; spreadBps?: number | null }
 }
 export interface MarketBrief {
   at: string

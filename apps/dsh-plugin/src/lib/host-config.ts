@@ -8,9 +8,39 @@ import type { StrategyParams } from './strategies.js'
 import { evidenceEnvelope } from './trust.js'
 
 export type Settings = {
-  env: 'live' | 'demo' | 'testnet'; apiKeyEnv: string; apiSecretEnv: string; fallbackApiKey: string; fallbackApiSecret: string; fallbackCredentialSource: string; credentialsFile: string; credentialsSource: string; maxOrderNotionalUsd: number; paperBalanceUsd: number; defaultSymbol: string; defaultCategory: ReturnType<typeof normalizeCategory>; stateFile: string; feeBps: number; recvWindow: number; timeoutMs: number; aiEnabled: boolean; aiStartEquity: number; aiRiskPerTradePct: number; aiMaxPositionPct: number; aiMaxOpenPositions: number; aiMaxDailyLossPct: number; aiMaxDrawdownPct: number; aiFeeBps: number; aiSymbols: string[]; aiTimeframes: string[]; aiBackgroundLoopEnabled: boolean; aiBackgroundLoopIntervalMs: number; aiBackgroundEnvironment: 'testnet' | 'internal_paper'; paperFixtureId: string; paperSessionId: string
+  env: 'live' | 'demo' | 'testnet'
+  apiKeyEnv: string
+  apiSecretEnv: string
+  fallbackApiKey: string
+  fallbackApiSecret: string
+  fallbackCredentialSource: string
+  credentialsFile: string
+  credentialsSource: string
+  maxOrderNotionalUsd: number
+  paperBalanceUsd: number
+  defaultSymbol: string
+  defaultCategory: ReturnType<typeof normalizeCategory>
+  stateFile: string
+  feeBps: number
+  recvWindow: number
+  timeoutMs: number
+  aiEnabled: boolean
+  aiStartEquity: number
+  aiRiskPerTradePct: number
+  aiMaxPositionPct: number
+  aiMaxOpenPositions: number
+  aiMaxDailyLossPct: number
+  aiMaxDrawdownPct: number
+  aiFeeBps: number
+  aiSymbols: string[]
+  aiTimeframes: string[]
+  aiBackgroundLoopEnabled: boolean
+  aiBackgroundLoopIntervalMs: number
+  aiBackgroundEnvironment: 'testnet' | 'internal_paper'
+  paperFixtureId: string
+  paperSessionId: string
 }
-type CredentialsDocument = { apiKey: string, apiSecret: string, env?: string }
+type CredentialsDocument = { apiKey: string; apiSecret: string; env?: string }
 export type CleanJson = null | boolean | string | number | CleanJson[] | { [key: string]: CleanJson }
 
 /**
@@ -19,19 +49,21 @@ export type CleanJson = null | boolean | string | number | CleanJson[] | { [key:
  */
 function resolveSettings(config: Record<string, unknown>): Settings {
   const env = config.env === 'live' || config.env === 'testnet' || config.env === 'demo' ? config.env : 'testnet'
-  const defaultCredentialFile = env === 'live'
-    ? join(defaultStateDir(), 'live', 'credentials.json')
-    : join(defaultStateDir(), 'credentials.json')
+  const defaultCredentialFile =
+    env === 'live' ? join(defaultStateDir(), 'live', 'credentials.json') : join(defaultStateDir(), 'credentials.json')
   const credentialsFile = text(config.credentialsFile) || defaultCredentialFile
   const apiKeyEnv = text(config.apiKeyEnv) || (env === 'live' ? 'BYBIT_MAINNET_API_KEY' : 'BYBIT_API_KEY')
   const apiSecretEnv = text(config.apiSecretEnv) || (env === 'live' ? 'BYBIT_MAINNET_API_SECRET' : 'BYBIT_API_SECRET')
-  if (env === 'live' && [apiKeyEnv, apiSecretEnv].some(name =>
-    ['BYBIT_API_KEY', 'BYBIT_API_SECRET', 'BYBIT_TESTNET_API_KEY', 'BYBIT_TESTNET_API_SECRET'].includes(name))) {
+  if (
+    env === 'live' &&
+    [apiKeyEnv, apiSecretEnv].some((name) =>
+      ['BYBIT_API_KEY', 'BYBIT_API_SECRET', 'BYBIT_TESTNET_API_KEY', 'BYBIT_TESTNET_API_SECRET'].includes(name),
+    )
+  ) {
     throw new Error('Mainnet credential environment variables must not reuse Testnet variable names')
   }
-  const defaultStateFile = env === 'live'
-    ? join(defaultStateDir(), 'live', 'state.json')
-    : join(defaultStateDir(), 'state.json')
+  const defaultStateFile =
+    env === 'live' ? join(defaultStateDir(), 'live', 'state.json') : join(defaultStateDir(), 'state.json')
   const fromFile = readCredentialsFile(credentialsFile, env)
   const envKey = text(process.env[apiKeyEnv])
   const envSecret = text(process.env[apiSecretEnv])
@@ -73,7 +105,7 @@ function resolveSettings(config: Record<string, unknown>): Settings {
     aiBackgroundLoopEnabled: config.aiBackgroundLoopEnabled === true,
     aiBackgroundLoopIntervalMs: clamp(Number(config.aiBackgroundLoopIntervalMs), 60_000, 24 * 60 * 60_000, 15 * 60_000),
     aiBackgroundEnvironment: config.aiBackgroundEnvironment === 'internal_paper' ? 'internal_paper' : 'testnet',
-    paperFixtureId: text(config.paperFixtureId) || 'paper-bundle',
+    paperFixtureId: text(config.paperFixtureId) || 'builtin-synthetic',
     paperSessionId: text(config.paperSessionId),
   }
 }
@@ -81,14 +113,23 @@ function resolveSettings(config: Record<string, unknown>): Settings {
 /** Symbols the AI track watches; two by default, at most four. */
 function normalizeSymbolList(value: unknown): string[] {
   const list = Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string').map(item => normalizeSymbol(item)).filter((symbol, index, all) => all.indexOf(symbol) === index).slice(0, 4)
+    ? value
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => normalizeSymbol(item))
+        .filter((symbol, index, all) => all.indexOf(symbol) === index)
+        .slice(0, 4)
     : []
   return list
 }
 
 /** Timeframes the brief covers, primary first. */
 function normalizeTimeframes(value: unknown): string[] {
-  const list = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').map(item => normalizeInterval(item)).slice(0, 4) : []
+  const list = Array.isArray(value)
+    ? value
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => normalizeInterval(item))
+        .slice(0, 4)
+    : []
   return list.length > 0 ? list : ['240', '60', 'D']
 }
 
@@ -157,7 +198,10 @@ function readCredentialsFile(file: string, expectedEnv?: string): CredentialsDoc
   const values = parsed as Record<string, unknown>
   const rawKey = values.apiKey ?? values.key
   const rawSecret = values.apiSecret ?? values.secret
-  if ((rawKey !== undefined && typeof rawKey !== 'string') || (rawSecret !== undefined && typeof rawSecret !== 'string')) {
+  if (
+    (rawKey !== undefined && typeof rawKey !== 'string') ||
+    (rawSecret !== undefined && typeof rawSecret !== 'string')
+  ) {
     throw new Error('The configured Bybit credentials file must contain string key fields')
   }
   const apiKey = text(rawKey)
@@ -179,8 +223,8 @@ function readCredentialsFile(file: string, expectedEnv?: string): CredentialsDoc
 export function selectCredentialPair(
   keyValue: unknown,
   secretValue: unknown,
-  fallback: { apiKey: string, apiSecret: string, source: string },
-): { apiKey: string, apiSecret: string, source: string } {
+  fallback: { apiKey: string; apiSecret: string; source: string },
+): { apiKey: string; apiSecret: string; source: string } {
   const hasKey = keyValue !== undefined && keyValue !== null
   const hasSecret = secretValue !== undefined && secretValue !== null
   if (hasKey !== hasSecret) throw new Error('a credential source must provide both the API key and API secret')
@@ -233,8 +277,8 @@ function describeWindow(bars: Candle[]) {
   const first = bars[0]
   const last = bars.at(-1)
   if (first === undefined || last === undefined) return { bars: 0 }
-  const high = Math.max(...bars.map(bar => bar.h))
-  const low = Math.min(...bars.map(bar => bar.l))
+  const high = Math.max(...bars.map((bar) => bar.h))
+  const low = Math.min(...bars.map((bar) => bar.l))
   return {
     bars: bars.length,
     from: new Date(first.t).toISOString(),
@@ -267,4 +311,21 @@ function clean(value: unknown): CleanJson {
   return null
 }
 
-export { resolveSettings, normalizeSymbolList, normalizeTimeframes, compactDecision, pick, optionalNumber, optionalParams, readCredentialsFile, text, positive, clamp, trim, round2, round8, describeWindow, clean }
+export {
+  resolveSettings,
+  normalizeSymbolList,
+  normalizeTimeframes,
+  compactDecision,
+  pick,
+  optionalNumber,
+  optionalParams,
+  readCredentialsFile,
+  text,
+  positive,
+  clamp,
+  trim,
+  round2,
+  round8,
+  describeWindow,
+  clean,
+}

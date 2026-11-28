@@ -88,3 +88,4 @@ class PaperSnapshot:
     snapshot_timestamp_ns: int = 0
     available_equity: Decimal = Decimal(0)
     instruments: tuple[InstrumentSnapshot, ...] = ()
+    order_observation_latency_ms: float | None = None

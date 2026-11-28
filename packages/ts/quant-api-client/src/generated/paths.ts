@@ -34,6 +34,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market/{symbol}/instrument": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instrument Metadata */
+        get: operations["instrument_metadata_api_v1_market__symbol__instrument_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/{symbol}/liquidations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liquidations */
+        get: operations["liquidations_api_v1_market__symbol__liquidations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/{symbol}/orderbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order Book */
+        get: operations["order_book_api_v1_market__symbol__orderbook_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/{symbol}/provenance": {
         parameters: {
             query?: never;
@@ -51,6 +102,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market/{symbol}/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trades */
+        get: operations["trades_api_v1_market__symbol__trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/{symbol}/venue-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Venue Evidence
+         * @description Read public derivative strategy inputs and research signals from the current connection.
+         */
+        get: operations["venue_evidence_api_v1_market__symbol__venue_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/candidate-validations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Candidate Validation */
+        post: operations["candidate_validation_api_v1_research_candidate_validations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Candidates */
+        get: operations["candidates_api_v1_research_candidates_get"];
+        put?: never;
+        /** Candidate */
+        post: operations["candidate_api_v1_research_candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Factor */
+        post: operations["factor_api_v1_research_factors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/model-evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Model */
+        post: operations["model_api_v1_research_model_evaluations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/reports/{kind}/{report_sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["report_api_v1_research_reports__kind___report_sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strategies */
+        get: operations["strategies_api_v1_research_strategies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/strategies/{strategy_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strategy */
+        get: operations["strategy_api_v1_research_strategies__strategy_id___version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/strategy-backtests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Strategy Backtests */
+        post: operations["strategy_backtests_api_v1_research_strategy_backtests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research/strategy-evidence": {
         parameters: {
             query?: never;
@@ -62,9 +287,26 @@ export interface paths {
         put?: never;
         /**
          * Strategy Evidence
-         * @description Evaluate deterministic strategy families as explicitly research-only evidence.
+         * @description Evaluate closed candles as explicitly research-only evidence.
          */
         post: operations["strategy_evidence_api_v1_research_strategy_evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/strategy-performance/{dataset_version}/{strategy_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strategy Performance */
+        get: operations["strategy_performance_api_v1_research_strategy_performance__dataset_version___strategy_id___version__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -75,6 +317,157 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BookObservation */
+        BookObservation: {
+            /** Ask Sizes */
+            ask_sizes: string[];
+            /** Best Ask */
+            best_ask: string;
+            /** Best Bid */
+            best_bid: string;
+            /** Bid Sizes */
+            bid_sizes: string[];
+            /** Event Time Ms */
+            event_time_ms: number;
+        };
+        /** CandidateMeasurement */
+        CandidateMeasurement: {
+            /** Annualized Hourly Sharpe */
+            annualized_hourly_sharpe: number | null;
+            /** Filled Orders */
+            filled_orders: number;
+            /** Impaired */
+            impaired: boolean;
+            /** Max Drawdown */
+            max_drawdown: number;
+            /** Net Return */
+            net_return: number;
+            /** Ready Samples */
+            ready_samples: number;
+            /** Trace Sha256 */
+            trace_sha256: string;
+        };
+        /** CandidateParameter */
+        CandidateParameter: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+        };
+        /** CandidateRecord */
+        CandidateRecord: {
+            /** Created At Ms */
+            created_at_ms: number;
+            /** Report Sha256 */
+            report_sha256: string;
+            summary: components["schemas"]["CandidateSummary"];
+        };
+        /** CandidateRequest */
+        CandidateRequest: {
+            /** Dataset Version */
+            dataset_version: string;
+            /**
+             * Expected Relationship
+             * @enum {string}
+             */
+            expected_relationship: "positive" | "negative";
+            /** Factor Report Sha256 */
+            factor_report_sha256: string;
+            /** Parameters */
+            parameters: components["schemas"]["CandidateParameter"][];
+            strategy: components["schemas"]["StrategyRef"];
+        };
+        /** CandidateSummary */
+        CandidateSummary: {
+            base_strategy: components["schemas"]["StrategyRef"];
+            /** Configuration */
+            configuration: components["schemas"]["CandidateValue"][];
+            dataset: components["schemas"]["StrategyDataset"];
+            /** Evidence Last Label Ms */
+            evidence_last_label_ms: number;
+            /**
+             * Expected Relationship
+             * @enum {string}
+             */
+            expected_relationship: "positive" | "negative";
+            /** Factor Report Sha256 */
+            factor_report_sha256: string;
+            /** Implementation Sha256 */
+            implementation_sha256: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "strategy_candidate";
+            /** License */
+            license: string;
+            /** Required Validation */
+            required_validation: ("isolation" | "backtest" | "out_of_sample" | "walk_forward" | "paper" | "review")[];
+            /** Source Commit */
+            source_commit: string | null;
+            /** Source Repository */
+            source_repository: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "awaiting_independent_validation";
+        };
+        /** CandidateValidationRequest */
+        CandidateValidationRequest: {
+            /** Candidate Report Sha256 */
+            candidate_report_sha256: string;
+            /** Dataset Version */
+            dataset_version: string;
+        };
+        /** CandidateValidationSummary */
+        CandidateValidationSummary: {
+            /** Candidate Report Sha256 */
+            candidate_report_sha256: string;
+            dataset: components["schemas"]["StrategyDataset"];
+            /** Discovery Archive End Ms */
+            discovery_archive_end_ms: number;
+            /**
+             * Engine
+             * @constant
+             */
+            engine: "nautilus_trader";
+            /** Engine Version */
+            engine_version: string;
+            /** Implementation Sha256 */
+            implementation_sha256: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "strategy_candidate_validation";
+            strategy: components["schemas"]["StrategyRef"];
+            /** Windows */
+            windows: components["schemas"]["CandidateValidationWindow"][];
+        };
+        /** CandidateValidationWindow */
+        CandidateValidationWindow: {
+            baseline: components["schemas"]["CandidateMeasurement"];
+            candidate: components["schemas"]["CandidateMeasurement"];
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "backtest" | "out_of_sample" | "walk_forward" | "native";
+            /** Samples */
+            samples: number;
+            /** Start Ms */
+            start_ms: number;
+        };
+        /** CandidateValue */
+        CandidateValue: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Detail */
@@ -98,6 +491,97 @@ export interface components {
              * @constant
              */
             status?: "unknown";
+        };
+        /** @enum {string} */
+        FactorName: "ROC5" | "MA5" | "STD5" | "RSV5" | "SUMP5";
+        /** FactorRequest */
+        FactorRequest: {
+            /** Dataset Version */
+            dataset_version: string;
+            factor: components["schemas"]["FactorName"];
+            /** Horizon Hours */
+            horizon_hours: number;
+        };
+        /** FactorSummary */
+        FactorSummary: {
+            dataset: components["schemas"]["StrategyDataset"];
+            factor: components["schemas"]["FactorName"];
+            /** Factor Source */
+            factor_source: string;
+            /** Feature Code Sha256 */
+            feature_code_sha256: string;
+            /** Horizon Hours */
+            horizon_hours: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "factor";
+            /**
+             * Label
+             * @constant
+             */
+            label: "future_open_to_open_return_bps";
+            /** Observation Delay Hours */
+            observation_delay_hours: number;
+            /** Windows */
+            windows: components["schemas"]["FactorWindow"][];
+        };
+        /** FactorWindow */
+        FactorWindow: {
+            /** Earliest Cutoff Ms */
+            earliest_cutoff_ms: number | null;
+            /** End Ms */
+            end_ms: number;
+            /** Latest Cutoff Ms */
+            latest_cutoff_ms: number | null;
+            /** Latest Label Ms */
+            latest_label_ms: number | null;
+            /** Mean Factor */
+            mean_factor: number | null;
+            /** Mean Return Bps */
+            mean_return_bps: number | null;
+            /** Pearson Ic */
+            pearson_ic: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "backtest" | "out_of_sample" | "walk_forward";
+            /** Sample Sha256 */
+            sample_sha256: string;
+            /** Samples */
+            samples: number;
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "observed" | "constant_series" | "insufficient_samples";
+        };
+        /** ForecastMetrics */
+        ForecastMetrics: {
+            /** Mae Bps */
+            mae_bps: string;
+            /** Mse Bps2 */
+            mse_bps2: string;
+            /** Samples */
+            samples: number;
+        };
+        /** FrozenReviewSpec */
+        FrozenReviewSpec: {
+            /** End Ms */
+            end_ms: number;
+            /** Forecast Gap Increase Bps */
+            forecast_gap_increase_bps: number;
+            /**
+             * Format Version
+             * @constant
+             */
+            format_version: 1;
+            /** Native Gap Increase Bps */
+            native_gap_increase_bps: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -131,6 +615,125 @@ export interface components {
             /** Supervisor State */
             supervisor_state: string;
         };
+        /** @enum {string} */
+        InstrumentCategory: "linear" | "spot";
+        /** InstrumentMetadataResponse */
+        InstrumentMetadataResponse: {
+            /**
+             * Environment
+             * @default testnet
+             * @constant
+             */
+            environment?: "testnet";
+            /**
+             * Execution Ready
+             * @default false
+             * @constant
+             */
+            execution_ready?: false;
+            /** First Observed Ms */
+            first_observed_ms: number;
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "fresh" | "stale";
+            instrument: components["schemas"]["PublicInstrument"];
+            /** Metadata Sha256 */
+            metadata_sha256: string;
+            /** Observed At Ms */
+            observed_at_ms: number;
+            /**
+             * Source
+             * @default bybit_v5_public_instruments
+             * @constant
+             */
+            source?: "bybit_v5_public_instruments";
+        };
+        /** LabReport */
+        LabReport: {
+            /** Created At Ms */
+            created_at_ms: number;
+            /**
+             * Deployment Eligible
+             * @constant
+             */
+            deployment_eligible: false;
+            /** Report Sha256 */
+            report_sha256: string;
+            /**
+             * Research Only
+             * @constant
+             */
+            research_only: true;
+            /** Summary */
+            summary: components["schemas"]["FactorSummary"] | components["schemas"]["CandidateSummary"] | components["schemas"]["CandidateValidationSummary"] | components["schemas"]["ModelEvaluationSummary"] | components["schemas"]["RegisteredEvidenceSummary"];
+        };
+        /**
+         * LifecycleStatus
+         * @enum {string}
+         */
+        LifecycleStatus: "research" | "candidate" | "approved" | "disabled" | "retired" | "rejected";
+        /**
+         * LinearMarketObservation
+         * @description Optional inputs independently attest to coverage of each public stream.
+         */
+        LinearMarketObservation: {
+            book: components["schemas"]["BookObservation"] | null;
+            /** Captured At Ms */
+            captured_at_ms: number;
+            interest_reference: components["schemas"]["PerpetualTick"] | null;
+            liquidations: components["schemas"]["LiquidationObservation"] | null;
+            ticker: components["schemas"]["PerpetualTick"] | null;
+            /** Trades */
+            trades: components["schemas"]["MatchedTrade"][] | null;
+        };
+        /** LiquidationEventResponse */
+        LiquidationEventResponse: {
+            /** Bankruptcy Price */
+            bankruptcy_price: string;
+            /** Event Time Ms */
+            event_time_ms: number;
+            /** Executed Size */
+            executed_size: string;
+            /**
+             * Position Side
+             * @enum {string}
+             */
+            position_side: "Buy" | "Sell";
+            /** Received At Ms */
+            received_at_ms: number;
+        };
+        /** LiquidationObservation */
+        LiquidationObservation: {
+            /** Event Count */
+            event_count: number;
+            /** Long Size */
+            long_size: string;
+            /** Short Size */
+            short_size: string;
+        };
+        /** LiquidationsResponse */
+        LiquidationsResponse: {
+            /**
+             * Environment
+             * @constant
+             */
+            environment: "testnet";
+            /** Events */
+            events: components["schemas"]["LiquidationEventResponse"][];
+            /** Observing Since Ms */
+            observing_since_ms: number;
+            /** Symbol */
+            symbol: string;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /**
+         * Market
+         * @enum {string}
+         */
+        Market: "spot" | "linear" | "inverse" | "options";
         /** MarketHealth */
         MarketHealth: {
             /** Discarded */
@@ -210,6 +813,134 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** MatchedTrade */
+        MatchedTrade: {
+            /** Event Time Ms */
+            event_time_ms: number;
+            /** Price */
+            price: string;
+            /** Size */
+            size: string;
+        };
+        /** ModelCheck */
+        ModelCheck: {
+            /** Current Gap Bps */
+            current_gap_bps: string;
+            /** Gap Increase Bps */
+            gap_increase_bps: string;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "forecast_error" | "native_return";
+            /** Prior Gap Bps */
+            prior_gap_bps: string;
+            /** Triggered */
+            triggered: boolean;
+        };
+        /** ModelEvaluationRequest */
+        ModelEvaluationRequest: {
+            /** Dataset Version */
+            dataset_version: string;
+            review: components["schemas"]["FrozenReviewSpec"];
+            /** Training Evidence Sha256 */
+            training_evidence_sha256: string;
+            /** Version Sha256 */
+            version_sha256: string;
+        };
+        /** ModelEvaluationSummary */
+        ModelEvaluationSummary: {
+            /** Checks */
+            checks: components["schemas"]["ModelCheck"][];
+            dataset: components["schemas"]["StrategyDataset"];
+            /** Evaluation End Ms */
+            evaluation_end_ms: number;
+            /** Evaluation Start Ms */
+            evaluation_start_ms: number;
+            /** First Signal Cutoff Ms */
+            first_signal_cutoff_ms: number;
+            forecast: components["schemas"]["ForecastMetrics"];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "model_evaluation";
+            /** Last Label End Ms */
+            last_label_end_ms: number;
+            /** Last Original Label Ms */
+            last_original_label_ms: number;
+            /** Native */
+            native: components["schemas"]["StrategyMetric"][];
+            /** Native Artifact Sha256 */
+            native_artifact_sha256: string;
+            /** Native Baseline */
+            native_baseline: components["schemas"]["StrategyMetric"][];
+            /** Native Baseline Trace Sha256 */
+            native_baseline_trace_sha256: string;
+            /** Native Trace Sha256 */
+            native_trace_sha256: string;
+            review: components["schemas"]["FrozenReviewSpec"];
+            /** Review Code Sha256 */
+            review_code_sha256: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "within_tolerances" | "degraded" | "impaired";
+            /** Training Evidence Sha256 */
+            training_evidence_sha256: string;
+            training_mean_baseline: components["schemas"]["ForecastMetrics"];
+            /** Version Sha256 */
+            version_sha256: string;
+        };
+        /** OrderBookLevel */
+        OrderBookLevel: {
+            /** Price */
+            price: string;
+            /** Size */
+            size: string;
+        };
+        /** OrderBookResponse */
+        OrderBookResponse: {
+            /** Age Seconds */
+            age_seconds: number;
+            /** Asks */
+            asks: components["schemas"]["OrderBookLevel"][];
+            /** Bids */
+            bids: components["schemas"]["OrderBookLevel"][];
+            /**
+             * Environment
+             * @constant
+             */
+            environment: "testnet";
+            /** Event Time Ms */
+            event_time_ms: number;
+            /** Exchange Lag Seconds */
+            exchange_lag_seconds: number;
+            /** Received At */
+            received_at: string;
+            /** Sequence */
+            sequence: number;
+            /** Symbol */
+            symbol: string;
+            /** Update Id */
+            update_id: number;
+        };
+        /** @enum {string} */
+        PassiveStrategyId: "grid" | "market_making";
+        /** PerpetualTick */
+        PerpetualTick: {
+            /** Event Time Ms */
+            event_time_ms: number;
+            /** Funding Rate */
+            funding_rate: string | null;
+            /** Index Price */
+            index_price: string | null;
+            /** Mark Price */
+            mark_price: string | null;
+            /** Open Interest */
+            open_interest: string | null;
+        };
         /** ProcessMetrics */
         ProcessMetrics: {
             /** Cpu System Seconds */
@@ -218,6 +949,204 @@ export interface components {
             cpu_user_seconds: number;
             /** Rss Bytes */
             rss_bytes: number;
+        };
+        /** PublicInstrument */
+        PublicInstrument: {
+            /** Base Asset */
+            base_asset: string;
+            category: components["schemas"]["InstrumentCategory"];
+            /** Funding Interval Minutes */
+            funding_interval_minutes: number | null;
+            /** Maximum Limit Quantity */
+            maximum_limit_quantity: string;
+            /** Maximum Market Quantity */
+            maximum_market_quantity: string;
+            /** Minimum Notional */
+            minimum_notional: string;
+            /** Minimum Quantity */
+            minimum_quantity: string | null;
+            /** Quantity Step */
+            quantity_step: string;
+            /** Quote Asset */
+            quote_asset: string;
+            /** Quote Step */
+            quote_step: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PreLaunch" | "PendingOpen" | "Trading" | "Delivering" | "Closed";
+            /** Symbol */
+            symbol: string;
+            /** Tick Size */
+            tick_size: string;
+        };
+        /** PublicTradeResponse */
+        PublicTradeResponse: {
+            /** Block Trade */
+            block_trade: boolean;
+            /** Event Time Ms */
+            event_time_ms: number;
+            /** Price */
+            price: string;
+            /** Received At Ms */
+            received_at_ms: number;
+            /** Rpi Trade */
+            rpi_trade: boolean | null;
+            /** Sequence */
+            sequence: number;
+            /** Size */
+            size: string;
+            /**
+             * Taker Side
+             * @enum {string}
+             */
+            taker_side: "Buy" | "Sell";
+            /** Trade Id */
+            trade_id: string;
+        };
+        /** RecentTradesResponse */
+        RecentTradesResponse: {
+            /**
+             * Environment
+             * @constant
+             */
+            environment: "testnet";
+            /** Observing Since Ms */
+            observing_since_ms: number;
+            /** Symbol */
+            symbol: string;
+            /** Trades */
+            trades: components["schemas"]["PublicTradeResponse"][];
+            /** Truncated */
+            truncated: boolean;
+            /**
+             * Window Seconds
+             * @constant
+             */
+            window_seconds: 60;
+        };
+        /** RegisteredEvidenceSummary */
+        RegisteredEvidenceSummary: {
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /**
+             * Evidence Kind
+             * @enum {string}
+             */
+            evidence_kind: "purged_model" | "cpcv" | "frozen_review" | "model_paper";
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "registered_model_evidence";
+            /** Report Bytes Sha256 */
+            report_bytes_sha256: string;
+            /** Version Sha256 */
+            version_sha256: string;
+        };
+        /** StrategyBacktestRequest */
+        StrategyBacktestRequest: {
+            /** Dataset Version */
+            dataset_version: string;
+            /** Strategies */
+            strategies: components["schemas"]["StrategyRef"][];
+        };
+        /** StrategyCandidateList */
+        StrategyCandidateList: {
+            /** Items */
+            items: components["schemas"]["CandidateRecord"][];
+        };
+        /** StrategyCatalog */
+        StrategyCatalog: {
+            /** Datasets */
+            datasets: (components["schemas"]["StrategyDataset"] | components["schemas"]["StrategyVenueDataset"] | components["schemas"]["StrategyPassiveDataset"])[];
+            /** Strategies */
+            strategies: components["schemas"]["StrategyEntry"][];
+        };
+        /** StrategyDataset */
+        StrategyDataset: {
+            /** Archive Bytes Sha256 */
+            archive_bytes_sha256: string;
+            /** Assumptions Sha256 */
+            assumptions_sha256: string;
+            /** Candles */
+            candles: number;
+            /** Cost Model Sha256 */
+            cost_model_sha256: string;
+            /** Data Sha256 */
+            data_sha256: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** First Bar Ms */
+            first_bar_ms: number;
+            /** Last Close Ms */
+            last_close_ms: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bybit_testnet_public" | "bybit_demo_archive" | "offline_fixture";
+            /** Symbol */
+            symbol: string;
+        };
+        /** StrategyDetail */
+        StrategyDetail: {
+            /** Backtest Metrics */
+            backtest_metrics: components["schemas"]["StrategyMetric"][];
+            /** Configuration Schema */
+            configuration_schema: components["schemas"]["StrategyField"][];
+            current_status: components["schemas"]["LifecycleStatus"];
+            /** Defaults */
+            defaults: components["schemas"]["StrategySetting"][];
+            /** Entry Conditions */
+            entry_conditions: string[];
+            /** Exit Conditions */
+            exit_conditions: string[];
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Required Features */
+            required_features: string[];
+            /** Risk Constraints */
+            risk_constraints: string[];
+            /** Source Commit */
+            source_commit: string | null;
+            /** Source Repository */
+            source_repository: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Supported Instruments */
+            supported_instruments: string[];
+            /** Supported Markets */
+            supported_markets: components["schemas"]["Market"][];
+            /** Target Exposure */
+            target_exposure: string;
+            /** Timeframes */
+            timeframes: string[];
+            validation_status: components["schemas"]["ValidationStatus"];
+            /** Version */
+            version: string;
+            /** Warmup Period */
+            warmup_period: number;
+        };
+        /** StrategyEntry */
+        StrategyEntry: {
+            current_status: components["schemas"]["LifecycleStatus"];
+            /** Name */
+            name: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Supported Instruments */
+            supported_instruments: string[];
+            /** Supported Markets */
+            supported_markets: components["schemas"]["Market"][];
+            /** Timeframes */
+            timeframes: string[];
+            validation_status: components["schemas"]["ValidationStatus"];
+            /** Version */
+            version: string;
         };
         /** StrategyEvidenceBarRequest */
         StrategyEvidenceBarRequest: {
@@ -331,6 +1260,185 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** StrategyField */
+        StrategyField: {
+            /** Choices */
+            choices: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "integer" | "number" | "boolean" | "string" | "enum";
+            /** Max Length */
+            max_length: number;
+            /** Maximum */
+            maximum: number | null;
+            /** Min Length */
+            min_length: number;
+            /** Minimum */
+            minimum: number | null;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+        };
+        /** StrategyMetric */
+        StrategyMetric: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: boolean | number | null;
+        };
+        /** StrategyPassiveDataset */
+        StrategyPassiveDataset: {
+            /** Archive Bytes Sha256 */
+            archive_bytes_sha256: string;
+            /** Assumptions Sha256 */
+            assumptions_sha256: string;
+            /** Capture Implementation Sha256 */
+            capture_implementation_sha256: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Depth Records */
+            depth_records: number;
+            /** First Capture Ms */
+            first_capture_ms: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "passive_tape";
+            /** Last Capture Ms */
+            last_capture_ms: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bybit_testnet_public" | "offline_fixture";
+            /** Strategy Ids */
+            strategy_ids: components["schemas"]["PassiveStrategyId"][];
+            /** Symbol */
+            symbol: string;
+            /** Trades */
+            trades: number;
+        };
+        /** StrategyRef */
+        StrategyRef: {
+            /** Strategy Id */
+            strategy_id: string;
+            /** Version */
+            version: string;
+        };
+        /** StrategyReplay */
+        StrategyReplay: {
+            /** Defaults Sha256 */
+            defaults_sha256: string;
+            /**
+             * Engine
+             * @constant
+             */
+            engine: "nautilus_trader";
+            /** Engine Version */
+            engine_version: string;
+            /** Implementation Sha256 */
+            implementation_sha256: string;
+            /** Metrics Code Sha256 */
+            metrics_code_sha256: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Version */
+            version: string;
+            /** Windows */
+            windows: components["schemas"]["StrategyWindow"][];
+        };
+        /** StrategyResearchError */
+        StrategyResearchError: {
+            /** Detail */
+            detail: string;
+        };
+        /** StrategySetting */
+        StrategySetting: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string | boolean | number;
+        };
+        /** StrategyStudy */
+        StrategyStudy: {
+            /** Dataset */
+            dataset: components["schemas"]["StrategyDataset"] | components["schemas"]["StrategyVenueDataset"] | components["schemas"]["StrategyPassiveDataset"];
+            /**
+             * Deployment Eligible
+             * @constant
+             */
+            deployment_eligible: false;
+            /** Replays */
+            replays: components["schemas"]["StrategyReplay"][];
+            /**
+             * Research Only
+             * @constant
+             */
+            research_only: true;
+        };
+        /** StrategyVenueDataset */
+        StrategyVenueDataset: {
+            /** Archive Bytes Sha256 */
+            archive_bytes_sha256: string;
+            /** Assumptions Sha256 */
+            assumptions_sha256: string;
+            /** Capture Implementation Sha256 */
+            capture_implementation_sha256: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** First Capture Ms */
+            first_capture_ms: number;
+            /** Interval Ms */
+            interval_ms: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "market_events";
+            /** Last Capture Ms */
+            last_capture_ms: number;
+            /** Samples */
+            samples: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bybit_testnet_public" | "offline_fixture";
+            /** Strategy Ids */
+            strategy_ids: string[];
+            /** Symbol */
+            symbol: string;
+        };
+        /** StrategyWindow */
+        StrategyWindow: {
+            /** Artifact Sha256 */
+            artifact_sha256: string;
+            /** End Ms */
+            end_ms: number;
+            /** Metrics */
+            metrics: components["schemas"]["StrategyMetric"][];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "backtest" | "out_of_sample" | "walk_forward" | "native";
+            /** Samples */
+            samples: number;
+            /** Signal Ready Samples */
+            signal_ready_samples: number;
+            /** Start Ms */
+            start_ms: number;
+            /** Trace Sha256 */
+            trace_sha256: string;
+            /** Train End Ms */
+            train_end_ms: number | null;
+            /** Train Start Ms */
+            train_start_ms: number | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -343,6 +1451,118 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValidationStatus
+         * @enum {string}
+         */
+        ValidationStatus: "not_started" | "backtest_passed" | "oos_passed" | "walk_forward_passed" | "paper_passed" | "failed";
+        /** VenueCoverage */
+        VenueCoverage: {
+            /**
+             * Liquidations
+             * @enum {string}
+             */
+            liquidations: "ready" | "unavailable" | "incomplete" | "stale" | "warming_up" | "truncated" | "quiet";
+            /**
+             * Open Interest
+             * @enum {string}
+             */
+            open_interest: "ready" | "unavailable" | "incomplete" | "stale" | "warming_up" | "truncated" | "quiet";
+            /**
+             * Order Book
+             * @enum {string}
+             */
+            order_book: "ready" | "unavailable" | "incomplete" | "stale" | "warming_up" | "truncated" | "quiet";
+            /**
+             * Ticker
+             * @enum {string}
+             */
+            ticker: "ready" | "unavailable" | "incomplete" | "stale" | "warming_up" | "truncated" | "quiet";
+            /**
+             * Trades
+             * @enum {string}
+             */
+            trades: "ready" | "unavailable" | "incomplete" | "stale" | "warming_up" | "truncated" | "quiet";
+        };
+        /** VenueEvidenceResponse */
+        VenueEvidenceResponse: {
+            /**
+             * Category
+             * @default linear
+             * @constant
+             */
+            category?: "linear";
+            coverage: components["schemas"]["VenueCoverage"];
+            /**
+             * Deployment Eligible
+             * @default false
+             * @constant
+             */
+            deployment_eligible?: false;
+            /**
+             * Environment
+             * @default testnet
+             * @constant
+             */
+            environment?: "testnet";
+            /** Implementation Sha256 */
+            implementation_sha256: string;
+            inputs: components["schemas"]["LinearMarketObservation"];
+            /** Inputs Sha256 */
+            inputs_sha256: string;
+            /** Observation Started Ms */
+            observation_started_ms?: number | null;
+            /**
+             * Research Only
+             * @default true
+             * @constant
+             */
+            research_only?: true;
+            /** Strategies */
+            strategies: components["schemas"]["VenueSignal"][];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Window Seconds
+             * @default 60
+             * @constant
+             */
+            window_seconds?: 60;
+        };
+        /** VenueFeature */
+        VenueFeature: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+        };
+        /** VenueSignal */
+        VenueSignal: {
+            /**
+             * Deployment Eligible
+             * @default false
+             * @constant
+             */
+            deployment_eligible?: false;
+            /** Features */
+            features: components["schemas"]["VenueFeature"][];
+            /** Ready */
+            ready: boolean;
+            /** Reason */
+            reason: string;
+            /**
+             * Research Only
+             * @default true
+             * @constant
+             */
+            research_only?: true;
+            /** Research Target Exposure */
+            research_target_exposure: number | null;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Version */
+            version: string;
         };
     };
     responses: never;
@@ -369,6 +1589,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Service Unavailable */
@@ -400,6 +1638,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    instrument_metadata_api_v1_market__symbol__instrument_get: {
+        parameters: {
+            query: {
+                category: "linear" | "spot";
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstrumentMetadataResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    liquidations_api_v1_market__symbol__liquidations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiquidationsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    order_book_api_v1_market__symbol__orderbook_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBookResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -451,6 +1910,24 @@ export interface operations {
                     "application/json": components["schemas"]["MarketProvenanceResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -480,6 +1957,805 @@ export interface operations {
             };
         };
     };
+    trades_api_v1_market__symbol__trades_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentTradesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    venue_evidence_api_v1_market__symbol__venue_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueEvidenceResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    candidate_validation_api_v1_research_candidate_validations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    candidates_api_v1_research_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyCandidateList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    candidate_api_v1_research_candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    factor_api_v1_research_factors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    model_api_v1_research_model_evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    report_api_v1_research_reports__kind___report_sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "factor" | "strategy_candidate" | "strategy_candidate_validation" | "model_evaluation" | "registered_model_evidence";
+                report_sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
+    strategies_api_v1_research_strategies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyCatalog"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    strategy_api_v1_research_strategies__strategy_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategy_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_backtests_api_v1_research_strategy_backtests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrategyBacktestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyStudy"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+        };
+    };
     strategy_evidence_api_v1_research_strategy_evidence_post: {
         parameters: {
             query?: never;
@@ -502,6 +2778,24 @@ export interface operations {
                     "application/json": components["schemas"]["StrategyEvidenceResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Request Entity Too Large */
             413: {
                 headers: {
@@ -518,6 +2812,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    strategy_performance_api_v1_research_strategy_performance__dataset_version___strategy_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_version: string;
+                strategy_id: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyStudy"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyResearchError"];
                 };
             };
         };

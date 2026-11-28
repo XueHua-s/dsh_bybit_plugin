@@ -8,22 +8,24 @@ authorization token.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal, Protocol
 
 from quant_data.commands import CommandRecord, CommandState, Environment, OrderCommand, OrderType, RiskCode, Side
 from quant_data.ledger import CommandLedger
+from quant_data.native_risk_book import NativeRiskBook
 from quant_risk.evaluator import evaluate
 from quant_risk.models import RiskContext, RiskPolicy
 
-from .bybit_session import BybitSession, BybitSessionUnavailable, order_intent
+from .bybit_session import BybitEntrySession, BybitSessionUnavailable, order_intent
+from .native_risk_context import bind_native_context
 
 
 class RiskContextSource(Protocol):
     """Engine-owned source of a fresh private/market context."""
 
-    def context_for(self, command: OrderCommand) -> RiskContext: ...
+    def context_for(self, command: OrderCommand, book: NativeRiskBook, *, now_ns: int) -> RiskContext: ...
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,7 @@ class NativeDispatchClaim:
     native_client_order_id: str
     generation: int
     reconciliation_revision: int
+    expires_at_ns: int | None = None
 
 
 @dataclass(frozen=True)
@@ -70,7 +73,7 @@ _RISK_CODE_BY_REASON = {
 class NativeAdmission:
     """Serialize one AI proposal through engine risk and native ledger state."""
 
-    def __init__(self, session: BybitSession, ledger: CommandLedger) -> None:
+    def __init__(self, session: BybitEntrySession, ledger: CommandLedger) -> None:
         self._session = session
         self._ledger = ledger
 
@@ -81,30 +84,46 @@ class NativeAdmission:
         policy: RiskPolicy,
         *,
         now_ns: int,
+        dispatch_before_ns: int | None = None,
     ) -> NativeAdmissionReceipt:
-        account = self._session.require_ready()
-        if command.account_ref != account.account_ref:
-            raise BybitSessionUnavailable("testnet_account_mismatch")
-        context = source.context_for(command)
+        if command.reduce_only:
+            raise BybitSessionUnavailable("native_position_exit_requires_operator_authority")
+        account = self._session.require_ready(command.symbol)
+        if command.account_ref != account.account_ref or command.environment.value != account.environment:
+            raise BybitSessionUnavailable(f"{account.environment}_account_mismatch")
+        book = self._ledger.native_risk_book(
+            self._session.session_id,
+            account.account_ref,
+            account.generation,
+            account.reconciliation_revision,
+            now_ns,
+            environment=command.environment,
+        )
+        context = source.context_for(command, book, now_ns=now_ns)
         if not isinstance(context, RiskContext):
             raise TypeError("risk context source returned an invalid context")
-        intent = order_intent(command, context)
-        if context.account.account_id != account.account_ref or context.account.environment != "testnet":
+        context = replace(context, now_ms=now_ns // 1_000_000)
+        intent = order_intent(command)
+        if context.account.account_id != account.account_ref or context.account.environment != account.environment:
             raise BybitSessionUnavailable("risk_context_identity_mismatch")
         expected_snapshot = f"{self._session.session_id}:{account.generation}:{account.reconciliation_revision}"
         if context.snapshot_id != expected_snapshot or not context.account.reconciled:
             raise BybitSessionUnavailable("risk_context_reconciliation_mismatch")
+        context = bind_native_context(context, book)
         decision = evaluate(intent, context, policy)
         reason = decision.reasons[0] if decision.reasons else None
         code = RiskCode.APPROVED if decision.approved else _RISK_CODE_BY_REASON.get(reason or "", RiskCode.LIMIT)
-        account = self._session.snapshot()
         if account.reconciliation_revision <= 0:
-            raise BybitSessionUnavailable("testnet_reconciliation_missing")
+            raise BybitSessionUnavailable(f"{account.environment}_reconciliation_missing")
         evaluated_at_ns = now_ns
         expires_at_ns = (
             decision.approved_plan.expires_at_ms * 1_000_000 if decision.approved_plan is not None else now_ns + 1
         )
-        reservation_price = context.market.executable_price
+        if dispatch_before_ns is not None:
+            expires_at_ns = min(expires_at_ns, dispatch_before_ns)
+        reservation_price = (
+            max(context.market.executable_price, intent.price_limit) if decision.approved else intent.price_limit
+        )
         record = self._ledger.admit_native(
             command,
             self._session.session_id,
@@ -112,6 +131,7 @@ class NativeAdmission:
             account.reconciliation_revision,
             decision.approved,
             code,
+            risk_book_version=book.version,
             policy_fingerprint=_fingerprint_policy(policy),
             context_fingerprint=_fingerprint_context(context),
             evaluated_at_ns=evaluated_at_ns,
@@ -137,6 +157,7 @@ class NativeAdmission:
                 record.native_client_order_id,
                 account.generation,
                 account.reconciliation_revision,
+                expires_at_ns,
             ),
         )
 
@@ -151,6 +172,8 @@ class NativeAdmission:
         """Build an environment/account-scoped command before invoking ``admit``."""
         if not isinstance(proposal, NativeProposal):
             raise TypeError("typed native proposal required")
+        if proposal.side not in ("buy", "sell"):
+            raise ValueError("native_proposal_side_invalid")
         command = OrderCommand(
             Environment.TESTNET,
             self._session.account_ref,

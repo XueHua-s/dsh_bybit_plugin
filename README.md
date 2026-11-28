@@ -1,14 +1,20 @@
 # Bybit AI Quant
 
-Bybit AI Quant is a DeepSeek Harness (DSH) Bundle implemented as a TypeScript Host/Client plugin. The repository is an Nx + pnpm workspace; the Python uv workspace contains `quant-data`, the independent read-only `quant-engine` market service and an optional native synthetic paper service. The current plugin provides Bybit REST market data, deterministic indicators and long-only backtests, a local paper book, a watchlist, an AI simulation ledger with code-owned risk gates, and a view-only dashboard. The dashboard's symbol, market and timeframe filters query display data only. AI decisions use a separately discovered Bybit candidate universe; the optional background loop is default-off and simulation-only. AI decisions and positions are simulated; exchange writes are unavailable.
+Bybit AI Quant is a DeepSeek Harness (DSH) Bundle with a TypeScript Host and browser Client, organized in an Nx and pnpm workspace. The Python uv workspace supplies market ingestion, persistence, simulated paper execution and a native Testnet owner. The dashboard displays Bybit market data, deterministic indicators, backtests, paper results and runtime status. Chart filters affect display data. The background loop defaults to off. Native Testnet entries require a separate operator grant.
 
-The repository is an active development workspace. The full autonomous quant platform described in the SDD is not complete. The Python engine now consumes public Testnet WebSocket tickers through a bounded adapter and supervised consumer, independently of DSH. A generated, runtime-validated TypeScript SDK connects DSH engine tools and a read-only panel card to that service; existing candle/account/analysis views retain REST paths. An offline native Nautilus foundation now proves finite backtest fills and cancellation. Mainnet AI-subaccount OAuth grant, token exchange, and read-only account-list access were verified on 2026-11-19; the returned list was empty, so no Mainnet sub-account was selected or created and no order was tested. Nautilus as sole exchange execution authority and the full quant/AI/research platform remain incomplete. The disposable official DSH CLI now has a reproducible install/upgrade/remove and user-state-preservation smoke; Host activation, rollback and active-profile upgrade preservation remain unverified. See the [original-scope audit](sdd/reports/ORIGINAL_SCOPE_AUDIT_2026-11-17.md).
+The independent Python engine consumes public Testnet WebSocket tickers and 50-level order books. DSH uses a generated, runtime-validated TypeScript SDK for engine and owner observations. Nautilus powers historical replays and the isolated sandboxes used to verify the native order lifecycle. The actual desktop Profile ran the 1.4.6 archive and recovered its authenticated public market connection after a supervised engine restart. Signed exchange execution still needs acceptance. [Desktop market connection](sdd/reports/BUILD_REPORT_DESKTOP_PUBLIC_MARKET_CONNECTION.md) · [Architecture audit](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
 
-The native execution slice now also contains a credential-free owner-process lifecycle facade. A future Nautilus node would live in a spawned child process's main thread, with bounded commands, fixed failure codes and protected shutdown; fake-node tests cover that boundary. The facade does not create a Bybit client or send an order. Live private streams, engine admission, reconciliation recovery and Testnet execution remain blocked.
+The independent Testnet worker joins signed account reads with private WebSocket events. The default mode observes a protected account. A trusted launcher can separately authorize a single IOC limit order, cancellation of a specific open order, a partial reduction or a full-position close. The worker checks current evidence, hands the durable command to Nautilus, and continues protected reconciliation. The Nautilus sandbox has verified fills, cancellation, reductions and closes. Authenticated Testnet venue acceptance remains pending. [Testnet reconciliation worker](docs/runbooks/testnet-reconciliation-owner.md)
+
+The Demo and Testnet operators can separately approve a fixed-quantity stop-loss or take-profit limit exit. The signed account projection retains venue conditional-order states and trigger parameters. A waiting or triggering order is treated as a working obligation by native admission and protective controls. [Demo exit](docs/runbooks/demo-reconciliation-owner.md#authorize-one-native-demo-position-exit) · [Testnet exit](docs/runbooks/testnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
+
+Use `quant-engine-bybit-owner` to configure a native Demo or Testnet account in a private terminal, run signed preflight and start protected reconciliation. The launcher passes credentials and any separately approved action to the native owner through distinct pipes. [Testnet launcher](docs/runbooks/testnet-reconciliation-owner.md#local-operator-launcher) · [Demo launcher](docs/runbooks/demo-reconciliation-owner.md#local-operator-launcher)
+
+The native handoff checks the cached quote and funding timestamps, visible liquidity, limit price and minimum order notional. Admission binds signed USDT capital, gross positions and outstanding order reservations to the same account revision. An approval against a changed reservation book must be recalculated. For a supported USDT Unified wallet, observed loss and drawdown use recorded equity and checked transaction windows with transfers removed. The estimate source combines Bybit's margin tiers, configured leverage, Nautilus prices and 48 paired hourly mark-price returns. Its cross-margin result measures a gross adverse-move scenario. The sandbox exercises the assembled handoff. Authenticated venue results remain pending.
 
 ## Install the Bundle
 
-Use the official DSH Plugin Manager `install_bundle` flow with this repository (or its built package). Do not edit managed Harness Profile files, `package.json`, or `cordis.patch.yml` by hand. Build the plugin before installation so the exported Host and browser entries exist:
+Use the official DSH Plugin Manager `install_bundle` flow with the built `apps/dsh-plugin` directory or its packed archive. Let the manager update the Harness profile files. Build the plugin before installation so the exported Host and browser entries exist:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -16,14 +22,41 @@ pnpm build
 pnpm bundle:check
 ```
 
-The Bundle patch inserts the `@bybit-quant/dsh-plugin` Host row and defaults to `[TESTNET]`. It contains no credentials. Upgrade and uninstall through the Plugin Manager; keep the user-owned state and credential files under `$DSH_HOME/bybit-quant/`.
+The Bundle patch inserts the `@bybit-quant/dsh-plugin` Host row and defaults to `[TESTNET]`. It contains no credentials. Use the Plugin Manager for lifecycle operations and keep user-owned state and credential files under `$DSH_HOME/bybit-quant/`. The deployment runbook covers archive verification, linked installations and rollback. [Bundle upgrade runbook](docs/runbooks/dsh-bundle-upgrade.md)
 
 To reproduce the disposable CLI lifecycle check without touching the active
 Harness profile, run `pnpm --dir apps/dsh-plugin run bundle:lifecycle`. It
-packs the current Bundle, installs it, upgrades a temporary copy from 1.4.5 to
-1.4.6, removes it through the official DSH CLI in a temporary `DSH_HOME`, and
-verifies synthetic user-state hashes are unchanged. The smoke does not exercise
-Host activation, rollback, or exchange writes.
+packs the current Bundle and uses the official DSH CLI in a temporary
+`DSH_HOME` to install it, upgrade it by one patch version, reinstall the
+original version, and remove it. After each operation it verifies the hashes
+of synthetic credential, OAuth and trading state files at the plugin's default
+paths. A second disposable SDK profile uses the official `plugin_manager`
+tool and Host update service against a loopback registry to verify runtime
+registration, upgrade, automatic restoration after a rejected update, and
+unload. Set `DSH_BIN` if the installed DSH CLI is outside the standard
+macOS application locations and `PATH`.
+
+The disposable CLI and Host checks also passed on DSH `0.2.3-alpha.2` with Node.js `24.22.3`. [Alpha lifecycle results](sdd/reports/BUILD_REPORT_DSH_ALPHA_LIFECYCLE.md)
+
+## Dashboard
+
+Open **Instruments and watchlist** in the Bybit dashboard to search spot and USDT perpetuals and inspect their trading rules. Select up to 24 instruments across markets and pages, then save the selection. The list is stored beside the configured Host state file, with a separate list for each environment. The panel uses unsigned public Testnet data in a Testnet Profile and public Mainnet data in Demo or Live. The `quant_watchlist` tool separately manages the AI candidate allow-list.
+
+In a Testnet Profile, expand **AI research team** to follow the latest job or look up an earlier job by the ID returned by `quant_start_research_team`. The panel shows each role's progress, the model selected for that job, market and strategy reports, bull and bear cases, and the portfolio manager's rationale and proposal expiry.
+
+Open **Strategy center** for the installed strategy versions and their default parameters. Select a replay archive to view the completed Nautilus report for that version. The center also lists retained research candidates and reads authorized strategy versions, recorded transition weights and order outcomes from the configured Testnet owner.
+
+Six built-ins use closed candles for trend strength, rate of change, multi-timeframe momentum, statistical mean reversion, volatility expansion and volatility regimes. They are discoverable in Strategy Center and can run in historical replay. An execution approval requires current research and paper evidence. [Closed-candle strategies](sdd/features/DESIGN_CLOSED_BAR_STRATEGIES.md)
+
+Strategy Center also compares **DCA** and **Ensemble** on the same hourly archive. DCA models scheduled fixed-USDT purchases for a linear perpetual and is available for offline research. Ensemble combines trend strength, multi-timeframe momentum and mean reversion, with a weighted agreement threshold before taking a position. Reports retain Nautilus fills, fees and funding assumptions. [Replay instructions](docs/runbooks/strategy-research-approval.md#replay-historical-data)
+
+The research CLI captures public Testnet depth and trades for **grid** and **market making**. With a passive tape configured, Strategy Center compares their development, holdout, rolling and full-run results. The research database retains the reports and native order traces across restarts. [Passive replay instructions](docs/runbooks/strategy-research-approval.md#replay-grid-and-market-making-orders)
+
+Open **Risk management** to see the configured owner's limits, fresh reconciled exposure and recent risk events. Demo shows the internal paper owner's synthetic ledger when that owner is connected. Its daily loss uses a UTC start-of-day equity reference and its drawdown uses the session peak. These references survive a protected owner restart. Older paper sessions without recorded references show the gap. The AI simulation has its own limits. With emergency control configured, **Prepare emergency stop** prepares a DSH conversation draft for the selected environment. The operator sends the draft, then reviews the one-time approval.
+
+Open **Settings** to review the account environment, instruments, strategy defaults, risk limits and automation settings. **Check API permissions** uses the configured credentials to verify the connection and display supported permission flags. Change account and automation configuration through the corresponding DSH or native owner settings.
+
+In **Account and trading**, expand **Exchange history** to search closed USDT perpetual orders or fills in a UTC date range of up to seven days. The configured Testnet or Mainnet owner verifies the account for each signed page. Exchange order history may be delayed, and available order statuses depend on the selected dates. [Bybit order history](https://bybit-exchange.github.io/docs/v5/order/order-list)
 
 ## Available tools
 
@@ -31,17 +64,108 @@ Host activation, rollback, or exchange writes.
 - `quant_signals`, `quant_backtest`, and `quant_watchlist` provide deterministic indicators, long-only backtests, and an exchange-verified symbol list.
 - `quant_paper` operates a local simulated USDT book.
 - `quant_brief`, `quant_decide`, and `quant_review` build a market brief, apply code-side limits to an AI proposal, journal simulated decisions/positions, and score completed simulations.
-- `quant_get_engine_status` and `quant_get_market_snapshot` read independent engine facts through the generated SDK; market readiness never implies account or execution readiness.
+- `quant_start_research_team` takes a `symbol` and `category` (`linear` or `spot`) in Testnet mode. Poll `quant_get_research_team` with its `jobId` to get the seven specialist reports and the Portfolio Manager's expiring proposal. The team uses the DSH profile's selected model, unsigned Testnet public data and the local engine's strategy evidence. It has research access only. Job records live in `research-team/` beside the Host state file. [Research team design](sdd/features/DESIGN_DSH_RESEARCH_TEAM.md)
+- `quant_analyze_sentiment` combines public Testnet funding and open interest with recent Cointelegraph headlines and Hacker News comments for supported assets. Results identify source coverage and label external excerpts as untrusted. The team gives raw excerpts only to its restricted sentiment analyst. [Sentiment evidence design](sdd/features/DESIGN_DSH_SENTIMENT_EVIDENCE.md)
+- `quant_get_research_reference` takes `tradingagents`, `rd_agent`, or `qlib`. It verifies one immutable GitHub source file and returns its pinned provenance, verification state and reviewed note. In team jobs, the restricted Strategy Researcher uses those notes to form testable hypotheses. [Repository audit](docs/research/github-repository-audit.md)
+- `quant_get_engine_status`, `quant_get_market_snapshot`, `quant_get_market_orderbook`, `quant_get_market_liquidations`, and `quant_get_market_trades` read public Testnet data through the generated SDK. Depth covers up to 50 levels per side. The trade tape shows up to 60 unique trades matched in the last minute. Liquidation and trade windows use the current acknowledged connection. [Market service](docs/runbooks/engine-service.md#http-observation-and-lifecycle)
+- `quant_get_instrument_metadata` reads versioned public Testnet spot and USDT perpetual specs for configured symbols. It preserves exact precision and venue order limits, with the original observation time and a stale marker after an unsuccessful refresh. [Instrument metadata storage](docs/runbooks/engine-service.md#instrument-metadata-storage)
+- `quant_get_venue_strategy_evidence` reads five research strategies from the same public Linear Testnet connection. It returns funding basis, open-interest momentum, liquidation imbalance, order-book imbalance and trade volume profile with sampled inputs and per-feed coverage. Configure a recorded archive with `--venue-dataset ARCHIVE SPEC` to run a compatible version from the Strategy Center or compare versions with `quant_compare_strategies`. [Market-event replay](docs/runbooks/strategy-research-approval.md#replay-recorded-market-events)
+- `quant-engine-research venue-capture` records a continuous window of those inputs. `venue-replay` compares the strategies offline in Nautilus using observed bid and ask prices, delayed signals, capped depth, fees and explicit funding settlements. Reports are for research. [Market-event replay](docs/runbooks/strategy-research-approval.md#replay-recorded-market-events)
+- `quant_get_testnet_observation` reads native Testnet reconciliation and entry control, or finds a durable order receipt by its original request ID.
+- `quant_get_testnet_strategy_plan` computes advisory targets for symbols in an operator-reviewed Testnet strategy roster. The native owner supplies closed-hour candles, funding and reconciled portfolio evidence. [Strategy roster setup](docs/runbooks/testnet-reconciliation-owner.md#testnet-strategy-plans)
+- `quant_request_testnet_strategy` submits one strategy request from the active armed Testnet cycle. `quant_get_testnet_strategy_receipt` retrieves the durable result by the original request ID.
 - `quant_get_paper_status`, `quant_start_paper`, `quant_stop_paper`, `quant_submit_paper_order` and `quant_get_paper_command` address the separate native synthetic service; mutations require explicit paper configuration and default-off control opt-in.
-- `bybit_trade` validates create, cancel, cancel-all and close intent as a local preview; exchange writes are unavailable, and `dryRun: false` returns `execution_authority_unavailable` before any Bybit request.
+- `bybit_trade` previews create, cancel, cancel-all and close intent locally. `dryRun: false` returns `execution_authority_unavailable` before any Bybit request. Native order controls use their own authorization and owner connection.
 
-Backtests are single-asset and long-only. They do not model leverage, funding, or profitability guarantees.
+The Host's `quant_backtest` tool screens single-asset long-only strategies using fees and slippage. Use the independent native research runner to validate funding and execution assumptions.
+
+## Bybit read-only tools
+
+| Tool                     | Reads                                                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bybit_test_connection`  | Public server time by default. Set `scope` to `signed` to verify that the configured account can read V5 account information.                                                    |
+| `bybit_get_account`      | Unified Trading Account balances with an optional `coin` filter.                                                                                                                 |
+| `bybit_list_instruments` | Spot or linear rules, with optional `symbol` or `baseCoin` filters. Use `nextCursor` for linear pages. Spot has no cursor, so check `truncated` and narrow the filter as needed. |
+| `bybit_get_market_data`  | Ticker, candles, order book, recent public trades, funding history, or instrument rules. Candle pages return all received rows, oldest first. Funding rates are fractions.                             |
+| `bybit_get_positions`    | Open linear positions for a symbol or settlement coin. The default settlement coin is USDT.                                                                                      |
+| `bybit_get_orders`       | Open spot or linear orders. Linear defaults to USDT when a symbol is omitted. Spot can query across symbols.                                                                     |
+
+Public reads use Testnet in a Testnet Profile and public Mainnet market data in a Demo or Live Profile. The response includes `dataEnvironment`. Signed reads use the account environment and resolve credentials through the Host. Positions and orders return `nextCursor` for continuation. Prices, quantities, and balances use decimal strings. Unavailable values such as account-wide available balance in some margin modes are returned as `null`.
+
+## Market analysis tools
+
+`quant_analyze_market` reads one explicit symbol and returns a closed-candle window, order-book quality, and evidence for trend, volatility, breakout, liquidity, and market stress. `quant_detect_market_regime` returns the same classifications and their indicators. Set `interval` to `15`, `60` (default), `240`, or `D`. Both report the venue timestamp and data environment. Missing or stale candles yield unknown classifications. These results are research observations.
+
+## Strategy research tools
+
+Use `quant_list_strategies` to find installed versions and local archives. `quant_get_strategy_details` reads a version’s metadata and default parameters. `quant_run_backtest` runs a single installed version through NautilusTrader. `quant_compare_strategies` runs two to four versions on the same archive, cost assumptions and time windows. `quant_get_strategy_performance` reads a result from the current engine process. It can be reproduced by replaying the retained archive after restart.
+
+To make a validated hourly USDT perpetual archive available, append `--strategy-dataset /absolute/path/dataset.json` to the existing `quant-engine` command. Use the returned `dataset_version` in DSH. The archive supplies closed candles, settled funding, instrument rules, costs and the chronological splits. Results include held-out and walk-forward windows, fill-based costs and hashes. The separate `quant_select_strategy` tool needs the protected Testnet observation service and returns the selector’s advisory choice or abstention.
+
+Configure a separate research result database at `0027_strategy_backtest_results` to recover candle and market-event backtests in Strategy Center after an engine restart. The database retains the replay settings and complete continuous execution evidence. [Result storage and recovery](docs/runbooks/engine-service.md#research-result-storage)
+
+## AI research lab
+
+`quant_research_factor` measures one Alpha158 factor on chronological archive partitions. It includes only samples whose future return is realized inside the same partition. `quant_generate_strategy_candidate` records a versioned parameter configuration linked to a factor report. `quant_evaluate_strategy_candidate` compares that frozen configuration with the installed defaults on a later, disjoint archive. `quant_evaluate_model` runs a registered frozen model on a later archive, with a training-mean forecast baseline and a native factor-strategy baseline. `quant_get_research_report` retrieves these records or registered model-evidence metadata by digest. [Candidate validation workflow](docs/runbooks/strategy-research-approval.md#validate-a-strategy-candidate)
+
+Start `quant-engine` with `--strategy-dataset /path/to/archive.json`. Select a separate migrated result database with `--research-artifacts-postgres-service bybit-quant-research-output` or `--research-artifacts /path/to/artifacts.sqlite`. To evaluate registered models, select the read-only source with `--research-model-ledger /path/to/model-registry.sqlite` or `--research-model-postgres-service bybit-quant-models`. Supply the model version and original training evidence digests. The tools return structured summaries. The result database retains the full native evaluation and sample evidence. [Result storage setup](docs/runbooks/engine-service.md#research-result-storage) · [Model registry setup](docs/runbooks/strategy-research-approval.md#retain-a-trained-model-version)
+
+Use `quant-engine-research candidate-paper-trial` to run the exact frozen configuration with fresh public Testnet quotes and native simulated fills. The paper journal links the result to the original comparison and recorded parameters. [Prospective candidate paper workflow](docs/runbooks/strategy-research-approval.md#run-the-frozen-candidate-in-prospective-paper)
+
+`quant-engine-research approve-candidate` records a scoped Testnet review of the frozen parameters after matching the isolated replay and the durable paper fills. Rollback restores the prior version through the existing approval ledger. [Candidate approval workflow](docs/runbooks/strategy-research-approval.md#approve-a-frozen-strategy-candidate)
+
+Run generated JavaScript candidates through the operator's `sandbox:run` command. It returns a bounded research receipt with the source hash, pinned image and cleanup status. [Isolated candidate workflow](docs/runbooks/strategy-research-approval.md#run-a-generated-javascript-candidate-in-isolation)
+
+`eval:research-team` runs the DSH research prompts with a local model against fixed evidence and verifies the resulting advisory receipts. [Model behavior evaluation](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-research-model)
+
+`eval:background` exercises the scheduled Host against synthetic market and Testnet-owner responses. It checks tool order, simulated position changes, risk rejection, duplicate receipts, and the conditions for requesting a Testnet strategy. [Background decision evaluation](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-background-decisions)
+
+`eval:paper` runs the scheduled DSH model with the Python paper service and checks synthetic fills and original receipt recovery against the temporary database. [Internal-paper evaluation](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-internal-paper-cycle)
+
+An active paper session refreshes its synthetic market evidence every 60 seconds and preserves original cycle receipts across refreshes. [Paper service runbook](docs/runbooks/paper-service.md)
+
+## Trading ledger and paper controls
+
+`quant_get_portfolio`, `quant_get_positions` and `quant_get_orders` take an explicit `environment` of `internal_paper`, `demo`, `testnet`, or `mainnet`. Each view includes its source, capture time and session generation. Exchange views require the configured owner, a healthy private stream and a fresh revision. Demo and Mainnet views are scoped to their matching DSH Profiles, with `env: demo` and `env: live` respectively. Paper can report durable balances, positions and order reservations after its worker stops. Valuation fields are `null` when fresh paper evidence is unavailable. Monetary values and quantities are decimal strings.
+
+In a Testnet or live Profile, open the Bybit sidebar panel and select **Refresh account** in **Account and trading**. The read-only book shows signed Unified account equity in USD, USDT balance and P&L, current positions, working orders, available take-profit and stop-loss prices, and up to 25 reconciled fills for managed orders in the last 24 hours. The Profile determines the owner. The card expires with the reconciliation snapshot and displays missing amounts as dashes. [Account book design](sdd/features/DESIGN_DSH_EXCHANGE_BOOK.md)
+
+`quant_start_paper_trading`, `quant_stop_trading` and `quant_emergency_stop` accept `environment: internal_paper`. Each uses a one-time DSH approval and the local paper control capability. Paper emergency stop protects the session, attempts cancellation of tracked working orders, and shuts down the native worker. Query `quant_get_paper_status` if the control response is uncertain.
+
+On a Testnet Profile with a separate control socket, `quant_stop_trading` freezes new entries and `quant_emergency_stop` also requests cancellation of tracked orders. Each requires separate DSH approval. The receipt records the durable entry-fence revision. Inspect `quant_get_testnet_observation` for pending reconciliation and query the position ledger for remaining exposure. The local operator controls resume. [Testnet owner runbook](docs/runbooks/testnet-reconciliation-owner.md)
+
+## DSH Skills
+
+Profiles with the DSH Skills service list these bundled guides. The official `skill` tool loads the full guide by name. Existing tool permissions and operator grants govern any action described by a guide.
+
+| Skill                            | Use                                                                |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `bybit-quant-operations`         | Diagnose the Bundle, environment, account reads and service status |
+| `quantitative-market-analysis`   | Review instruments, liquidity, indicators and sentiment            |
+| `quantitative-strategy-research` | Form and test a hypothesis with scoped research evidence           |
+| `quantitative-backtesting`       | Compare backtests with explicit costs and chronological validation |
+| `portfolio-risk-management`      | Check reconciled exposure, order reservations and protected state  |
+| `algorithm-repository-audit`     | Inspect pinned upstream code, tests, licensing and compatibility   |
+
+The temporary SDK Profile smoke verifies catalog discovery, official tool loading, upgrade replacement, rollback and removal. [Skill verification](sdd/reports/BUILD_REPORT_DSH_PRODUCT_SKILLS.md)
 
 ## Trading safety
 
-The Bundle defaults to `env: testnet` and a 24 USDT preview-validation ceiling. Mainnet reads use isolated credentials and Mainnet exchange writes are unavailable. OAuth, API keys, confirmation fields, and `dryRun` do not grant a TypeScript execution path; account identity, balance, instrument precision, notional, and risk checks remain read/preview validation. Testnet authorization never authorizes Mainnet activity.
+The Bundle defaults to `env: testnet` and a 24 USDT preview-validation ceiling. Mainnet reads use isolated credentials. Any Mainnet write needs a separately launched Nautilus owner, an operator policy and explicit authorization for that action. Account identity, balance, instrument precision, notional and risk are checked before execution. Testnet authorization applies only to Testnet.
 
-The panel provides REST views and demand-driven engine checks through the authenticated DSH bridge. Its native-paper card is observation-only: status and synthetic account results are visible, while the browser exposes no Start, Stop, or order-submission route. The scheduler can create bounded background AI decision sessions only when explicitly configured for Testnet or internal paper; it cannot submit Bybit orders. Python services remain loopback-only; authenticated remote deployment is not implemented. Installed carrier authentication and browser interaction acceptance remain pending.
+The panel provides REST views and demand-driven engine checks through the authenticated DSH bridge. Its native-paper card shows status. The background scheduler supports simulated decisions and an explicitly armed Testnet strategy cycle. Native strategy requests require a current recorded evaluation and operator approval, a separate expiring launcher grant, and a proposal socket. The grant can authorize increases, add reduce-only rebalancing, or allow a reversal once the close fills and the owner confirms a flat position. Python services bind to loopback addresses. [Strategy approval](docs/runbooks/strategy-research-approval.md) · [Strategy execution setup](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries) · [Browser acceptance record](sdd/reports/BUILD_REPORT_DSH_TESTNET_STATUS_BRIDGE.md#installed-web-profile)
+
+An enabled scheduler uses a local Profile lease and saves its cadence. After a restart, an interrupted dispatch pauses new decisions until the Host can verify the original request. [Scheduler recovery](docs/runbooks/engine-service.md#dsh-background-scheduler-recovery)
+
+### Mainnet operator preflight
+
+`quant-engine-mainnet-preflight` uses the global Bybit REST endpoint for an explicitly bound Mainnet USDT-perpetual scope. It verifies subaccount identity, trade-only permissions, UTA 2.0 cross margin, available USDT margin, instrument rules, and complete position and open-order pagination. The current entry point performs read-only preflight and reports `order_submission_allowed: false`.
+
+The trusted launcher supplies a separate Mainnet credential through an inherited Unix pipe and binds it to the selected `--profile-ref`. The pipe carries `environment: mainnet`, `profile_ref`, `api_key` and `api_secret`. Pass only the descriptor through `--credentials-fd`; use `--expected-uid` and repeat `--symbol` for the reviewed scope. The command returns JSON and exits nonzero if the evidence is denied or unavailable. [CLI and test record](sdd/reports/BUILD_REPORT_MAINNET_PREFLIGHT.md)
+
+`quant-engine-mainnet-owner` uses the same isolated credential binding to reconcile continuously. It retains generations and revisions in the migrated database and starts protected. A trusted launcher can supply an expiring operator policy and separate local control and order sockets. [Mainnet owner setup](docs/runbooks/mainnet-reconciliation-owner.md)
+
+DSH's `quant_enable_live_trading` shows the account scope, symbols and ceilings and asks for one-time approval. `quant_stop_trading` revokes entry. `quant_emergency_stop` also authorizes cancellation of tracked working orders. `quant_reduce_mainnet_position` shows the signed one-way position and requests separate one-time approval for one reduce-only IOC limit exit or a GTC stop-loss or take-profit limit. Confirmation revokes entry. Use `quant_get_mainnet_observation` or **Check Mainnet** under **System and runtime status** in a live Profile to inspect entry protection, reconciliation, cancellation progress and the latest approved reduction. The separate operator order socket accepts IOC limit entries through Nautilus. Alembic revisions 0017–0020 retain approvals and their order linkage. Actual exchange acceptance remains pending. [Mainnet exit and cancellation](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
 ## Bybit OAuth
 
@@ -67,7 +191,7 @@ pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live select <sub_member_id>
 pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live create
 ```
 
-Before clicking **Authorize**, review the agent name and requested scopes in Bybit yourself. After the loopback callback returns, run `exchange`, review the returned AI sub-accounts, and explicitly select the intended account. The client does not auto-select or create an account. If the list is empty, the separate `create` command creates a Mainnet AI sub-account and stores its returned key pair; use it only when you intend that account to exist. Tokens and selected credentials are stored in permission-restricted local files and are never printed. Mainnet OAuth state, credentials, and default plugin state are isolated under `$DSH_HOME/bybit-quant/live/` (or `~/.dsh/bybit-quant/live/` when `DSH_HOME` is unset); Testnet files remain in the parent directory. Mainnet OAuth grant, exchange, and the read-only account-list request succeeded on 2026-11-19, but the list was empty; no Mainnet AI sub-account was selected, created, or traded. OAuth support does not enable Mainnet orders; the exchange writer is unavailable in this Bundle. Revoke access by deleting the corresponding AI sub-account in Bybit.
+Before clicking **Authorize**, review the agent name and requested scopes in Bybit yourself. After the loopback callback returns, run `exchange`, review the returned AI sub-accounts, and explicitly select the intended account. The client does not auto-select or create an account. If the list is empty, the separate `create` command creates a Mainnet AI sub-account and stores its returned key pair; use it only when you intend that account to exist. Tokens and selected credentials are stored in permission-restricted local files and are never printed. Mainnet OAuth state, credentials, and default plugin state are isolated under `$DSH_HOME/bybit-quant/live/` (or `~/.dsh/bybit-quant/live/` when `DSH_HOME` is unset); Testnet files remain in the parent directory. Mainnet OAuth grant, exchange, and the read-only account-list request succeeded on 2026-11-19, but the list was empty; no Mainnet AI sub-account was selected, created, or traded. The optional Mainnet owner uses a separate operator policy and one-time approval for order admission. Revoke access by deleting the corresponding AI sub-account in Bybit.
 
 ## Workspace layout
 
@@ -82,45 +206,98 @@ python/apps/quant-engine/   Independent read-only Testnet service
 sdd/                   Brainstorm, Define, Design, and evidence reports
 ```
 
-`dist/` is generated output and is the only plugin payload. Handwritten TypeScript is strict and kept at or below 500 lines per file. Python projects are managed by uv; Nx discovers `@bybit-quant/dsh-plugin`, `quant-data`, `@bybit-quant/quant-contracts`, `@bybit-quant/quant-api-client`, `quant-execution`, `quant-risk`, and `quant-engine` as seven independent projects (discovery and actual dependency graph verified).
+`dist/` contains the generated plugin entries. The workspace uses strict TypeScript and limits handwritten source files to 500 lines each. Nx discovers the plugin, two TypeScript packages and six Python projects. Python dependencies are managed by uv.
 
 ## Development and verification
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm build
-pnpm lint
-pnpm typecheck
-pnpm test:unit
-pnpm exec nx run @bybit-quant/dsh-plugin:test:paper-process --skip-nx-cache
-pnpm bundle:check
-pnpm sdk:check
-pnpm sdk:test
-pnpm typecheck:tooling
-pnpm test:tooling
-pnpm python:lint
-pnpm python:typecheck
-pnpm python:test
-pnpm run security:deps
+uv sync --project python --locked --all-groups
+pnpm dev
+pnpm graph
+```
+
+`pnpm dev` rebuilds the DSH Host and Client when plugin or workspace dependency sources change. Stop the watcher with Ctrl+C. Start the independent market engine with the command below.
+
+```sh
+pnpm format:check
+pnpm test
+pnpm check
+pnpm nx affected -t build
 pnpm run sbom
 ```
 
-`pnpm test:network` is not a root script; the read-only public Testnet smoke is run with `pnpm exec nx run @bybit-quant/dsh-plugin:test:network`. It binds market reads to `api-testnet.bybit.com`, uses no credentials, and never sends orders; it may be unavailable when the network is offline. Host integration tests remain separate and are not part of this network target. The release Verify Gate is `pnpm run verify`; a green documentation or CI job does not replace official Plugin Manager lifecycle evidence.
+`pnpm test` builds the Bundle and runs the TypeScript, SDK, internal-paper process and Python suites with local fixtures. `pnpm check` also runs static and OpenAPI checks, dependency audits and the Gitleaks scan. Install Gitleaks on your PATH for the tooling tests and security checks. Use `pnpm exec nx run @bybit-quant/dsh-plugin:test:network` for the separate public Testnet smoke, and `pnpm --dir apps/dsh-plugin run bundle:lifecycle` to exercise the official Plugin Manager in a disposable Profile.
+
+To activate the repository’s Lefthook checks in your clone, run `git config --local core.hooksPath .githooks`.
 
 ## Independent Testnet engine
+
+The market engine, internal paper process, Demo, Testnet and Mainnet account owners, and DSH Host can export OpenTelemetry metrics to an explicitly configured local OTLP receiver. Execution processes include per-session order rejection and risk totals. The Testnet owner reports strategy scheduling readiness and the active request phase. The DSH Host reports background Agent and research team state. [Collector setup and metric definitions](docs/runbooks/engine-service.md#opentelemetry-metrics)
 
 Run from the repository root with an explicit symbol set:
 
 ```sh
 uv sync --project python --locked
-uv run --project python --locked quant-engine --symbols BTCUSDT ETHUSDT
+ENGINE_DB="$(mktemp -d)/market.sqlite"
+sqlite3 "$ENGINE_DB" 'PRAGMA user_version=0;'
+pnpm db:upgrade "$ENGINE_DB"
+bq_ipc_root=/tmp
+if [ "$(uname -s)" = Darwin ]; then bq_ipc_root=/private/tmp; fi
+ENGINE_SOCKET="$(mktemp -d "$bq_ipc_root/bqm.XXXXXX")/engine.sock"
+uv run --project python --locked quant-engine --database "$ENGINE_DB" \
+  --capability-socket "$ENGINE_SOCKET" --symbols BTCUSDT ETHUSDT
 ```
 
-The loopback-only service exposes read-only `/api/v1/health` and `/api/v1/market/{symbol}` at `127.0.0.1:8765`. It uses no credentials or order APIs. Health readiness describes fresh market ingestion; execution/reconciliation remain unknown. Partial ticker updates retain null fields. See the [engine runbook](docs/runbooks/engine-service.md) for readiness, shutdown, Nx commands and offline OpenAPI verification. DSH defaults `engineBaseUrl` to `http://127.0.0.1:8765`; only numeric loopback HTTP origins are accepted. The two engine tools and authenticated `?view=engine` bridge view use this SDK. The panel offers an explicit engine check, with no background polling; unloading DSH cancels its requests while the independent process continues. Partial prices stay null and failures use bounded safe codes.
+Set `engineCapabilitySocket` to that path in the DSH plugin configuration.
+The authenticated loopback service exposes market readiness, current ticker data,
+and persisted public market provenance at `127.0.0.1:8765`. It uses public
+data and stores the latest observation per symbol in SQLite. Partial price
+updates retain null fields. The DSH dashboard reads health when **Check
+engine** is selected. After an abrupt stop, a service manager can restart the engine on the same socket path and DSH obtains a fresh capability. [Engine runbook](docs/runbooks/engine-service.md)
+
+Closed historical inputs can be stored in Parquet, queried offline with DuckDB,
+and replayed with their original evidence digests. [Historical archive workflow](docs/runbooks/strategy-research-approval.md#archive-and-query-historical-research-inputs)
+
+The local Compose stack starts PostgreSQL, an OpenTelemetry Collector and Prometheus for the host engine. It retains operational metrics and evaluates local alerts. [Local infrastructure setup](docs/runbooks/local-compose.md)
+
+## Historical parameter sensitivity
+
+The research CLI tests declared strategy parameter grids against common
+costs and archived market data. It selects from prior calibration windows
+and measures the selected variant and default baseline on a final
+holdout. [Run a parameter study](docs/runbooks/strategy-research-approval.md#compare-parameter-sensitivity)
+
+A separate offline model study trains the five-factor ridge baseline,
+purges overlapping labels, and verifies holdout forecasts and native
+matching under the same execution assumptions.
+[Run the model study](docs/runbooks/strategy-research-approval.md#validate-a-trained-factor-model)
+
+The research CLI also assembles combinatorially purged development
+paths and compares their native replay results. It keeps the final
+holdout separate. [Run the combinatorial study](docs/runbooks/strategy-research-approval.md#compare-combinatorial-development-paths)
+
+The research registry retains immutable trained-model versions and the
+exact reports for independently reproduced validation runs. Compatible
+combinatorial evidence can be attached to the same version by digest.
+[Record and retrieve model evidence](docs/runbooks/strategy-research-approval.md#retain-a-trained-model-version)
+
+The same fitted version can be reviewed on a later, equal-length window.
+Degraded results retain a study proposal and the original model reference.
+[Review a frozen model](docs/runbooks/strategy-research-approval.md#review-a-frozen-model-on-later-data)
+
+The scheduled review worker archives closed public Testnet data and resumes from
+its latest committed window. An opt-in policy measures one candidate per degradation
+episode and compares it with the frozen model on a later independent holdout.
+[Schedule public Testnet reviews](docs/runbooks/strategy-research-approval.md#schedule-public-testnet-model-reviews)
+
+The prospective paper runner can submit a frozen model's targets through
+the native Sandbox and retain its public inputs, paper ledger, and later
+forecast outcomes. [Run a frozen model on paper](docs/runbooks/strategy-research-approval.md#run-a-frozen-model-on-the-prospective-paper-book)
 
 ## Offline native execution and verification limits
 
-`uv run --project python --locked pytest python/packages/quant-execution/tests -q` runs actual NautilusTrader 1.231.0 `BacktestEngine` fixtures, including market fills, resting cancellation and partial fill then cancellation. The offline simulation API accepts only literal `backtest`; the separate synthetic paper runtime is described below. It provides no live/Testnet executor, durable order recovery or complete final risk engine; the TypeScript REST writer is closed in this cutover; the native Testnet executor is not implemented.
+`uv run --project python --locked pytest python/packages/quant-execution/tests -q` runs NautilusTrader 1.231.0 `BacktestEngine` fixtures, including market fills, resting cancellation and partial fill then cancellation. The offline simulation API uses the explicit `backtest` environment. The continuous native paper service and the operator-authorized Testnet worker each have separate entry points.
 
 Use the locked root `uv` workspace for native tests. It explicitly overrides fsspec to patched2026.6.0 while Nautilus1.231.0 still declares an exact2026.2.0 pin. The patched environment passes vulnerability scanning and compatibility fixtures, but `uv pip check` reports that declared mismatch and standalone pip resolution rejects it; metadata compatibility is not claimed.
 
@@ -136,7 +313,15 @@ Risk approval grants no trading authority, and the ledger sends or automatically
 
 An optional separate paper application runs Nautilus `TradingNode` in a spawned process. Engine-owned admission serializes real risk evaluation, durable commands and reservations before native dispatch. It supports only an explicit synthetic BTC fixture with finite depth and LIMIT commands. The default market application retains its two read-only routes; paper has a separate `quant-paper.v1` OpenAPI contract and generated SDK. A private Unix broker provisions its in-memory capability to the DSH Host for a fixed session and origin; the independent trusted-launcher FD mode remains supported. No token is configured, passed in argv/environment, persisted to a file or exposed to the browser/model.
 
-Native runtime, optional service and SDK have independent scoped ACCEPT reviews. The [DSH native-paper process receipt](sdd/reports/DSH_PAPER_PROCESS_E2E_2026-11-17.md) exercises the actual built Host→private broker→SDK→CLI→native process, including risk veto, native fills, original-identity recovery after an injected post-dispatch503, Host-close independence and bounded cleanup. The dashboard card is observation-only; synthetic service mutations remain separate model tools behind explicit default-off configuration and always identify the session as synthetic/no-exchange. This blocking process target is a current working-tree check and does not create a hosted CI receipt. Installed Harness authentication, real browser interaction and official upgrade preservation remain pending. Legacy `quant_paper`, AI books and the TS exchange trading path remain separate; Nautilus-only exchange execution, TS write cutover, full recovery, strategies, AI and isolated research remain incomplete. The full product remains PARTIAL. The [paper service runbook](docs/runbooks/paper-service.md) provides the explicit temporary migrated-DB broker workflow and retained FD mode.
+Native runtime, optional service and SDK have independent scoped ACCEPT reviews. The [DSH native-paper process receipt](sdd/reports/DSH_PAPER_PROCESS_E2E_2026-11-17.md) exercises the actual built Host→private broker→SDK→CLI→native process, including risk veto, native fills, original-identity recovery after an injected post-dispatch503, Host-close independence and bounded cleanup. The dashboard card is observation-only; synthetic service mutations remain separate model tools behind explicit default-off configuration and always identify the session as synthetic/no-exchange. This blocking process target is a current working-tree check and does not create a hosted CI receipt. Installed Harness authentication, real browser interaction and upgrade preservation in an active profile remain pending. Legacy `quant_paper`, AI books and the TS exchange trading path remain separate; Nautilus-only exchange execution, TS write cutover, full recovery, strategies, AI and isolated research remain incomplete. The full product remains PARTIAL. The [paper service runbook](docs/runbooks/paper-service.md) provides the explicit temporary migrated-DB broker workflow and retained FD mode.
+
+The paper status card includes the latest measured local order observation delay after a native worker event. [Paper service runbook](docs/runbooks/paper-service.md)
+
+The independent `quant-engine-testnet` worker receives credentials through a private inherited pipe. Its three action options each consume one scoped, expiring authorization from a second private pipe. The separate `quant-engine-testnet-control` command records a durable entry freeze or stop and resumes entries only from the current control revision. The native worker reconciles and cancels pre-stop managed orders. [Testnet reconciliation runbook](docs/runbooks/testnet-reconciliation-owner.md)
+
+The optional Testnet observation bridge lets DSH read the native worker and recover an order receipt by its original request ID. The dashboard shows entry control, reconciliation, and the latest measured native order acceptance latency. A configured Testnet research scheduler checks the same entry revision before opening a cycle and writing a simulated decision. [Bridge configuration](docs/runbooks/testnet-reconciliation-owner.md#dsh-observation)
+
+The `quant-engine-demo` worker verifies a Demo UID, tracks reconciliation generations and serves the read-only DSH account book. Separate launcher approvals authorize one native IOC limit order or one cancellation of a managed open order. The sandbox verifies risk denial, recovery and replay protection. A matching DSH Profile can read the durable order state with `quant_get_demo_order` or `quant_get_demo_cancellation`. An installed Web Profile rendered a fixture Demo account book. Venue-authenticated Demo acceptance remains pending. [Demo owner runbook](docs/runbooks/demo-reconciliation-owner.md)
 
 ## License scope
 
@@ -144,8 +329,18 @@ The repository root license is MIT. `quant-execution` is a mixed-license package
 
 ## State and credentials
 
-Legacy paper state and journals default to `$DSH_HOME/bybit-quant/state.json`; native paper uses the explicitly selected migrated SQLite database and service-owned session. Exchange API credentials come from the DSH credential store, the documented environment variables, or a local permission-restricted file; they must never be committed, logged, or placed in the Bundle patch. The native-paper capability uses only private in-memory provisioning, with no exchange-credential fallback. The Python Alembic schema and backup helpers require an explicit environment and backup plan before use against durable data.
+Legacy paper state and journals default to `$DSH_HOME/bybit-quant/state.json`. Native paper uses an explicitly selected migrated database and service-owned session. Exchange API credentials come from the DSH credential store, the documented environment variables, or a local permission-restricted file. They must never be committed, logged, or placed in the Bundle patch. The native-paper capability uses private in-memory provisioning. Use an explicit environment and backup plan for Alembic operations on durable data.
+
+For offline SQLite recovery, use the backup path and SHA-256 from the
+`pnpm db:upgrade` receipt. Run
+`pnpm db:restore <backup> <new-database> --sha256 <receipt-sha256>` to create a
+verified copy at a new path. Review the recovered revision and records before
+service cutover. [SQLite migration and recovery procedure](sdd/reports/ADR_MIGRATION_BACKUP.md#recovery-procedure)
+
+For PostgreSQL, restore and verify the backup on a separate candidate. The migration command checks the libpq target's database, schema and starting Alembic revision, then upgrades in one transaction. [PostgreSQL backup, restore and upgrade](sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+
+The public market, synthetic paper, Testnet, Demo and Mainnet services support migrated PostgreSQL databases through `--postgres-service`. Testnet protective control shares a database lock with the owner. The Demo and Mainnet owners check their exclusive database leases before native actions. The Nautilus Sandbox verifies that a worker losing its lease before dispatch cannot send the order and that its successor can look up the original client order ID. Mainnet starts protected and uses separate approvals for entry, position reduction and emergency cancellation. [Market storage](docs/runbooks/engine-service.md#postgresql-market-storage) · [Paper storage](docs/runbooks/paper-service.md#postgresql-storage-and-protected-restart) · [Testnet storage](docs/runbooks/testnet-reconciliation-owner.md#postgresql-storage) · [Demo storage](docs/runbooks/demo-reconciliation-owner.md#postgresql-storage) · [Mainnet storage](docs/runbooks/mainnet-reconciliation-owner.md#postgresql-storage)
 
 ## Limitations
 
-The independent service supports bounded public Testnet streaming/reconnect and in-process worker restart. OS process recovery, complete snapshot reconstruction/persistence, account/order recovery, reconciliation, autonomous investment competence, and Mainnet readiness remain unverified or unimplemented. Use Testnet, mocks, or public endpoints for development and review the SDD evidence before enabling any additional capability.
+The independent public market service reconnects and restarts workers in process. The native Testnet worker also restarts a failed Nautilus node after protected teardown, advances its durable reconciliation generation and exposes the original order receipts. Recovered nodes require a fresh launcher grant for strategy execution. The sandbox verifies strategy entries, reduce-only rebalancing, two-leg reversals and protected native recovery. The research CLI runs native historical replay with held-out and walk-forward windows. It reports closed-position performance after fees and funding, hourly tail losses and execution shortfall. It can attach evidence from a prospective Nautilus paper trial using public Testnet data. Paper trials can apply a settled funding rate to the carried position using the preceding minute's mark candle close. Approval and rollback are separate operator actions. Persistent research deployment, authenticated venue execution and recovery, and Mainnet readiness remain open. [Research and paper workflow](docs/runbooks/strategy-research-approval.md) · [Current acceptance audit](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)

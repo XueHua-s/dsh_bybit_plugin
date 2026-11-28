@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,9 +24,11 @@ function fixture(name: string): { cwd: string; bin: string; log: string } {
 const fs = require('node:fs');
 const cp = require('node:child_process');
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify([${JSON.stringify(command)}, ...process.argv.slice(2)]) + '\\n');
-${command === 'git'
-  ? `const result = cp.spawnSync(${JSON.stringify(realGit)}, process.argv.slice(2), {stdio:'inherit'}); process.exit(result.status ?? 1);`
-  : 'process.exit(0);'}
+${
+  command === 'git'
+    ? `const result = cp.spawnSync(${JSON.stringify(realGit)}, process.argv.slice(2), {stdio:'inherit'}); process.exit(result.status ?? 1);`
+    : 'process.exit(0);'
+}
 `
     executable(join(bin, command), script)
   }
@@ -38,6 +40,13 @@ function executable(path: string, source: string): void {
   chmodSync(path, 0o755)
 }
 
+function useRealScanner(bin: string): void {
+  executable(
+    join(bin, 'gitleaks'),
+    `#!${process.execPath}\nconst cp = require('node:child_process'); const r = cp.spawnSync(${JSON.stringify(realScanner)}, process.argv.slice(2), {stdio:'inherit'}); process.exit(r.status ?? 1);\n`,
+  )
+}
+
 function stage(cwd: string, path: string, content = 'export const fixture = true\n'): void {
   mkdirSync(dirname(join(cwd, path)), { recursive: true })
   writeFileSync(join(cwd, path), content)
@@ -46,12 +55,18 @@ function stage(cwd: string, path: string, content = 'export const fixture = true
 
 function run(cwd: string, bin: string, mode = 'pre-commit') {
   return spawnSync(process.execPath, [hook, mode], {
-    cwd, encoding: 'utf8', env: { ...process.env, PATH: bin },
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: bin },
   })
 }
 
 function commands(log: string): string[][] {
-  return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line) as string[])
+  return readFileSync(log, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as string[])
 }
 
 try {
@@ -64,16 +79,24 @@ try {
   passed++
 
   const safe = fixture('safe argv')
-  const typescriptPaths = ['apps/example/has space.ts', 'apps/example/line\nname.ts', 'packages/ts/example/semi;name.ts', 'scripts/--danger.ts', 'scripts/$(touch INJECTION);.ts'].sort()
+  const typescriptPaths = [
+    'apps/example/has space.ts',
+    'apps/example/line\nname.ts',
+    'packages/ts/example/semi;name.ts',
+    'scripts/--danger.ts',
+    'scripts/$(touch INJECTION);.ts',
+  ].sort()
   const pythonPath = 'python/apps/example/space name.py'
   const filenames = [...typescriptPaths, pythonPath]
   for (const path of filenames) stage(safe.cwd, path)
   const indexBefore = execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, encoding: 'utf8' })
   assert.equal(run(safe.cwd, safe.bin).status, 0)
   const logged = commands(safe.log)
-  const lint = logged.find(args => args[0] === 'pnpm' && args[2] === 'oxlint')
+  const lint = logged.find((args) => args[0] === 'pnpm' && args[2] === 'oxlint')
   assert.deepEqual(lint?.slice(3), ['--', ...typescriptPaths])
-  assert(logged.some(args => args[0] === 'uv' && args.at(-1) === pythonPath))
+  const format = logged.find((args) => args[0] === 'pnpm' && args[2] === 'oxfmt')
+  assert.deepEqual(format?.slice(3), ['--check', '--no-error-on-unmatched-pattern', '--', ...typescriptPaths])
+  assert(logged.some((args) => args[0] === 'uv' && args.at(-1) === pythonPath))
   assert.equal(execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, encoding: 'utf8' }), indexBefore)
   passed++
 
@@ -96,7 +119,10 @@ try {
   passed++
 
   const outputMarker = randomBytes(24).toString('hex')
-  executable(join(safe.bin, 'gitleaks'), `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(outputMarker)}); process.stderr.write(${JSON.stringify(outputMarker)}); process.exit(1);\n`)
+  executable(
+    join(safe.bin, 'gitleaks'),
+    `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(outputMarker)}); process.stderr.write(${JSON.stringify(outputMarker)}); process.exit(1);\n`,
+  )
   const blocked = run(safe.cwd, safe.bin)
   assert.equal(blocked.status, 1)
   assert(!`${blocked.stdout}${blocked.stderr}`.includes(outputMarker), 'Never relay scanner diagnostics')
@@ -112,18 +138,64 @@ try {
   // Synthetic random fixture only; no credential file or user secret is read.
   const synthetic = randomBytes(32).toString('hex')
   stage(detected.cwd, 'apps/example/fixture.ts', `const api_key = "${synthetic}"\n`)
-  executable(join(detected.bin, 'gitleaks'), `#!${process.execPath}\nconst cp = require('node:child_process'); const r = cp.spawnSync(${JSON.stringify(realScanner)}, process.argv.slice(2), {stdio:'inherit'}); process.exit(r.status ?? 1);\n`)
+  useRealScanner(detected.bin)
   const detection = run(detected.cwd, detected.bin)
   assert.equal(detection.status, 1)
   assert(!`${detection.stdout}${detection.stderr}`.includes(synthetic))
-  assert(!commands(detected.log).some(args => args[0] === 'pnpm'), 'Detection must block before lint')
+  assert(!commands(detected.log).some((args) => args[0] === 'pnpm'), 'Detection must block before lint')
+  passed++
+
+  const workspace = fixture('release input scan')
+  execFileSync(
+    realGit,
+    [
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=fixture@example.invalid',
+      'commit',
+      '--allow-empty',
+      '-qm',
+      'Fixture baseline',
+    ],
+    { cwd: workspace.cwd },
+  )
+  useRealScanner(workspace.bin)
+  const secretText = `const api_key = "${synthetic}"\n`
+  const input = join(workspace.cwd, 'untracked.ts')
+  writeFileSync(input, secretText)
+  const untracked = run(workspace.cwd, workspace.bin, 'check-secrets')
+  assert.equal(untracked.status, 1)
+  assert.match(untracked.stderr, /Workspace secret scan found a leak/)
+  assert(!`${untracked.stdout}${untracked.stderr}`.includes(synthetic))
+  passed++
+
+  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd })
+  writeFileSync(input, 'export const safe = true\n')
+  const staged = run(workspace.cwd, workspace.bin, 'check-secrets')
+  assert.equal(staged.status, 1)
+  assert.match(staged.stderr, /gitleaks failed or is unavailable/)
+  assert(!`${staged.stdout}${staged.stderr}`.includes(synthetic))
+  passed++
+
+  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd })
+  const ignored = join(workspace.cwd, '.env')
+  const outside = join(root, 'external-fixture.ts')
+  writeFileSync(join(workspace.cwd, '.gitignore'), '.env\n')
+  writeFileSync(ignored, secretText)
+  writeFileSync(outside, secretText)
+  symlinkSync(outside, join(workspace.cwd, 'external-link.ts'))
+  assert.equal(run(workspace.cwd, workspace.bin, 'check-secrets').status, 0)
   passed++
 
   const push = fixture('push pipeline')
   assert.equal(run(push.cwd, push.bin, 'pre-push').status, 0)
-  assert.deepEqual(commands(push.log).filter(args => args[0] === 'pnpm').map(args => args[2]), [
-    'verify', 'typecheck:tests', 'python:lint', 'python:typecheck', 'python:test',
-  ])
+  assert.deepEqual(
+    commands(push.log)
+      .filter((args) => args[0] === 'pnpm')
+      .map((args) => args[2]),
+    ['verify', 'typecheck:tests', 'python:lint', 'python:typecheck', 'python:test'],
+  )
   passed++
   console.log(`Git hook safety: ${passed} isolated fixture checks passed; synthetic scanner output redacted.`)
 } finally {

@@ -7,14 +7,18 @@ import { createRuntimeMonitor } from '../dist/lib/monitor.js'
 import { apply } from '../dist/index.js'
 import type { PluginContext } from '../src/host-runtime.js'
 
-type Tool = { name: string, execute(args: Record<string, unknown>, exec: { signal?: AbortSignal }): Promise<unknown> }
+type Tool = { name: string; execute(args: Record<string, unknown>, exec: { signal?: AbortSignal }): Promise<unknown> }
 
-function createContext(tools: Map<string, Tool>): { context: PluginContext, disposers: Array<() => void> } {
+function createContext(tools: Map<string, Tool>): { context: PluginContext; disposers: Array<() => void> } {
   const disposers: Array<() => void> = []
   const context: PluginContext = {
     logger: () => ({ info() {}, warn() {}, error() {} }),
     systemPrompt: { section() {} },
-    tools: { register: (definition: Tool) => { tools.set(definition.name, definition) } },
+    tools: {
+      register: (definition: Tool) => {
+        tools.set(definition.name, definition)
+      },
+    },
     effect: (effect: () => void | (() => void)) => {
       const disposer = effect()
       if (typeof disposer === 'function') disposers.push(disposer)
@@ -44,14 +48,15 @@ try {
       const tools = new Map<string, Tool>()
       const { context, disposers } = createContext(tools)
       apply(context, {
-        env, ...legacy,
+        env,
+        ...legacy,
         stateFile: join(temporaryHome, `state-${env}-${passed}.json`),
         credentialsFile: join(temporaryHome, `credentials-${env}-${passed}.json`),
       })
       const trade = tools.get('bybit_trade')
       assert.ok(trade, `trade tool registered for ${env}`)
       for (const action of matrix) {
-        const result = await trade.execute({ action, dryRun: false }, {}) as Record<string, unknown>
+        const result = (await trade.execute({ action, dryRun: false }, {})) as Record<string, unknown>
         assert.equal(result.sent, false)
         assert.equal(result.unavailable, true)
         assert.equal(result.code, 'execution_authority_unavailable')
@@ -81,10 +86,13 @@ assert.equal(readOnlyMetrics.rejectedOrderCount, 0)
 passed += 1
 
 const originalFetch = globalThis.fetch
-const requests: Array<{ method: string | undefined, url: string, body: unknown }> = []
+const requests: Array<{ method: string | undefined; url: string; body: unknown }> = []
 globalThis.fetch = async (input, init) => {
   requests.push({ method: init?.method, url: String(input), body: init?.body })
-  return new Response(JSON.stringify({ retCode: 0, result: { list: [{ totalEquity: '0', totalAvailableBalance: '0', coin: [] }] } }), { status: 200 })
+  return new Response(
+    JSON.stringify({ retCode: 0, result: { list: [{ totalEquity: '0', totalAvailableBalance: '0', coin: [] }] } }),
+    { status: 200 },
+  )
 }
 try {
   const client = new BybitClient({ env: 'testnet', apiKey: 'key-fixture', apiSecret: 'secret-fixture' })
@@ -93,7 +101,10 @@ try {
   assert.equal(requests[0]?.method, 'GET')
   assert.equal(requests[0]?.body, undefined)
   assert.match(requests[0]?.url ?? '', /\/v5\/account\/wallet-balance\?accountType=UNIFIED/u)
-  assert.equal(requests.some(request => /\/v5\/order\/(create|cancel|cancel-all)/u.test(request.url)), false)
+  assert.equal(
+    requests.some((request) => /\/v5\/order\/(create|cancel|cancel-all)/u.test(request.url)),
+    false,
+  )
   passed += 1
 } finally {
   globalThis.fetch = originalFetch

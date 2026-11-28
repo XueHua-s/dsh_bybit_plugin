@@ -1,0 +1,24 @@
+{
+  "installed_wheel_console_entry": true,
+  "terminal_input_hidden": true,
+  "credential_record_owner_only": true,
+  "overwrite_refused": true,
+  "environment_mismatch_refused_before_network": true,
+  "noninteractive_capture_refused": true,
+  "real_credentials_used": false,
+  "workspace_check_exit": 0,
+  "python_passed": 841,
+  "python_skipped": 35,
+  "python_warnings": 459,
+  "dependency_audits": "no_known_vulnerabilities",
+  "secret_scan_passed": true,
+  "product_sbom_component_counts": {
+    "npm": 234,
+    "python": 100
+  },
+  "sandbox_order_paths": [
+    "demo",
+    "testnet"
+  ],
+  "real_exchange_orders_invoked": 0
+}

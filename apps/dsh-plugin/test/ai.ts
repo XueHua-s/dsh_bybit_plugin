@@ -10,8 +10,20 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  atr, bookPressure, briefHashOf, closePosition, createTrack, markedEquity, normalizeDecision,
-  openPosition, recordDecision, riskGate, scoreTrack, settleTrack, trendState, volRegime,
+  atr,
+  bookPressure,
+  briefHashOf,
+  closePosition,
+  createTrack,
+  markedEquity,
+  normalizeDecision,
+  openPosition,
+  recordDecision,
+  riskGate,
+  scoreTrack,
+  settleTrack,
+  trendState,
+  volRegime,
 } from '../dist/lib/ai.js'
 import { createStore } from '../dist/lib/state.js'
 import type { Bar as SignalBar } from '../src/lib/signals.js'
@@ -31,7 +43,12 @@ const check = (label: string, fn: () => void): void => {
 /** Bars from a close series with a fixed 1% wick. */
 function barsFrom(closes: number[], start = 1_700_000_000_000, step = 3_600_000): SignalBar[] {
   return closes.map((close, index) => ({
-    t: start + index * step, o: close, h: close * 1.01, l: close * 0.99, c: close, v: 10,
+    t: start + index * step,
+    o: close,
+    h: close * 1.01,
+    l: close * 0.99,
+    c: close,
+    v: 10,
   }))
 }
 
@@ -79,15 +96,33 @@ check('ATR is finite and positive', () => {
 })
 
 check('book pressure reports imbalance and spread', () => {
-  const pressure = bookPressure({ symbol: 'BTCUSDT', category: 'linear', time: 1, bids: [[100, 3], [99.9, 2]], asks: [[100.1, 1], [100.2, 1]] } satisfies OrderBookSnapshot)
+  const pressure = bookPressure({
+    symbol: 'BTCUSDT',
+    category: 'linear',
+    time: 1,
+    bids: [
+      [100, 3],
+      [99.9, 2],
+    ],
+    asks: [
+      [100.1, 1],
+      [100.2, 1],
+    ],
+  } satisfies OrderBookSnapshot)
   assert.ok(pressure.imbalancePct > 0)
   assertPresent(pressure.spreadBps, 'spread requires both sides of the book')
   assert.ok(pressure.spreadBps > 0)
 })
 
 const baseDecision = {
-  symbol: 'BTCUSDT', action: 'long', sizePct: 10, confidence: 0.62, stopPct: 1.5, takePct: 3,
-  horizonHours: 24, thesis: 'higher timeframe trend up and funding is mild, buying the pullback',
+  symbol: 'BTCUSDT',
+  action: 'long',
+  sizePct: 10,
+  confidence: 0.62,
+  stopPct: 1.5,
+  takePct: 3,
+  horizonHours: 24,
+  thesis: 'higher timeframe trend up and funding is mild, buying the pullback',
   invalidation: 'a 4h close back below the 50 period average',
 }
 
@@ -116,9 +151,14 @@ check('rejects malformed decisions', () => {
 
 check('risk gate allows a decision inside every limit', () => {
   const track = createTrack(10_000)
-  const gate = riskGate({ decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }), track, price: 60_000, cfg: settings })
+  const gate = riskGate({
+    decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }),
+    track,
+    price: 60_000,
+    cfg: settings,
+  })
   assert.equal(gate.allowed, true, gate.reasons.join('; '))
-  const perTradeRisk = gate.checks.find(check => check.name === 'perTradeRisk')
+  const perTradeRisk = gate.checks.find((check) => check.name === 'perTradeRisk')
   assertPresent(perTradeRisk, 'risk gate should report the per-trade risk check')
   assert.ok(perTradeRisk.ok)
 })
@@ -134,30 +174,51 @@ check('risk gate refuses too much size or too wide a stop', () => {
 check('risk gate stops trading after the daily loss limit', () => {
   const track = createTrack(10_000)
   track.equity = 9_600
-  const gate = riskGate({ decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }), track, price: 60_000, cfg: settings })
+  const gate = riskGate({
+    decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }),
+    track,
+    price: 60_000,
+    cfg: settings,
+  })
   assert.equal(gate.allowed, false)
-  assert.ok(gate.reasons.some(reason => /today/.test(reason)))
+  assert.ok(gate.reasons.some((reason) => /today/.test(reason)))
 })
 
 check('risk gate stops trading after the drawdown limit', () => {
   const track = createTrack(10_000)
   track.equity = 7_000
-  const gate = riskGate({ decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }), track, price: 60_000, cfg: settings })
+  const gate = riskGate({
+    decision: normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] }),
+    track,
+    price: 60_000,
+    cfg: settings,
+  })
   assert.equal(gate.allowed, false)
-  assert.ok(gate.reasons.some(reason => /drawdown/.test(reason)))
+  assert.ok(gate.reasons.some((reason) => /drawdown/.test(reason)))
 })
 
 check('flat is always allowed and costs nothing', () => {
   const track = createTrack(1_000)
   track.equity = 200
-  const gate = riskGate({ decision: normalizeDecision({ ...baseDecision, action: 'flat', sizePct: 0, stopPct: 0 }, { symbols: ['BTCUSDT'] }), track, price: 60_000, cfg: settings })
+  const gate = riskGate({
+    decision: normalizeDecision({ ...baseDecision, action: 'flat', sizePct: 0, stopPct: 0 }, { symbols: ['BTCUSDT'] }),
+    track,
+    price: 60_000,
+    cfg: settings,
+  })
   assert.equal(gate.allowed, true)
 })
 
 check('opening and closing a position keeps the books consistent', () => {
   const track = createTrack(10_000)
   const decision = normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] })
-  const entry = recordDecision(track, decision, { price: 100, briefHash: 'abc', context: { at: 'x', symbols: [] }, gate: { allowed: true, checks: [], reasons: [] }, status: 'open' })
+  const entry = recordDecision(track, decision, {
+    price: 100,
+    briefHash: 'abc',
+    context: { at: 'x', symbols: [] },
+    gate: { allowed: true, checks: [], reasons: [] },
+    status: 'open',
+  })
   const position = openPosition({ track, decision: entry, price: 100, feeBps: 6 })
   assert.equal(position.notionalUsd, 1_000)
   assert.equal(position.stopPrice, 98.5)
@@ -183,9 +244,18 @@ check('settle closes on a stop, on a take, and at the horizon', () => {
   const build = (bars: SignalBar[], now = entryTime + 6 * 3_600_000) => {
     const track = createTrack(10_000)
     const decision = normalizeDecision(baseDecision, { symbols: ['BTCUSDT'] })
-    const entry = recordDecision(track, decision, { price: 100, briefHash: 'h', context: null, gate: null, status: 'open' })
+    const entry = recordDecision(track, decision, {
+      price: 100,
+      briefHash: 'h',
+      context: null,
+      gate: null,
+      status: 'open',
+    })
     openPosition({ track, decision: entry, price: 100, now: entryTime, feeBps: 6 })
-    return { track, closed: settleTrack({ track, barsBySymbol: { BTCUSDT: bars }, marks: { BTCUSDT: 100 }, now, feeBps: 6 }) }
+    return {
+      track,
+      closed: settleTrack({ track, barsBySymbol: { BTCUSDT: bars }, marks: { BTCUSDT: 100 }, now, feeBps: 6 }),
+    }
   }
   const stop = build([{ t: entryTime + 3_600_000, o: 100, h: 101, l: 94, c: 95, v: 1 }])
   assertPresent(stop.closed[0], 'stop candle should close the position')
@@ -193,7 +263,10 @@ check('settle closes on a stop, on a take, and at the horizon', () => {
   const take = build([{ t: entryTime + 3_600_000, o: 100, h: 112, l: 99, c: 111, v: 1 }])
   assertPresent(take.closed[0], 'take candle should close the position')
   assert.equal(take.closed[0].reason, 'take')
-  const horizon = build([{ t: entryTime + 3_600_000, o: 100, h: 101, l: 99, c: 100.5, v: 1 }], entryTime + 25 * 3_600_000)
+  const horizon = build(
+    [{ t: entryTime + 3_600_000, o: 100, h: 101, l: 99, c: 100.5, v: 1 }],
+    entryTime + 25 * 3_600_000,
+  )
   assertPresent(horizon.closed[0], 'expired horizon should close the position')
   assert.equal(horizon.closed[0].reason, 'horizon')
 })
@@ -208,15 +281,34 @@ check('scorecard reports hit rate, calibration, and drawdown', () => {
   ]
   for (const [index, item] of entries.entries()) {
     track.decisions.push({
-      id: `d${index}`, time: Date.now(), symbol: 'BTCUSDT', action: 'long', sizePct: 10,
-      confidence: item.confidence, stopPct: 1.5, takePct: 3, horizonHours: 24,
-      thesis: 't', invalidation: 'i', priceAtDecision: 100, briefHash: 'h', context: null,
+      id: `d${index}`,
+      time: Date.now(),
+      symbol: 'BTCUSDT',
+      action: 'long',
+      sizePct: 10,
+      confidence: item.confidence,
+      stopPct: 1.5,
+      takePct: 3,
+      horizonHours: 24,
+      thesis: 't',
+      invalidation: 'i',
+      priceAtDecision: 100,
+      briefHash: 'h',
+      context: null,
       gate: null,
       status: item.status as 'open' | 'closed',
-      result: item.status === 'closed' ? {
-        exitPrice: 100 + item.pnlPct, exitTime: Date.now(), bars: 1,
-        pnlUsd: item.pnlUsd, pnlPct: item.pnlPct, rMultiple: item.rMultiple, reason: 'take',
-      } : null,
+      result:
+        item.status === 'closed'
+          ? {
+              exitPrice: 100 + item.pnlPct,
+              exitTime: Date.now(),
+              bars: 1,
+              pnlUsd: item.pnlUsd,
+              pnlPct: item.pnlPct,
+              rMultiple: item.rMultiple,
+              reason: 'take',
+            }
+          : null,
     })
   }
   track.equity = 10_100

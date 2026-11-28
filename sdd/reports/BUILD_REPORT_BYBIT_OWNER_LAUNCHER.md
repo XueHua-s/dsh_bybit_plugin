@@ -1,0 +1,14 @@
+# Local Bybit owner launcher verification
+
+The installed console command `quant-engine-bybit-owner` lets an operator create a private credential record for a specific Demo or Testnet account, perform signed read-only preflight, and start the native reconciliation owner. The record binds the environment and expected UID. The launcher passes the credential and any separately reviewed one-action grant on independent, closed inherited pipes. It keeps the native owner's PID for service management and retains the original direct FD entry points. [Design](../features/DESIGN_BYBIT_OWNER_LAUNCHER.md) · [Testnet operator runbook](../../docs/runbooks/testnet-reconciliation-owner.md#local-operator-launcher) · [Demo operator runbook](../../docs/runbooks/demo-reconciliation-owner.md#local-operator-launcher)
+
+| Check | Exit | Evidence |
+|---|---:|---|
+| `uv run --project python --locked pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_operator_launcher.py` | 0 | Eight targeted cases passed. Both mocked venues received credentials and a reviewed order in separate pipes. The existing Demo and Testnet Nautilus Sandbox owners filled and reconciled their synthetic orders. The subprocess check exercised PID-preserving replacement. |
+| Mock signed `quant-engine-bybit-owner preflight` | 0 / 1 | The scoped Demo account returned eligible reconciliation evidence. The same fixture with a transfer permission was denied. Responses did not grant order submission. |
+| `UV_PROJECT_ENVIRONMENT=<scratch> uv sync --project python --locked --all-packages --no-editable --no-dev --reinstall-package bybit-quant-engine` and actual wheel console smoke | 0 | The installed command rendered non-echoed prompts in a pseudoterminal and wrote mode `0600`. A second configure attempt preserved the original record. A mismatched environment and absent private terminal were rejected. No real credential was used. |
+| `uv run --project python --locked ruff check` and `pnpm run python:typecheck` | 0 | The Python launch path and tests passed lint and strict checking. |
+| `NX_DAEMON=false NX_ISOLATE_PLUGINS=false pnpm run check` | 0 | The workspace gate passed. Python collected 876 tests and finished with 841 passed and 35 skipped. npm and pip audits reported no known vulnerabilities, and the secret scan passed. |
+| `pnpm run sbom` and `pnpm exec nx run quant-data:sbom` | 0 | Regenerated the TypeScript and Python CycloneDX inventories. |
+
+The protected desktop public market deployment remained ready during the work. Live Testnet or Demo order acceptance still needs a verified, scoped operator credential record for the selected account. [Wheel and workspace receipt](evidence/bybit-owner-launcher-2026-11-26.json) · [Previous signed read and permission evidence](BUILD_REPORT_TESTNET_READONLY_PREFLIGHT_2026-11-19.md#2026-11-24-signed-testnet-read-receipt)

@@ -19,7 +19,7 @@ export function persistAiDecision(input: {
   const { store, previousTrack, nextTrack, decisionId, status, receipt } = input
   let replacedTrack = false
   try {
-    store.mutate(state => {
+    store.mutate((state) => {
       if (!isDeepStrictEqual(state.ai, previousTrack)) {
         throw new Error('ai_track_changed_during_decision')
       }

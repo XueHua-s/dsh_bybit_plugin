@@ -19,9 +19,10 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-const home = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
+const home =
+  process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
 const file = join(home, 'bybit-quant', 'credentials.json')
-const argumentsList = process.argv.slice(2).filter(value => value !== '--')
+const argumentsList = process.argv.slice(2).filter((value) => value !== '--')
 const field = argumentsList[0]
 const useStdin = argumentsList.includes('--stdin')
 

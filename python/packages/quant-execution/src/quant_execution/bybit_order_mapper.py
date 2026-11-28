@@ -1,4 +1,4 @@
-"""Map an admitted Testnet Linear command to one Nautilus native order.
+"""Map an admitted Bybit Linear command to one Nautilus native order.
 
 The mapper is deliberately a narrow boundary.  It accepts an instrument that
 was resolved by the server-side catalog and an order ID allocated by the
@@ -10,17 +10,20 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
+from typing import Literal
 
 from nautilus_trader.core.uuid import UUID4
-from nautilus_trader.model.enums import OrderSide, TimeInForce
+from nautilus_trader.model.enums import OrderSide, TimeInForce, TriggerType
 from nautilus_trader.model.identifiers import ClientOrderId, StrategyId, TraderId
 from nautilus_trader.model.instruments import CryptoPerpetual
 from nautilus_trader.model.objects import Price, Quantity
-from nautilus_trader.model.orders import LimitOrder, MarketOrder
+from nautilus_trader.model.orders import LimitIfTouchedOrder, LimitOrder, MarketOrder, StopLimitOrder
 from quant_data.commands import CommandRecord, CommandState, Environment, OrderCommand, OrderType, Side, fingerprint
 
 _LEDGER_ORDER_ID = re.compile(r"q[0-9a-f]{32}\Z")
 _BYBIT_VENUE = "BYBIT"
+
+type NativeOrder = MarketOrder | LimitOrder | StopLimitOrder | LimitIfTouchedOrder
 
 
 def _exact_quantity(instrument: CryptoPerpetual, value: Decimal) -> Quantity:
@@ -72,7 +75,28 @@ def map_testnet_order(
     *,
     init_id: UUID4 | None = None,
     ts_init_ns: int,
-) -> MarketOrder | LimitOrder:
+) -> NativeOrder:
+    return map_bybit_order(
+        record,
+        instrument,
+        trader_id,
+        strategy_id,
+        environment=Environment.TESTNET,
+        init_id=init_id,
+        ts_init_ns=ts_init_ns,
+    )
+
+
+def map_bybit_order(
+    record: CommandRecord,
+    instrument: CryptoPerpetual,
+    trader_id: TraderId,
+    strategy_id: StrategyId,
+    *,
+    environment: Literal[Environment.DEMO, Environment.TESTNET, Environment.MAINNET],
+    init_id: UUID4 | None = None,
+    ts_init_ns: int,
+) -> NativeOrder:
     """Build one native Bybit Linear order from a ledger-approved record.
 
     The record carries the exact command and deterministic client ID allocated
@@ -80,17 +104,30 @@ def map_testnet_order(
     UI symbol or caller-supplied venue cannot become execution authority.
     """
 
-    if not isinstance(record, CommandRecord) or record.state is not CommandState.READY:
+    if environment not in (Environment.DEMO, Environment.TESTNET, Environment.MAINNET):
+        raise ValueError("explicit native Bybit environment required")
+    if not isinstance(record, CommandRecord) or record.state not in (CommandState.READY, CommandState.DISPATCHING):
         raise ValueError("a risk-approved ledger record is required")
     command = record.command
     if record.fingerprint != fingerprint(command.canonical()):
         raise ValueError("ledger command fingerprint is invalid")
-    if not isinstance(command, OrderCommand) or command.environment is not Environment.TESTNET:
-        raise ValueError("only Testnet commands can be mapped")
+    if not isinstance(command, OrderCommand) or command.environment is not environment:
+        raise ValueError(f"only {environment.value.title()} commands can be mapped")
+    if (
+        environment in (Environment.DEMO, Environment.MAINNET)
+        and command.exit_mode is None
+        and (not command.immediate_or_cancel or command.reduce_only)
+    ):
+        raise ValueError(f"{environment.value.title()} native entry requires a scoped IOC limit command")
     if not isinstance(instrument, CryptoPerpetual) or instrument.venue.value != _BYBIT_VENUE:
         raise ValueError("a Bybit instrument is required")
-    if str(instrument.symbol) != command.symbol:
+    if str(instrument.raw_symbol) != command.symbol or str(instrument.symbol) not in (
+        command.symbol,
+        f"{command.symbol}-LINEAR",
+    ):
         raise ValueError("command symbol does not match the catalog instrument")
+    if instrument.is_inverse or instrument.settlement_currency.code != "USDT":
+        raise ValueError("a USDT linear instrument is required")
     if not isinstance(trader_id, TraderId) or not isinstance(strategy_id, StrategyId):
         raise TypeError("native trader and strategy IDs are required")
     if (
@@ -120,9 +157,26 @@ def map_testnet_order(
             reduce_only=command.reduce_only,
         )
 
-    if command.order_type is not OrderType.LIMIT or command.limit_price is None:
+    if command.limit_price is None:
         raise ValueError("unsupported order type")
     price = _exact_price(instrument, command.limit_price)
+    if command.trigger_price is not None:
+        mapper = StopLimitOrder if command.order_type is OrderType.STOP_LIMIT else LimitIfTouchedOrder
+        return mapper(
+            trader_id=trader_id,
+            strategy_id=strategy_id,
+            instrument_id=instrument.id,
+            client_order_id=client_order_id,
+            order_side=side,
+            quantity=quantity,
+            price=price,
+            trigger_price=_exact_price(instrument, command.trigger_price),
+            trigger_type=TriggerType.LAST_PRICE,
+            init_id=event_id,
+            ts_init=ts_init_ns,
+            time_in_force=TimeInForce.GTC,
+            reduce_only=True,
+        )
     return LimitOrder(
         trader_id=trader_id,
         strategy_id=strategy_id,
@@ -133,9 +187,9 @@ def map_testnet_order(
         price=price,
         init_id=event_id,
         ts_init=ts_init_ns,
-        time_in_force=TimeInForce.GTC,
+        time_in_force=TimeInForce.IOC if command.immediate_or_cancel else TimeInForce.GTC,
         reduce_only=command.reduce_only,
     )
 
 
-__all__ = ["map_testnet_order"]
+__all__ = ["NativeOrder", "map_bybit_order", "map_testnet_order"]

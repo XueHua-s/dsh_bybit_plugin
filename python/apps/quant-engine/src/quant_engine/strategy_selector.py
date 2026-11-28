@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
@@ -167,6 +168,7 @@ def select_strategy(
     now_ms: int,
     *,
     previous: SelectionState | None = None,
+    market_for: Callable[[SelectionCandidate], MarketSnapshot] | None = None,
     cooldown_ms: int = 15 * 60_000,
     hysteresis: float = 0.05,
 ) -> SelectionDecision:
@@ -202,7 +204,8 @@ def select_strategy(
             stale_evidence = True
             continue
         try:
-            signal = evaluate(metadata.strategy_id, snapshot, dict(record.configuration))
+            market = snapshot if market_for is None else market_for(candidate)
+            signal = evaluate(metadata.strategy_id, market, dict(record.configuration))
         except (TypeError, ValueError):
             continue
         if not signal.ready:

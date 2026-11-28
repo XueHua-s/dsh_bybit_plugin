@@ -21,6 +21,17 @@ class ProviderUnavailable(RuntimeError):
     """Trusted read provider reports a fixed timeout/transport failure."""
 
 
+class BybitRestEndpoint(StrEnum):
+    DEMO = "https://api-demo.bybit.com"
+    TESTNET = "https://api-testnet.bybit.com"
+    MAINNET = "https://api.bybit.com"
+
+    def matches(self, profile: ProfileBinding) -> bool:
+        return (
+            profile.environment == self.name.lower() and profile.category == "linear" and profile.endpoint == self.value
+        )
+
+
 @dataclass(frozen=True)
 class ProfileBinding:
     """Minimal trusted profile projection; secret and credential objects are excluded."""
@@ -88,16 +99,24 @@ def run_testnet_preflight(
     symbol: str,
     now_ms: int,
 ) -> PreflightEvidence:
-    """Gather only fixed Testnet reads and return redacted eligibility evidence.
+    """Gather only fixed Testnet reads and return redacted eligibility evidence."""
+    return _run_entry_preflight(BybitRestEndpoint.TESTNET, profile, provider, symbol, now_ms)
 
-    The injected provider is a trusted host boundary. This function never accepts a
-    raw client, path, method, endpoint override, credential, or account policy.
-    """
+
+def run_demo_preflight(
+    profile: ProfileBinding, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int
+) -> PreflightEvidence:
+    """Check one independently matched Demo account and instrument."""
+    return _run_entry_preflight(BybitRestEndpoint.DEMO, profile, provider, symbol, now_ms)
+
+
+def _run_entry_preflight(
+    endpoint: BybitRestEndpoint, profile: ProfileBinding, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int
+) -> PreflightEvidence:
+    environment = endpoint.name.lower()
 
     if (
-        profile.environment != "testnet"
-        or profile.category != "linear"
-        or profile.endpoint != "https://api-testnet.bybit.com"
+        not endpoint.matches(profile)
         or not isinstance(profile.profile_ref, str)
         or _PROFILE_REF.fullmatch(profile.profile_ref) is None
         or not isinstance(profile.expected_uid, str)
@@ -108,7 +127,7 @@ def run_testnet_preflight(
         or isinstance(now_ms, bool)
         or now_ms <= 0
     ):
-        return _result(profile, PreflightStatus.DENIED, "profile_or_request_invalid")
+        return _result(profile, PreflightStatus.DENIED, "profile_or_request_invalid", environment)
 
     try:
         account = AccountKeyEvidence.parse(provider.get_api_key_evidence(profile, _TIMEOUT_SECONDS))
@@ -118,26 +137,12 @@ def run_testnet_preflight(
         )
         reports = ReportCoverage.parse(provider.get_initial_report_coverage(profile, symbol, _TIMEOUT_SECONDS), symbol)
     except ProjectionError as error:
-        return _result(profile, PreflightStatus.DENIED, error.code)
+        return _result(profile, PreflightStatus.DENIED, error.code, environment)
     except Exception:  # noqa: BLE001 -- sanitize all untrusted transport/provider failures.
         # Do not leak provider exception text, request URLs, or payloads.
-        return _result(profile, PreflightStatus.UNAVAILABLE, "provider_read_failed")
+        return _result(profile, PreflightStatus.UNAVAILABLE, "provider_read_failed", environment)
 
-    reasons: list[str] = []
-    if account.user_id != profile.expected_uid or (
-        profile.expected_parent_uid is not None and account.parent_uid != profile.expected_parent_uid
-    ):
-        reasons.append("identity_mismatch")
-    if account.is_master or not account.unified:
-        reasons.append("account_type_unsupported")
-    if account.read_only:
-        reasons.append("trading_permission_missing")
-    if account.permissions != _ALLOWED_PERMISSIONS:
-        reasons.append("permissions_unknown_or_excessive")
-    if not account.ip_bindings:
-        reasons.append("ip_binding_missing")
-    if account.expires_at_ms <= now_ms:
-        reasons.append("key_expired")
+    reasons = trade_key_reasons(profile, account, now_ms, require_ip_binding=endpoint is BybitRestEndpoint.TESTNET)
 
     for observed_at in (wallet.observed_at_ms, instrument.observed_at_ms, reports.observed_at_ms):
         age = now_ms - observed_at
@@ -162,7 +167,7 @@ def run_testnet_preflight(
             PreflightStatus.DENIED,
             tuple(sorted(set(reasons))),
             profile.profile_ref,
-            "testnet",
+            environment,
             "linear",
             str(wallet.total_equity_usdt),
             str(wallet.available_margin_usdt),
@@ -174,7 +179,7 @@ def run_testnet_preflight(
         PreflightStatus.ELIGIBLE_FOR_RECONCILIATION,
         (),
         profile.profile_ref,
-        "testnet",
+        environment,
         "linear",
         str(wallet.total_equity_usdt),
         str(wallet.available_margin_usdt),
@@ -183,10 +188,43 @@ def run_testnet_preflight(
     )
 
 
-def _result(profile: ProfileBinding, status: PreflightStatus, reason: str) -> PreflightEvidence:
+def _result(profile: ProfileBinding, status: PreflightStatus, reason: str, environment: str) -> PreflightEvidence:
     profile_ref = (
         profile.profile_ref
         if isinstance(profile.profile_ref, str) and _PROFILE_REF.fullmatch(profile.profile_ref)
         else "invalid"
     )
-    return PreflightEvidence(status, (reason,), profile_ref, "testnet", "linear")
+    return PreflightEvidence(status, (reason,), profile_ref, environment, "linear")
+
+
+def require_testnet_trade_key(profile: ProfileBinding, provider: ReadOnlyTestnetProvider, now_ms: int) -> None:
+    """Require the scoped key permissions shared by Testnet submit and cancel."""
+    if not BybitRestEndpoint.TESTNET.matches(profile):
+        raise ProviderUnavailable("testnet_trade_profile_denied")
+    try:
+        account = AccountKeyEvidence.parse(provider.get_api_key_evidence(profile, _TIMEOUT_SECONDS))
+    except ProjectionError:
+        raise ProviderUnavailable("testnet_trade_key_evidence_invalid") from None
+    if trade_key_reasons(profile, account, now_ms):
+        raise ProviderUnavailable("testnet_trade_key_denied")
+
+
+def trade_key_reasons(
+    profile: ProfileBinding, account: AccountKeyEvidence, now_ms: int, *, require_ip_binding: bool = True
+) -> list[str]:
+    reasons: list[str] = []
+    if account.user_id != profile.expected_uid or (
+        profile.expected_parent_uid is not None and account.parent_uid != profile.expected_parent_uid
+    ):
+        reasons.append("identity_mismatch")
+    if (account.is_master and profile.environment != "demo") or not account.unified:
+        reasons.append("account_type_unsupported")
+    if account.read_only:
+        reasons.append("trading_permission_missing")
+    if account.permissions != _ALLOWED_PERMISSIONS:
+        reasons.append("permissions_unknown_or_excessive")
+    if require_ip_binding and not account.ip_bindings:
+        reasons.append("ip_binding_missing")
+    if account.expires_at_ms is not None and account.expires_at_ms <= now_ms:
+        reasons.append("key_expired")
+    return reasons

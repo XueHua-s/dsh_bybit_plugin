@@ -34,17 +34,24 @@ export function paperUniverse(snapshot: PaperFixtureSnapshot): PaperUniverseView
 export function selectPaperCandidate(snapshot: PaperFixtureSnapshot, value: unknown): PaperCandidate {
   if (typeof value !== 'string' || value.trim() === '') throw new Error('symbol is required')
   const symbol = value.trim().toUpperCase()
-  const candidate = snapshot.candidates.find(item => item.symbol === symbol)
+  const candidate = snapshot.candidates.find((item) => item.symbol === symbol)
   if (candidate === undefined) throw new Error(`${symbol} is outside the current paper fixture universe`)
   return candidate
 }
 
-export function selectPaperEvidence(candidate: PaperCandidate, strategyId: unknown, strategyVersion: unknown, evidenceDigest: unknown) {
+export function selectPaperEvidence(
+  candidate: PaperCandidate,
+  strategyId: unknown,
+  strategyVersion: unknown,
+  evidenceDigest: unknown,
+) {
   if (typeof strategyId !== 'string' || typeof strategyVersion !== 'string' || typeof evidenceDigest !== 'string') {
     throw new Error('strategyId, strategyVersion, and evidenceDigest are required for internal paper decisions')
   }
-  const evidence = candidate.selector_evidence.find(item =>
-    item.strategy_id === strategyId && item.version === strategyVersion && item.evidence_digest === evidenceDigest)
+  const evidence = candidate.selector_evidence.find(
+    (item) =>
+      item.strategy_id === strategyId && item.version === strategyVersion && item.evidence_digest === evidenceDigest,
+  )
   if (evidence === undefined) throw new Error('strategy evidence does not match the selected paper candidate')
   return evidence
 }
@@ -62,9 +69,14 @@ export function createPaperDecisionRequest(input: {
 }): PaperAiCycleRequest {
   const candidate = selectPaperCandidate(input.fixture, input.symbol)
   selectPaperEvidence(candidate, input.strategyId, input.strategyVersion, input.evidenceDigest)
-  if (!Number.isFinite(input.targetExposure) || Math.abs(input.targetExposure) > 1) throw new Error('targetExposure must be between -1 and 1')
-  if ((input.action === 'long' && input.targetExposure <= 0) || (input.action === 'short' && input.targetExposure >= 0)
-    || (input.action === 'flat' && input.targetExposure !== 0)) throw new Error('action and targetExposure do not agree')
+  if (!Number.isFinite(input.targetExposure) || Math.abs(input.targetExposure) > 1)
+    throw new Error('targetExposure must be between -1 and 1')
+  if (
+    (input.action === 'long' && input.targetExposure <= 0) ||
+    (input.action === 'short' && input.targetExposure >= 0) ||
+    (input.action === 'flat' && input.targetExposure !== 0)
+  )
+    throw new Error('action and targetExposure do not agree')
   const decision = {
     decision_id: randomUUID(),
     symbol: candidate.symbol,
@@ -74,10 +86,7 @@ export function createPaperDecisionRequest(input: {
     target_exposure: input.targetExposure,
     evidence_digest: input.evidenceDigest,
   } as const
-  const expiresAtNs = Math.max(
-    input.fixture.observed_at_ns + 1,
-    input.fixture.expires_at_ns - REQUEST_EXPIRY_SAFETY_NS,
-  )
+  const expiresAtNs = Math.max(input.fixture.observed_at_ns + 1, input.fixture.expires_at_ns - REQUEST_EXPIRY_SAFETY_NS)
   const requestWithoutDigest = {
     schema_version: '1' as const,
     environment: 'internal_paper' as const,
@@ -94,16 +103,24 @@ export function createPaperDecisionRequest(input: {
 }
 
 /** Python and TypeScript must hash the same sorted, compact JSON representation. */
-export function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown, field?: string): string {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value)
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('non_finite_payload')
+    if (field === 'target_exposure') {
+      // Python validates exposure as a float before hashing. The transmitted numeric value is unchanged.
+      if (Number.isInteger(value)) return `${value}.0`
+      if (Math.abs(value) < 0.0001) return value.toExponential().replace(/e-(\d)$/u, 'e-0$1')
+    }
     return JSON.stringify(value)
   }
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(',')}]`
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>
-    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key], key)}`)
+      .join(',')}}`
   }
   throw new Error('unsupported_payload_value')
 }

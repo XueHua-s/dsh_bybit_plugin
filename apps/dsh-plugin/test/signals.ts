@@ -5,7 +5,17 @@
  * Run from the bundle directory: `node test/signals.ts`
  */
 import assert from 'node:assert/strict'
-import { adx, atrSeries, donchian, evaluateSignals, ichimoku, sma, squeeze, stdev, supertrend } from '../dist/lib/signals.js'
+import {
+  adx,
+  atrSeries,
+  donchian,
+  evaluateSignals,
+  ichimoku,
+  sma,
+  squeeze,
+  stdev,
+  supertrend,
+} from '../dist/lib/signals.js'
 import type { Bar } from '../src/lib/signals.js'
 
 function assertPresent<T>(value: T, message: string): asserts value is NonNullable<T> {
@@ -23,7 +33,11 @@ const check = (label: string, fn: () => void): void => {
 function barsFrom(closes: number[], step = 3_600_000): Bar[] {
   return closes.map((close, index) => ({
     t: 1_700_000_000_000 + index * step,
-    o: close, h: close * 1.004, l: close * 0.996, c: close, v: 10,
+    o: close,
+    h: close * 1.004,
+    l: close * 0.996,
+    c: close,
+    v: 10,
   }))
 }
 

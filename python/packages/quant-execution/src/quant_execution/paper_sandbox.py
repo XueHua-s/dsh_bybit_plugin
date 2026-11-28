@@ -29,6 +29,8 @@ from nautilus_trader.model.identifiers import AccountId, ClientId, Venue
 from nautilus_trader.model.objects import Currency, Money
 from nautilus_trader.portfolio.base import PortfolioFacade
 
+PAPER_FUNDING_ENDPOINT = "PaperSandbox.settle_funding"
+
 
 class _FiniteSandbox(SandboxExecutionClient):
     def __init__(
@@ -87,6 +89,7 @@ class _FiniteSandbox(SandboxExecutionClient):
         self._client = BacktestExecClient(exchange=self.exchange, msgbus=msgbus, cache=cache, clock=self.test_clock)
         self.exchange.register_client(self._client)
         self.exchange.initialize_account()
+        msgbus.register(endpoint=PAPER_FUNDING_ENDPOINT, handler=self.exchange.adjust_account)
 
 
 class SandboxLiveExecClientFactory(LiveExecClientFactory):

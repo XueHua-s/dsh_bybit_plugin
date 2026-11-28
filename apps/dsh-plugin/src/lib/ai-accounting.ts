@@ -2,7 +2,13 @@
 import { createHash } from 'node:crypto'
 import type { Candle } from './bybit.js'
 import type {
-  AgentDecision, DecisionResult, DecisionTrack, JournalDecision, MarketBrief, RiskGateResult, TrackPosition,
+  AgentDecision,
+  DecisionResult,
+  DecisionTrack,
+  JournalDecision,
+  MarketBrief,
+  RiskGateResult,
+  TrackPosition,
 } from './ai-types.js'
 
 export const AI_FEE_BPS = 6
@@ -29,13 +35,17 @@ export function markedEquity(track: DecisionTrack, marks: Record<string, number>
   let unrealized = 0
   const positions = Object.values(track.positions).map((position) => {
     const mark = marks[position.symbol] ?? position.entryPrice
-    const pnl = position.notionalUsd * ((mark - position.entryPrice) / position.entryPrice) * (position.side === 'long' ? 1 : -1)
+    const pnl =
+      position.notionalUsd * ((mark - position.entryPrice) / position.entryPrice) * (position.side === 'long' ? 1 : -1)
     unrealized += pnl
     return {
       ...position,
       markPrice: round(mark, 6),
       unrealizedPnlUsd: round(pnl, 2),
-      unrealizedPct: round(((mark - position.entryPrice) / position.entryPrice) * 100 * (position.side === 'long' ? 1 : -1), 2),
+      unrealizedPct: round(
+        ((mark - position.entryPrice) / position.entryPrice) * 100 * (position.side === 'long' ? 1 : -1),
+        2,
+      ),
     }
   })
   const equity = track.equity + unrealized
@@ -55,8 +65,18 @@ export function markedEquity(track: DecisionTrack, marks: Record<string, number>
  * symbol is closed first.
  * @param {{ track: object, decision: object, price: number, now?: number, feeBps?: number }} input
  */
-export function openPosition({ track, decision, price, now = Date.now(), feeBps = AI_FEE_BPS }: {
-  track: DecisionTrack, decision: JournalDecision, price: number, now?: number, feeBps?: number,
+export function openPosition({
+  track,
+  decision,
+  price,
+  now = Date.now(),
+  feeBps = AI_FEE_BPS,
+}: {
+  track: DecisionTrack
+  decision: JournalDecision
+  price: number
+  now?: number
+  feeBps?: number
 }): TrackPosition {
   if (decision.action === 'flat') throw new Error('cannot open a position for a flat decision')
   if (track.positions[decision.symbol] !== undefined) {
@@ -90,14 +110,27 @@ export function openPosition({ track, decision, price, now = Date.now(), feeBps 
  * Close one symbol's position at `price` and attach the outcome to its decision.
  * @param {{ track: object, symbol: string, price: number, reason: string, now?: number, feeBps?: number }} input
  */
-export function closePosition({ track, symbol, price, reason, now = Date.now(), feeBps = AI_FEE_BPS }: {
-  track: DecisionTrack, symbol: string, price: number, reason: string, now?: number, feeBps?: number,
+export function closePosition({
+  track,
+  symbol,
+  price,
+  reason,
+  now = Date.now(),
+  feeBps = AI_FEE_BPS,
+}: {
+  track: DecisionTrack
+  symbol: string
+  price: number
+  reason: string
+  now?: number
+  feeBps?: number
 }) {
   const position = track.positions[symbol]
   if (position === undefined) return null
   const exitNotional = position.qty * price
   const fee = (exitNotional * feeBps) / 10_000
-  const gross = position.notionalUsd * ((price - position.entryPrice) / position.entryPrice) * (position.side === 'long' ? 1 : -1)
+  const gross =
+    position.notionalUsd * ((price - position.entryPrice) / position.entryPrice) * (position.side === 'long' ? 1 : -1)
   const net = gross - fee
   track.equity += net
   track.feesPaidUsd += fee
@@ -107,7 +140,7 @@ export function closePosition({ track, symbol, price, reason, now = Date.now(), 
   const drawdown = track.peakEquity > 0 ? ((track.peakEquity - track.equity) / track.peakEquity) * 100 : 0
   track.maxDrawdownPct = Math.max(track.maxDrawdownPct, drawdown)
   track.equityCurve.push({ t: now, e: round(track.equity, 2) })
-  const decision = track.decisions.find(entry => entry.id === position.decisionId)
+  const decision = track.decisions.find((entry) => entry.id === position.decisionId)
   if (decision !== undefined) {
     decision.status = 'closed'
     decision.result = {
@@ -120,7 +153,15 @@ export function closePosition({ track, symbol, price, reason, now = Date.now(), 
       bars: Math.round((now - position.openedAt) / 3_600_000),
     }
   }
-  return { symbol, side: position.side, entryPrice: position.entryPrice, exitPrice: round(price, 6), pnlUsd: round(net, 2), pnlPct: round(pnlPct, 3), reason }
+  return {
+    symbol,
+    side: position.side,
+    entryPrice: position.entryPrice,
+    exitPrice: round(price, 6),
+    pnlUsd: round(net, 2),
+    pnlPct: round(pnlPct, 3),
+    reason,
+  }
 }
 
 /**
@@ -128,20 +169,42 @@ export function closePosition({ track, symbol, price, reason, now = Date.now(), 
  * the decision's horizon.
  * @param {{ track: object, barsBySymbol: Record<string, Array<object>>, marks: Record<string, number>, now?: number, feeBps?: number }} input
  */
-export function settleTrack({ track, barsBySymbol, marks, now = Date.now(), feeBps = AI_FEE_BPS }: {
-  track: DecisionTrack, barsBySymbol: Record<string, Candle[]>, marks: Record<string, number>, now?: number, feeBps?: number,
+export function settleTrack({
+  track,
+  barsBySymbol,
+  marks,
+  now = Date.now(),
+  feeBps = AI_FEE_BPS,
+}: {
+  track: DecisionTrack
+  barsBySymbol: Record<string, Candle[]>
+  marks: Record<string, number>
+  now?: number
+  feeBps?: number
 }) {
   const closed = []
   for (const [symbol, position] of Object.entries({ ...track.positions })) {
-    const bars = (barsBySymbol[symbol] ?? []).filter(bar => bar.t > position.openedAt)
+    const bars = (barsBySymbol[symbol] ?? []).filter((bar) => bar.t > position.openedAt)
     let exit = null
     for (const bar of bars) {
       if (position.side === 'long') {
-        if (bar.l <= position.stopPrice) { exit = { price: position.stopPrice, reason: 'stop', at: bar.t }; break }
-        if (position.takePrice !== null && bar.h >= position.takePrice) { exit = { price: position.takePrice, reason: 'take', at: bar.t }; break }
+        if (bar.l <= position.stopPrice) {
+          exit = { price: position.stopPrice, reason: 'stop', at: bar.t }
+          break
+        }
+        if (position.takePrice !== null && bar.h >= position.takePrice) {
+          exit = { price: position.takePrice, reason: 'take', at: bar.t }
+          break
+        }
       } else {
-        if (bar.h >= position.stopPrice) { exit = { price: position.stopPrice, reason: 'stop', at: bar.t }; break }
-        if (position.takePrice !== null && bar.l <= position.takePrice) { exit = { price: position.takePrice, reason: 'take', at: bar.t }; break }
+        if (bar.h >= position.stopPrice) {
+          exit = { price: position.stopPrice, reason: 'stop', at: bar.t }
+          break
+        }
+        if (position.takePrice !== null && bar.l <= position.takePrice) {
+          exit = { price: position.takePrice, reason: 'take', at: bar.t }
+          break
+        }
       }
     }
     if (exit === null) {
@@ -152,7 +215,14 @@ export function settleTrack({ track, barsBySymbol, marks, now = Date.now(), feeB
       }
     }
     if (exit === null) continue
-    const result = closePosition({ track, symbol, price: exit.price, reason: exit.reason, now: Math.min(now, exit.at), feeBps })
+    const result = closePosition({
+      track,
+      symbol,
+      price: exit.price,
+      reason: exit.reason,
+      now: Math.min(now, exit.at),
+      feeBps,
+    })
     if (result !== null) closed.push(result)
   }
   return closed
@@ -163,31 +233,35 @@ export function settleTrack({ track, barsBySymbol, marks, now = Date.now(), feeB
  * curve's drawdown.
  * @param {{ track: object, marks?: Record<string, number> }} input
  */
-export function scoreTrack({ track, marks = {} }: { track: DecisionTrack, marks?: Record<string, number> }) {
-  const directional = track.decisions.filter(entry => entry.action !== 'flat')
-  const closed = directional.filter((entry): entry is JournalDecision & { result: DecisionResult } => entry.status === 'closed' && entry.result !== null)
-  const wins = closed.filter(entry => entry.result.pnlUsd > 0)
-  const losses = closed.filter(entry => entry.result.pnlUsd <= 0)
+export function scoreTrack({ track, marks = {} }: { track: DecisionTrack; marks?: Record<string, number> }) {
+  const directional = track.decisions.filter((entry) => entry.action !== 'flat')
+  const closed = directional.filter(
+    (entry): entry is JournalDecision & { result: DecisionResult } =>
+      entry.status === 'closed' && entry.result !== null,
+  )
+  const wins = closed.filter((entry) => entry.result.pnlUsd > 0)
+  const losses = closed.filter((entry) => entry.result.pnlUsd <= 0)
   const grossWin = wins.reduce((sum, entry) => sum + entry.result.pnlUsd, 0)
   const grossLoss = losses.reduce((sum, entry) => sum + Math.abs(entry.result.pnlUsd), 0)
-  const rMultiples = closed.map(entry => entry.result.rMultiple).filter(value => typeof value === 'number')
-  const brierSamples = closed.filter(entry => typeof entry.confidence === 'number')
-  const brier = brierSamples.length === 0
-    ? null
-    : round(mean(brierSamples.map(entry => (entry.confidence - (entry.result.pnlUsd > 0 ? 1 : 0)) ** 2)), 4)
+  const rMultiples = closed.map((entry) => entry.result.rMultiple).filter((value) => typeof value === 'number')
+  const brierSamples = closed.filter((entry) => typeof entry.confidence === 'number')
+  const brier =
+    brierSamples.length === 0
+      ? null
+      : round(mean(brierSamples.map((entry) => (entry.confidence - (entry.result.pnlUsd > 0 ? 1 : 0)) ** 2)), 4)
 
   const calibration = []
   for (let index = 0; index < BUCKETS.length - 1; index += 1) {
     const low = BUCKETS[index]
     const high = BUCKETS[index + 1]
     if (low === undefined || high === undefined) continue
-    const bucket = brierSamples.filter(entry => entry.confidence >= low && entry.confidence < high)
+    const bucket = brierSamples.filter((entry) => entry.confidence >= low && entry.confidence < high)
     if (bucket.length === 0) continue
     calibration.push({
       range: `${Math.round(low * 100)}-${Math.round(Math.min(high, 1) * 100)}%`,
       count: bucket.length,
-      avgConfidence: round(mean(bucket.map(entry => entry.confidence)), 3),
-      hitRate: round(bucket.filter(entry => entry.result.pnlUsd > 0).length / bucket.length, 3),
+      avgConfidence: round(mean(bucket.map((entry) => entry.confidence)), 3),
+      hitRate: round(bucket.filter((entry) => entry.result.pnlUsd > 0).length / bucket.length, 3),
     })
   }
 
@@ -198,9 +272,9 @@ export function scoreTrack({ track, marks = {} }: { track: DecisionTrack, marks?
     closed: closed.length,
     open: Object.keys(track.positions).length,
     hitRatePct: closed.length === 0 ? null : round((wins.length / closed.length) * 100, 1),
-    avgPnlPct: closed.length === 0 ? null : round(mean(closed.map(entry => entry.result.pnlPct)), 3),
+    avgPnlPct: closed.length === 0 ? null : round(mean(closed.map((entry) => entry.result.pnlPct)), 3),
     avgRMultiple: rMultiples.length === 0 ? null : round(mean(rMultiples), 2),
-    expectancyUsd: closed.length === 0 ? null : round(mean(closed.map(entry => entry.result.pnlUsd)), 3),
+    expectancyUsd: closed.length === 0 ? null : round(mean(closed.map((entry) => entry.result.pnlUsd)), 3),
     // null means "no losing trade yet", so the ratio is undefined rather than infinite.
     profitFactor: grossLoss === 0 ? null : round(grossWin / grossLoss, 2),
     brier,
@@ -223,9 +297,25 @@ export function downsampleCurve<T>(points: T[], limit: number): T[] {
 }
 
 /** Append a decision to the journal and return it with an id. */
-export function recordDecision(track: DecisionTrack, decision: AgentDecision, { price, now = Date.now(), briefHash, context, gate, status }: {
-  price: number, now?: number, briefHash: string, context: unknown, gate: RiskGateResult | null, status: JournalDecision['status'],
-}): JournalDecision {
+export function recordDecision(
+  track: DecisionTrack,
+  decision: AgentDecision,
+  {
+    price,
+    now = Date.now(),
+    briefHash,
+    context,
+    gate,
+    status,
+  }: {
+    price: number
+    now?: number
+    briefHash: string
+    context: unknown
+    gate: RiskGateResult | null
+    status: JournalDecision['status']
+  },
+): JournalDecision {
   const entry = {
     id: `${now.toString(36)}-${(track.decisions.length + 1).toString(36)}`,
     time: now,
@@ -259,7 +349,7 @@ export function briefHashOf(brief: unknown): string {
 export function compactContext(brief: MarketBrief) {
   return {
     at: brief.at,
-    symbols: brief.symbols.map(item => ({
+    symbols: brief.symbols.map((item) => ({
       symbol: item.symbol,
       price: item.price,
       primary: item.primary,

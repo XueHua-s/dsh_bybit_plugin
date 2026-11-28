@@ -140,6 +140,19 @@ Independent reviewer paper_runtime_review accepted scoped native implementation 
 
 1.0 / 2026-11-17 / scoped concrete pre-implementation manifest.
 
+## Readiness and command deadlines
+
+The full Mainnet owner regression exposed a Paper worker that exceeded the
+five-second command timeout while launching. The funding fixture also allowed
+only four seconds for worker import, sandbox start and the first observation
+before its synthetic funding rollover. Both conditions can occur on a loaded
+host. Keep requests and cleanup on their existing timeout. Give the one-time
+spawn and readiness handshake its own bounded 15-second default, and leave the
+existing protection and forced reaping in effect on startup failure. The
+funding fixture gives startup and the first observation a 20-second window and
+still crosses the settlement through the real spawned sandbox. The running
+prospective trial retains the code and deadlines with which it was launched.
+
 ## Next Step
 
 Execute o **SDD Build by RDD**.

@@ -8,10 +8,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-import httpx
+from market_http_fixture import async_market_client, create_test_app
 from quant_data.market_store import MarketSnapshotRecord, MarketSnapshotStore
 from quant_data.migrations import upgrade_sqlite
-from quant_engine.api import create_app
 from quant_engine.market_data import WebSocketConnection
 from quant_engine.service import EngineService
 
@@ -22,7 +21,10 @@ class Socket:
         self.closed = False
 
     async def send(self, data: str) -> None:
-        assert json.loads(data) == {"op": "subscribe", "args": ["tickers.BTCUSDT"]}
+        assert json.loads(data) == {
+            "op": "subscribe",
+            "args": ["tickers.BTCUSDT", "orderbook.50.BTCUSDT", "allLiquidation.BTCUSDT", "publicTrade.BTCUSDT"],
+        }
 
     async def recv(self) -> str:
         return await self.frames.get()
@@ -104,10 +106,10 @@ def test_provenance_distinguishes_persisted_history_from_current_stream(tmp_path
             return socket
 
         engine = EngineService(("BTCUSDT",), connector=connect, market_store=store)
-        app = create_app(("BTCUSDT",), service=engine)
+        app = create_test_app(("BTCUSDT",), service=engine)
         async with (
             app.router.lifespan_context(app),
-            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+            async_market_client(app) as client,
         ):
             historical = await client.get("/api/v1/market/BTCUSDT/provenance")
             assert historical.status_code == 200
@@ -146,10 +148,10 @@ def test_store_failure_never_publishes_market_ready(tmp_path: Path) -> None:
             return socket
 
         engine = EngineService(("BTCUSDT",), connector=connect, market_store=FailingStore(), max_restarts=0)
-        app = create_app(("BTCUSDT",), service=engine)
+        app = create_test_app(("BTCUSDT",), service=engine)
         async with (
             app.router.lifespan_context(app),
-            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+            async_market_client(app) as client,
         ):
             socket.snapshot()
             await eventually(lambda: engine.supervisor.snapshot().state == "failed")

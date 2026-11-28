@@ -1,6 +1,7 @@
 {
   "name": "quant-execution",
   "sourceRoot": "python/packages/quant-execution/src",
+  "implicitDependencies": ["quant-data", "quant-strategies"],
   "targets": {
     "lint": {"command": "uv run --project python --locked ruff check python/packages/quant-execution"},
     "typecheck": {"command": "uv run --project python --locked pyright python/packages/quant-execution"},

@@ -1,0 +1,102 @@
+"""Bounded private operator frames and profile-local credentials."""
+
+import json
+import os
+import select
+import stat
+import time
+from dataclasses import dataclass
+from typing import Literal
+
+from quant_execution.bybit_read_transport import BybitCredential
+
+_MAX_CREDENTIAL_BYTES = 1024
+_PIPE_TIMEOUT = 5
+
+
+@dataclass(frozen=True, repr=False)
+class ProfileCredential:
+    """Resolve the one pair from the validated launcher frame."""
+
+    profile_ref: str
+    _credential: BybitCredential
+
+    def resolve(self, profile_ref: str) -> BybitCredential | None:
+        return self._credential if profile_ref == self.profile_ref else None
+
+
+def read_private_frame(fd: int, maximum: int) -> bytes:
+    """Read exactly one bounded JSON message from an inherited pipe, then close it."""
+    if type(fd) is not int or fd < 3:
+        raise ValueError("private pipe descriptor required")
+    try:
+        if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+            raise ValueError("private inherited pipe required")
+        os.set_blocking(fd, False)
+        deadline = time.monotonic() + _PIPE_TIMEOUT
+        payload = bytearray()
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([fd], [], [], remaining)[0]:
+                raise ValueError("private pipe timed out")
+            chunk = os.read(fd, maximum + 1 - len(payload))
+            if not chunk:
+                break
+            payload.extend(chunk)
+            if len(payload) > maximum:
+                raise ValueError("private frame too large")
+        return bytes(payload)
+    finally:
+        os.close(fd)
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("invalid private credential frame")
+    return result
+
+
+def parse_private_object(message: bytes) -> dict[str, object]:
+    """Parse an operator-supplied JSON object with unambiguous field names."""
+    result: object = json.loads(message, object_pairs_hook=_unique_object)
+    if not isinstance(result, dict):
+        raise TypeError("private JSON object required")
+    return result
+
+
+def parse_profile_credential(
+    frame: bytes, profile_ref: str, *, environment: Literal["demo", "testnet", "mainnet"]
+) -> ProfileCredential:
+    try:
+        if len(frame) > _MAX_CREDENTIAL_BYTES:
+            raise ValueError
+        document = parse_private_object(frame)
+        fields = {"api_key", "api_secret"}
+        if environment in ("demo", "mainnet"):
+            fields |= {"environment", "profile_ref"}
+            if document.get("environment") != environment or document.get("profile_ref") != profile_ref:
+                raise ValueError
+        elif environment != "testnet":
+            raise ValueError
+        if (
+            set(document) != fields
+            or not isinstance(document["api_key"], str)
+            or not isinstance(document["api_secret"], str)
+            or profile_ref in (document["api_key"], document["api_secret"])
+        ):
+            raise ValueError
+        credential = BybitCredential(document["api_key"], document["api_secret"].encode("ascii"))
+        return ProfileCredential(profile_ref, credential)
+    except (TypeError, ValueError, OSError, RecursionError):
+        raise ValueError("invalid private credential frame") from None
+
+
+def read_profile_credential(
+    fd: int, profile_ref: str, *, environment: Literal["demo", "testnet", "mainnet"]
+) -> ProfileCredential:
+    try:
+        frame = read_private_frame(fd, _MAX_CREDENTIAL_BYTES)
+    except (ValueError, OSError):
+        raise ValueError("invalid private credential frame") from None
+    return parse_profile_credential(frame, profile_ref, environment=environment)

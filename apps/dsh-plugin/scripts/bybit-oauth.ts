@@ -1,13 +1,13 @@
 import { BybitOAuth, type OAuthEnvironment } from '../src/lib/bybit-oauth.ts'
 
-const raw = process.argv.slice(2).filter(value => value !== '--')
-const envArg = raw.find(value => value.startsWith('--env='))?.slice('--env='.length)
+const raw = process.argv.slice(2).filter((value) => value !== '--')
+const envArg = raw.find((value) => value.startsWith('--env='))?.slice('--env='.length)
 if (envArg !== undefined && envArg !== 'testnet' && envArg !== 'live') {
   throw new Error('--env must be testnet or live')
 }
 const env: OAuthEnvironment = envArg === 'live' ? 'live' : 'testnet'
 const oauth = new BybitOAuth(undefined, env)
-const [action, argument] = raw.filter(value => !value.startsWith('--env='))
+const [action, argument] = raw.filter((value) => !value.startsWith('--env='))
 const label = env === 'live' ? 'MAINNET' : 'TESTNET'
 
 try {
@@ -21,7 +21,9 @@ try {
   } else if (action === 'accounts') {
     const accounts = await oauth.accounts()
     console.log(JSON.stringify(accounts, null, 2))
-    console.log(`Choose an account explicitly with: pnpm oauth -- ${env === 'live' ? '--env=live ' : ''}select <sub_member_id>`)
+    console.log(
+      `Choose an account explicitly with: pnpm oauth -- ${env === 'live' ? '--env=live ' : ''}select <sub_member_id>`,
+    )
   } else if (action === 'select' && argument !== undefined) {
     await oauth.selectAccount(argument)
     console.log(`[${label}] Selected AI sub-account credentials stored privately; no secret values were printed.`)
