@@ -59,6 +59,7 @@ CREATE ROLE bq_market LOGIN;
 GRANT USAGE ON SCHEMA public TO bq_market;
 GRANT SELECT ON public.alembic_version TO bq_market;
 GRANT SELECT, INSERT, UPDATE ON public.market_snapshot_projections TO bq_market;
+GRANT SELECT, INSERT, UPDATE ON public.market_instrument_versions TO bq_market;
 GRANT USAGE ON SEQUENCE public.market_snapshot_projections_id_seq TO bq_market;
 \password bq_market
 ```
@@ -86,10 +87,12 @@ Use these queries in the Prometheus expression browser. Filter by `job` for the 
 | View | PromQL |
 |---|---|
 | Public market readiness | `bybit_quant_runtime_ready_ratio{job="bybit-quant-market"}` |
+| Account observer readiness | `bybit_quant_runtime_ready_ratio{job=~"bybit-quant-(demo\|testnet\|mainnet)_owner"}` |
 | Ingress backlog and market lag | `bybit_quant_market_queue_depth` and `bybit_quant_market_exchange_lag_max_seconds` |
 | RSS and CPU | `bybit_quant_process_memory_rss_bytes` and `deriv(bybit_quant_process_cpu_user_seconds[1m]) + deriv(bybit_quant_process_cpu_system_seconds[1m])` |
 | WebSocket status and reconnects | `bybit_quant_websocket_healthy_ratio` and `bybit_quant_websocket_reconnects` |
 | Local HTTP p95 latency in seconds | `histogram_quantile(0.95, sum by (job, le) (rate(bybit_quant_http_server_duration_seconds_bucket[5m])))` |
+| Bybit read limits | `bybit_quant_bybit_read_throttles_total` grouped by `outcome` |
 | Native order latency and rejection rate | `bybit_quant_orders_native_acceptance_last_milliseconds` and `bybit_quant_orders_rejection_rate_ratio` |
 | Reconciliation and risk events | `bybit_quant_reconciliation_failed_ratio` and `bybit_quant_risk_events_total` |
 | Strategy and Agent state | `bybit_quant_strategy_runtime_readiness_ratio`, `bybit_quant_agent_background_state_ratio` and `bybit_quant_agent_research_state_ratio` |

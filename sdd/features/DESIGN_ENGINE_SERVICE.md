@@ -54,3 +54,54 @@ existing private adapter's transport selection. This keeps the subscribed
 public feed independent of system proxy behavior and optional SOCKS
 dependencies. Verify the real connection, persisted symbols, resource and
 queue metrics, and bounded shutdown from the documented CLI.
+
+## Independent ticker and depth freshness
+
+The public engine can report readiness while its configured depth endpoint
+returns 503. After the first depth snapshot, continuous ticker traffic keeps
+the connection alive even when depth stops. Advancing ticker sequence values
+can also keep the connection alive while the exchange timestamp is stale.
+These gaps affect the market data validity and recovery requirements in §11
+and §20. [Bybit order book lifecycle](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook)
+
+- Market readiness requires a fresh ticker and a usable, two-sided depth
+  book for each configured symbol in the current connection. Share the
+  depth availability rule with the order book endpoint. The ticker endpoint
+  reports freshness for its own symbol and observation.
+- Each ticker and depth subscription has its own monotonic inactivity
+  deadline. A useful frame advances it based on the remaining lifetime
+  from the venue event timestamp. Duplicates and unusable depth cannot
+  extend a deadline. A quiet or interrupted depth feed is refreshed by
+  reconnecting for a venue snapshot. This also covers quiet Level 50 books
+  whose venue only pushes deltas when levels change.
+- Exercise stale, missing and one-sided depth, healthy ticker traffic during
+  a depth outage, replayed exchange timestamps, current-generation recovery
+  and the existing HTTP and OpenTelemetry readiness surfaces. Run a public
+  Testnet observation with a controlled depth interruption at the connector.
+
+## Public WebSocket handshake limits
+
+The market reader and the research tape launcher opened sockets without the
+existing HTTP cooldown classifier. The library also followed redirects before
+the reader could verify the venue. A short connection that sent one valid
+ticker reset the reconnect delay. This left the connection limit requirements
+in §11 and §21 incomplete for public data. [Bybit WebSocket IP limits](https://bybit-exchange.github.io/docs/v5/rate-limit#websocket-ip-limit)
+
+- Share one Bybit handshake transport across the public market worker,
+  passive tape capture and private owner. Keep the fixed destinations,
+  connection deadlines, message bounds and heartbeat settings for each
+  caller. A redirect yields a bounded failure at the original endpoint.
+- Keep an observed HTTP 429 or explicit frequency-ban 403 deadline by
+  WebSocket origin within the process. Use valid `Retry-After` values and
+  the existing Bybit HTTP floors. Subsequent calls see only a fixed reason
+  and the remaining duration. The continuous reader publishes `rate_limited`
+  during the wait and uses the later of exchange and local backoff. Shutdown
+  interrupts the wait.
+- Reset the reader's backoff after a subscription has lasted a heartbeat
+  interval and delivered a validated ticker. Cap local jittered backoff before
+  applying longer venue delays. Tape capture keeps one continuous window
+  and returns the remaining wait on an upgrade limit before publishing.
+- Verify HTTP 429 and frequency-ban 403 over loopback through the default
+  connector, direct endpoint binding, shared deferral, short connections,
+  and clean shutdown. Check public Testnet recovery using a local handshake
+  refusal and real Testnet market data. [Bybit error codes](https://bybit-exchange.github.io/docs/v5/error)

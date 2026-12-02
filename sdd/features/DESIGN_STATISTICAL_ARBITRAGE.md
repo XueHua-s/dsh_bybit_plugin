@@ -19,8 +19,27 @@ The advanced catalogue calls for statistical arbitrage. Existing research inputs
 - Fixtures cover mismatched time coverage, causality against mutated holdout data, abstention for an unstable or degenerate pair, exact lot sizing, partial and one-sided execution, recovery of residual exposure, distinct funding periods and final joint valuation.
 - A public Testnet comparison uses an archive with both actual contract rules, complete candles and settled funding. Retain the qualification and lifecycle results including zero trades where appropriate. Re-run from the retained archive and settings with the same trace identity.
 
+## CLI implementation
+
+| Boundary | Responsibility |
+| --- | --- |
+| Research capture | Fetch both validated public Testnet archives for one UTC range, with independent instrument rules and funding. Publish one owner-private artifact after both tapes validate. |
+| Quant strategies | Fit a hedge and residual scale. Screen both log levels and differences using an ADF constant and BIC selection up to four lags. Apply the fitted-residual Engle–Granger test with four fixed lags using the locked Statsmodels package. |
+| Quant execution | Admit both lot-rounded, fee-aware IOC sizes before opening a group. Track the actual fills. A nonzero mismatch beyond one lot or a one-sided fill triggers reduce-only flattening of actual inventory at upcoming opens. Keep a recorded residual if the run ends during recovery. |
+| Engine study and CLI | Reuse the hourly opening model. Apply the initial pre-development fit to development, holdout and continuous runs. Refit each walk-forward window from prior eligible closes only. Report both contract identities, per-window calibration and hashes, and the full native trace. |
+
+The `pair-capture` and `pair-replay` commands seal and run the CLI archive. For archived hourly inputs the initial calibration uses up to the existing 128-bar warmup and requires at least 64 observations. The independent windows and full continuous run retain separate traces.
+
+## Strategy Center
+
+Start the engine with `--pair-dataset ARCHIVE`. The configured manifest contains ordered symbols, canonical leg digests, the exact archive-file digest, alignment and lookback bounds, and the estimator version. Its assumptions digest binds both leg specifications, costs, parameters, and the canonical input. Register the strategy in the offline Strategy Center catalogue. Its hour-based studies require a paired archive.
+
+Run the same replay as the CLI through the configured dataset and the existing bounded Strategy Center dispatcher. Use the established metrics and window contract for qualification, calibration range, p-value, residual exposures and terminal quantities. The panel displays the pair identity, qualification, calibration period, peak residual and unresolved terminal imbalance. Validate the pair identity and exact hour and cutoff boundaries in the SDK.
+
+Store reports under the existing `0027_strategy_backtest_results` migration. Scope report retrieval by the strategy reference, complete manifest, engine build, replay implementation, report metric code and default parameters. Retain the full continuous native trace with the same hash as the CLI, including orders, fills, marks and per-leg funding. Verify that a reopened database returns the exact report and that changing settings under the same label does not retrieve the earlier row.
+
 ## Feasibility evidence
 
-An inline `python/.venv/bin/python` public-data probe exited 0. BTCUSDT and ETHUSDT provided 400 exact shared hourly openings from 2026-11-10 06:00 through 2026-11-26 22:00 UTC exclusive, with 50 and 200 funding settlements respectively. A 300-bar exploratory fit froze the hedge coefficient at 0.966425 for the 100 later bars. The later residual mean was 0.519787 training standard deviations from the fitted mean. This probe measured input alignment and fitted-residual drift. Cointegration and strategy qualification remain open.
+An inline `python/.venv/bin/python` public-data probe exited 0. BTCUSDT and ETHUSDT provided 400 exact shared hourly openings from 2026-11-10 06:00 through 2026-11-26 22:00 UTC exclusive, with 50 and 200 funding settlements respectively. A 300-bar exploratory fit froze the hedge coefficient at 0.966425 for the 100 later bars. The later residual mean was 0.519787 training standard deviations from the fitted mean. The sealed capture and its independent full replay are recorded in the build report. [Build report](../reports/BUILD_REPORT_STATISTICAL_ARBITRAGE.md)
 
 A separate native synthetic two-instrument `python/.venv/bin/python` probe exited 0. The first BTC order filled 0.200, and the ETH leg filled 0.100 of its requested 0.400. Both actual positions closed using the next quote pair. The account ended flat with zero working orders. This validates that the locked engine exposes the asymmetric fills needed for the group lifecycle.

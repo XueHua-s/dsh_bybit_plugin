@@ -91,7 +91,7 @@ system.
 
 This section supersedes the earlier Testnet OAuth recheck above. The later
 callback exchange, account listing and explicit selection of Testnet AI
-subaccount `107209442` completed with exit code 0. OAuth token and credential
+subaccount completed with exit code 0. OAuth token and credential
 files were private (`0600`); no credential value was copied into this report.
 The separate Mainnet OAuth account list remained empty; no Mainnet subaccount
 was selected or created, and no Mainnet write was attempted.

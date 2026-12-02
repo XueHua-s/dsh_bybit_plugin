@@ -81,7 +81,7 @@ their original digests. [Candidate validation workflow](strategy-research-approv
 
 Strategy Center backtests require revision `0027_strategy_backtest_results`
 when a research result database is configured. The engine retains complete
-candle and market-event backtest results, including assumptions and continuous
+candle, market-event and paired backtest results, including assumptions and continuous
 execution evidence. After restart, the same archive and replay configuration
 recover the same report. A different archive, strategy version, cost model or
 replay implementation creates a new result and preserves earlier rows.
@@ -105,11 +105,13 @@ public WebSocket connects directly to Bybit Testnet.
 uv run --project python --locked quant-engine-health --capability-socket "$ENGINE_SOCKET"
 ```
 
-Health returns HTTP 200 only when the supervised consumer/adapter is running, the socket is connected and every configured symbol has fresh receive time and exchange time. Future exchange timestamps beyond 5 seconds also fail readiness. Until then HTTP 503 carries `degraded` or `unavailable`, actual process RSS/CPU time, ingress queue/counters/reconnect state, per-symbol receive freshness and exchange lag. These facts do not prove execution or account readiness. Order latency, rejection and reconciliation remain unknown/null. Supervisor restart count and terminal error survive a failed generation; no exception text from external inputs is reflected.
+Health returns HTTP 200 when the supervised consumer and socket are running and each configured symbol has a fresh ticker and two-sided order book from the current connection. Both receive age and exchange age must fit `--stale-after`, which defaults to 30 seconds. Exchange timestamps over five seconds in the future fail readiness. HTTP 503 reports `degraded` or `unavailable` with process RSS and CPU time, ingress queue and reconnect counters, and each ticker's receive age and exchange lag. The response labels execution and reconciliation as `unknown`. The supervisor reports its restart count and a fixed terminal reason after a worker failure.
 
 Market requests return HTTP 503 until a fresh connected event exists, and HTTP 404 for a symbol outside the configured set. A ticker delta can inherit omitted prices from the current connection's snapshot and subsequent deltas. `partial` identifies prices that have yet to be observed in the current snapshot series.
 
-The authenticated `GET /api/v1/market/{symbol}/orderbook` route and the DSH `quant_get_market_orderbook` tool return a current Testnet linear book with up to 50 price levels per side. The price and size fields preserve decimal precision as strings. A missing, stale, or disconnected book returns HTTP 503. The engine sends Bybit application pings every 20 seconds and reconnects for a new snapshot after an invalid or discontinuous depth update. It also reconnects if a configured ticker has no usable update for 45 seconds or a depth snapshot does not arrive within 45 seconds of subscribing. Depth state is rebuilt from the exchange on each connection. [Bybit depth stream](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook)
+The authenticated `GET /api/v1/market/{symbol}/orderbook` route and the DSH `quant_get_market_orderbook` tool return a current Testnet linear book with up to 50 price levels per side. The price and size fields preserve decimal precision as strings. A missing, one-sided, stale, or disconnected book returns HTTP 503. The engine sends Bybit application pings every 20 seconds and reconnects for a new snapshot after an invalid or discontinuous depth update. Each ticker and depth topic has up to 45 seconds to bootstrap, then a separate deadline 45 seconds after its latest usable venue observation. Replayed timestamps retain their original expiry. Reconnecting refreshes a quiet depth book as well as an interrupted feed. A fresh ticker can be queried while the order book is unavailable. [Bybit depth stream](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook)
+
+During a cooldown for HTTP 429 or an HTTP 403 frequency ban, health reports `market.state=rate_limited` and returns 503. The worker waits for the longer of a valid `Retry-After` delay and its local backoff, and waits at least ten minutes after an explicit frequency ban. Rapid connections that break before one heartbeat interval keep increasing the local backoff. Readiness returns after the replacement stream supplies fresh ticker and depth observations. [Bybit connection limits](https://bybit-exchange.github.io/docs/v5/rate-limit#websocket-ip-limit)
 
 The authenticated `GET /api/v1/market/{symbol}/liquidations` route and the DSH `quant_get_market_liquidations` tool return the latest 60 liquidation events received for a configured linear contract. The position side identifies the liquidated position. `Buy` means a long position and `Sell` means a short position. The reported price is the bankruptcy price. A fresh subscription with no received events returns an empty list and its local acknowledgement time. `truncated` indicates buffer eviction. A disconnect discards the current window, and queries return HTTP 503 until the replacement subscription is acknowledged. Bybit's feed has no event ID or sequence, so the window represents the events received on this connection. [Bybit liquidation stream](https://bybit-exchange.github.io/docs/v5/websocket/public/all-liquidation)
 
@@ -194,13 +196,25 @@ Metric names start with `bybit_quant.` and carry the service role, environment a
 | --- | --- |
 | Public Testnet market | Readiness, ingress queue, parsed and discarded events, socket health and reconnects, maximum exchange lag and observation age, and server HTTP duration. |
 | Internal paper | Native process state, admission queue, server HTTP duration and latest order observation time. |
-| Testnet and Mainnet owners | Protection, native execution and market queues, private-stream backlog and reconnects, reconciliation, latest native acceptance time and venue transport duration. |
+| Testnet and Mainnet owners | Observation readiness, protection, native execution and market queues, private-stream backlog and reconnects, reconciliation, latest native acceptance time and venue transport duration. |
 | Testnet strategy controller | Sampled scheduling readiness and the active request phase from the current owner generation. |
 | Demo owner | Readiness, protection, private-stream backlog and reconnects, reconciliation, native order acceptance time, HTTP listener and venue transport duration. |
 | All Python processes | Current RSS and cumulative user and system CPU seconds when a runtime sample exists. |
 | DSH Host | Background Agent state, consecutive failures and last outcome. Research team state, number of running roles and last outcome. |
 
-HTTP outcome labels distinguish successful responses, client errors and server errors. Venue duration measures transport completion or failure. Order latency gauges appear after the native process supplies a measurement. Exported fields omit request paths, symbols, request and response data, prompts, account identifiers and credentials.
+HTTP outcome labels distinguish successful responses, client errors and server errors. Venue duration measures completed, failed and rate-limited outbound reads. Order latency gauges appear after the native process supplies a measurement. Exported fields omit request paths, symbols, request and response data, prompts, account identifiers and credentials.
+
+The Python Bybit read transport observes exchange cooldowns before opening
+another request. HTTP 429, JSON 429 and the documented HTTP 403 frequency
+ban apply to readers of the same origin in that process. V5 code 10006
+applies to the affected route in the client. The next ordinary scheduled
+read after the deadline can resume reconciliation. The
+`bybit.read.throttles` counter records exchange responses under
+`rate_limited` and suppressed local reads under `cooldown`. The venue
+latency histogram measures outbound attempts.
+[Bybit rate limits](https://bybit-exchange.github.io/docs/v5/rate-limit)
+
+In Testnet, `runtime.ready` indicates a healthy private stream with no queued events and a fresh, complete reconciliation for the same owner generation. Mainnet reports the readiness of its reconciled observation. Owner recovery, ownership loss and shutdown emit `0`. Use `runtime.protected` to monitor order-entry protection separately.
 
 Migration `0022_runtime_order_metrics` adds session totals for Testnet, Mainnet and internal paper. Migration `0024_demo_order_metrics` adds the same totals for Demo. `orders.responses` counts each order once when its first verified execution response is committed, with outcomes `rejected` and `not_rejected`. `orders.rejection.rate` divides rejected orders by orders with a first response and is absent until that denominator is positive. Unconfirmed orders and admission denials are excluded from the rate. The `risk.events` counter uses `admission_rejected`, `paper_protection`, `emergency_transition` and `authorization_protection` labels. Compare each label on its own, since an incident can generate records in more than one category. The totals survive restarts. Select the current process instance when charting the totals to avoid counting the same session twice across successive exporter instances. Follow the project backup procedure before migrating an existing owner database. [Database backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#recovery-procedure)
 

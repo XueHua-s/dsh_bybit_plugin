@@ -15,3 +15,9 @@ The public market engine runs from locked non-editable wheels in a macOS user La
 | `pg_dump --format=custom` and `pg_restore --single-transaction --exit-on-error` | 0 | Retained a logical backup and verified both projection rows and the schema revision in a separate recovery database. An initial restore verification used a passfile only scoped to the source database. The successful rehearsal used a temporary passfile entry scoped to the restore target. |
 
 The public market service remains running in the current macOS login session. Signed account and order acceptance and hosted CI remain separate. The Desktop runtime uses only the public market capability, with no exchange order operation invoked.
+
+## 2026-11-29 recovery after host restart
+
+The new login session had no market LaunchAgent and the dedicated Colima profile was stopped. Starting `bq-market-runtime` with `--activate=false` restored the existing `bybit-quant-desktop` Compose services from their retained volumes. A first Compose command used the default project name and collided with the restored PostgreSQL port. The three newly created containers had never started. That temporary project and its empty volumes were removed, and the existing project remained healthy.
+
+Bootstrapped the existing `local.bybit-quant.public-market` LaunchAgent after confirming its installed program and private socket. `quant-engine-health --capability-socket <installed-socket>` returned exit 0 with `ready` in Testnet and a running supervisor. The local Prometheus API returned current readiness, backlog, RSS, CPU, WebSocket health, reconnect and HTTP latency series. The selected Docker context remained `colima`. This recovery applies to the current login session.

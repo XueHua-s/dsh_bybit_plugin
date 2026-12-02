@@ -45,6 +45,16 @@ jobs:
       - run: uv sync --project python --locked --all-groups
       - name: Workspace build, Oxlint, Oxfmt, type checks, and SDK
         run: pnpm run verify
+      - name: VectorBT calibration and Nautilus holdout
+        run: >-
+          uv run --project python --locked --extra vectorbt pytest -q
+          python/apps/quant-engine/tests/test_research_parameter_sensitivity.py
+          -k vectorbt_shortlist
+      - name: Qlib factors, model fits, and purged holdout
+        run: |
+          uv run --project python --locked --extra qlib python -c 'import qlib'
+          uv run --project python --locked --extra qlib pytest -q \
+            python/apps/quant-engine/tests/test_research_qlib_study.py
       - name: Build projects affected by the change
         env:
           VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -123,6 +133,10 @@ jobs:
           'python/apps/quant-engine/tests/test_bybit_operator_exit.py::test_operator_exit_settles_against_remaining_signed_position[postgres-reduce_only-reduce_only-0.001-0.001]'
           'python/apps/quant-engine/tests/test_bybit_operator_exit.py::test_operator_exit_settles_against_remaining_signed_position[postgres-close_position-close_positions-0.002-0]'
           'python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py::test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_performance_process.py::test_native_position_cash_mark_funding_and_restore[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_adjustment_process.py::test_adjusted_weight_reaches_native_fill_and_recovers_the_authorized_plan[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_adjustment_process.py::test_parameter_variant_uses_approved_configuration_and_old_pin_is_refused_after_rollback[postgres]'
+          'python/apps/quant-engine/tests/test_testnet_market_regimes_process.py::test_unhealthy_market_records_abstention_without_creating_an_order[postgres]'
           'python/apps/quant-engine/tests/test_bybit_demo_order_process.py::test_demo_order_recovers_original_fill_without_rearming[postgres]'
           'python/apps/quant-engine/tests/test_bybit_demo_order_process.py::test_demo_owner_loss_after_prepare_fences_send_and_recovers_receipt[postgres]'
           'python/apps/quant-engine/tests/test_bybit_demo_cancel_process.py::test_demo_cancel_recovers_signed_terminal_status_without_resending[postgres]'
@@ -138,13 +152,19 @@ jobs:
           'python/apps/quant-engine/tests/test_research_lab_api.py::test_postgres_model_registry_deduplicates_and_serves_evidence_read_only[postgres]'
           'python/apps/quant-engine/tests/test_research_lab_api.py::test_postgres_research_artifacts_reject_same_database_alias_and_retain_receipts[postgres]'
           'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_native_reports_survive_restart_and_scope_changed_costs[postgres]'
+          'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_recorded_comparison_replays_by_id_without_the_original_configuration[postgres]'
           'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_result_store_fences_duplicate_and_conflicting_comparisons[postgres]'
+          'python/apps/quant-engine/tests/test_trading_read_api.py::test_native_sse_delivers_committed_order_and_resumes_in_order[postgres]'
+          'python/apps/quant-engine/tests/test_pair_strategy_center.py::test_pair_center_keeps_ordered_legs_and_reopens_native_evidence[postgres]'
           'python/apps/quant-engine/tests/test_market_instrument_metadata.py::test_instrument_metadata_versions_survive_restart_and_reject_rewrites[postgres]'
           'python/apps/quant-engine/tests/test_research_candidate_paper.py::test_frozen_candidate_paper_seals_the_original_validation_and_native_fills[postgres]'
           'python/apps/quant-engine/tests/test_candidate_strategy_approval.py::test_candidate_review_resolves_delayed_approved_settings_and_rolls_back[postgres]'
           'python/apps/quant-engine/tests/test_research_model_paper.py::test_postgres_model_paper_keeps_native_receipt_linked_to_frozen_training[postgres]'
           'python/apps/quant-engine/tests/test_research_model_schedule.py::test_postgres_schedule_loses_owner_before_publication_and_restarts_on_same_window[postgres]'
           'python/apps/quant-engine/tests/test_research_model_schedule.py::test_scheduled_experiment_measures_disjoint_holdout_once_after_restart[postgres]'
+          'python/apps/quant-engine/tests/test_research_model_schedule_service.py::test_research_watch_reports_retry_and_recovers_after_a_process_is_killed[postgres]'
+          'python/apps/quant-engine/tests/test_research_scheduled_review_api.py::test_scheduled_review_reads_pinned_public_and_signed_evidence_without_positions[postgres]'
+          'python/apps/quant-engine/tests/test_research_testnet_feedback.py::test_scheduled_testnet_feedback_is_bounded_durable_and_scoped[postgres]'
           'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[funding_credit-postgres]'
           'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[lease_loss-postgres]'
 

@@ -46,3 +46,33 @@ Verify the model experiment on the archived BTCUSDT dataset, compare the
 legacy replay to its earlier bytes, and repeat the packaged model study
 in the network-disabled runtime. Combinatorial purged cross-validation
 and promotion of a trained model remain separate stages.
+
+## Qlib research on Bybit archives
+
+The original requirements assign Qlib both factor and model research. The
+existing study implements five Alpha158 formulas independently and fits a
+local Decimal model. Its artifact format is already used by the model
+registry. Add a separate `qlib-study` experiment with the following contract.
+
+- Use the pinned PyPI release of Qlib on supported CPython 3.12 platforms.
+  Build a disposable Qlib hourly calendar and binary feature store from the
+  validated, closed Bybit archive. Select five backward-looking factors
+  from the released Alpha158 loader. Match returned instrument and time
+  indices exactly to each signal's final closed candle.
+  [Qlib loader](https://github.com/microsoft/qlib/blob/v0.9.7/qlib/contrib/data/loader.py)
+- Reuse the existing chronological windows, loss calculation, and Nautilus
+  execution. For each fit, include only rows whose labels end before the
+  evaluation signal cutoff. Fit feature standardization on those rows and
+  use distinct Qlib datasets for fitting and feature-only prediction. Select
+  regularization by pooled development error and evaluate only the selected
+  fit on the holdout.
+  [Qlib linear model](https://github.com/microsoft/qlib/blob/v0.9.7/qlib/contrib/model/linear.py)
+- Save dependency versions, formulas, training and evaluation boundaries,
+  fit parameters, input and code digests, and the native execution trace.
+  Use a distinct research artifact identity. The existing deterministic
+  study, model registration and trading entry points retain their contracts.
+- Include the optional runtime in the Python dependency scan and SBOM on
+  platforms with an upstream wheel. Reproduce the experiment from the
+  archived public BTCUSDT input offline and test that holdout perturbation
+  affects neither selection nor the locked fit. Qlib's binary feature format
+  uses float32 and its operators follow upstream conventions.

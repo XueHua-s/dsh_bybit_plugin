@@ -40,7 +40,7 @@ Status: **Scoped complete; real Mainnet OAuth and read-only account-list request
 | `pnpm --filter @bybit-quant/dsh-plugin exec node test/render.ts` | 0 | Real React SSR panel checks passed |
 | `NX_DAEMON=false NX_ISOLATE_PLUGINS=false pnpm run verify` | 0 | Root TypeScript, bundle, SDK and tooling gate passed after the final Mainnet approval disclosure |
 | `pnpm typecheck:tests` | 0 | Strict test-source typecheck passed |
-| `node <read-only BybitClient probe>` | 0 | Existing Testnet selected-account credential matched sub-account `107209442`; signed identity and wallet reads succeeded; no non-zero equity or USDT was available, so no order was attempted |
+| `node <read-only BybitClient probe>` | 0 | The Testnet credential matched the selected sub-account. Signed identity and wallet reads succeeded and reported zero available funds. |
 | `node <provider guide fetch>` | 0 | Bybit guide returned HTTP 200 and contained `api2.bybit.com`, `api2-testnet.bybit.com`, and `ai-account` |
 | `pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live start` | Long-running callback process | Official Mainnet AI-agent OAuth completed; callback state/verifier matched; no token values printed |
 | `pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live exchange` | 0 | Real Mainnet authorization code exchanged; token stored mode `0600` in isolated `live/` directory |

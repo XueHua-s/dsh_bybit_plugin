@@ -37,3 +37,19 @@ and private WebSocket evidence. Authenticated Bybit connection and its venue
 behavior require a separate Testnet receipt. Activation, order controls and
 cancellation remain open, together with actual venue latency and reconnect
 behavior under an in-flight submission.
+
+On 2026-11-29, the documented OAuth-backed observer connected to the actual
+Testnet private WebSocket and completed signed REST reconciliation. Two
+graceful starts used one disposable migrated SQLite database. The protected
+session advanced from generation 1 and revision 1 to generation 3 and revision 2.
+Order submission and post-order reconciliation still require account admission.
+[Testnet observation receipt](BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#2026-11-29-oauth-连接说明与签名复验)
+
+The same date, the installed `quant-engine-bybit-owner start --environment testnet
+--native-symbol BTCUSDT` observer reached `connected` on the actual Bybit Testnet
+with NautilusTrader 1.231.0 (exit 0). The runtime's three socket checks passed for
+market data, private reports and the order transport connection. The temporary
+SQLite ledger recorded complete signed reconciliation at revision 2 in generation
+1 and stayed protected. Both queue measurements were zero. The acceptance-latency
+field awaits an actual order. SIGTERM closed the process and removed its observation
+socket. The OAuth file matched its original bytes. [Live reconnect and telemetry](BUILD_REPORT_TESTNET_PRIVATE_STREAM.md#2026-11-29-live-disconnect-in-process-recovery-and-readiness)

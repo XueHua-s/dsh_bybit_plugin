@@ -60,9 +60,58 @@ For signal-based strategies, add `--isolation-receipt <file>`, `--hypothesis <te
 and one or more `--regime` options to generate an `evaluation` draft from the
 measured replay. The isolation receipt must describe an earlier completed
 isolated experiment for the candidate. The confidence and eligible regimes
-are reviewer inputs. Save the `evaluation` object as a report for `record`.
+are reviewer inputs. Review the held-out evidence for each proposed regime,
+including `low_volatility` or `breakout` when applicable. Save the `evaluation`
+object as a report for `record`.
 Run the prospective paper stage and obtain a separate approval before using
 the strategy for Testnet execution.
+
+## Replay a statistical arbitrage pair
+
+Create a sealed paired archive using public linear Testnet history, then
+replay it with its original roles, costs and settings.
+
+```sh
+uv run --project python --locked quant-engine-research pair-capture-schema
+uv run --project python --locked quant-engine-research pair-capture \
+  --spec "$PAIR_CAPTURE_SETTINGS" --output "$PAIR_ARCHIVE"
+uv run --project python --locked quant-engine-research pair-replay \
+  --input "$PAIR_ARCHIVE" > "$PAIR_REPORT"
+```
+
+Set `dataset_version`, `dependent_symbol` and `hedge_symbol` in the capture
+settings. Use the historical cost model fields from the `replay-schema`
+for each of `dependent_costs` and `hedge_costs`. Both legs share their
+initial cash, exposure fraction and delay. Set `splits` using the same
+historical partition fields and `parameters` as an object. An empty
+parameters object selects a 128-hour calibration, 0.05 test level,
+2.0 entry, 0.5 convergence exit, 4.0 stop and 48-bar holding limit.
+Set `end_ms` to pin the final exclusive UTC hour, or omit it to use
+the latest closed hour. Each leg retains its own contract rules and funding
+observations. [Bybit closed candles](https://bybit-exchange.github.io/docs/v5/market/kline) · [Bybit funding history](https://bybit-exchange.github.io/docs/v5/market/history-fund-rate)
+
+To supply two existing hourly inputs, use `pair-replay-schema` and put
+their complete JSON objects in the `dependent` and `hedge` fields.
+The paired archive requires exact matching candle openings. Use distinct
+contracts and keep their role order fixed for reproducibility.
+
+The report shows the calibration range and the outcome of the unit-root
+screen and Engle–Granger test. Unqualified windows remain flat. The study
+sizes each qualified spread against a shared capital allocation and uses
+each leg's simulated liquidity. One-sided and material asymmetric fills
+enter recovery, which submits reduce-only orders against the actual
+quantities at subsequent quotes. The terminal mark includes any residual
+inventory. Keep the report and paired archive together so their full
+trace can be reproduced. [Statsmodels Engle–Granger test](https://www.statsmodels.org/stable/generated/statsmodels.tsa.stattools.coint.html)
+
+Add `--pair-dataset "$PAIR_ARCHIVE"` to the `quant-engine` startup
+arguments. Select **Statistical Arbitrage** and the ordered pair in
+Strategy Center, or call `quant_run_backtest` with the configured
+`dataset_version`, `strategy_id=statistical_arbitrage` and `version=0.1.0`.
+The report shows qualification, calibration range, filled orders, peak
+hedge residual and unresolved terminal imbalance for each window. Use a
+separate migrated research result database to retain the complete trace
+and read the same report after a restart. [Research result storage](engine-service.md#research-result-storage)
 
 ## Replay grid and market-making orders
 
@@ -71,6 +120,10 @@ The archive contains level-50 book changes and individual trade prints in receiv
 order. If capture fails, capture a fresh session. Use an unused archive path in
 a directory you own. The recorder publishes a private file after validating the
 session. [Bybit order book](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook) · [Bybit trades](https://bybit-exchange.github.io/docs/v5/websocket/public/trade)
+
+A WebSocket upgrade rate limit makes `passive-capture` exit with the reported
+remaining wait in seconds. After that delay, start a new capture for the full
+continuous window.
 
 ```sh
 uv run --project python --locked quant-engine-research passive-capture \
@@ -445,6 +498,38 @@ The pack receipt also records the Parquet file's separate SHA-256. For a new
 scheduled window, use `model-schedule --input-at` to export its exact input, then
 pass that input to `archive-pack`.
 
+## Compare a frozen instrument cohort
+
+Before the first evaluated hour, declare two to eight Testnet USDT
+perpetuals and the hourly strategies to compare. Use `cohort-schema`
+to inspect the specification. The `costs` and `splits` fields use the
+historical replay schema. Freezing records the full observed trading
+roster and binds the declaration to the next UTC hour.
+[Bybit's public instrument catalogue](https://bybit-exchange.github.io/docs/v5/market/instrument)
+
+```sh
+uv run --project python --locked quant-engine-research cohort-freeze \
+  --spec "$COHORT_SPEC" --output "$FROZEN_COHORT"
+```
+
+The receipt includes `end_ms_exclusive`. After that boundary closes,
+collect the exact candle and funding intervals for every member and replay
+the archive offline. Collection publishes the archive atomically after all
+members validate. Early, dropped, exchanged and shifted inputs refuse the
+comparison. For independently retained inputs, repeat `--input` for each
+member in place of `--archive`.
+
+```sh
+uv run --project python --locked quant-engine-research cohort-collect \
+  --cohort "$FROZEN_COHORT" --output "$COHORT_MARKET"
+uv run --project python --locked quant-engine-research cohort-replay \
+  --cohort "$FROZEN_COHORT" --archive "$COHORT_MARKET" > "$COHORT_REPORT"
+```
+
+Review per-instrument Nautilus windows, cost assumptions and input digests
+together. The plan applies to the declared prospective interval. For older
+cohorts, keep the roster evidence collected when those cohorts were selected.
+
 ## Compare parameter sensitivity
 
 Use the same archived input, instrument settings and execution costs for
@@ -461,6 +546,29 @@ uv run --project python --locked quant-engine-research sensitivity \
   --input "$REPLAY_INPUT" --strategy-id sma_cross --grid "$PARAMETER_GRID" \
   > "$SENSITIVITY_REPORT"
 ```
+
+For a batch screen, provision the locked `vectorbt` extra when building the
+credential-free research runtime. For a wheel-based build, export the
+dependencies with `uv export --project python --locked --no-dev --extra vectorbt
+--no-emit-workspace` and install them with the workspace wheels before
+isolating the runtime. Then run the installed command with networking disabled.
+[VectorBT source and license](https://github.com/polakowo/vectorbt/blob/16eae937db92ce990db544af5ac9434b1b1f4226/LICENSE.md)
+
+```sh
+quant-engine-research sensitivity --input "$REPLAY_INPUT" \
+  --strategy-id sma_cross --grid "$PARAMETER_GRID" --vectorbt-shortlist 2 \
+  > "$SENSITIVITY_REPORT"
+```
+
+The screen ranks all declared candidates and shortlists up to two per
+calibration window. The shortlist and default proceed to native calibration
+and rolling validation. VectorBT models taker fees and combined spread,
+slippage and impact. Nautilus applies the full replay assumptions, including
+funding and the contract's size and depth rules. Final holdout selection still
+uses the native eligibility checks. This mode accepts closed-bar exposure
+strategies such as SMA crossover. DCA uses the native contribution schedule.
+The report includes per-candidate VectorBT results and the exact calibration
+input digest.
 
 The sensitivity study uses the first replay block for calibration, the
 following blocks for rolling validation, and the final block for an
@@ -509,6 +617,78 @@ within a two-sided estimated execution-cost band and updates target
 exposure hourly. Keep the spec, inputs,
 fit, and report digest for review. This offline artifact does not qualify
 a model to trade. [Purging and embargo](https://catalogimages.wiley.com/images/db/pdf/9781119482086.excerpt.pdf)
+
+## Run the Qlib factor and model study
+
+Use the same sealed replay input and model specification as above.
+The optional Qlib 0.9.7 runtime uses CPython 3.12 on macOS or Linux x86-64.
+Qlib imports LightGBM during model loading, which needs OpenMP. Use
+`brew install libomp` on macOS, or provide `libgomp1` on Debian-based
+images. [Qlib wheels](https://pypi.org/project/pyqlib/0.9.7/#files)
+[LightGBM installation guide](https://lightgbm.readthedocs.io/en/latest/Installation-Guide.html)
+
+```sh
+uv run --project python --python 3.12 --locked --extra qlib \
+  quant-engine-research qlib-study --input "$REPLAY_INPUT" \
+  --spec "$MODEL_SPEC" > "$QLIB_REPORT"
+```
+
+Qlib evaluates its five Alpha158 formulas on an hourly local binary
+store built from the public archive. Each forecast uses candles closed
+before its signal cutoff. The model fits on purged training rows and
+predicts through a feature-only Qlib dataset. The penalty is selected on
+rolling development folds and then locked for the Nautilus holdout.
+The report includes the original formulas, package versions, fit,
+data and code digests, held-out error against the training mean, and
+both native replay results. Keep the report with the other research
+artifacts. Model registration still requires its own verified evidence.
+[Qlib source and license](https://github.com/microsoft/qlib/blob/v0.9.7/LICENSE)
+
+## Evaluate a reinforcement learning policy
+
+Use an archived, closed hourly USDT perpetual history with settled funding.
+The study spec can contain only `{"format_version":1}` to select the fixed
+defaults. Review the schema for the seed, training history, learning rate,
+discount and exploration parameters.
+
+```sh
+uv run --project python --locked quant-engine-rl-study schema
+uv run --project python --locked quant-engine-rl-study study \
+  --input "$HOURLY_ARCHIVE" --spec "$RL_SETTINGS" > "$RL_REPORT"
+```
+
+Each fit uses lagged closed prices, hourly open-to-open rewards, modeled
+turnover costs and settled funding. Training ends before the window's
+first signal cutoff. The frozen policy requests cash or a bounded long
+exposure. The next held-out window and rollout use native fills, fees
+and funding. Compare the policy with the always-flat and constant target
+results under the identical replay settings. The report includes both
+action-value tables and sample, input and report digests. The study is
+offline research and emits no deployment approval.
+[Study design](../../sdd/features/DESIGN_OFFLINE_REINFORCEMENT_LEARNING.md)
+
+## Replay a leveraged margin scenario
+
+Capture the closed hourly mark prices for a sealed USDT-perpetual archive and
+the current Testnet risk tiers. Replay the same archive at one times leverage
+and at the requested leverage with the same strategy, costs and windows.
+
+```sh
+uv run --project python --locked quant-engine-margin-replay capture \
+  --input "$HOURLY_ARCHIVE" --output "$MARGIN_EVIDENCE"
+uv run --project python --locked quant-engine-margin-replay replay \
+  --input "$HOURLY_ARCHIVE" --margin-evidence "$MARGIN_EVIDENCE" \
+  --strategy-id sma_cross --leverage 5 > "$MARGIN_REPORT"
+```
+
+The capture uses public Testnet HTTP GETs. The replay uses the archived inputs
+offline and checks the dataset digest, symbol and hourly coverage. The model
+uses one USDT-settled position, recorded funding and the captured tier
+schedule. The report records the tier snapshot time. A maintenance breach at
+an hourly mark triggers native reduce-only IOC orders. Available depth can
+leave part of the position open. The report includes the trigger evidence,
+native fills and residual position for each replay window. Use it as
+research evidence. [Replay design](../../sdd/features/DESIGN_HISTORICAL_MARGIN_REPLAY.md)
 
 ## Compare combinatorial development paths
 
@@ -683,6 +863,133 @@ pass that digest to `model-evidence` to retrieve the complete study.
 Registering a candidate and approving it for execution still require their own evidence and workflows.
 [Bybit candle archive](https://bybit-exchange.github.io/docs/v5/market/kline) ·
 [Bybit funding history](https://bybit-exchange.github.io/docs/v5/market/history-fund-rate)
+
+### Include signed Testnet strategy feedback
+
+Add this object to the schedule JSON using the Testnet owner's observation session ID.
+The setting creates a distinct schedule identity. Set `first_end_ms` for the first
+review of that schedule.
+
+```json
+{
+  "testnet_feedback": {
+    "session_id": "selected-testnet-session",
+    "minimum_closed_positions": 5,
+    "degradation_bps": 20,
+    "opening_lookback_hours": 24
+  }
+}
+```
+
+Start the worker with the running Testnet owner's existing read-only capability
+socket. The research database and Testnet owner may use separate databases.
+Use the owner's configured loopback URL, which defaults to `http://127.0.0.1:8767`.
+
+```sh
+uv run --project python --locked quant-engine-research model-schedule \
+  --database "$RESEARCH_DB" --spec "$SCHEDULE_SPEC" --template "$TRAINING_INPUT" \
+  --testnet-observation-socket "$TESTNET_OBSERVATION_SOCKET" \
+  --testnet-observation-origin http://127.0.0.1:8767 --watch
+```
+
+The feedback interval ends at each scheduled cutoff and starts at the preceding
+scheduled cutoff. The first starts one cadence earlier. A position counts in
+the interval in which it closes. Its verified opening may precede that interval
+by up to the configured lookback. The lookup can use zero to 24 hours and
+defaults to 24. An observation service interruption leaves the same window due.
+The report preserves available observations and coverage when the ledger itself
+has gaps. [Testnet position performance](testnet-reconciliation-owner.md#testnet-strategy-position-performance)
+
+### Supervise the scheduled worker
+
+Install the locked Python workspace into a separate environment and use the
+installed `quant-engine-research` executable. Give each worker an existing
+owner-only status directory such as `install -d -m 700 "$REVIEW_STATUS_DIR"`.
+Start `model-schedule --watch` with the same database, spec and training input
+from the manual run and add `--status-directory "$REVIEW_STATUS_DIR"`. With
+signed feedback, run the worker as the user who owns the Testnet observation
+socket and pass its observation arguments from the previous example.
+
+On macOS create a user LaunchAgent with absolute `ProgramArguments` for the
+installed command and absolute paths for the files and private logs. Set
+`RunAtLoad` to `true`, `KeepAlive` to a dictionary with `SuccessfulExit` set
+to `false`, `ThrottleInterval` to 15 seconds, `ExitTimeOut` to 30 seconds,
+and `Umask` to decimal 63. For PostgreSQL, configure the job's `PGSERVICEFILE`
+with the absolute path of the private libpq service file. Load the job with
+`plutil -lint "$REVIEW_PLIST"` and `launchctl bootstrap "gui/$(id -u)" "$REVIEW_PLIST"`.
+Use `launchctl print "gui/$(id -u)/$REVIEW_LABEL"` to inspect the supervised
+process and `launchctl bootout "gui/$(id -u)/$REVIEW_LABEL"` for a planned stop.
+[LaunchAgent operation](desktop-public-market.md#keep-the-local-public-engine-running)
+
+```sh
+quant-engine-research model-schedule --database "$RESEARCH_DB" \
+  --spec "$SCHEDULE_SPEC" --status-directory "$REVIEW_STATUS_DIR" --status
+```
+
+`due_windows` counts the ready, unfinished windows from the durable schedule.
+`runtime_compatible` checks the installed feature code, fit code and replay
+engine against the retained training version. An incompatible build refuses
+the schedule before collecting market data. Use its matching locked runtime
+or register the independently reproduced fit for the new runtime through the
+existing research version workflow.
+`worker` reports its local process ID, phase, observation time, RSS and
+cumulative CPU seconds. `running` means that the observed process identity
+is present and its recorded progress is recent. The process refreshes its
+observation at each phase and at least once a minute while waiting.
+`retrying` indicates a temporary failure that leaves the same window due.
+`stale` indicates an absent process identity or an observation over three
+minutes old. A graceful stop reports `stopped`, and `unavailable` indicates
+no valid observation for the schedule. Read the committed receipts for the
+completed review and its feedback coverage. The process status file is
+separate from database backup and restore.
+
+`--status` summarizes coverage and flags deteriorating cohorts. Read the
+recorded `evidence_sha256` with `model-evidence` to see the underlying signed
+observations, realized costs, sampled drawdown and forecast errors in one
+retained report. Comparisons require complete coverage and the configured
+minimum of closed positions in each adjacent interval for the same strategy,
+version, evaluation and opening regime. Returns use total executed entry
+notional as the denominator. A decline of at least `degradation_bps` flags
+the cohort for research into its parameters. Execution approvals continue
+through the strategy review workflow.
+
+### Bring scheduled evidence into DSH research
+
+Run the existing market observation service with its private capability
+socket and read-only `--research-model-ledger` or
+`--research-model-postgres-service` source. Add one
+`--review-schedule BTCUSDT "$SCHEDULE_SHA256"` argument for each intended
+linear symbol in `--symbols`, up to eight symbols. Use the digest from
+`model-schedule --status`. Choose the schedule covering the intended Testnet
+account if you want signed performance included. The route projects only the
+latest committed review for each pin. It exposes aggregate cohorts, forecast
+comparisons and coverage without session or position records.
+
+The Host reads these reviews through its existing market observation
+connection. Manually started linear research jobs can include the matching
+report with its maturity and evidence reference. To start a research-only
+team automatically on each fresh report, enable `aiScheduledReviewEnabled`
+in the Testnet Host configuration through the DSH Plugin Manager. It is off
+by default and works independently of the background trading decision loop. The
+team reviews the forecast and strategy evidence and records a flat proposal.
+The **AI Research Team** panel displays the review window and digest for
+scheduled jobs and the paired sample count and forecast MAE for both the
+model and its training-mean baseline. The strategy specialist submits the
+error comparison. The Host checks it against the sealed review before
+saving the report. The specialist also selects a follow-up check from the
+available evidence and explains the choice. The panel shows its earliest
+window end and its success criteria. Forecast checks use the same frozen
+model and a non-overlapping set of paired forecasts. Signed checks use
+coverage and attribution, and a cohort return check keeps the original
+strategy version, evaluation and opening regime. When a subsequent sealed
+report meets the observation requirements, the Host appends one result to
+the original job with the observed metrics and report digest. Checks that
+still need evidence appear as pending. The next specialist review can cite
+up to three verified results from the same schedule. Its receipt links to
+the original check and records how the outcome informs the next research
+check. Restarting the Host preserves an
+already claimed job and its verified result. An interrupted claim remains
+visible as unsealed, and a new evidence digest can start a new job. [Desktop configuration Bundles](desktop-public-market.md#apply-a-configuration-only-bundle)
 
 ## Run a frozen model on the prospective paper book
 

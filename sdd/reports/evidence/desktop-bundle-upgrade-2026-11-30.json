@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-30",
+  "profile": "desktop",
+  "dsh": "0.2.2-rc.5",
+  "package": "@bybit-quant/dsh-plugin",
+  "previous_version": "1.4.6",
+  "installed_version": "1.4.7",
+  "source": "local_tarball",
+  "archive_sha256": "0d040b34c1d151c8c287e2dd2754bb2ea0672db26d26678388c79786ebdf3704",
+  "rollback_archive_sha256": "a3094278a6d4efc3f5be57f1c5ec5bc01fa8e8b626f10e860ee87923468b7f92",
+  "configuration_archive_sha256": "142de925b167135207fde897351f52fcd0afe66499a2cf4730b240f228169a1d",
+  "official_desktop_manager": true,
+  "installed_artifact_entries_match": 4,
+  "user_state_files_byte_identical": 4,
+  "desktop_base_preserved": true,
+  "other_dependencies_preserved": true,
+  "configuration_layer_reinstalled_after_product": true,
+  "rehearsal_upgrade_and_rollback_preserved_effective_configuration": true,
+  "dashboard_sidebar_pin_present_after_restart": true,
+  "market_engine": {
+    "environment": "testnet",
+    "state": "ready",
+    "supervisor": "running",
+    "market_ready": true,
+    "execution": "unknown"
+  },
+  "signed_account_settings": {
+    "automatically_checked": true,
+    "available_test_funds": true,
+    "additional_permissions_reported": true,
+    "ip_binding": "optional_unbound"
+  },
+  "automation": "conversation_triggered",
+  "order_operations_invoked": 0
+}

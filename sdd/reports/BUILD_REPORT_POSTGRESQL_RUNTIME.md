@@ -18,3 +18,20 @@
 `python/.venv/bin/python /tmp/bq-postgres-logical-restore.py` 退出 0。通过两个明确的 libpq 服务连接不同的临时集群，源库位于 0023。用 `pg_dump --format=custom` 归档，校验 SHA-256 后用 `pg_restore --single-transaction --exit-on-error` 恢复到空库。恢复库保留 3 条模拟订单、6 条审计事件、原始版本、序列和追加保护。恢复库独立升级到 0024 后，历史拒单成功回填，源库版本和记录仍一致。 [恢复流程](ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 生产执行仍使用现有 SQLite 所有者。PostgreSQL 执行所有权、已接入部署环境的恢复、托管 CI 与真实 Demo/Testnet 验收仍待完成。
+
+## 2026-11-30 桌面部署库恢复
+
+从桌面行情进程实际使用的 PostgreSQL 17.12 库导出一致快照。源库在 `0026_candidate_validation`。快照指纹与 `pg_dump` 共用同一只读事务视图。归档保留在本机权限受限的部署目录。校验后将归档恢复到另一个使用相同锁定镜像的 PostgreSQL 实例。 [在线恢复流程](ADR_MIGRATION_BACKUP.md#online-recovery-rehearsal) · [实测记录](evidence/desktop-market-db-recovery-2026-11-30.json)
+
+| 命令或操作 | 退出码 | 结果 |
+| --- | --- | --- |
+| `uv sync --project python --locked --offline --all-packages --no-editable --no-dev --extra postgres` | 0 | 独立安装当前六个工作区包。首次导入 Psycopg 缺少 libpq，沿用受管环境的动态库路径后加载 PostgreSQL 17.12 驱动，并验证 wheel 内 Alembic head。 |
+| 源库 `pg_export_snapshot()`、`pg_dump --format=custom --snapshot`、`pg_restore --list` | 0 | 对 42 张公开 schema 表取得一致指纹，签发并验证 244,998 字节的自定义归档。归档摘要和逐表指纹保存在私有备份目录。 |
+| `docker run`，随后 `docker create`、`docker cp`、`docker start` | 125 / 0 | Colima 来宾看不到新建的宿主文件挂载。改用独立容器的私有密码文件并验证源和目标实例标识不同。 |
+| `pg_restore --single-transaction --exit-on-error` | 0 | 全部 42 张表恢复后的内容指纹与导出的源快照一致。 |
+| 安装版 `python -m quant_data.migrations` | 0 | 确认独立目标库、`public` schema 和起始版本后，升到 `0030_strategy_selection`。除版本记录外，原有 41 张表的指纹一致。 |
+| `quant-engine` 与 `quant-engine-health`，独立恢复库和权限受限的行情角色 | 0 | 认证读取 BTCUSDT 和 ETHUSDT 的真实 Testnet 五十档双边盘口。两个标的写入了更新的 Ticker 和可校验的品种信息，匿名盘口访问被拒绝。健康响应包含进程及行情队列指标。 |
+| `SIGTERM`、备份复核及临时环境清理 | 成功 | 行情引擎完成 ASGI 关闭并移除观察套接字，退出为 `-15`。临时容器被移除，归档摘要再次一致。原桌面行情进程仍在原 PID 上报告就绪，源库版本为 0026。 |
+| 同一安装版 `quant-engine-bybit-owner preflight --environment testnet` | 1 | 签名预检仍观测到正可用资金，返回 `permissions_unknown_or_excessive`。真实 Testnet 下单、成交后对账和最终发布仍待权限调整。 |
+
+部署指南已补齐新 schema 中 `market_instrument_versions` 的行情角色授权。恢复演练证明源备份、迁移后的数据及安装版行情写入可以组合使用。 [本地部署](../../docs/runbooks/local-compose.md#use-the-public-testnet-engine)

@@ -18,3 +18,5 @@
 首次公开行情探针收到周期指标后退出 1。检查固定版本的 Uvicorn 行为后，发现其在 ASGI lifespan 完成后会重新发出停止信号。最终收集已移入行情和模拟服务的 lifespan，随后公开行情和官方 Collector 探针均验证最终批次。
 
 拒单率、持久化风控事件计数、DSH Agent 运行状态和真实交易所订单验收仍待完成。
+
+2026-11-29 的真实 Testnet 断线复验补齐所有者就绪指标。OTLP 观测呈现断线前、断线后、恢复后和关闭时的 `1 → 0 → 1 → 0`。Mainnet 的观察就绪使用其已有状态，并由模拟交易所的独立进程测试覆盖。 [断线与遥测验收](BUILD_REPORT_TESTNET_PRIVATE_STREAM.md#2026-11-29-live-disconnect-in-process-recovery-and-readiness)

@@ -3,6 +3,9 @@
 Date: 2026-11-19
 Status: **offline profile/projection/orchestration implemented against fixtures; live provider remains unimplemented**
 
+The Testnet IP binding check in this initial design was changed to an advisory
+on 2026-11-30. [OAuth onboarding design](DESIGN_DSH_BYBIT_AUTHORIZATION.md#testnet-接入简化)
+
 ## Problem and boundary
 
 The native Testnet cutover needs a server-owned, fail-closed read boundary before a

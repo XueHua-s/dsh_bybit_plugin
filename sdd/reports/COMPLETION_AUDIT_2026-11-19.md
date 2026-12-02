@@ -83,7 +83,7 @@ support alone does not establish trading readiness or unattended execution.
 
 The OAuth and desktop recheck above was superseded by a later successful
 Testnet flow: the local callback exchange and account listing succeeded, and
-the explicitly selected AI subaccount was `107209442`. Its OAuth/credential
+the user explicitly selected an AI subaccount. Its OAuth/credential
 files were private (`0600`). Mainnet remains separate: the read-only account
 list was empty, with no Mainnet subaccount selected or created and no Mainnet
 write attempted.

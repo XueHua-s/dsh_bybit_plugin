@@ -138,3 +138,14 @@ The command uses Alembic head by default. For an intermediate rehearsal, pass
 and returns the committed revision. Recheck the authoritative records and
 projection rebuilds before switching service connections. Retain the archive
 and the original database during the rollback window. [Logical restore rehearsal](BUILD_REPORT_POSTGRESQL_RUNTIME.md#逻辑备份与恢复)
+
+### Online recovery rehearsal
+
+For a recovery exercise while the source is serving, keep a repeatable-read,
+read-only transaction open and export its snapshot with `pg_export_snapshot()`.
+Capture the source revision and fingerprints of the tables in that transaction.
+Pass the exported snapshot to `pg_dump --snapshot` so the comparison and archive
+cover the same committed data. Hold the exporting transaction open until the
+dump finishes. Verify the archive digest, restore in a transaction to a separate
+instance, and compare the recovered rows before migrating. A planned cutover uses
+a fresh backup after stopping the source writers. [Synchronized snapshots](https://www.postgresql.org/docs/17/app-pgdump.html#APP-PGDUMP-OPTIONS) · [Deployment recovery exercise](BUILD_REPORT_POSTGRESQL_RUNTIME.md#2026-11-30-桌面部署库恢复)

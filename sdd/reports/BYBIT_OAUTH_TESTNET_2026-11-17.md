@@ -27,7 +27,7 @@ environment is not `testnet`.
 | First consent attempt | Browser reached the success page, but the local callback process had ended after the handoff | No callback file was present, so no token exchange was attempted. |
 | Fresh consent and callback | Chrome completed the Testnet authorization page while the second local callback was running | Callback file was received and `pnpm --filter @bybit-quant/dsh-plugin oauth -- exchange` exited 0 without printing token material. |
 | Account listing | `pnpm --filter @bybit-quant/dsh-plugin oauth -- accounts` | Exit 0; two AI sub-accounts were returned and presented for explicit selection. |
-| Account selection | `pnpm --filter @bybit-quant/dsh-plugin oauth -- select 107209442` | Exit 0; selected credentials were stored in a local `0600` file without printing secrets. |
+| Account selection | `pnpm --filter @bybit-quant/dsh-plugin oauth -- select <selected-uid>` | Exit 0. The local `0600` file stored the selected account credentials. |
 | Read-only Testnet identity and balance probe | Built `BybitClient` with the local Testnet credential file, `apiKeyInfo`, and wallet balance reads | Exit 0; Testnet signed requests succeeded. Unified account returned zero non-zero coins and no USDT. No order or transfer request was sent. |
 
 ## Current boundary
@@ -44,7 +44,7 @@ was sent to the repository, logs, reports, or remote Git history.
 
 The selected credential file was re-read without printing key material. A
 `BybitClient` signed `query-api` request matched the explicitly selected
-sub-account `107209442`; a signed unified wallet read succeeded and reported no
+sub-account. A signed unified wallet read succeeded and reported no
 non-zero coins, equity, or available USDT. Because the account had no usable
 balance, no order request was attempted.
 

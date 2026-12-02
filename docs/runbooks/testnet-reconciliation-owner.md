@@ -12,7 +12,84 @@ The example below uses a dedicated SQLite file. [SQLite and PostgreSQL maintenan
 
 ### Local operator launcher
 
-Run `configure` in a private terminal with the independently checked Testnet UID. Both credential prompts hide the entered values. The launcher stores the scoped record under `~/.local/state/bybit-quant/bybit-owners/testnet/` with mode `0600`. Use a new `--credentials-file` with the same profile reference for a replacement key pair. You can set `--credentials-file` to the same explicit path outside the checkout on all three commands.
+#### Link a DSH-managed Bybit account
+
+Connect an existing Bybit AI sub-account through OAuth in the plugin's Testnet
+**Settings**. DSH can perform signed reads and check API permissions as soon as
+OAuth completes. To reuse the grant in an engine that runs independently of DSH,
+open **Link an independent Testnet engine (optional)**. Set `TESTNET_UID` to
+the displayed Bybit sub-account UID and run the launcher on the same machine
+as DSH. `--profile-ref` is a label you assign to the local binding.
+
+```sh
+uv run --project python --locked quant-engine-bybit-owner link-dsh \
+  --profile-ref testnet-oauth --expected-uid "$TESTNET_UID"
+```
+
+Enter the terminal's one-time code into the Settings form and select
+**Confirm link**. When the terminal confirms the link, the owner-only record
+is ready for signed preflight. Use the same profile reference with `start`.
+The separate trade approval still applies. To bind a replacement credential,
+link it under a new profile reference and preflight it before switching.
+
+```sh
+uv run --project python --locked quant-engine-bybit-owner preflight \
+  --environment testnet --profile-ref testnet-oauth --symbol BTCUSDT
+```
+
+#### Use OAuth from the command line
+
+For a Bybit AI sub-account linked through the command-line OAuth flow, use the
+protected credentials file written by `oauth -- select` and use the selected sub-account
+ID as `--expected-uid`. Set `TESTNET_OAUTH_CREDENTIALS` to that file's path
+and `TESTNET_UID` to the selected account ID. The launcher checks the file's
+ownership, permissions and Testnet marker, then checks the UID through signed
+Bybit REST. It reads the file in place and passes the credential pair to the
+native process through its private pipe. [Bybit OAuth account selection](https://www.bybit.com/en/learn/ai-subaccount/agent-connect)
+
+```sh
+uv run --project python --locked quant-engine-bybit-owner preflight \
+  --environment testnet --profile-ref testnet-oauth --symbol BTCUSDT \
+  --oauth-credentials-file "$TESTNET_OAUTH_CREDENTIALS" --expected-uid "$TESTNET_UID"
+```
+
+Use the same OAuth options and profile reference with `start` when launching
+the native process. The signed permissions, funds and instrument checks and
+the separate approval for an order still apply.
+
+#### Check the OAuth key and funds
+
+Opening **Settings** in the Testnet Profile or completing OAuth checks the
+currently connected account. The connection area shows available test funds and
+any permission issue. Expand **API permission details** to see contract order
+permission, other reported scopes and optional IP binding. An unavailable balance
+means Bybit did not supply a usable account-wide amount for this check. This can
+occur in isolated margin mode. [API key information](https://bybit-exchange.github.io/docs/v5/user/apikey-info) · [Wallet fields](https://bybit-exchange.github.io/docs/v5/account/wallet-balance)
+
+Bybit OAuth grants can include account transfer permissions. This connection
+serves account reads when signed preflight returns `permissions_unknown_or_excessive`.
+The default order scope is reads and linear orders. Opening an order requires
+positive eligible margin. If the available margin check fails, check the test
+funds in the sub-account's Unified Trading Account. Use **Check again** in
+Settings after renewing the grant or adding funds.
+[Bybit AI sub-account permissions](https://www.bybit.com/en/help-center/article/Introduction-to-the-AI-Subaccount) · [Request Testnet coins](https://www.bybit.com/en/help-center/article/How-to-Request-Test-Coins-on-Testnet)
+
+#### Accept fixed Testnet OAuth permissions for a validation run
+
+After approving the reviewed scopes for the selected AI sub-account, add
+`--accept-testnet-oauth-scopes` to that preflight and to its operator `start`
+invocation. Use an existing OAuth selection file with `--expected-uid` or a
+trusted record created by the current `link-dsh` command. The launcher binds
+the approval to the Testnet profile and account in the private pipe. It checks
+the signed permission groups on every admission, including a separate exit.
+The grant at Bybit carries the reported transfer scopes. The native execution
+process exposes only account reads and authorized USDT perpetual order operations.
+Orders need their own approval files and the normal risk checks. Automated strategy
+grants and other environments keep the default key-scope check.
+
+#### Use an independently issued key
+
+For an independently issued API key, run `configure` in a private terminal with the checked Testnet UID. Both credential prompts hide the entered values. The launcher stores the scoped record under `~/.local/state/bybit-quant/bybit-owners/testnet/` with mode `0600`. Use a new `--credentials-file` with the same profile reference for a replacement key pair. You can set `--credentials-file` to the same explicit path outside the checkout on all three commands.
 
 ```sh
 uv run --project python --locked quant-engine-bybit-owner configure \
@@ -131,9 +208,12 @@ If the process stops during dispatch, use the same database and request ID to
 recover and observe the original order. An existing request ID never submits
 again. A changed payload with the same ID is refused.
 
-The submit path has been exercised against the Nautilus sandbox and offline
-signed read fixtures. Authenticated Testnet venue fills remain unverified.
-[Bybit order types and time-in-force](https://bybit-exchange.github.io/docs/v5/order/create-order)
+The submit path has been exercised against the Nautilus sandbox and the
+authenticated Testnet order stream. The tested account received a venue
+rejection, and the signed order preview returned `10024`. Signed queries by the
+original client identifiers confirmed zero orders and fills. The account
+remained flat, and the original ledger entries preserve the unresolved handoff.
+[Acceptance record](../../sdd/reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收) · [Bybit error codes](https://bybit-exchange.github.io/docs/v5/error#uta)
 
 ## Cancel an open order
 
@@ -301,7 +381,7 @@ socket and `--native-symbol`. The JSON frame uses `environment: testnet`,
 | `strategies` | Up to 32 reviewed symbol/version entries. Each symbol must be connected by the same native owner. |
 | Entry identity | `symbol`, built-in `strategy_id`, exact `version`, and the operator's opaque `approval_ref`. Review must cover the built-in default configuration, USDT-linear market, and one-hour interval. |
 | Entry provenance | `evaluation_sha256` is the reviewed evaluation artifact's SHA-256. `defaults_sha256` pins the reviewed parameter JSON serialized with sorted keys and no whitespace. `evaluated_at_ms` is the UTC review time in epoch milliseconds. |
-| Entry metrics | `oos_score`, `confidence`, `expected_cost_bps`, `out_of_sample_samples` (at least 30), and one or more `regimes` from `trend_up`, `trend_down`, `range`, `volatile`. |
+| Entry metrics | `oos_score`, `confidence`, `expected_cost_bps`, `out_of_sample_samples` (at least 30), and one or more `regimes` from `trend_up`, `trend_down`, `range`, `volatile`, `low_volatility`, `breakout`. |
 
 For an advisory plan the launcher attests to the referenced evaluation. For
 automatic execution use the `roster_entry` returned by the local research
@@ -319,16 +399,98 @@ Frozen entries, unresolved orders and missing or stale evidence prevent
 planning. The output is advisory. Strategy execution and manual authorizations
 are provisioned through separate trusted launcher pipes. [Bybit Kline API](https://bybit-exchange.github.io/docs/v5/market/kline)
 
+The current plan includes `regime_evidence` for each symbol. Its candle digest
+and closing time refer to the current classification window, and a reviewed
+strategy may use a separate delayed signal window. The evidence includes the
+quote and mark times, normalized spread, visible size relative to the venue's
+minimum order, mark deviation, and the closed-bar measurements. Market stress
+and abnormal liquidity skip strategy changes for that symbol. The decision
+history retains the reason. An existing position stays in the allocation
+and can be handled through the separately authorized protective controls.
+Use the matching engine and SDK when upgrading the Testnet planning interface.
+[Classification rules](../../sdd/features/DESIGN_TESTNET_MARKET_REGIMES.md)
+
+### Testnet strategy execution evidence
+
+Open **Reconciled fills and costs** inside a Strategy Center transition. The
+`GET /api/v1/testnet/strategy-executions?request_id=…` observation endpoint uses
+the existing local observation capability. It serves only the request in the
+current account session. A request with no verified terminal fills returns an
+empty `legs` list. Each reported leg binds the exact order to the retained plan,
+review digest and immutable reconciliation revision. A reversal uses a separate
+review plan for the entry leg.
+
+The signed fills are weighted by quantity. A partially filled cancelled order
+uses the executed quantity. The fee total uses only explicitly USDT-denominated
+fees and is unavailable when any fill lacks that evidence. A signed negative fee
+is a rebate. Slippage uses the contemporaneous decision midpoint as the
+benchmark and includes movement from decision to execution. Positive bps
+means worse execution for either side. Historical plans can have a missing
+midpoint. The signal funding rate is the original strategy input. [Bybit trade history](https://bybit-exchange.github.io/docs/v5/order/execution)
+
+### Testnet strategy position performance
+
+Under **Testnet closed-position P&L** in Strategy Center, choose a USDT
+perpetual and UTC date. The native read client also exposes
+`GET /api/v1/testnet/strategy-performance` with `symbol`, `start_ms` and
+`end_ms`. The existing Testnet observation capability scopes the read to
+its account session. The UTC interval `(start_ms, end_ms]` can span up to 24
+hours and selects by close time. Optional `opened_since_ms` extends the
+opening search up to 24 hours before `start_ms`. Strategy Center includes
+that preceding day. The report reads retained reconciliation evidence locally
+after the strategy grant expires or the Testnet owner restarts.
+
+Each result follows an entire position from flat to flat. All increases must
+match signed fills directed by the same strategy version and evaluation.
+Closing by another strategy or by an operator can still settle that position.
+The report adds signed funding to realized cash P&L and subtracts fees.
+Negative fees represent rebates. Drawdown is the largest sampled peak-to-trough
+decline in position P&L, starting from zero, using signed open-position marks
+and the realized closing value. It is unavailable without a trustworthy open
+mark. The report retains the opening market regime, total executed entry
+notional and entry slippage against the decision midpoints when the opening
+fills have that evidence. [Bybit transaction log](https://bybit-exchange.github.io/docs/v5/account/transaction-log)
+
+A cash window counts toward coverage after the following signed reconciliation
+rechecks its details. Earlier ledgers can lack detail, and the newest window can
+still be waiting for confirmation. Positions whose opening predates the lookback, mixed
+strategy ownership and ambiguous inventory changes can leave some closes
+unattributed. Read limits and omitted result counts are visible in the report.
+
+### Testnet strategy activation
+
+Before enabling strategy activation, migrate the stopped Testnet ledger to
+`0029_strategy_activation` or later. Keep the verified backup. Activate with an
+operator control capability while the original strategy-execution grant is
+current. `POST /api/v1/strategies/activate` expects `environment: testnet`,
+`session_id`, a new `request_id`, the observed `generation` and
+`entry_revision`, and a granted `symbol`. Set `strategy` to the approved
+`strategy_id`, `version`, and `evaluation_sha256`. Send `strategy: null`
+to restore automatic selection for that symbol. OpenAPI and the TypeScript
+client specify the wire format. [Testnet OpenAPI](../../contracts/openapi/quant-testnet.v1.json)
+
+The owner checks the current review, grant, and queue before appending the
+change. Repeat an identical request with the same ID to recover its receipt.
+Read `GET /api/v1/strategies/activations` with the observation capability
+to confirm the effective selection. The preference expires with its grant
+and becomes inactive after the owner generation or entry-control revision
+changes. Order proposals continue through independent admission and risk checks.
+In DSH, Strategy Center displays current pins with their expiry alongside the
+committed transition plans and weights.
+
 ### Optional background Testnet entries
 
 Stop the database owner, identify the intended Testnet SQLite path, and
 run `pnpm db:upgrade <database>` before arming the native request path.
-Keep the verified backup and check the reported Alembic revision
-`0010_strategy_approvals` for automated strategy execution. It includes the
-earlier strategy request and reversal migrations. Observation and independent
-manual orders can still run against revision `0007`. Revisions with retained
-strategy history refuse downgrades that would delete it. Use the documented
-verified-copy recovery process.
+Keep the verified backup and check for Alembic revision `0030_strategy_selection`
+or later before supplying a strategy execution grant. This revision rebuilds
+the latest per-symbol selection from committed plans. Review the current plan
+and receipt in Strategy Center. The native selector requires the configured
+minimum confidence and a positive score. It uses the last switch time for a
+15-minute cooldown and requires a score improvement greater than 0.05 over the
+eligible incumbent. When the incumbent loses eligibility during cooldown, the
+selector abstains. The normal exit and risk checks still apply. Observation
+and independent manual orders can run against revision `0007` on SQLite.
 
 Start the same roster and observation setup, with an additional distinct
 inherited `--strategy-execution-fd` and `--strategy-proposal-socket` in a
@@ -368,6 +530,55 @@ through the observation socket. Older-generation requests and
 pre-freeze authorizations cannot resume dispatch. A frozen entry requires
 a fresh grant for the new entry revision after the operator resumes it.
 
+### Bounded Testnet strategy adjustments
+
+A trusted launcher can include an optional `adjustments` array in the native
+strategy execution frame. Each rule applies to one symbol and strategy in
+the existing grant. It binds the current approval by revision and evaluation
+digest, plus a scheduled review that has signed Testnet feedback for the
+same session and symbol. Read the approval revision through the research
+CLI's `status` command and the schedule digest through `model-schedule --status`.
+When enabling a rule, use a Strategy Center build that supports adjustment
+records in plans and history.
+
+```json
+{
+  "symbol": "BTCUSDT",
+  "strategy_id": "sma_cross",
+  "baseline": {"revision": 3, "evaluation_sha256": "BASE_EVALUATION_SHA256"},
+  "schedule_sha256": "SCHEDULE_SHA256",
+  "max_feedback_age_hours": 48,
+  "increase_scale_bps": 5000
+}
+```
+
+Replace the digest placeholders with the exact approved and retained digests.
+The owner reads the most recent two committed reviews from its database by
+default. For a separate research database, pass `--strategy-feedback-database`
+or `--strategy-feedback-postgres-service` to `quant-engine-testnet`. The owner
+opens them read-only. [Schedule signed reviews](strategy-research-approval.md#include-signed-testnet-strategy-feedback)
+
+You can also set `parameter_variant` to an explicit earlier approval revision
+and evaluation digest for the same strategy implementation and signal timing.
+Both configurations must pass the existing candidate review path. The active
+grant permits that particular revision to be used when feedback qualifies.
+The owner recomputes the decline from the two reviews' retained observations.
+It checks the selected strategy, evaluation, market state, feedback age and
+sample coverage. A manual strategy selection has priority.
+
+`increase_scale_bps` applies to the new exposure after baseline allocation,
+so 5000 allows half of that increase. A variant can further reduce or withhold
+the increase. It cannot change its direction or expand another symbol's
+target, leverage or limits. Reductions continue through their ordinary paths.
+A reversal applies any adjustment during the separately rechecked entry.
+The strategy plan retains the reason and both feedback digests when available.
+Unavailable or stale feedback leaves the previously approved baseline in effect.
+
+Freeze new entries to revoke the current grant. Resume with a fresh grant and
+omit the rule to restore the approved baseline behavior. A new approval or a
+rollback creates a new approval revision. Any subsequent rule needs that exact
+revision in its baseline pin. [Approval and rollback workflow](strategy-research-approval.md)
+
 ### Owner recovery and shutdown
 
 The worker emits JSON state to stdout. It reports the protected flag, socket
@@ -393,7 +604,11 @@ library output is suppressed to keep raw diagnostics off the status streams.
 
 On private connection loss the reader advances the generation and reconnects
 with backoff. The worker resumes reconciliation once the new private
-subscription is healthy.
+subscription is healthy. An HTTP 429 upgrade response or a 403 reporting an
+IP frequency ban appears as `private_stream_rate_limited` in owner status.
+The reconnect wait honors the exchange cooldown. Subscriptions that end
+within a heartbeat interval retain the growing backoff. SIGINT and SIGTERM
+interrupt the cooldown wait.
 
 For native transport loss, node exit, startup timeout or a native background
 failure, the worker protects the account and retires the failed node before

@@ -1,6 +1,6 @@
 {
   "name": "bybit-ai-quant-workspace",
-  "version": "1.4.6",
+  "version": "1.4.9",
   "private": true,
   "description": "Nx + pnpm workspace for the Bybit AI Quant DSH Bundle",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "verify": "pnpm build && pnpm verify:source && pnpm test:workspace",
     "check": "pnpm security:secrets && pnpm build && pnpm verify:source && pnpm typecheck:tests && pnpm python:lint && pnpm python:typecheck && pnpm openapi:check && pnpm security:deps && pnpm test",
     "sbom": "COREPACK_ENABLE_PROJECT_SPEC=0 COREPACK_ENABLE_AUTO_PIN=0 node apps/dsh-plugin/scripts/sbom.ts",
-    "security:deps": "pnpm audit --audit-level high && uv run --project python --locked --extra postgres pip-audit --skip-editable",
+    "security:deps": "pnpm audit --audit-level high && uv run --project python --locked --extra postgres --extra vectorbt --extra qlib pip-audit --skip-editable --timeout 60",
     "security:secrets": "node scripts/git-hooks.ts check-secrets",
     "python:lint": "uv run --project python --locked ruff check python/packages python/apps && uv run --project python --locked ruff format --check python/packages python/apps",
     "python:typecheck": "uv run --project python --locked pyright python/packages python/apps",

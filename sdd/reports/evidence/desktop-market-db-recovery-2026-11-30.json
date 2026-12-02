@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-30",
+  "source": "deployed_desktop_public_market_database",
+  "postgres_version": "17.12",
+  "synchronized_read_only_snapshot": true,
+  "archive_bytes": 244998,
+  "archive_digest_verified": true,
+  "archive_in_private_local_storage": true,
+  "separate_recovery_instance": true,
+  "transactional_restore": true,
+  "relations_matching_after_restore": 42,
+  "pre_upgrade_revision": "0026_candidate_validation",
+  "recovered_revision": "0030_strategy_selection",
+  "non_revision_relations_matching_after_migration": 41,
+  "restricted_market_role_verified": true,
+  "market_engine": {
+    "installed_from_locked_noneditable_packages": true,
+    "environment": "testnet",
+    "ready": true,
+    "authenticated_50_level_books": ["BTCUSDT", "ETHUSDT"],
+    "persisted_fresh_tickers": 2,
+    "persisted_instrument_metadata": 2,
+    "anonymous_book_rejected": true,
+    "shutdown_reported_complete": true,
+    "observation_socket_removed": true,
+    "process_exit": -15
+  },
+  "recovery_instance_removed": true,
+  "deployed_market_still_ready": true,
+  "deployed_revision_afterward": "0026_candidate_validation",
+  "testnet_order_preflight": {
+    "status": "denied",
+    "reason_codes": ["permissions_unknown_or_excessive"],
+    "funds_observed_positive": true,
+    "order_submission_allowed": false
+  }
+}

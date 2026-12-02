@@ -47,3 +47,28 @@ Replay a predeclared SMA grid on the archived BTCUSDT input. Change
 the holdout data in a controlled fixture and verify that selection
 and development metrics remain identical. Run the packaged study
 in the existing network-disabled research runtime.
+
+## VectorBT calibration screen
+
+The original brief assigns batch parameter screening to VectorBT in §6.3 and
+§15. The existing study sends every candidate directly to Nautilus. Add an
+opt-in screen to `quant-engine-research sensitivity`. The screen processes a
+column for each candidate using the native replay's delayed, closed-bar
+targets, common opening prices and exposure limit. It uses the configured
+taker fee and an aggregate spread, slippage and impact cost. Portfolio return
+and observed order count are preliminary results. Funding settlement,
+instrument increments, margin and depth remain part of the subsequent native
+validation.
+
+VectorBT receives each embargoed calibration window through its final mark.
+Every shortlisted candidate and the default advance to native calibration
+and rolling validation. The unchanged native eligibility predicates pick the
+final candidate for holdout, with abstention possible. The report binds the
+screen's version, inputs, scope and measurements to the selection digest.
+Changing only the holdout must leave both screens and native selections intact.
+
+Use the audited VectorBT 1.2.2 release in the workspace's explicit research
+extra. Its upstream license is Apache 2.0 with Commons Clause. The default
+engine, DSH Bundle and published engine wheel omit the dependency. Operators
+provision the upstream package separately in an offline research runtime.
+Check the research dependency graph and include it in CycloneDX. [Upstream license](https://github.com/polakowo/vectorbt/blob/16eae937db92ce990db544af5ac9434b1b1f4226/LICENSE.md) · [Release metadata](https://pypi.org/project/vectorbt/1.2.2/)

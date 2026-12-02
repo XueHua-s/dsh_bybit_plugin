@@ -11,3 +11,9 @@ The file manifest covers the existing lifecycle scripts and Host fixture, both R
 ## Authorized desktop cutover
 
 The authorized desktop deployment retains a verified 1.4.5 archive and a private byte-verified snapshot before changing the linked source. Give the candidate a distinct 1.4.6 version and use the Bundle manifest as the single version source for Host logs and dashboard health. The desktop Profile is managed by the Electron application. Use its official Plugins panel for the cutover, verify the retained user-state snapshots after activation, and keep the archived rollback path available. The file manifest for this stage adds both package manifests and the Host version consumers.
+
+## Desktop archive update for the OAuth settings release
+
+The verified settings change needs a package identity distinct from the installed 1.4.7 archive. Build it as 1.4.8 using the existing manifest-based version. Rehearse both directions with the actual product and configuration archives. In the desktop Profile, apply the configuration Bundle after the product so the public Testnet connection remains available. Before activation, retain the current archives and verify a private backup of the Bybit state. After activation, check the installed artifacts, protected state, account query and public market status. The Testnet signing policy still governs order admission. The deployment evidence and the two README version statements are updated after acceptance.
+
+Archive 1.4.9 updates the Testnet OAuth settings to explain account reads and the engine order approval. Use the retained 1.4.8 product and the existing public-market configuration archives for recovery. Verify the settings and engine status through the installed Desktop interface. The separately protected engine performs signed order acceptance on its own ledger.
