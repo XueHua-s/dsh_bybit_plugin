@@ -273,7 +273,12 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
     instruments: (input) => researchClient.instruments(input),
     tickers: (input) => researchClient.tickers(input),
   })
-  const store = createStore({ file: settings.stateFile, startingBalance: settings.paperBalanceUsd })
+  const store = createStore({
+    file: settings.stateFile,
+    startingBalance: settings.paperBalanceUsd,
+    environment: settings.env,
+    ...(settings.legacyStateFile ? { readOnlyFallback: settings.legacyStateFile } : {}),
+  })
   /** Short-lived panel cache keyed by market and interval. */
   const panelCache = new Map<string, { value: Record<string, unknown>; expires: number }>()
   /** Instrument metadata cache keyed by category:symbol. */

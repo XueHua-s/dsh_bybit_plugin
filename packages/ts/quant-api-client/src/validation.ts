@@ -84,6 +84,7 @@ const validators = {
   DemoOwnerStatus: ajv.compile({ $ref: `${demoSchema.$id}#/components/schemas/DemoOwnerStatus` }),
   DemoTradingBook: ajv.compile({ $ref: `${demoSchema.$id}#/components/schemas/DemoTradingBook` }),
   DemoCommand: ajv.compile({ $ref: `${demoSchema.$id}#/components/schemas/DemoCommand` }),
+  DemoEntryReceipt: ajv.compile({ $ref: `${demoSchema.$id}#/components/schemas/DemoEntryReceipt` }),
   MainnetObservationError: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetObservationError` }),
   MainnetApprovalPreview: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetApprovalPreview` }),
   MainnetGranted: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetGranted` }),

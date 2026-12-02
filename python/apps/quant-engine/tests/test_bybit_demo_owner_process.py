@@ -193,6 +193,7 @@ def _owner(
     order: dict[str, object] | None = None,
     action_flag: str = "--approved-order-fd",
     flags: Path | None = None,
+    extra: tuple[str, ...] = (),
 ) -> Iterator[subprocess.Popen[bytes]]:
     postgres = isinstance(database, str)
     if flags is None:
@@ -226,6 +227,7 @@ def _owner(
         ]
         if telemetry_port is not None:
             command.extend(("--telemetry-port", str(telemetry_port)))
+        command.extend(extra)
         descriptors = (read_fd,)
         if order is not None:
             approved, outbound = os.pipe()

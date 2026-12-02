@@ -21,6 +21,8 @@ import {
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { DecisionTrack } from './ai-types.js'
+import { assertStateEnvironment, readLegacyState, StateEnvironmentConflict } from './environment-storage.js'
+import type { StorageEnvironment } from './environment-storage.js'
 
 /** Maximum paper trades and notes retained in the document. */
 const MAX_TRADES = 200
@@ -113,19 +115,39 @@ export function initialState(startingBalance: number, now = Date.now()): StateDo
 }
 
 /** Open (or create) the state document. */
-export function createStore({ file, startingBalance }: { file: string; startingBalance: number }): Store & {
+export function createStore({
+  file,
+  startingBalance,
+  environment,
+  readOnlyFallback,
+}: {
+  file: string
+  startingBalance: number
+  environment?: StorageEnvironment
+  readOnlyFallback?: string
+}): Store & {
   refresh(): void
 } {
   assertDocument(file, startingBalance)
-  let state = initialState(startingBalance)
+  const fresh = () => ({ ...initialState(startingBalance), ...(environment ? { env: environment } : {}) })
+  let state = fresh()
+  let readingLegacySource = false
 
   /** Reread the book when taking scheduler ownership from another Host. */
   function refresh(): void {
-    if (!existsSync(file)) {
-      state = initialState(startingBalance)
+    readingLegacySource = !existsSync(file) && readOnlyFallback !== undefined && environment !== undefined
+    const value: unknown =
+      readingLegacySource && readOnlyFallback !== undefined && environment !== undefined
+        ? readLegacyState(readOnlyFallback, environment)
+        : existsSync(file)
+          ? JSON.parse(readFileSync(file, 'utf8'))
+          : undefined
+    if (value === undefined) {
+      state = fresh()
       return
     }
-    const parsed = JSON.parse(readFileSync(file, 'utf8')) as Partial<StateDocument> | null
+    if (environment !== undefined) assertStateEnvironment(value, environment)
+    const parsed = value as Partial<StateDocument> | null
     if (parsed?.version !== 1 || typeof parsed.paper !== 'object' || parsed.paper === null) {
       throw new Error('unexpected document shape')
     }
@@ -137,13 +159,14 @@ export function createStore({ file, startingBalance }: { file: string; startingB
     try {
       refresh()
     } catch (error) {
+      if (readingLegacySource || error instanceof StateEnvironmentConflict) throw error
       // Keep the unreadable file for inspection instead of destroying it.
       try {
         renameSync(file, `${file}.corrupt-${Date.now()}`)
       } catch {
         // Renaming is best effort; a fresh document still opens.
       }
-      state = initialState(startingBalance)
+      state = fresh()
       state.notes.push(`state file was unreadable (${(error as Error).message}); started a fresh book`)
     }
   }

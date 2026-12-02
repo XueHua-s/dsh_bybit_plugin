@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import { tradingSchema } from '@bybit-quant/quant-api-client'
-import type { HostRuntime, PluginContext, ToolExecution } from './host-runtime.js'
+import type { HostRuntime } from './host-runtime.js'
+import { approve, approvalRequestId as mainnetRequestId, mutationFacts } from './lib/trading-approval.js'
 import { enumString, object } from './lib/bybit-read-schema.js'
+import { requestDemoEntryControl } from './lib/demo-entry-control.js'
 
 const readEnvironments = ['internal_paper', 'demo', 'testnet', 'mainnet'] as const
 const bookSchemas = ['TradingBook', 'DemoTradingBook', 'MainnetTradingBook'] as const
@@ -18,6 +20,7 @@ const failures = [
   'testnet_observation_disabled',
   'testnet_control_disabled',
   'demo_observation_disabled',
+  'demo_control_disabled',
   'mainnet_observation_disabled',
   'mainnet_control_disabled',
   'approval_unavailable',
@@ -51,6 +54,7 @@ const uncertain = object({
 })
 const paperSuccess = object({ ok: success, data: tradingSchema('PaperStatus') })
 const testnetSuccess = object({ ok: success, data: tradingSchema('TestnetEntryReceipt') })
+const demoSuccess = object({ ok: success, data: tradingSchema('DemoEntryReceipt') })
 const mainnetGrant = object({ ok: success, data: tradingSchema('MainnetGranted') })
 const mainnetStop = object({ ok: success, data: tradingSchema('MainnetStopped') })
 const mainnetEmergency = object({ ok: success, data: tradingSchema('MainnetEmergencyStopped') })
@@ -97,6 +101,7 @@ const controls = [
     action: 'start',
     reason: 'Start the configured synthetic trading session.',
     testnet: undefined,
+    demo: undefined,
     mainnet: undefined,
   },
   {
@@ -104,6 +109,7 @@ const controls = [
     action: 'stop',
     reason: 'Stop new admissions and stop the configured synthetic trading session.',
     testnet: { action: 'freeze', reason: 'Freeze new Testnet entries on the configured session.' },
+    demo: { action: 'freeze', reason: 'Freeze new Demo entries on the configured session. Do not close positions.' },
     mainnet: { action: 'stop', reason: 'Revoke entry authority and retire the native order worker.' },
   },
   {
@@ -115,6 +121,11 @@ const controls = [
       action: 'stop',
       reason: 'Stop new Testnet entries and initiate cancellation of tracked Testnet orders on the configured session.',
     },
+    demo: {
+      action: 'stop',
+      reason:
+        'Stop new Demo entries. Request cancellation only for separately configured managed orders; unverified outcomes remain pending or unknown. Do not close positions.',
+    },
     mainnet: {
       action: 'emergency',
       reason:
@@ -122,46 +133,6 @@ const controls = [
     },
   },
 ] as const
-
-/** Ask using the actual same-process DSH caller identity, never the tool arguments. */
-async function approve(ctx: PluginContext, toolName: string, reason: string, { agent, callId, signal }: ToolExecution) {
-  if (!signal || typeof agent !== 'object' || agent === null || typeof callId !== 'string' || callId.length === 0) {
-    return 'approval_unavailable'
-  }
-  if (signal.aborted) return 'approval_cancelled'
-  try {
-    const outcome = await ctx.get?.('approval')?.request({ agent, toolName, reason, callId, signal })
-    if (signal.aborted || outcome === 'cancelled') return 'approval_cancelled'
-    if (outcome === 'rejected') return 'approval_rejected'
-    return outcome === 'allowed-once' ? undefined : 'approval_unavailable'
-  } catch {
-    return signal.aborted ? 'approval_cancelled' : 'approval_unavailable'
-  }
-}
-
-function mainnetRequestId(
-  action: 'enable' | 'stop' | 'emergency' | 'exit',
-  { agent, callId, signal }: ToolExecution,
-): string | undefined {
-  if (
-    typeof agent !== 'object' ||
-    agent === null ||
-    typeof callId !== 'string' ||
-    callId.length === 0 ||
-    callId.length > 512 ||
-    signal === undefined
-  )
-    return undefined
-  return `dsh-${action}-${createHash('sha256').update(callId).digest('hex')}`
-}
-
-function mutationFacts<T>(result: { ok: true; data: T } | { ok: false; code: string; cause?: string }) {
-  if (result.ok) return { ok: true, data: result.data }
-  if (result.code === 'outcome_uncertain') {
-    return { ok: false, code: result.code, cause: result.cause, recovery: { action: 'query_status' } }
-  }
-  return { ok: false, code: result.code }
-}
 
 export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet, settings }: HostRuntime): void {
   const owners = {
@@ -254,6 +225,20 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
     }),
   )
 
+  ctx.tools.register(
+    tool({
+      name: 'quant_get_demo_observation',
+      description: 'Read the Demo owner connectivity, reconciliation and independently configured stop scope.',
+      parameters: object({ environment: enumString(['demo']) }),
+      concurrent: true,
+      outputSchema: { oneOf: [object({ ok: success, data: tradingSchema('DemoOwnerStatus') }), failed] },
+      async run(args, { signal }) {
+        if (Object.keys(args).length !== 1 || args.environment !== 'demo') return invalid
+        if (settings.env !== 'demo') return { ok: false, code: 'environment_mismatch' }
+        return mutationFacts(await demo.status(signal))
+      },
+    }),
+  )
   ctx.tools.register(
     tool({
       name: 'quant_get_mainnet_observation',
@@ -403,13 +388,14 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
 
   for (const control of controls) {
     const testnetAction = control.testnet
+    const demoAction = control.demo
     const mainnetAction = control.mainnet
     const description =
       testnetAction === undefined ? control.reason : `${control.reason} For Testnet, ${testnetAction.reason}`
     ctx.tools.register(
       tool({
         name: control.name,
-        description: `${description}${mainnetAction === undefined ? '' : ` For Mainnet, ${mainnetAction.reason}`} Requires one-time DSH approval and the configured environment's control capability. Query the environment status after an uncertain result.`,
+        description: `${description}${demoAction === undefined ? '' : ` For Demo, ${demoAction.reason}`}${mainnetAction === undefined ? '' : ` For Mainnet, ${mainnetAction.reason}`} Requires one-time DSH approval and the configured environment's control capability. Query the environment status after an uncertain result.`,
         parameters: object({
           environment: enumString(
             mainnetAction !== undefined
@@ -424,6 +410,7 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
           oneOf: [
             paperSuccess,
             ...(testnetAction === undefined ? [] : [testnetSuccess]),
+            ...(demoAction === undefined ? [] : [demoSuccess]),
             ...(mainnetAction === undefined
               ? []
               : [mainnetAction.action === 'emergency' ? mainnetEmergency : mainnetStop]),
@@ -433,6 +420,9 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
         },
         async run(args, exec) {
           if (!Object.hasOwn(args, 'environment') || Object.keys(args).length !== 1) return invalid
+          if (args.environment === 'demo' && demoAction !== undefined) {
+            return requestDemoEntryControl({ ctx, demo, settings }, { name: control.name, ...demoAction }, exec)
+          }
           if (args.environment === 'mainnet' && mainnetAction !== undefined) {
             if (settings.env !== 'live') return { ok: false, code: 'environment_mismatch' }
             if (mainnet.control === undefined || mainnet.sessionId === undefined)

@@ -19,6 +19,8 @@
         # demoStatusBaseUrl: http://127.0.0.1:8769
         # demoSessionId: demo-session
         # demoObservationSocket: /private/tmp/bqd-UID/observe.sock
+        # Optional independent Demo freeze/stop principal, never the observation socket.
+        # demoEntryControlSocket: /private/tmp/bqd-UID/entry-control.sock
         # Optional Testnet owner observation with same-user capability provisioning.
         # testnetStatusBaseUrl: http://127.0.0.1:8767
         # testnetSessionId: testnet-session

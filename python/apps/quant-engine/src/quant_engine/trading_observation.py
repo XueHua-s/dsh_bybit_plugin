@@ -282,10 +282,10 @@ def testnet_book(snapshot: ReconciliationRecord, protected: bool, fills: tuple[o
     )
 
 
-def demo_book(snapshot: ReconciliationRecord) -> DemoTradingBook:
+def demo_book(snapshot: ReconciliationRecord, fills: tuple[object, ...] | None = None) -> DemoTradingBook:
     if snapshot.environment is not ReconciliationEnvironment.DEMO or not snapshot.complete:
         raise ValueError("trading_book_scope_invalid")
-    return DemoTradingBook.model_validate(_reconciled_book_fields(snapshot, None))
+    return DemoTradingBook.model_validate(_reconciled_book_fields(snapshot, fills))
 
 
 def mainnet_book(

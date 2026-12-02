@@ -51,6 +51,10 @@ The Demo UID stays bound to its durable session. Service aliases to the same Pos
 
 Configure `demoObservationSocket`, `demoSessionId` and optionally `demoStatusBaseUrl` in the Bybit Quant plugin settings for a Demo Profile. The default origin is `http://127.0.0.1:8769`. Use the same socket path and session as the owner. The account panel reads the signed Demo book through the Host when the view is refreshed. `quant_get_portfolio`, `quant_get_positions` and `quant_get_orders` accept `environment: demo` in that Profile.
 
+The Demo account card is visible even before observation is configured. Fresh, reconciled recent fills and the bounded order/fill-history query use this Demo session. Missing or timed-out evidence is unavailable, distinct from a verified empty list. The risk panel defaults to `/api/v1/demo/risk`; its explicit **Risk ledger → Internal paper** selection uses the existing separate paper configuration. It never switches to paper because Demo is unavailable. The existing Settings link opens the same risk section.
+
+`quant_get_demo_observation` reports the current Demo owner and its stop scope. For separately operated control, configure `demoEntryControlSocket` to the owner's distinct `--entry-control-socket`, with the same Demo session and origin. A reused observation socket is rejected. The panel distinguishes read-only/unconfigured, unknown control, and independently configured control confirmed by the owner. Its button only prepares a Demo conversation draft; sending the draft still requires one-time DSH approval. `quant_stop_trading` freezes new Demo entries; `quant_emergency_stop` stops admission and only requests cancellation where the owner separately configured that managed scope. Neither closes positions or grants resume. Unknown/pending cancellations remain explicit, including orders outside native scope. Resolve uncertainty by reading the Demo observation and ledger, never by automatically retrying an action under a new request ID.
+
 ## Authorize one native Demo order
 
 Verify the offline database has reached `0031_native_protection_history` using the backup and migration procedure. Start the owner with `--native-symbol` set to the authorized USDT perpetual and `--approved-order-fd 4`. The trusted launcher supplies the authorization over FD 4 as a separate inherited pipe. The frame binds `environment: demo`, `session_id`, `account_ref`, `profile_ref`, `request_id`, `entry_revision`, `expires_at_ms`, `symbol`, `side`, `quantity`, `limit_price`, `risk_policy` and `taker_fee_ceiling`. Values must match the launch scope. The launcher sets a positive Demo taker fee ceiling within the approved risk buffer because signed Demo fee-rate evidence is unavailable through the standard adapter. [Nautilus Demo fee limitation](https://github.com/nautechsystems/nautilus_trader/issues/3742)
@@ -72,3 +76,26 @@ The account stays protected throughout a cancellation launch. The owner requires
 ## Current coverage
 
 Offline fixtures cover signed transport, local capability, generation fences, migration, the built DSH Host, Demo IOC entry, conditional exit recovery and independent cancellation. Both SQLite and PostgreSQL run through the Nautilus Sandbox. The PostgreSQL suite verifies exclusive ownership across aliases and loss of that ownership during native order preparation. The Bundle installed through the official CLI into a disposable Web Profile and rendered a reconciled fixture balance, position and open order after a browser refresh. Venue-authenticated Demo acceptance remains open. [Web Profile smoke](../../sdd/reports/BUILD_REPORT_WORKSPACE_FORMAT_GATE.md#installed-web-profile-smoke)
+
+## Demo protective control and managed-order cancellation
+
+Keep the observation socket separate from the optional control socket. The local launcher accepts `--entry-control-socket` for Demo and a repeated `--stop-symbol` for the instruments whose managed orders may be cancelled:
+
+```sh
+uv run --project python --locked quant-engine-bybit-owner start \
+  --environment demo --profile-ref demo-profile \
+  --database "$DEMO_DB" --session demo-session --account-ref demo-account \
+  --status-capability-socket "$DEMO_OBSERVATION_SOCKET" \
+  --entry-control-socket "$DEMO_CONTROL_SOCKET" \
+  --stop-symbol BTCUSDT
+```
+
+For a trusted inherited-FD service, pass the same two new options to `quant-engine-demo`. Existing `--native-symbol` and separately approved order/cancel/exit pipes keep their original meaning. `--stop-symbol` requires the separate control socket and signed Demo trading permissions; it only starts the cancellation runtime. It does not authorize an opening order or a position exit.
+
+After approving the specific Demo action in DSH, the trusted Host uses the Demo control broker to send `POST /api/v1/demo/entry-control`. The body contains `environment: demo`, the matching `session_id`, one durable `request_id`, and `action: freeze` or `stop`. Observation credentials cannot call this route. The service serializes the change with new admissions and final handoffs, records its original applied revision, and rejects reusing a request ID for a different action. Retry an interrupted action with its original ID. This route has no `open` or `resume` action; restoring opening permission requires a separate authorized mechanism. Do not replace the ledger or session to bypass the fence.
+
+`freeze` prevents new entries. `stop` also drains eligible managed open orders through the scoped Nautilus cancellation pipeline when cancellation is configured. It does not cancel unknown account orders or close any position. A cancellation handoff is an attempt, not a confirmed venue result. Wait for the signed reconciliation to show the original order's terminal state.
+
+Read `GET /api/v1/demo/status?include_entry_control=true` through the observation capability. Its optional `entry_control` reports `control_enabled`, `cancellation_enabled`, the mode/revision, managed pending count, orders outside the configured native scope, other open account orders, and the latest cancellation outcome/reasons. A control-only observer can persist a stop while cancellation remains disabled: pending orders then stay visible, with no claim that they were cancelled. The unparameterized status response retains its original shape for strict older clients, including its required nullable fields. Missing `entry_control` in an older observer (which may ignore the query) is unknown/disabled, not control permission. A native failure retires the runtime and rotates the capabilities; the recovered observer keeps the durable stop and reconciles existing cancellation identities. It does not blindly resend an uncertain cancellation. Reconfigure a scoped native owner separately if further cancellation is still required.
+
+The Demo risk response uses current Demo reconciliation and its own risk events. Without a standing strategy policy, `limits` is null; a one-off order approval is not advertised as a continuing account policy. Stale or mismatched evidence withholds exposure instead of displaying a measured zero. Fresh account books include their reconciled fills; an empty fill list means none were observed in the retained account window. Signed order/fill history is available at `GET /api/v1/demo/venue-history` with `kind`, `start_ms`, `end_ms` and an optional owner-issued `page`. Page handles belong to that owner, session and window and expire after replacement or inactivity.

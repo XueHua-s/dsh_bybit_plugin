@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   createMainnetReadClient,
+  createDemoReadClient,
   createTestnetReadClient,
   type TestnetEntryReceipt,
   type TestnetStatus,
@@ -170,10 +171,15 @@ test('fences capability to the local origin and validates the scoped status', as
   }
 })
 
-test.each(['testnet', 'mainnet'] as const)(
+test.each(['testnet', 'mainnet', 'demo'] as const)(
   'binds %s history to the configured session and query window',
   async (environment) => {
-    const create = environment === 'testnet' ? createTestnetReadClient : createMainnetReadClient
+    const create =
+      environment === 'testnet'
+        ? createTestnetReadClient
+        : environment === 'demo'
+          ? createDemoReadClient
+          : createMainnetReadClient
     const query = { kind: 'fills', start_ms: 1000, end_ms: 2000, page: 'h'.repeat(32) } as const
     const page = {
       environment,
@@ -212,10 +218,13 @@ test.each(['testnet', 'mainnet'] as const)(
     try {
       expect(await client.venueHistory(query)).toMatchObject({ ok: true, data: page })
       for (value of [
+        { ...page, environment: environment === 'demo' ? 'testnet' : 'demo' },
         { ...page, session_id: 'other-session' },
         { ...page, start_ms: 900 },
         { ...page, rows: [{ ...page.rows[0], time_ms: 2200 }] },
         { ...page, cursor: 'raw-venue-cursor' },
+        { ...page, next_page: query.page },
+        { ...page, rows: [page.rows[0], page.rows[0]] },
       ])
         expect(await client.venueHistory(query)).toMatchObject({ ok: false, code: 'invalid_response' })
     } finally {

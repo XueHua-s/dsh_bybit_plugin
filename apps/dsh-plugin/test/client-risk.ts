@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { prepareRiskDraft, riskPanel } from '../src/client-risk.ts'
-import { enRisk } from '../src/client-risk-strings.ts'
+import { enRisk, zhRisk } from '../src/client-risk-strings.ts'
+import { en, zh } from '../src/client-assets.ts'
 import { browserStatusHarness } from './client-fixtures.ts'
 
 const originalFetch = globalThis.fetch
@@ -33,6 +34,8 @@ try {
   assert.equal(request.input, '/api/bybit-quant/risk')
   request.respond({
     environment: 'testnet',
+    accountEnvironment: 'testnet',
+    demoControl: null,
     controlConfigured: true,
     simulated: { maxPositionPct: 15, maxDailyLossPct: 5, maxDrawdownPct: 10 },
     native: {
@@ -71,10 +74,16 @@ try {
   toggle({ currentTarget: { open: false } })
   view.render()
   assert.equal(request.init.signal?.aborted, true)
+  const ledger = view.inspect().find((item) => item.type === 'select')
+  assert.ok(ledger)
+  ;(ledger.props.onChange as (event: unknown) => void)({ target: { value: 'internal_paper' } })
+  view.render()
   toggle({ currentTarget: { open: true } })
   view.render()
   view.requests[1]!.respond({
     environment: 'internal_paper',
+    accountEnvironment: 'testnet',
+    demoControl: null,
     controlConfigured: false,
     simulated: { maxPositionPct: 15, maxDailyLossPct: 5, maxDrawdownPct: 10 },
     native: {
@@ -118,4 +127,108 @@ try {
 } finally {
   view.unmount()
   globalThis.fetch = originalFetch
+}
+
+for (const locale of ['en', 'zh'] as const) {
+  const dictionary = locale === 'zh' ? { ...zh, ...zhRisk } : { ...en, ...enRisk }
+  const translate = (key: string) => dictionary[key as keyof typeof dictionary] ?? key
+  const card = browserStatusHarness((runtime) => {
+    const Panel = riskPanel(runtime)
+    return () => Panel({ t: translate, prepareEmergency })
+  }, dictionary.riskApprovalButton)
+  const simulated = { maxPositionPct: 15, maxDailyLossPct: 5, maxDrawdownPct: 10 }
+  const entry = {
+    control_enabled: true,
+    cancellation_enabled: false,
+    mode: 'open',
+    frozen: false,
+    revision: 1,
+    managed_pending: 2,
+    outside_native_scope: 1,
+    other_open_orders: null,
+    latest_cancel_outcome: null,
+    latest_cancel_reasons: [],
+  }
+  const demo = {
+    environment: 'demo',
+    accountEnvironment: 'demo',
+    controlConfigured: false,
+    simulated,
+    native: {
+      environment: 'demo',
+      protected: true,
+      protection_reason: 'demo_observation_only',
+      capture_time_ms: Date.now(),
+      limits: null,
+      exposure: null,
+      events: [],
+    },
+    demoControl: { state: 'unconfigured', entry },
+  }
+  try {
+    const toggle = card.inspect().find((item) => item.type === 'details')!.props.onToggle as (event: unknown) => void
+    toggle({ currentTarget: { open: true } })
+    card.render()
+    card.requests[0]!.respond(demo)
+    await card.settle()
+    assert.ok(card.summary().includes(dictionary.envDemo) && card.summary().includes(dictionary.riskDemoReadOnly))
+    assert.ok(!card.summary().includes(dictionary.riskApprovalButton))
+    const refresh = card.inspect().find((item) => item.type === 'button')!.props.onClick as () => void
+    refresh()
+    card.render()
+    const lateDemo = card.requests[1]!
+    const choose = card.inspect().find((item) => item.type === 'select')!.props.onChange as (event: unknown) => void
+    choose({ target: { value: 'internal_paper' } })
+    card.render()
+    assert.equal(lateDemo.init.signal?.aborted, true)
+    assert.match(card.requests[2]!.input, /environment=internal_paper/u)
+    lateDemo.respond({ ...demo, native: { ...demo.native, protection_reason: 'stale-demo-marker' } })
+    card.requests[2]!.respond({
+      environment: 'internal_paper',
+      accountEnvironment: 'demo',
+      controlConfigured: false,
+      demoControl: null,
+      native: null,
+      simulated,
+    })
+    await card.settle()
+    assert.ok(!card.summary().includes('stale-demo-marker'))
+    choose({ target: { value: 'account' } })
+    card.render()
+    card.requests[3]!.respond({ ...demo, demoControl: { state: 'unknown', entry: null } })
+    await card.settle()
+    assert.ok(
+      card.summary().includes(dictionary.riskDemoControlUnknown) &&
+        card.summary().includes(dictionary.riskDemoPendingUnknown),
+    )
+    assert.ok(!card.summary().includes(dictionary.riskApprovalButton))
+    refresh()
+    card.render()
+    card.requests[4]!.respond({ ...demo, controlConfigured: true, demoControl: { state: 'available', entry } })
+    await card.settle()
+    assert.ok(
+      card.summary().includes(dictionary.riskDemoControlReady) &&
+        card.summary().includes(dictionary.riskDemoCancellationDisabled),
+    )
+    const button = card
+      .inspect()
+      .filter((item) => item.type === 'button')
+      .at(-1)!.props.onClick as () => void
+    const before = card.requests.length
+    button()
+    card.render()
+    assert.equal(card.requests.length, before, 'Demo preparation never dispatches control')
+    assert.match(drafts.at(-1)!.prompt, /quant_emergency_stop with environment "demo"/u)
+    assert.doesNotMatch(drafts.at(-1)!.prompt, /environment "internal_paper"/u)
+    refresh()
+    card.render()
+    card.requests[5]!.respond({ detail: 'unavailable' }, 503)
+    await card.settle()
+    assert.ok(
+      card.summary().includes(dictionary.riskUnavailable) && !card.summary().includes(dictionary.riskApprovalButton),
+    )
+  } finally {
+    card.unmount()
+    globalThis.fetch = originalFetch
+  }
 }

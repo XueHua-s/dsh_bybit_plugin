@@ -54,7 +54,15 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
   const useObservation = observationHook(react)
   const VenueHistory = venueHistoryPanel(react)
 
-  return function ExchangeBookPanel({ environment, t }: { environment: Exchange; t: Translate }) {
+  return function ExchangeBookPanel({
+    environment,
+    t,
+    configured,
+  }: {
+    environment: Exchange
+    t: Translate
+    configured?: boolean | undefined
+  }) {
     const { state, check } = useObservation('trading-book', environment, decodeBook, 6_000)
     const data = state.phase === 'observed' ? state.data : null
     const label = t(environment === 'mainnet' ? 'envLive' : environment === 'testnet' ? 'envTestnet' : 'envDemo')
@@ -130,7 +138,7 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
         { role: 'status', className: 'bq-meta-label' },
         state.phase === 'observed'
           ? `${t('mainnetReconciled')} · ${t('updated')} ${new Date(state.data.valuation_time_ms ?? 0).toLocaleString()}`
-          : t(labels[state.phase]),
+          : t(labels[state.phase === 'initial' && configured === false ? 'disabled' : state.phase]),
       ),
       data?.protected ? h('p', { className: 'bq-meta-label' }, t('mainnetProtected')) : null,
       summary === null
@@ -195,7 +203,7 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
             })),
             'exchangeNoOrders',
           ),
-      data === null || environment === 'demo'
+      data === null
         ? null
         : table(
             'exchangeFills',
@@ -213,7 +221,7 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
             })),
             data.recent_fills == null ? 'exchangeFillUnavailable' : 'exchangeNoFills',
           ),
-      environment === 'demo' ? null : h(VenueHistory, { environment, t }),
+      h(VenueHistory, { environment, t }),
     )
   }
 }

@@ -40,7 +40,7 @@ function newQuery(kind: VenueHistoryQuery['kind'], start: string, end: string, n
 
 export function venueHistoryPanel(react: Pick<typeof React, 'createElement' | 'useEffect' | 'useState'>) {
   const h = react.createElement
-  return function VenueHistoryPanel({ environment, t }: { environment: 'testnet' | 'mainnet'; t: Translate }) {
+  return function VenueHistoryPanel({ environment, t }: { environment: 'demo' | 'testnet' | 'mainnet'; t: Translate }) {
     const [filters, setFilters] = react.useState(() => {
       const now = Date.now()
       return { kind: 'orders' as VenueHistoryQuery['kind'], start: dateAtUtc(now - 6 * dayMs), end: dateAtUtc(now) }

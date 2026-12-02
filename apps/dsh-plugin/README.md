@@ -18,6 +18,22 @@ one is available. Price changes in this panel are gross. The strategy research
 CLI separately checks fees, funding, executed fills and returns against cash and
 passive exposure before a strategy can enter the approval workflow.
 
+## Review a Demo account
+
+In a Demo Profile, **Risk management** reads the selected Demo account. Use
+**Risk ledger → Internal paper** for the separate synthetic ledger. Missing Demo
+evidence stays unavailable. In **Account and trading**, refresh the Demo book to
+inspect reconciled recent fills, or open history and choose orders or fills.
+Unknown records differ from a confirmed empty result.
+
+Demo observation is read-only. A local operator must separately configure
+`demoEntryControlSocket` for that Demo session to enable protective control.
+**Prepare emergency stop** only prepares a conversation draft; send it and review
+the one-time DSH approval. A stop freezes new entries. Cancellation applies only
+to the separately configured managed-order scope. Accepted requests are not
+confirmed cancellations, and pending/unknown orders remain visible. Positions
+are not closed by this action.
+
 ## Back up dashboard state
 
 Run these commands in the installed Bundle directory with Node.js 22.19 or
@@ -35,3 +51,35 @@ previous dashboard save in `$STATE_FILE.previous`. If a backup is interrupted,
 keep the adjacent `.manifest.json.work` directory with its manifest until
 the next successful backup. Native trading databases have a separate migration and recovery
 procedure. [Platform guide](https://github.com/XueHua-s/dsh_bybit_plugin#readme) · [中文说明](README.zh-CN.md)
+
+## Separate Demo files from older Profiles
+
+Demo defaults now use `$DSH_HOME/bybit-quant/demo/credentials.json` and
+`demo/state.json`, with `BYBIT_DEMO_API_KEY` and `BYBIT_DEMO_API_SECRET`.
+Missing Demo credentials does not prevent the plugin from loading. Explicit
+`credentialsFile`, `stateFile`, `apiKeyEnv` and `apiSecretEnv` settings still take
+precedence and must match the selected environment.
+
+Testnet keeps its original root paths and `BYBIT_API_KEY` / `BYBIT_API_SECRET`.
+When root files explicitly belong to another environment, Testnet uses
+`bybit-quant/testnet/`; its credential CLI and legacy OAuth CLI use that same
+target. Mainnet continues to use `bybit-quant/live/`. File credential commands
+accept `--env=demo`, `--env=testnet` or `--env=live`; the default is Testnet.
+
+Old files are preserved. A root credential pair marked `env: demo` can be read
+for Demo until a new Demo credential file exists. That marker does not establish
+the ownership of the adjacent dashboard history. State is reused automatically
+only when its own `env` or `environment` marker unambiguously matches the
+Profile. Loading reads the old source; the first subsequent dashboard write goes
+to the new environment target. It never copies over or edits the old source.
+Existing environment targets always win, including an intentionally empty
+credential file.
+
+Unmarked older state remains separate local simulation history. To open it,
+set the Profile's `stateFile` explicitly to that file's absolute path, for
+example `/absolute/path/to/legacy/state.json`, then use `quant_paper` with `action: status` to read the local simulation
+book and its retained trades. This does not import venue fills or establish a Demo account ledger.
+The explicit path is a normal writable dashboard state target; back it up before
+making changes if you need to preserve its original bytes. Contradictory or
+foreign environment markers are rejected instead of renaming or replacing the
+file. No legacy file is moved or assigned an environment by guesswork.

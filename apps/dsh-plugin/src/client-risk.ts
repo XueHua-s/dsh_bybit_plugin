@@ -5,7 +5,7 @@ import { RISK_PANEL_PATH, type RiskDashboard, type RiskEnvironment } from './ris
 export type PrepareEmergency = (environment: RiskEnvironment) => boolean
 
 export function emergencyDraft(environment: RiskEnvironment): string {
-  return `Request an emergency stop using quant_emergency_stop with environment "${environment}". Ask for the required one-time approval. Do not open or close positions.`
+  return `Request an emergency stop using quant_emergency_stop with environment "${environment}". Ask for the required one-time approval. Do not open or close positions.${environment === 'demo' ? ' Use only the separately configured Demo control path. Cancellation is limited to its configured managed-order scope; report pending or unknown outcomes honestly.' : ''}`
 }
 
 export function prepareRiskDraft(ctx: { get?: (name: 'uiWorkspace') => unknown }): PrepareEmergency {
@@ -152,6 +152,7 @@ export function riskPanel(react: Pick<typeof React, 'createElement' | 'useEffect
   }) {
     const [open, setOpen] = react.useState(false)
     const [refresh, refreshNow] = react.useState(0)
+    const [source, setSource] = react.useState<'account' | 'internal_paper'>('account')
     const [view, setView] = react.useState<RiskDashboard | 'unavailable' | null>(null)
     const [draftFallback, setDraftFallback] = react.useState<string | null>(null)
 
@@ -161,17 +162,24 @@ export function riskPanel(react: Pick<typeof React, 'createElement' | 'useEffect
       let timer: ReturnType<typeof setTimeout> | undefined
       async function observe() {
         try {
-          const response = await fetch(RISK_PANEL_PATH, {
-            credentials: 'same-origin',
-            cache: 'no-store',
-            redirect: 'error',
-            headers: { accept: 'application/json' },
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]),
-          })
+          const response = await fetch(
+            source === 'account' ? RISK_PANEL_PATH : `${RISK_PANEL_PATH}?environment=internal_paper`,
+            {
+              credentials: 'same-origin',
+              cache: 'no-store',
+              redirect: 'error',
+              headers: { accept: 'application/json' },
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]),
+            },
+          )
           if (!response.ok) throw new Error('risk_unavailable')
           const data = (await response.json()) as RiskDashboard
           if (
-            !['testnet', 'mainnet', 'internal_paper'].includes(data.environment) ||
+            !['demo', 'testnet', 'mainnet', 'internal_paper'].includes(data.environment) ||
+            !['demo', 'testnet', 'mainnet', 'internal_paper'].includes(data.accountEnvironment) ||
+            data.environment !== (source === 'account' ? data.accountEnvironment : 'internal_paper') ||
+            (data.environment === 'demo' &&
+              (!data.demoControl || !['unconfigured', 'unknown', 'available'].includes(data.demoControl.state))) ||
             (data.native !== null && data.native.environment !== data.environment)
           )
             throw new Error('risk_scope')
@@ -186,11 +194,12 @@ export function riskPanel(react: Pick<typeof React, 'createElement' | 'useEffect
         controller.abort()
         clearTimeout(timer)
       }
-    }, [open, refresh])
+    }, [open, refresh, source])
 
     const data = view !== 'unavailable' ? view : null
     const env = data?.environment
-    const environmentLabel = env === 'mainnet' ? 'envLive' : env === 'testnet' ? 'envTestnet' : 'riskPaper'
+    const environmentLabel =
+      env === 'mainnet' ? 'envLive' : env === 'testnet' ? 'envTestnet' : env === 'demo' ? 'envDemo' : 'riskPaper'
     return h(
       'details',
       {
@@ -203,6 +212,25 @@ export function riskPanel(react: Pick<typeof React, 'createElement' | 'useEffect
         'div',
         { className: 'bq-research-form' },
         data === null ? null : h('strong', null, t(environmentLabel)),
+        h(
+          'label',
+          null,
+          t('riskLedger'),
+          h(
+            'select',
+            {
+              value: source,
+              'aria-label': t('riskLedger'),
+              onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
+                setView(null)
+                setDraftFallback(null)
+                setSource(event.target.value === 'internal_paper' ? 'internal_paper' : 'account')
+              },
+            },
+            h('option', { value: 'account' }, t('riskSelectedAccount')),
+            h('option', { value: 'internal_paper' }, t('riskPaper')),
+          ),
+        ),
         h(
           'button',
           { type: 'button', className: 'bq-button', onClick: () => refreshNow((value) => value + 1) },
@@ -230,12 +258,59 @@ export function riskPanel(react: Pick<typeof React, 'createElement' | 'useEffect
                     },
                     t('riskApprovalButton'),
                   ),
-                  h('p', { className: 'bq-meta-label' }, t('riskApprovalHint')),
+                  h(
+                    'p',
+                    { className: 'bq-meta-label' },
+                    t(data.environment === 'demo' ? 'riskDemoApprovalHint' : 'riskApprovalHint'),
+                  ),
                   draftFallback === null
                     ? null
                     : h('p', { role: 'status' }, t('riskDraftUnavailable'), ' ', h('code', null, draftFallback)),
                 )
-              : h('p', { className: 'bq-meta-label' }, t('riskControlDisabled')),
+              : data.environment === 'demo'
+                ? null
+                : h('p', { className: 'bq-meta-label' }, t('riskControlDisabled')),
+            data.demoControl === null || data.demoControl === undefined
+              ? null
+              : h(
+                  'div',
+                  { className: 'bq-account-table' },
+                  h('h3', null, t('riskDemoControl')),
+                  h(
+                    'p',
+                    { className: 'bq-meta-label' },
+                    t(
+                      data.demoControl.state === 'available'
+                        ? 'riskDemoControlReady'
+                        : data.demoControl.state === 'unconfigured'
+                          ? 'riskDemoReadOnly'
+                          : 'riskDemoControlUnknown',
+                    ),
+                  ),
+                  data.demoControl.entry === null
+                    ? h('p', null, t('riskDemoPendingUnknown'))
+                    : h(
+                        'div',
+                        null,
+                        facts(
+                          [
+                            ['riskDemoMode', t(`riskDemoMode_${data.demoControl.entry.mode}`)],
+                            ['riskDemoPending', data.demoControl.entry.managed_pending],
+                            ['riskDemoOutsideScope', data.demoControl.entry.outside_native_scope],
+                            ['riskDemoOtherOrders', data.demoControl.entry.other_open_orders ?? '—'],
+                            ['riskDemoCancelOutcome', data.demoControl.entry.latest_cancel_outcome ?? '—'],
+                          ],
+                          t,
+                        ),
+                        data.demoControl.entry.cancellation_enabled
+                          ? null
+                          : h('p', { className: 'bq-meta-label' }, t('riskDemoCancellationDisabled')),
+                        h('p', { className: 'bq-meta-label' }, t('riskDemoCancellationReceipt')),
+                        data.demoControl.entry.latest_cancel_reasons.length === 0
+                          ? null
+                          : h('p', null, data.demoControl.entry.latest_cancel_reasons.join(' · ')),
+                      ),
+                ),
             data.native !== null
               ? observed(data.native, t)
               : h('p', { className: 'bq-meta-label' }, t('riskUnavailable')),

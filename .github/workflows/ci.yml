@@ -127,6 +127,11 @@ jobs:
           python/packages/quant-data/tests/test_native_protection.py
           python/packages/quant-data/tests/test_native_protection_migration.py
           python/apps/quant-engine/tests/test_native_protection_session.py
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_risk_fills_and_scope_use_its_reconciliation[postgres]'
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_control_api_has_separate_authority_and_durable_identity[postgres]'
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_stop_serializes_with_entry_and_is_scoped[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_stop_process.py::test_demo_stop_cancels_only_managed_orders_and_recovers_without_replay[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_stop_process.py::test_demo_stop_without_cancel_scope_reports_managed_pending[postgres]'
           python/apps/quant-engine/tests/test_paper_process.py::test_postgres_ownership_loss_fences_running_process_and_preserves_receipt
           'python/apps/quant-engine/tests/test_operator_telemetry.py::test_brokered_paper_process_exports_actual_native_order_observation[postgres]'
           python/apps/quant-engine/tests/test_bybit_operator_order.py::test_postgres_testnet_owner_freezes_and_recovers_original_native_fill

@@ -856,7 +856,7 @@ export interface components {
              * Environment
              * @enum {string}
              */
-            environment: "mainnet" | "testnet";
+            environment: "mainnet" | "testnet" | "demo";
             /** Events */
             events: components["schemas"]["NativeRiskEvent"][];
             exposure: components["schemas"]["ObservedRiskExposure"] | null;
@@ -1074,7 +1074,7 @@ export interface components {
             session_id: string;
         };
         /** @enum {string} */
-        VenueEnvironment: "testnet" | "mainnet";
+        VenueEnvironment: "testnet" | "mainnet" | "demo";
         /** VenueHistoryError */
         VenueHistoryError: {
             /**

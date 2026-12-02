@@ -222,12 +222,13 @@ window.__ModuleLoader__.load({
         h(InstrumentsPanel, { t }),
         h(ResearchPanel, { t }),
         h(StrategyCenter, { t }),
-        h(RiskPanel, { t, prepareEmergency: props.prepareEmergency }),
+        h(RiskPanel, { key: env, t, prepareEmergency: props.prepareEmergency }),
         h(SettingsPanel, { t }),
-        env === 'live' || env === 'testnet' || (env === 'demo' && profile?.demoObservationConfigured)
+        env === 'live' || env === 'testnet' || env === 'demo'
           ? h(ExchangeBookPanel, {
               key: env,
               environment: env === 'live' ? 'mainnet' : env,
+              configured: env === 'demo' ? profile?.demoObservationConfigured : undefined,
               t,
             })
           : null,

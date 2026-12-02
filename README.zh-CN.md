@@ -1,6 +1,8 @@
 # Bybit AI Quant
 
-**Bundle 1.5.2** 为六项技能补充了中英文使用说明，涵盖策略研究、回测、组合风险、市场分析、仓库审查和运维。普通研究任务包含独立反方评审。打开「Bybit → AI 研究团队」，按任务 ID 查看已冻结的提案、反方理由以及到期的价格观测。审批策略时，Python 引擎 0.2.1 重放样本外的原生成交，将扣费后的收益与现金及同预算固定做多比较，并核验封存的前向模拟记录。原生引擎会保留连续触发的账户保护原因，重启后仍可追溯。升级既有引擎数据库时，需要先备份并迁移至 0031，再启动账户进程。[安装包说明](apps/dsh-plugin/README.zh-CN.md) · [策略审批步骤](docs/runbooks/strategy-research-approval.md#record-and-approve)
+**Bundle 1.6.0** 的 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
+
+六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在「Bybit → AI 研究团队」中按任务 ID 打开研究，可查看冻结提案、独立反方理由和到期价格观测。引擎 0.3.0 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 在 BTCUSDT、ETHUSDT 四个不重叠测试期中，以声明的基础成本回放，等权选策组合平均每期 −0.89%，现金为 0%，同预算固定做多为 +1.72%。这批数据支持继续研究和模拟。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
@@ -36,7 +38,7 @@ Testnet 策略计划识别上涨、下跌、震荡、高波动、低波动、突
 
 研究 CLI 也可以采集和回放两个 USDT 永续合约的**统计套利配对**。用 `--pair-dataset ARCHIVE` 启动引擎后，可在策略中心运行配对并查看双腿、配对资格、拟合区间和残余敞口。研究数据库保留联合 Nautilus 轨迹，包括成交及逐腿资金费。[配对回放步骤](docs/runbooks/strategy-research-approval.md#replay-a-statistical-arbitrage-pair)
 
-打开「风控管理」可查看当前进程的策略限额、近期已对账敞口与风险事件。Demo 环境接入内部模拟进程后会显示合成账簿。日亏损使用 UTC 日首参考权益，回撤使用会话权益高水位。进程在保护状态下重启时仍可查看已保存的基准。缺少历史基准的旧会话会明确显示证据缺失。AI 模拟使用自己的限额。配置应急控制后，「准备紧急停止请求」会为当前环境准备 DSH 对话草稿。操作员发送草稿后，可审查本次操作的一次性审批。
+打开「风控管理」可查看当前进程的策略限额、近期已对账敞口与风险事件。Demo Profile 默认读取 Demo 账户；通过明确的「风险账本」选择可另看内部模拟，Demo 证据不可用时不会回落。内部模拟日亏损使用 UTC 日首参考权益，回撤使用会话权益高水位。进程在保护状态下重启时仍可查看已保存的基准。缺少历史基准的旧会话会明确显示证据缺失。AI 模拟使用自己的限额。配置应急控制后，「准备紧急停止请求」会为当前环境准备 DSH 对话草稿。操作员发送草稿后，可审查本次操作的一次性审批。
 
 打开「设置」可核对账户环境、交易标的、策略参数、风控限额与自动化配置。打开 Testnet 设置或完成 OAuth 后，插件自动核对可用测试资金和 API 权限。展开「API 权限详情」可查看交易所报告的权限及可选的 IP 绑定。账户和品种仍由原生签名预检校验。 [Testnet 账户核对](docs/runbooks/testnet-reconciliation-owner.md#check-the-oauth-key-and-funds)
 
@@ -152,6 +154,8 @@ Bybit 读取工具遇到交易所限流时返回 `rate_limited`，Host 在冷却
 `eval:paper` 让 DSH 后台模型调用真实 Python 内部模拟服务，通过临时数据库核对合成成交和原始回执恢复。[内部模拟评估](docs/runbooks/strategy-research-approval.md#evaluate-the-dsh-internal-paper-cycle)
 
 运行中的内部模拟会话每 60 秒刷新合成行情和决策证据，刷新后仍可按原请求查询成交回执。[内部模拟运行手册](docs/runbooks/paper-service.md)
+
+Demo 的账户卡片在未配置观察连接时仍显示明确状态。最近成交、成交历史和订单历史均为只读；不可观测与已确认无记录分别展示。Demo 停止另需 `demoEntryControlSocket`，不可复用 `demoObservationSocket`；当前所有者确认控制可用后，仍需本次 DSH 一次审批。未单独配置的撤单范围继续显示未完成或未知，不能视为全部已撤。结果不确定时读取 `quant_get_demo_observation`。[Demo 使用说明](docs/runbooks/demo-reconciliation-owner.md)
 
 ### 交易观察 API
 

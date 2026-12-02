@@ -91,6 +91,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/entry-control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Entry Control */
+        post: operations["entry_control_api_v1_demo_entry_control_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk */
+        get: operations["risk_api_v1_demo_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/status": {
         parameters: {
             query?: never;
@@ -100,6 +134,23 @@ export interface paths {
         };
         /** Status */
         get: operations["status_api_v1_demo_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/venue-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Venue History */
+        get: operations["venue_history_api_v1_demo_venue_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -167,6 +218,8 @@ export interface components {
         BookSource: "paper_native" | "paper_durable" | "demo_reconciliation" | "testnet_reconciliation" | "mainnet_reconciliation";
         /** @enum {string} */
         BookState: "pending" | "open" | "partial" | "conditional";
+        /** @enum {string} */
+        ClosedStatus: "Filled" | "Cancelled" | "Rejected" | "Deactivated";
         /**
          * CommandState
          * @enum {string}
@@ -192,6 +245,67 @@ export interface components {
             session_id: string;
             state: components["schemas"]["CommandState"];
         };
+        /** DemoControlError */
+        DemoControlError: {
+            /**
+             * Detail
+             * @enum {string}
+             */
+            detail: "authentication_required" | "observation_forbidden" | "invalid_request" | "entry_control_disabled" | "entry_control_forbidden" | "entry_control_conflict" | "entry_control_unavailable";
+        };
+        /** DemoEntryControlStatus */
+        DemoEntryControlStatus: {
+            /** Cancellation Enabled */
+            cancellation_enabled: boolean;
+            /** Control Enabled */
+            control_enabled: boolean;
+            /** Frozen */
+            frozen: boolean;
+            /** Latest Cancel Outcome */
+            latest_cancel_outcome: string | null;
+            /** Latest Cancel Reasons */
+            latest_cancel_reasons: string[];
+            /** Managed Pending */
+            managed_pending: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "open" | "freeze" | "stop";
+            /** Other Open Orders */
+            other_open_orders: number | null;
+            /** Outside Native Scope */
+            outside_native_scope: number;
+            /** Revision */
+            revision: number;
+        };
+        /** DemoEntryReceipt */
+        DemoEntryReceipt: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "freeze" | "stop";
+            /** Applied Revision */
+            applied_revision: number;
+            /**
+             * Entry Mode
+             * @enum {string}
+             */
+            entry_mode: "open" | "freeze" | "stop";
+            /** Entry Revision */
+            entry_revision: number;
+            /**
+             * Environment
+             * @default demo
+             * @constant
+             */
+            environment?: "demo";
+            /** Request Id */
+            request_id: string;
+            /** Session Id */
+            session_id: string;
+        };
         /** DemoObservationError */
         DemoObservationError: {
             /**
@@ -202,6 +316,7 @@ export interface components {
         };
         /** DemoOwnerStatus */
         DemoOwnerStatus: {
+            entry_control?: components["schemas"]["DemoEntryControlStatus"] | null;
             /**
              * Environment
              * @default demo
@@ -288,6 +403,119 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoricFill */
+        HistoricFill: {
+            /** Fee */
+            fee: string | null;
+            /** Fee Currency */
+            fee_currency: string | null;
+            /** Order Id */
+            order_id: string;
+            /** Price */
+            price: string;
+            /** Quantity */
+            quantity: string;
+            side: components["schemas"]["HistorySide"];
+            /** Symbol */
+            symbol: string;
+            /** Time Ms */
+            time_ms: number;
+            /** Trade Id */
+            trade_id: string;
+        };
+        /** HistoricOrder */
+        HistoricOrder: {
+            /** Filled Quantity */
+            filled_quantity: string;
+            /** Order Id */
+            order_id: string;
+            /** Price */
+            price: string | null;
+            /** Quantity */
+            quantity: string;
+            side: components["schemas"]["HistorySide"];
+            status: components["schemas"]["ClosedStatus"];
+            /** Symbol */
+            symbol: string;
+            /** Time Ms */
+            time_ms: number;
+        };
+        /** @enum {string} */
+        HistoryKind: "orders" | "fills";
+        /** @enum {string} */
+        HistorySide: "Buy" | "Sell";
+        /** NativeRiskEvent */
+        NativeRiskEvent: {
+            /** At Ms */
+            at_ms: number;
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "risk_rejection" | "emergency" | "authorization";
+            /** Symbol */
+            symbol: string | null;
+        };
+        /** NativeRiskObservation */
+        NativeRiskObservation: {
+            /** Capture Time Ms */
+            capture_time_ms: number;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "mainnet" | "testnet" | "demo";
+            /** Events */
+            events: components["schemas"]["NativeRiskEvent"][];
+            exposure: components["schemas"]["ObservedRiskExposure"] | null;
+            /** Generation */
+            generation: number;
+            limits: components["schemas"]["ObservedRiskLimits"] | null;
+            /** Protected */
+            protected: boolean;
+            /** Protection Reason */
+            protection_reason: string | null;
+            /** Reconciliation Complete */
+            reconciliation_complete: boolean;
+            /** Reconciliation Revision */
+            reconciliation_revision: number;
+            /** Session Id */
+            session_id: string;
+            /** Valuation Time Ms */
+            valuation_time_ms: number | null;
+        };
+        /** ObservedRiskExposure */
+        ObservedRiskExposure: {
+            /** Daily Loss Usdt */
+            daily_loss_usdt: string | null;
+            /** Drawdown Usdt */
+            drawdown_usdt: string | null;
+            /** Equity Usdt */
+            equity_usdt: string | null;
+            /** Gross Position Usdt */
+            gross_position_usdt: string;
+            /** Net Position Usdt */
+            net_position_usdt: string;
+            /** Position Count */
+            position_count: number;
+            /** Reserved Usdt */
+            reserved_usdt: string | null;
+        };
+        /** ObservedRiskLimits */
+        ObservedRiskLimits: {
+            /** Max Account Exposure Usdt */
+            max_account_exposure_usdt: string;
+            /** Max Daily Loss Fraction */
+            max_daily_loss_fraction: string;
+            /** Max Drawdown Fraction */
+            max_drawdown_fraction: string;
+            /** Max Leverage */
+            max_leverage: string;
+            /** Max Position Usdt */
+            max_position_usdt: string;
         };
         /** TradingAccount */
         TradingAccount: {
@@ -468,6 +696,38 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** @enum {string} */
+        VenueEnvironment: "testnet" | "mainnet" | "demo";
+        /** VenueHistoryError */
+        VenueHistoryError: {
+            /**
+             * Detail
+             * @enum {string}
+             */
+            detail: "authentication_required" | "observation_forbidden" | "invalid_request" | "unavailable";
+        };
+        /** VenueHistoryView */
+        VenueHistoryView: {
+            /** End Ms */
+            end_ms: number;
+            environment: components["schemas"]["VenueEnvironment"];
+            kind: components["schemas"]["HistoryKind"];
+            /** Next Page */
+            next_page: string | null;
+            /** Rows */
+            rows: (components["schemas"]["HistoricOrder"] | components["schemas"]["HistoricFill"])[];
+            /** Session Id */
+            session_id: string;
+            /**
+             * Source
+             * @constant
+             */
+            source: "bybit_history";
+            /** Start Ms */
+            start_ms: number;
+            /** Window Limit Reached */
+            window_limit_reached: boolean;
         };
         /** @enum {string} */
         VenueSide: "buy" | "sell";
@@ -755,9 +1015,151 @@ export interface operations {
             };
         };
     };
-    status_api_v1_demo_status_get: {
+    entry_control_api_v1_demo_entry_control_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Action
+                     * @enum {string}
+                     */
+                    action: "freeze" | "stop";
+                    /**
+                     * Environment
+                     * @constant
+                     */
+                    environment: "demo";
+                    /** Request Id */
+                    request_id: string;
+                    /** Session Id */
+                    session_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoEntryReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoControlError"];
+                };
+            };
+        };
+    };
+    risk_api_v1_demo_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeRiskObservation"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoObservationError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoObservationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoObservationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_demo_status_get: {
+        parameters: {
+            query?: {
+                include_entry_control?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -791,6 +1193,15 @@ export interface operations {
                     "application/json": components["schemas"]["DemoObservationError"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -798,6 +1209,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoObservationError"];
+                };
+            };
+        };
+    };
+    venue_history_api_v1_demo_venue_history_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["HistoryKind"];
+                start_ms: number;
+                end_ms: number;
+                page?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueHistoryView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueHistoryError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueHistoryError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueHistoryError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueHistoryError"];
                 };
             };
         };

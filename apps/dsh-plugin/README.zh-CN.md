@@ -8,6 +8,12 @@
 
 打开「Bybit → AI 研究团队」，按任务 ID 查看结果。1.5.1 的普通研究先冻结组合经理的提案和七份分析报告，第九位研究员读取这份快照，写出反方理由、价格阈值和观测期限。后续有符合时间要求的观测时，可以从面板打开来源任务。这里展示的是价格毛变动。策略能否进入交易审批，由研究 CLI 另行核对原生成交、费用、资金费和相对现金及固定敞口的净收益。
 
+## 查看 Demo 账户
+
+Demo Profile 的「风控管理」默认读取当前 Demo 账户。「风险账本 → 内部模拟盘」对应独立的合成账本，Demo 证据缺失时不会回落。在「账户与交易」刷新 Demo 账簿可核对最近成交，展开历史可查询订单或成交。不可观测与已确认无记录分别显示。
+
+Demo 观察连接只有只读权限。本机操作员须为同一 Demo 会话单独配置 `demoEntryControlSocket` 才能启用保护控制。「准备紧急停止请求」只生成对话草稿，发送后还需确认本次 DSH 审批。停止冻结新开仓，撤单仅限另行配置的托管范围。接受请求不代表订单已撤，未完成或未知的订单继续显示。此操作不会平仓。
+
 ## 备份仪表盘状态
 
 在已安装的 Bundle 目录中运行以下命令，Node.js 版本需为 22.19 或更高。将 `STATE_FILE` 设为 Host 状态文件的绝对路径，将 `BACKUP_FILE` 设为备份文件的目标路径。
@@ -18,3 +24,27 @@ npm run backup -- restore "${BACKUP_FILE}.manifest.json"
 ```
 
 省略 `BACKUP_FILE` 会保存到 `$STATE_FILE.bak`。恢复命令会先校验内容，再替换清单中记录的状态文件。面板上一次保存的内容位于 `$STATE_FILE.previous`。如果备份中断，请将清单与旁边的 `.manifest.json.work` 目录一起保留，直到下一次备份成功。原生交易数据库使用单独的迁移和恢复流程。[平台使用手册](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/README.zh-CN.md) · [English guide](README.md)
+
+## Demo 与旧 Profile 文件隔离
+
+Demo 新默认使用 `$DSH_HOME/bybit-quant/demo/credentials.json` 和
+`demo/state.json`，环境变量为 `BYBIT_DEMO_API_KEY` / `BYBIT_DEMO_API_SECRET`。
+缺少 Demo 凭证仍可加载插件。显式 `credentialsFile`、`stateFile`、`apiKeyEnv`
+和 `apiSecretEnv` 继续优先，且必须与所选环境一致。
+
+Testnet 保留原根路径及 `BYBIT_API_KEY` / `BYBIT_API_SECRET`。根文件有明确的
+其他环境归属时，Testnet 使用 `bybit-quant/testnet/`；凭证 CLI、旧 OAuth CLI
+与 Host 使用同一目标。Mainnet 仍用 `bybit-quant/live/`。文件凭证命令支持
+`--env=demo`、`--env=testnet`、`--env=live`，省略时为 Testnet。
+
+旧文件始终保留。根凭证自身标记 `env: demo` 时，在新 Demo 凭证文件建立前
+可只读使用；凭证标记不能证明旁边历史文件属于 Demo。状态只有自身的 `env`
+或 `environment` 明确且一致地匹配 Profile 才自动兼容：加载只读旧源，后续首次
+仪表盘写入落到新环境目标，不复制覆盖或修改旧源。已有新目标始终优先，刻意
+清空的新凭证文件也不会使旧凭证复活。
+
+未标记的旧状态保留为独立本机模拟历史。如需打开，在 Profile 中显式将
+`stateFile` 设为旧文件的绝对路径，例如 `/absolute/path/to/legacy/state.json`，
+再调用 `quant_paper`（`action: status`）读取本机模拟账簿及保留成交。这不会导入交易所成交，也不构成 Demo 账户账本。显式路径
+沿用正常可写状态文件语义；若需保留原字节，请在修改前备份。矛盾或跨环境标记
+会拒绝加载，不会把文件改名为损坏文件后替换。不自动移动旧文件或猜测其归属。

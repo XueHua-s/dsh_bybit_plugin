@@ -1,3 +1,4 @@
+import { environmentDirectory } from './environment-storage.js'
 import { rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -46,7 +47,7 @@ export class BybitOAuth {
   ) {
     if (env !== 'testnet' && env !== 'live') throw new Error('Unsupported Bybit OAuth environment')
     this.env = env
-    this.directory = env === 'live' ? join(directory, 'live') : directory
+    this.directory = environmentDirectory(directory, env)
     this.callbackFile = join(this.directory, 'oauth-callback.json')
     this.initFile = join(this.directory, 'oauth-init.json')
     this.tokenFile = join(this.directory, 'oauth-token.json')

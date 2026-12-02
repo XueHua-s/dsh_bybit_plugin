@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T19:18:22.660Z",
+    "timestamp": "2026-12-02T21:20:38.985Z",
     "tools": {
       "components": [
         {
@@ -16,25 +16,25 @@
     "component": {
       "type": "application",
       "name": "bybit-ai-quant-workspace",
-      "version": "1.5.2",
-      "purl": "pkg:npm/bybit-ai-quant-workspace@1.5.2",
-      "bom-ref": "pkg:npm/bybit-ai-quant-workspace@1.5.2"
+      "version": "1.6.0",
+      "purl": "pkg:npm/bybit-ai-quant-workspace@1.6.0",
+      "bom-ref": "pkg:npm/bybit-ai-quant-workspace@1.6.0"
     }
   },
   "components": [
     {
       "type": "library",
       "name": "@bybit-quant/dsh-plugin",
-      "version": "1.5.2",
-      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.5.2",
-      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.5.2"
+      "version": "1.6.0",
+      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0",
+      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0"
     },
     {
       "type": "library",
       "name": "@bybit-quant/quant-api-client",
-      "version": "0.1.0",
-      "purl": "pkg:npm/%40bybit-quant/quant-api-client@0.1.0",
-      "bom-ref": "pkg:npm/%40bybit-quant/quant-api-client@0.1.0"
+      "version": "0.2.0",
+      "purl": "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
+      "bom-ref": "pkg:npm/%40bybit-quant/quant-api-client@0.2.0"
     },
     {
       "type": "library",
@@ -1663,9 +1663,9 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.5.2",
+      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0",
       "dependsOn": [
-        "pkg:npm/%40bybit-quant/quant-api-client@0.1.0",
+        "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
         "pkg:npm/%40bybit-quant/quant-contracts@1.0.0",
         "pkg:npm/%40cyclonedx/cyclonedx-npm@7.0.1",
         "pkg:npm/%40rgrove/parse-xml@5.2.0",
@@ -1682,7 +1682,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/%40bybit-quant/quant-api-client@0.1.0",
+      "ref": "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
       "dependsOn": [
         "pkg:npm/%40cyclonedx/cyclonedx-npm@7.0.1",
         "pkg:npm/%40types/node@22.20.5",
@@ -1845,7 +1845,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/bybit-ai-quant-workspace@1.5.2",
+      "ref": "pkg:npm/bybit-ai-quant-workspace@1.6.0",
       "dependsOn": [
         "pkg:npm/%40cyclonedx/cyclonedx-npm@7.0.1",
         "pkg:npm/%40types/node@22.20.5",

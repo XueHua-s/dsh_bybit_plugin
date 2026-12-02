@@ -2,13 +2,25 @@ import type { components, paths } from './generated/demo-paths.js'
 import type { ClientFailure, ClientOptions, RequestOptions } from './index.js'
 import { createTransport, localBaseUrl, TransportError } from './transport.js'
 import { validateResponse } from './validation.js'
+import { validRiskClock, type NativeRiskObservation } from './native-risk.js'
+import {
+  matchesVenueHistory,
+  venueHistoryParams,
+  type VenueHistoryQuery,
+  type VenueHistoryView,
+} from './venue-history.js'
 
 export type DemoOwnerStatus = components['schemas']['DemoOwnerStatus']
 export type DemoTradingBook = components['schemas']['DemoTradingBook']
 export type DemoCommand = components['schemas']['DemoCommand']
-type DemoObservation<T> = { ok: true; status: 200; data: T } | ClientFailure
-type Schema = 'DemoOwnerStatus' | 'DemoTradingBook' | 'DemoCommand'
+export type DemoObservation<T> = { ok: true; status: 200; data: T } | ClientFailure
+type Responses = components['schemas'] & {
+  NativeRiskObservation: NativeRiskObservation
+  VenueHistoryView: VenueHistoryView
+}
+type Schema = 'DemoOwnerStatus' | 'DemoTradingBook' | 'DemoCommand' | 'NativeRiskObservation' | 'VenueHistoryView'
 type Options = Pick<ClientOptions, 'fetch' | 'serviceCapability'> & { baseUrl: string; sessionId: string }
+const currentCapture = (at: number) => at <= Date.now() + 1000 && Date.now() - at <= 30_000
 
 /** Read one protected Demo owner with only its same-user observation capability. */
 export function createDemoReadClient(options: Options) {
@@ -22,11 +34,14 @@ export function createDemoReadClient(options: Options) {
     schema: T,
     { signal }: RequestOptions,
     requestId?: string,
-  ): Promise<DemoObservation<components['schemas'][T]>> {
+    query?: URLSearchParams,
+  ): Promise<DemoObservation<Responses[T]>> {
     if (!serviceCapability) return { ok: false, code: 'capability_unavailable' }
     try {
       const endpoint = requestId === undefined ? path : path.replace('{request_id}', encodeURIComponent(requestId))
-      const response = await transport.fetch(new Request(new URL(endpoint, origin), signal ? { signal } : {}), {
+      const url = new URL(endpoint, origin)
+      if (query !== undefined) url.search = query.toString()
+      const response = await transport.fetch(new Request(url, signal ? { signal } : {}), {
         origin,
         capability: serviceCapability,
       })
@@ -39,9 +54,13 @@ export function createDemoReadClient(options: Options) {
               ? 'forbidden'
               : status === 404
                 ? 'not_found'
-                : status === 503
-                  ? 'unavailable'
-                  : 'http_error'
+                : status === 409
+                  ? 'conflict'
+                  : status === 422
+                    ? 'invalid_request'
+                    : status === 503
+                      ? 'unavailable'
+                      : 'http_error'
         return { ok: false, status, code }
       }
       const value: unknown = await response.json()
@@ -70,10 +89,19 @@ export function createDemoReadClient(options: Options) {
 
   return {
     async status(options: RequestOptions = {}): Promise<DemoObservation<DemoOwnerStatus>> {
-      const result = await read('/api/v1/demo/status', 'DemoOwnerStatus', options)
+      const result = await read(
+        '/api/v1/demo/status',
+        'DemoOwnerStatus',
+        options,
+        undefined,
+        new URLSearchParams({ include_entry_control: 'true' }),
+      )
+      const entry = result.ok ? result.data.entry_control : null
       if (
         result.ok &&
         (result.data.protected !== true ||
+          (entry != null &&
+            (entry.frozen !== (entry.mode !== 'open') || (entry.cancellation_enabled && !entry.control_enabled))) ||
           (result.data.ready &&
             (!result.data.private_stream_healthy ||
               result.data.queued_events !== 0 ||
@@ -91,11 +119,30 @@ export function createDemoReadClient(options: Options) {
         result.ok &&
         (result.data.protected !== true ||
           result.data.source !== 'demo_reconciliation' ||
-          result.data.valuation_time_ms > result.data.capture_time_ms)
+          result.data.valuation_time_ms > result.data.capture_time_ms ||
+          result.data.capture_time_ms - result.data.valuation_time_ms > 30_000 ||
+          !currentCapture(result.data.capture_time_ms))
       ) {
         return { ok: false, status: 200, code: 'invalid_response' }
       }
       return result
+    },
+    async risk(options: RequestOptions = {}): Promise<DemoObservation<NativeRiskObservation>> {
+      const result = await read('/api/v1/demo/risk', 'NativeRiskObservation', options)
+      return result.ok && (!validRiskClock(result.data) || !currentCapture(result.data.capture_time_ms))
+        ? { ok: false, status: 200, code: 'invalid_response' }
+        : result
+    },
+    async venueHistory(
+      query: VenueHistoryQuery,
+      options: RequestOptions = {},
+    ): Promise<DemoObservation<VenueHistoryView>> {
+      const params = venueHistoryParams(query)
+      if (params === null) return { ok: false, code: 'invalid_request' }
+      const result = await read('/api/v1/demo/venue-history', 'VenueHistoryView', options, undefined, params)
+      return result.ok && !matchesVenueHistory(result.data, query)
+        ? { ok: false, status: 200, code: 'invalid_response' }
+        : result
     },
     command(requestId: string, options: RequestOptions = {}): Promise<DemoObservation<DemoCommand>> {
       return receipt('/api/v1/demo/commands/{request_id}', requestId, options)

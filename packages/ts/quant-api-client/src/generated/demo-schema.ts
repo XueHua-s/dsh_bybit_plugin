@@ -23,6 +23,15 @@ export const schema = {
         ],
         "type": "string"
       },
+      "ClosedStatus": {
+        "enum": [
+          "Filled",
+          "Cancelled",
+          "Rejected",
+          "Deactivated"
+        ],
+        "type": "string"
+      },
       "CommandState": {
         "enum": [
           "admitted",
@@ -96,6 +105,188 @@ export const schema = {
         "title": "DemoCommand",
         "type": "object"
       },
+      "DemoControlError": {
+        "properties": {
+          "detail": {
+            "enum": [
+              "authentication_required",
+              "observation_forbidden",
+              "invalid_request",
+              "entry_control_disabled",
+              "entry_control_forbidden",
+              "entry_control_conflict",
+              "entry_control_unavailable"
+            ],
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "DemoControlError",
+        "type": "object"
+      },
+      "DemoEntryControlStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "cancellation_enabled": {
+            "title": "Cancellation Enabled",
+            "type": "boolean"
+          },
+          "control_enabled": {
+            "title": "Control Enabled",
+            "type": "boolean"
+          },
+          "frozen": {
+            "title": "Frozen",
+            "type": "boolean"
+          },
+          "latest_cancel_outcome": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Cancel Outcome"
+          },
+          "latest_cancel_reasons": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Latest Cancel Reasons",
+            "type": "array"
+          },
+          "managed_pending": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Managed Pending",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "open",
+              "freeze",
+              "stop"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "other_open_orders": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Open Orders"
+          },
+          "outside_native_scope": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Outside Native Scope",
+            "type": "integer"
+          },
+          "revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "control_enabled",
+          "cancellation_enabled",
+          "mode",
+          "frozen",
+          "revision",
+          "managed_pending",
+          "outside_native_scope",
+          "other_open_orders",
+          "latest_cancel_outcome",
+          "latest_cancel_reasons"
+        ],
+        "title": "DemoEntryControlStatus",
+        "type": "object"
+      },
+      "DemoEntryReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "freeze",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "applied_revision": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Applied Revision",
+            "type": "integer"
+          },
+          "entry_mode": {
+            "enum": [
+              "open",
+              "freeze",
+              "stop"
+            ],
+            "title": "Entry Mode",
+            "type": "string"
+          },
+          "entry_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Entry Revision",
+            "type": "integer"
+          },
+          "environment": {
+            "const": "demo",
+            "default": "demo",
+            "title": "Environment",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "action",
+          "applied_revision",
+          "entry_mode",
+          "entry_revision"
+        ],
+        "title": "DemoEntryReceipt",
+        "type": "object"
+      },
       "DemoObservationError": {
         "properties": {
           "detail": {
@@ -118,6 +309,16 @@ export const schema = {
       "DemoOwnerStatus": {
         "additionalProperties": false,
         "properties": {
+          "entry_control": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoEntryControlStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "environment": {
             "const": "demo",
             "default": "demo",
@@ -395,6 +596,435 @@ export const schema = {
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoricFill": {
+        "additionalProperties": false,
+        "properties": {
+          "fee": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,32}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee"
+          },
+          "fee_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9]{1,24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Currency"
+          },
+          "order_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^[0-9]{1,32}(\\.[0-9]{1,24})?$",
+            "title": "Price",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^[0-9]{1,32}(\\.[0-9]{1,24})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/HistorySide"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "time_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Time Ms",
+            "type": "integer"
+          },
+          "trade_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Trade Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "symbol",
+          "side",
+          "time_ms",
+          "quantity",
+          "price",
+          "trade_id",
+          "fee",
+          "fee_currency"
+        ],
+        "title": "HistoricFill",
+        "type": "object"
+      },
+      "HistoricOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "filled_quantity": {
+            "pattern": "^[0-9]{1,32}(\\.[0-9]{1,24})?$",
+            "title": "Filled Quantity",
+            "type": "string"
+          },
+          "order_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,32}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "quantity": {
+            "pattern": "^[0-9]{1,32}(\\.[0-9]{1,24})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/HistorySide"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClosedStatus"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "time_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Time Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "symbol",
+          "side",
+          "time_ms",
+          "quantity",
+          "price",
+          "filled_quantity",
+          "status"
+        ],
+        "title": "HistoricOrder",
+        "type": "object"
+      },
+      "HistoryKind": {
+        "enum": [
+          "orders",
+          "fills"
+        ],
+        "type": "string"
+      },
+      "HistorySide": {
+        "enum": [
+          "Buy",
+          "Sell"
+        ],
+        "type": "string"
+      },
+      "NativeRiskEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "At Ms",
+            "type": "integer"
+          },
+          "code": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "risk_rejection",
+              "emergency",
+              "authorization"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9]{1,24}USDT$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          }
+        },
+        "required": [
+          "at_ms",
+          "kind",
+          "code",
+          "symbol"
+        ],
+        "title": "NativeRiskEvent",
+        "type": "object"
+      },
+      "NativeRiskObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "capture_time_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Capture Time Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "enum": [
+              "mainnet",
+              "testnet",
+              "demo"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/NativeRiskEvent"
+            },
+            "maxItems": 20,
+            "title": "Events",
+            "type": "array"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedRiskExposure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedRiskLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "protection_reason": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protection Reason"
+          },
+          "reconciliation_complete": {
+            "title": "Reconciliation Complete",
+            "type": "boolean"
+          },
+          "reconciliation_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Reconciliation Revision",
+            "type": "integer"
+          },
+          "session_id": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "valuation_time_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Time Ms"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "generation",
+          "reconciliation_revision",
+          "capture_time_ms",
+          "valuation_time_ms",
+          "protected",
+          "protection_reason",
+          "reconciliation_complete",
+          "limits",
+          "exposure",
+          "events"
+        ],
+        "title": "NativeRiskObservation",
+        "type": "object"
+      },
+      "ObservedRiskExposure": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_loss_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Loss Usdt"
+          },
+          "drawdown_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawdown Usdt"
+          },
+          "equity_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Usdt"
+          },
+          "gross_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Gross Position Usdt",
+            "type": "string"
+          },
+          "net_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Net Position Usdt",
+            "type": "string"
+          },
+          "position_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Position Count",
+            "type": "integer"
+          },
+          "reserved_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Usdt"
+          }
+        },
+        "required": [
+          "position_count",
+          "gross_position_usdt",
+          "net_position_usdt",
+          "reserved_usdt",
+          "equity_usdt",
+          "daily_loss_usdt",
+          "drawdown_usdt"
+        ],
+        "title": "ObservedRiskExposure",
+        "type": "object"
+      },
+      "ObservedRiskLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "max_account_exposure_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Account Exposure Usdt",
+            "type": "string"
+          },
+          "max_daily_loss_fraction": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Daily Loss Fraction",
+            "type": "string"
+          },
+          "max_drawdown_fraction": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Drawdown Fraction",
+            "type": "string"
+          },
+          "max_leverage": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Leverage",
+            "type": "string"
+          },
+          "max_position_usdt": {
+            "pattern": "^-?(0|[1-9][0-9]{0,64})(\\.[0-9]{1,36})?$",
+            "title": "Max Position Usdt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_position_usdt",
+          "max_leverage",
+          "max_daily_loss_fraction",
+          "max_drawdown_fraction",
+          "max_account_exposure_usdt"
+        ],
+        "title": "ObservedRiskLimits",
         "type": "object"
       },
       "TradingAccount": {
@@ -1170,6 +1800,110 @@ export const schema = {
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VenueEnvironment": {
+        "enum": [
+          "testnet",
+          "mainnet",
+          "demo"
+        ],
+        "type": "string"
+      },
+      "VenueHistoryError": {
+        "properties": {
+          "detail": {
+            "enum": [
+              "authentication_required",
+              "observation_forbidden",
+              "invalid_request",
+              "unavailable"
+            ],
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "VenueHistoryError",
+        "type": "object"
+      },
+      "VenueHistoryView": {
+        "additionalProperties": false,
+        "properties": {
+          "end_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/VenueEnvironment"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HistoryKind"
+          },
+          "next_page": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Page"
+          },
+          "rows": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/HistoricOrder"
+                },
+                {
+                  "$ref": "#/components/schemas/HistoricFill"
+                }
+              ]
+            },
+            "maxItems": 25,
+            "title": "Rows",
+            "type": "array"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "bybit_history",
+            "title": "Source",
+            "type": "string"
+          },
+          "start_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "window_limit_reached": {
+            "title": "Window Limit Reached",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "source",
+          "kind",
+          "start_ms",
+          "end_ms",
+          "rows",
+          "next_page",
+          "window_limit_reached"
+        ],
+        "title": "VenueHistoryView",
         "type": "object"
       },
       "VenueSide": {

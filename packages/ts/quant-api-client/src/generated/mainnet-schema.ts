@@ -1639,7 +1639,8 @@ export const schema = {
           "environment": {
             "enum": [
               "mainnet",
-              "testnet"
+              "testnet",
+              "demo"
             ],
             "title": "Environment",
             "type": "string"
@@ -2597,7 +2598,8 @@ export const schema = {
       "VenueEnvironment": {
         "enum": [
           "testnet",
-          "mainnet"
+          "mainnet",
+          "demo"
         ],
         "type": "string"
       },

@@ -21,7 +21,7 @@ from quant_execution.bybit_venue_history import (
     history_identity,
 )
 
-type VenueEnvironment = Literal["testnet", "mainnet"]
+type VenueEnvironment = Literal["testnet", "mainnet", "demo"]
 type HistoryRead = Callable[["VenueHistoryQuery"], Awaitable["VenueHistoryView"]]
 _Time = Annotated[int, Field(gt=0, le=2**53 - 1)]
 _Opaque = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]{1,128}$")]

@@ -145,7 +145,27 @@ try {
   })
   await demo.settle()
   assert.ok(demo.summary().includes('100 USD') && demo.summary().includes(en.envDemo))
-  assert.ok(!demo.summary().includes(en.exchangeFills))
+  assert.ok(demo.summary().includes(en.exchangeFills) && demo.summary().includes(en.exchangeFillUnavailable))
+  demo.check()
+  demo.render()
+  demo.requests.at(-1)!.respond({
+    ok: true,
+    data: { ...book().data, environment: 'demo', source: 'demo_reconciliation', recent_fills: [] },
+  })
+  await demo.settle()
+  assert.ok(demo.summary().includes(en.exchangeNoFills) && !demo.summary().includes(en.exchangeFillUnavailable))
+  demo.check()
+  demo.render()
+  demo.requests
+    .at(-1)!
+    .respond({ ok: true, data: { ...book().data, environment: 'demo', source: 'demo_reconciliation' } })
+  await demo.settle()
+  assert.ok(demo.summary().includes('filled-order-fixture'))
+  demo.check()
+  demo.render()
+  demo.requests.at(-1)!.respond({ detail: 'missing market valuation' }, 503)
+  await demo.settle()
+  assert.ok(demo.summary().includes(en.exchangeBookUnavailable) && !demo.summary().includes(en.exchangeNoFills))
   demo.unmount()
   console.log(
     'ok exchange book: isolated owner, read-only refresh, exact amounts, protected state, fill history and expiry',

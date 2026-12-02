@@ -184,10 +184,10 @@ def _launch(args: argparse.Namespace, environment: Environment, path: Path) -> N
     )
     if action is not None and not args.native_symbol:
         raise ValueError("native symbol required for an approved action")
-    if environment == "demo" and (
-        args.entry_control_socket is not None or len(args.native_symbol) != int(action is not None)
-    ):
+    if environment == "demo" and len(args.native_symbol) != int(action is not None):
         raise ValueError("invalid Demo owner scope")
+    if args.stop_symbol and (environment != "demo" or args.entry_control_socket is None):
+        raise ValueError("Demo stop symbols require separate protective control")
 
     record = _operator_credentials(args, environment, path)
     command: list[str] = []
@@ -209,6 +209,8 @@ def _launch(args: argparse.Namespace, environment: Environment, path: Path) -> N
             command.append(f"{flag}={value}")
     for symbol in args.native_symbol:
         command.append(f"--native-symbol={symbol}")
+    for symbol in args.stop_symbol:
+        command.append(f"--stop-symbol={symbol}")
 
     frames = [("--credentials-fd", record.frame(accept_testnet_oauth_scopes=args.accept_testnet_oauth_scopes))]
     if action is not None and grant is not None:
@@ -261,7 +263,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     start.add_argument("--account-ref", required=True)
     start.add_argument("--status-capability-socket", type=Path, required=True)
     start.add_argument("--status-port", type=int)
-    start.add_argument("--entry-control-socket", type=Path, help="optional Testnet entry control capability")
+    start.add_argument("--entry-control-socket", type=Path, help="optional separate Testnet or Demo protective control")
+    start.add_argument("--stop-symbol", action="append", default=[], help="Demo managed-order cancellation scope only")
     start.add_argument("--native-symbol", action="append", default=[])
     start.add_argument("--reconcile-interval", type=float)
     start.add_argument("--telemetry-port", type=int)

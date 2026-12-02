@@ -312,7 +312,8 @@
           "environment": {
             "enum": [
               "mainnet",
-              "testnet"
+              "testnet",
+              "demo"
             ],
             "title": "Environment",
             "type": "string"
@@ -3375,7 +3376,8 @@
       "VenueEnvironment": {
         "enum": [
           "testnet",
-          "mainnet"
+          "mainnet",
+          "demo"
         ],
         "type": "string"
       },

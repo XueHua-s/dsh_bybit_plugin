@@ -96,7 +96,7 @@ async function verifyAccountView() {
   }
   assert.deepEqual(await tools.get('quant_stop_trading')?.execute({ environment: 'demo' }, {}), {
     ok: false,
-    code: 'invalid_arguments',
+    code: 'demo_control_disabled',
   })
   assert.deepEqual(await tools.get('quant_get_demo_order')?.execute({ request_id: 'unknown-fixture' }, {}), {
     ok: false,

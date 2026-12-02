@@ -15,15 +15,21 @@
  * the same path the plugin reads when the profile config has no apiKey/apiSecret.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { environmentDirectory } from '../src/lib/environment-storage.ts'
 import { readBybitPrivateObject, writeBybitPrivateObject } from '../src/lib/bybit-private-json.ts'
 
 const home =
   process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
-const file = join(home, 'bybit-quant', 'credentials.json')
-const argumentsList = process.argv.slice(2).filter((value) => value !== '--')
+const raw = process.argv.slice(2).filter((value) => value !== '--')
+const envArg = raw.find((value) => value.startsWith('--env='))?.slice('--env='.length) ?? 'testnet'
+if (envArg !== 'testnet' && envArg !== 'demo' && envArg !== 'live')
+  throw new Error('--env must be testnet, demo or live')
+const root = join(home, 'bybit-quant')
+const file = join(environmentDirectory(root, envArg), 'credentials.json')
+const argumentsList = raw.filter((value) => !value.startsWith('--env='))
 const field = argumentsList[0] ?? 'status'
 const useStdin = argumentsList.includes('--stdin')
 
@@ -45,11 +51,20 @@ function presence(value: unknown): string {
 }
 
 if (argumentsList.length > 1 && !(argumentsList.length === 2 && (field === 'key' || field === 'secret') && useStdin)) {
-  console.error('Usage: credentials key|secret [--stdin] | status | clear')
+  console.error('Usage: credentials [--env=testnet|demo|live] key|secret [--stdin] | status | clear')
   process.exit(1)
 }
 
-const document = readBybitPrivateObject(file) ?? {}
+const primary = readBybitPrivateObject(file)
+let legacy: Record<string, unknown> | undefined
+if (!existsSync(file) && file !== join(root, 'credentials.json') && envArg !== 'live') {
+  try {
+    legacy = readBybitPrivateObject(join(root, 'credentials.json'))
+  } catch {
+    /* An unselected old source is optional. */
+  }
+}
+const document = primary ?? (legacy?.env === envArg ? legacy : {})
 if (field === 'status') {
   console.log(`file     ${file}`)
   console.log(`apiKey   ${presence(document.apiKey)}`)
@@ -59,6 +74,10 @@ if (field === 'status') {
     `env      ${environment === 'testnet' || environment === 'demo' || environment === 'live' ? environment : '(unspecified)'}`,
   )
   process.exit(0)
+}
+
+if (document.env !== undefined && document.env !== envArg) {
+  throw new Error('Refusing to replace a Bybit credentials file for a different environment')
 }
 
 if (field === 'clear') {
@@ -82,6 +101,7 @@ if (/\s/.test(value)) {
   process.exit(1)
 }
 
+document.env = envArg
 if (field === 'key') document.apiKey = value
 else document.apiSecret = value
 

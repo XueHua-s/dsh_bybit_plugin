@@ -86,6 +86,7 @@ export function tradingSchema(
     | 'DemoTradingBook'
     | 'DemoOwnerStatus'
     | 'DemoCommand'
+    | 'DemoEntryReceipt'
     | 'MainnetTradingBook'
     | 'MainnetOwnerStatus'
     | 'MainnetGranted'

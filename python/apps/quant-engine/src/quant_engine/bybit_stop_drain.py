@@ -9,13 +9,13 @@ from quant_data.native_cancel import NativeCancelStore
 from quant_data.native_entry_control import EntryControlState, EntryMode
 from quant_data.order_report import WORKING_ORDER_STATES
 from quant_data.reconciliation_store import ReconciliationRecord
-from quant_execution.bybit_http_provider import BybitReadOnlyProvider
+from quant_execution.bybit_http_provider import BybitDemoReconciliationReader, BybitReadOnlyProvider
 
 from .bybit_entry_gate import BybitEntryGate
 from .bybit_operator_cancel import CancelRuntime, OperatorCancel, OperatorCancelExecution
 from .bybit_operator_frame import OperatorReceipt
 from .bybit_private_stream import BybitPrivateStream
-from .bybit_session import BybitSession
+from .bybit_session import BybitAccountSession
 
 _OPEN = frozenset({CommandState.ACCEPTED, CommandState.PARTIALLY_FILLED})
 _ATTEMPT_WINDOW_NS = 30_000_000_000
@@ -35,7 +35,9 @@ class StopDrainFacts(TypedDict):
 class BybitStopDrain:
     """Cancel at most one outstanding audited order per reconciliation turn."""
 
-    def __init__(self, gate: BybitEntryGate, session: BybitSession, store: NativeCancelStore) -> None:
+    def __init__(self, gate: BybitEntryGate, session: BybitAccountSession, store: NativeCancelStore) -> None:
+        if session.binding().environment not in ("testnet", "demo"):
+            raise ValueError("native stop environment invalid")
         self._gate = gate
         self._session = session
         self._store = store
@@ -70,7 +72,7 @@ class BybitStopDrain:
         snapshot: ReconciliationRecord | None,
         stream: BybitPrivateStream,
         native: CancelRuntime,
-        provider: BybitReadOnlyProvider,
+        provider: BybitReadOnlyProvider | BybitDemoReconciliationReader,
         symbols: tuple[str, ...],
         *,
         stopping: Callable[[], bool],
@@ -88,7 +90,10 @@ class BybitStopDrain:
             if self._store.lookup(request_id, row.id) is not None:
                 continue
             self._last_target = row.id
-            action = OperatorCancel(request_id, row.id, time_ns() + _ATTEMPT_WINDOW_NS)
+            environment = self._session.binding().environment
+            if environment not in ("testnet", "demo"):
+                raise ValueError("native stop environment invalid")
+            action = OperatorCancel(request_id, row.id, time_ns() + _ATTEMPT_WINDOW_NS, environment=environment)
             execution = OperatorCancelExecution(
                 action, self._session, self._store, cancel_window=lambda: self._gate.stop_window(state)
             )

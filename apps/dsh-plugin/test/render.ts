@@ -159,7 +159,14 @@ assert.ok(
   'settings mount independently of the candle snapshot',
 )
 assert.ok(live.includes('exchangeBookInitial') && !live.includes('exchangeTotalEquity'))
-assert.ok(!populated.includes('exchangeBookTitle'), 'Demo cannot request a signed exchange book')
+assert.ok(populated.includes('exchangeBookTitle'), 'Demo keeps its read-only account entry visible')
+const unconfiguredDemo = render({
+  data: { ...snapshot(), demoObservationConfigured: false },
+  error: null,
+  at: Date.now(),
+})
+assert.ok(unconfiguredDemo.includes('exchangeBookTitle') && unconfiguredDemo.includes('exchangeBookDisabled'))
+assert.ok(!unconfiguredDemo.includes('exchangeTotalEquity'), 'unconfigured Demo does not invent balances or fills')
 assert.ok(populated.includes('bq-root'), 'panel root is missing')
 assert.ok(populated.includes('64,321'), 'last price is not rendered')
 assert.ok(populated.includes('bq-up') || populated.includes('bq-down'), 'change tone class is missing')

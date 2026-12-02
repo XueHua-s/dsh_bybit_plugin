@@ -3,17 +3,20 @@
 from collections.abc import Callable
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from quant_data.commands import CommandRecord, CommandState, decimal_text
 
+from .bybit_demo_control import DemoEntryControlStatus, DemoEntryReceipt, DemoEntryRequest, register_demo_control
 from .bybit_status_api import Counter, Opaque
 from .local_http_auth import authorize_local_capability
+from .native_risk_observation import NativeRiskObservation
 from .paper_config import Capability
 from .trading_observation import DemoTradingBook
 from .trading_read_api import TradingEventRead, register_trading_reads
 from .trading_read_models import TradingReadStatus
+from .venue_history import HistoryRead, register_venue_history
 
 
 class DemoOwnerStatus(BaseModel):
@@ -31,6 +34,7 @@ class DemoOwnerStatus(BaseModel):
     reconciliation_complete: bool | None
     reconciliation_failed: bool
     reconciliation_latency_ms: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None
+    entry_control: DemoEntryControlStatus | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class DemoObservationError(BaseModel):
@@ -58,7 +62,17 @@ def create_demo_status_app(
     read_cancellation: Callable[[str], CommandRecord | None],
     *,
     read_events: TradingEventRead | None = None,
+    read_risk: Callable[[], NativeRiskObservation] | None = None,
+    read_venue_history: HistoryRead | None = None,
+    control_capability: Capability | None = None,
+    change_entry: Callable[[DemoEntryRequest], DemoEntryReceipt] | None = None,
 ) -> FastAPI:
+    if control_capability is not None and (
+        control_capability.session_id != capability.session_id
+        or control_capability.token == capability.token
+        or control_capability.scopes != frozenset({"control"})
+    ):
+        raise ValueError("Demo protective capability must be separately scoped")
     app = FastAPI(
         title="Bybit Quant Demo Observation", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None
     )
@@ -72,16 +86,22 @@ def create_demo_status_app(
     errors: dict[int | str, dict[str, object]] = {code: {"model": DemoObservationError} for code in (401, 403, 503)}
 
     @app.get("/api/v1/demo/status", dependencies=[Depends(observe)], responses=errors)
-    async def status() -> DemoOwnerStatus:
+    async def status(include_entry_control: Annotated[bool, Query()] = False) -> DemoOwnerStatus:
         try:
-            return read_status()
+            result = read_status()
+            if result.session_id != capability.session_id:
+                raise ValueError("Demo status scope invalid")
+            return result if include_entry_control else result.model_copy(update={"entry_control": None})
         except Exception:  # noqa: BLE001 - preserve the fixed operator error contract
             raise HTTPException(503, "unavailable") from None
 
     @app.get("/api/v1/demo/book", dependencies=[Depends(observe)], responses=errors)
     async def book() -> DemoTradingBook:
         try:
-            return read_book()
+            result = read_book()
+            if result.session_id != capability.session_id:
+                raise ValueError("Demo book scope invalid")
+            return result
         except Exception:  # noqa: BLE001 - no account, transport or database details leave this boundary
             raise HTTPException(503, "unavailable") from None
 
@@ -99,6 +119,20 @@ def create_demo_status_app(
         )
 
     register_trading_reads(app, "demo", capability.session_id, observe, book, trading_status, read_events)
+    register_venue_history(app, "demo", observe, read_venue_history)
+    register_demo_control(app, control_capability, authority, capability.session_id, change_entry)
+
+    @app.get("/api/v1/demo/risk", dependencies=[Depends(observe)], responses=errors)
+    async def risk() -> NativeRiskObservation:
+        try:
+            if read_risk is None:
+                raise ValueError("Demo risk unavailable")
+            result = read_risk()
+            if result.environment != "demo" or result.session_id != capability.session_id:
+                raise ValueError("Demo risk scope invalid")
+            return result
+        except Exception:  # noqa: BLE001 - scoped, fixed read boundary
+            raise HTTPException(503, "unavailable") from None
 
     def receipt_for(read: Callable[[str], CommandRecord | None], request_id: str) -> DemoCommand:
         try:

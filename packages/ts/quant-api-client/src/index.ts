@@ -36,6 +36,8 @@ import createClient from 'openapi-fetch'
 import type { paths, components } from './generated/paths.js'
 export { createTestnetReadClient, testnetSelectionShape } from './testnet.js'
 export { createDemoReadClient } from './demo.js'
+export { createDemoControlClient } from './demo-control.js'
+export type { DemoEntryAction, DemoEntryReceipt, DemoEntryResult } from './demo-control.js'
 export { createDshApiClient, validateDshApiValue } from './dsh.js'
 export type {
   DshAgentStatus,
@@ -57,7 +59,7 @@ export type {
   TradingReadStatus,
 } from './trading-read.js'
 export type { TradingStreamEvent } from './trading-event-stream.js'
-export type { DemoCommand, DemoOwnerStatus, DemoTradingBook } from './demo.js'
+export type { DemoCommand, DemoOwnerStatus, DemoTradingBook, DemoObservation } from './demo.js'
 export { createMainnetReadClient } from './mainnet.js'
 export type { MainnetObservation, MainnetOwnerStatus, MainnetTradingBook } from './mainnet.js'
 export type { NativeRiskObservation } from './native-risk.js'

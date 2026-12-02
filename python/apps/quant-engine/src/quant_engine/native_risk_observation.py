@@ -27,7 +27,7 @@ class NativeRiskEvent(RiskView):
 
 
 class NativeRiskObservation(RiskView):
-    environment: Literal["mainnet", "testnet"]
+    environment: Literal["mainnet", "testnet", "demo"]
     session_id: OpaqueRef
     generation: RiskCounter
     reconciliation_revision: RiskCounter
@@ -92,10 +92,17 @@ def native_risk_view(
 ) -> NativeRiskObservation:
     now = time_ns()
     environment = account.environment
-    if environment != "testnet" and environment != "mainnet":
+    if environment not in ("testnet", "mainnet", "demo"):
         raise ValueError("native_risk_environment_invalid")
+    if (
+        account.session_id != session.session_id
+        or account.account_ref != session.account_ref
+        or environment != session.binding().environment
+    ):
+        raise ValueError("native_risk_scope_invalid")
     if snapshot is not None and (
         not snapshot.complete
+        or snapshot.environment.value != environment
         or snapshot.session_id != session.session_id
         or snapshot.generation != account.generation
         or snapshot.revision != account.reconciliation_revision

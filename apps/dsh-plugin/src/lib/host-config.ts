@@ -1,11 +1,10 @@
-import { join } from 'node:path'
 import { defaultStateDir } from './state.js'
 import { normalizeCategory, normalizeInterval, normalizeSymbol } from './bybit.js'
 import type { Candle } from './bybit.js'
 import type { JournalDecision } from './ai-types.js'
 import type { StrategyParams } from './strategies.js'
 import { evidenceEnvelope } from './trust.js'
-import { readBybitPrivateObject } from './bybit-private-json.js'
+import { environmentStorage, readCredentialsFile } from './environment-storage.js'
 
 export type Settings = {
   env: 'live' | 'demo' | 'testnet'
@@ -21,6 +20,7 @@ export type Settings = {
   defaultSymbol: string
   defaultCategory: ReturnType<typeof normalizeCategory>
   stateFile: string
+  legacyStateFile?: string
   feeBps: number
   recvWindow: number
   timeoutMs: number
@@ -40,7 +40,6 @@ export type Settings = {
   paperFixtureId: string
   paperSessionId: string
 }
-type CredentialsDocument = { apiKey: string; apiSecret: string; env?: string }
 export type CleanJson = null | boolean | string | number | CleanJson[] | { [key: string]: CleanJson }
 
 /**
@@ -49,11 +48,14 @@ export type CleanJson = null | boolean | string | number | CleanJson[] | { [key:
  */
 function resolveSettings(config: Record<string, unknown>): Settings {
   const env = config.env === 'live' || config.env === 'testnet' || config.env === 'demo' ? config.env : 'testnet'
-  const defaultCredentialFile =
-    env === 'live' ? join(defaultStateDir(), 'live', 'credentials.json') : join(defaultStateDir(), 'credentials.json')
-  const credentialsFile = text(config.credentialsFile) || defaultCredentialFile
-  const apiKeyEnv = text(config.apiKeyEnv) || (env === 'live' ? 'BYBIT_MAINNET_API_KEY' : 'BYBIT_API_KEY')
-  const apiSecretEnv = text(config.apiSecretEnv) || (env === 'live' ? 'BYBIT_MAINNET_API_SECRET' : 'BYBIT_API_SECRET')
+  const storage = environmentStorage(config, env, defaultStateDir())
+  const credentialsFile = storage.credentialsFile
+  const apiKeyEnv =
+    text(config.apiKeyEnv) ||
+    (env === 'live' ? 'BYBIT_MAINNET_API_KEY' : env === 'demo' ? 'BYBIT_DEMO_API_KEY' : 'BYBIT_API_KEY')
+  const apiSecretEnv =
+    text(config.apiSecretEnv) ||
+    (env === 'live' ? 'BYBIT_MAINNET_API_SECRET' : env === 'demo' ? 'BYBIT_DEMO_API_SECRET' : 'BYBIT_API_SECRET')
   if (
     env === 'live' &&
     [apiKeyEnv, apiSecretEnv].some((name) =>
@@ -62,9 +64,7 @@ function resolveSettings(config: Record<string, unknown>): Settings {
   ) {
     throw new Error('Mainnet credential environment variables must not reuse Testnet variable names')
   }
-  const defaultStateFile =
-    env === 'live' ? join(defaultStateDir(), 'live', 'state.json') : join(defaultStateDir(), 'state.json')
-  const fromFile = readCredentialsFile(credentialsFile, env)
+  const fromFile = storage.credentials
   const envKey = text(process.env[apiKeyEnv])
   const envSecret = text(process.env[apiSecretEnv])
   if ((envKey === '') !== (envSecret === '')) {
@@ -73,7 +73,7 @@ function resolveSettings(config: Record<string, unknown>): Settings {
   const filePair = fromFile.apiKey !== '' && fromFile.apiSecret !== ''
   const fallbackApiKey = envKey !== '' ? envKey : filePair ? fromFile.apiKey : ''
   const fallbackApiSecret = envSecret !== '' ? envSecret : filePair ? fromFile.apiSecret : ''
-  const fallbackCredentialSource = envKey !== '' ? 'environment' : filePair ? 'legacy credentials file' : 'none'
+  const fallbackCredentialSource = envKey !== '' ? 'environment' : filePair ? storage.credentialSource : 'none'
   return {
     env,
     apiKeyEnv,
@@ -87,7 +87,8 @@ function resolveSettings(config: Record<string, unknown>): Settings {
     paperBalanceUsd: positive(config.paperBalanceUsd, 10000),
     defaultSymbol: normalizeSymbol(config.defaultSymbol, 'BTCUSDT'),
     defaultCategory: normalizeCategory(config.defaultCategory ?? 'linear'),
-    stateFile: text(config.stateFile) || defaultStateFile,
+    stateFile: storage.stateFile,
+    ...(storage.legacyStateFile ? { legacyStateFile: storage.legacyStateFile } : {}),
     feeBps: clamp(Number(config.backtestFeeBps), 0, 100, 6),
     recvWindow: clamp(Number(config.recvWindowMs), 1000, 60_000, 5000),
     timeoutMs: clamp(Number(config.timeoutMs), 2000, 120_000, 15_000),
@@ -170,38 +171,6 @@ function optionalParams(args: Record<string, unknown>): StrategyParams {
     if (value !== undefined) params[field] = value
   }
   return params
-}
-
-/**
- * Read an optional key file so credentials never have to sit in the profile patch
- * or in a chat message. Accepts `{ apiKey, apiSecret }` or `{ key, secret }`.
- * @param {string} file
- * @returns {{ apiKey: string, apiSecret: string }}
- */
-function readCredentialsFile(file: string, expectedEnv?: string): CredentialsDocument {
-  const values = readBybitPrivateObject(file)
-  if (values === undefined) return { apiKey: '', apiSecret: '' }
-  const rawKey = values.apiKey ?? values.key
-  const rawSecret = values.apiSecret ?? values.secret
-  if (
-    (rawKey !== undefined && typeof rawKey !== 'string') ||
-    (rawSecret !== undefined && typeof rawSecret !== 'string')
-  ) {
-    throw new Error('The configured Bybit credentials file must contain string key fields')
-  }
-  const apiKey = text(rawKey)
-  const apiSecret = text(rawSecret)
-  if ((apiKey === '') !== (apiSecret === '')) {
-    throw new Error('The configured Bybit credentials file must contain a complete key pair')
-  }
-  const hasEnvironment = values.env !== undefined
-  if (hasEnvironment && (typeof values.env !== 'string' || (expectedEnv !== undefined && values.env !== expectedEnv))) {
-    throw new Error('The configured Bybit credentials file belongs to a different environment')
-  }
-  if (expectedEnv === 'live' && apiKey !== '' && values.env !== 'live') {
-    throw new Error('Mainnet credentials must include an explicit live environment marker')
-  }
-  return { apiKey, apiSecret, ...(typeof values.env === 'string' ? { env: values.env } : {}) }
 }
 
 /** Resolve one complete credential source without combining key halves. */
