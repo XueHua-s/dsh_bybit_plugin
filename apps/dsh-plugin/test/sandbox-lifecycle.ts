@@ -12,7 +12,7 @@ const pathBefore = process.env.PATH
 const mode = join(directory, 'mode')
 const calls = join(directory, 'calls')
 const code = 'export default () => ({ value: 42 })'
-const sandboxCli = fileURLToPath(new URL('../scripts/run-research-sandbox.ts', import.meta.url))
+const sandboxCli = fileURLToPath(new URL('../dist/cli/run-research-sandbox.js', import.meta.url))
 
 try {
   await writeFile(

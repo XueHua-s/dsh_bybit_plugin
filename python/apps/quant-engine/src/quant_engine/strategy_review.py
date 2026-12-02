@@ -1,5 +1,6 @@
 """Immutable strategy review documents shared by the operator and Testnet owner."""
 
+from decimal import Decimal
 from importlib.metadata import version
 from typing import Annotated, Literal
 
@@ -98,6 +99,29 @@ class CandidateReview(_ReviewModel):
         ):
             raise ValueError("candidate_review_evidence_not_qualified")
         self.settings()
+        economics = validation.economics
+        if economics is None:
+            raise ValueError("strategy_economics_missing")
+        if not 0 <= now_ms - economics.windows[1].end_ms <= MAX_EVALUATION_AGE_MS:
+            raise ValueError("strategy_economics_stale")
+        if (
+            (economics.symbol, economics.data_sha256, economics.cost_model_sha256)
+            != (self.symbol, validation.dataset.data_sha256, validation.dataset.cost_model_sha256)
+            or Decimal(economics.exposure_fraction) != Decimal(str(self.exposure_fraction))
+            or len(economics.windows) != len(windows)
+        ):
+            raise ValueError("strategy_economics_receipt_mismatch")
+        for row, window in zip(economics.windows, windows, strict=True):
+            if (row.phase, row.start_ms, row.end_ms, row.samples, row.strategy, row.installed_default) != (
+                window.phase,
+                window.start_ms,
+                window.end_ms,
+                window.samples,
+                window.candidate,
+                window.baseline,
+            ):
+                raise ValueError("strategy_economics_receipt_mismatch")
+        economics.require_eligible(changed=True)
 
     def roster_entry(self, approval: StrategyApproval) -> ReviewedStrategy:
         oos = self.validation.windows[1]

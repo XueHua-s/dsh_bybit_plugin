@@ -1,3 +1,7 @@
+import { challengePromptEvidence, validateChallengeForm } from './research-challenge-form.js'
+import { freezeResearch, type FrozenResearch, type ThesisChallenge } from './research-thesis-challenge.js'
+import { createResearchChallengeTracker } from './research-challenge-tracker.js'
+import { RESEARCH_CHALLENGE_PROMPT_VERSION } from '../prompts/bybit-quant/research-challenge-v3.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { RESEARCH_TEAM_PROMPT_VERSION } from '../prompts/bybit-quant/research-team-v4.js'
 import { SCHEDULED_RESEARCH_PROMPT_VERSION } from '../prompts/bybit-quant/research-team-scheduled-v6.js'
@@ -8,9 +12,9 @@ import { scheduledFollowUpOptions, type ResearchFollowUpOption } from './researc
 import { createResearchFollowUpTracker } from './research-follow-up-tracker.js'
 import type { VerifiedFollowUpEvidence } from './research-follow-up-evidence.js'
 import {
-  RESEARCH_PROPOSAL_MAX_AGE_MS,
   RESEARCH_ROLES,
   availableResearchEvidence,
+  assertResearchSnapshot,
   flatResearchReport,
   scheduledForecastError,
   validateAnalyst,
@@ -26,7 +30,6 @@ import {
 
 const TEAM_DEADLINE_MS = 180_000
 const ANALYST_BATCH = 3
-const MAX_SNAPSHOT_BYTES = 32_768
 const REQUIRED_DIRECTIONAL_ROLES = new Set(['market', 'technical', 'strategy', 'risk'])
 
 function supportsDirectionalReport(snapshot: ResearchSnapshot, reports: readonly AnalystReport[]): boolean {
@@ -36,7 +39,7 @@ function supportsDirectionalReport(snapshot: ResearchSnapshot, reports: readonly
   )
 }
 
-type Receipt = AnalystReport | ResearchProposal
+type Receipt = AnalystReport | ResearchProposal | ThesisChallenge
 export type ScheduledResearchTrigger = { scheduleSha256: string; evidenceSha256: string; windowEndMs: number }
 type ScheduledReview = {
   evidenceSha256: string
@@ -45,12 +48,13 @@ type ScheduledReview = {
   verifiedFollowUps: readonly VerifiedFollowUpEvidence[]
 }
 type Ticket = {
-  role: TeamRole
+  role: TeamRole | 'challenge'
   snapshot: ResearchSnapshot
   signal: AbortSignal
   reports: readonly AnalystReport[]
   review?: ScheduledReview
   complete(): void
+  frozen?: FrozenResearch
   receipt?: Receipt
 }
 type ResearchJob = {
@@ -79,6 +83,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
   const clock = options.now ?? Date.now
   const store = createResearchStore(options.directory)
   const followUps = createResearchFollowUpTracker(store)
+  const challenges = createResearchChallengeTracker(store)
   const tickets = new Map<string, Ticket>()
   let services: AgentServices | undefined
   let active: ResearchJob | undefined
@@ -98,13 +103,14 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
   }
 
   async function collectRole(
-    role: TeamRole,
+    role: TeamRole | 'challenge',
     snapshot: ResearchSnapshot,
     signal: AbortSignal,
     selection: ModelSelection,
     runtime: AgentServices,
     reports: readonly AnalystReport[],
     scheduled?: ScheduledReview,
+    frozen?: FrozenResearch,
   ): Promise<Receipt> {
     const ticket = randomUUID()
     let complete!: () => void
@@ -112,7 +118,15 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       complete = resolve
     })
     const review = role === 'strategy' ? scheduled : undefined
-    const slot: Ticket = { role, snapshot, signal, reports, complete, ...(review === undefined ? {} : { review }) }
+    const slot: Ticket = {
+      role,
+      snapshot,
+      signal,
+      reports,
+      complete,
+      ...(frozen === undefined ? {} : { frozen }),
+      ...(review === undefined ? {} : { review }),
+    }
     tickets.set(ticket, slot)
     try {
       const { externalSentiment, externalRepositories, ...sharedSnapshot } = snapshot
@@ -127,22 +141,28 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         directionalReady: supportsDirectionalReport(snapshot, reports),
         scheduled: scheduled !== undefined,
         accepted,
-        facts: JSON.stringify({
-          ...(scheduled === undefined ? {} : { timestamp_format: 'UTC Unix epoch milliseconds' }),
-          ...(review === undefined
-            ? {}
+        facts: JSON.stringify(
+          role === 'challenge'
+            ? frozen === undefined
+              ? {}
+              : challengePromptEvidence(frozen)
             : {
-                forecast_comparison: review.forecastComparison,
-                follow_up_options: review.followUps,
-                verified_follow_ups: review.verifiedFollowUps.map((item, index) => ({ id: index + 1, ...item })),
-              }),
-          snapshot: {
-            ...sharedSnapshot,
-            ...(role === 'sentiment' ? { externalSentiment } : {}),
-            ...(role === 'strategy' ? { externalRepositories } : {}),
-          },
-          ...(role === 'portfolio' ? { analyst_reports: reports } : {}),
-        }),
+                ...(scheduled === undefined ? {} : { timestamp_format: 'UTC Unix epoch milliseconds' }),
+                ...(review === undefined
+                  ? {}
+                  : {
+                      forecast_comparison: review.forecastComparison,
+                      follow_up_options: review.followUps,
+                      verified_follow_ups: review.verifiedFollowUps.map((item, index) => ({ id: index + 1, ...item })),
+                    }),
+                snapshot: {
+                  ...sharedSnapshot,
+                  ...(role === 'sentiment' ? { externalSentiment } : {}),
+                  ...(role === 'strategy' ? { externalRepositories } : {}),
+                },
+                ...(role === 'portfolio' ? { analyst_reports: reports } : {}),
+              },
+        ),
       })
       if (signal.aborted || slot.receipt === undefined) throw new Error('research_report_missing')
       return slot.receipt
@@ -161,10 +181,12 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     const signal = AbortSignal.any([deadline, job.controller.signal])
     let snapshot: ResearchSnapshot | undefined
     let proposal: ResearchProposal | undefined
+    let frozen: FrozenResearch | undefined
+    let challenge: ThesisChallenge | undefined
     let outcome = 'source_unavailable'
     try {
       const gathered = await abortable(gather(signal), signal)
-      assertSnapshot(gathered, job.request, clock())
+      assertResearchSnapshot(gathered, job.request, clock())
       let scheduled: ScheduledReview | undefined
       if (job.trigger !== undefined) {
         const review = gathered.facts.strategy?.scheduled_review
@@ -186,6 +208,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         }
       }
       snapshot = gathered
+      await challenges.reconcile(gathered, job.id, clock(), signal)
       outcome = 'analyst_evidence_incomplete'
       for (let offset = 0; offset < RESEARCH_ROLES.length; offset += ANALYST_BATCH) {
         const batch = RESEARCH_ROLES.slice(offset, offset + ANALYST_BATCH)
@@ -203,6 +226,23 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       outcome = 'portfolio_proposal_unavailable'
       const output = await collectRole('portfolio', snapshot, signal, selection, runtime, job.reports, scheduled)
       if (!('instrument_id' in output) || clock() >= output.expiry) throw new Error(outcome)
+      if (job.trigger === undefined) {
+        frozen = freezeResearch(snapshot, job.reports, output, clock())
+        store.append(job.id, 'provisional', { jobId: job.id, purpose: 'research_only', frozen_research: frozen })
+        outcome = 'independent_challenge_unavailable'
+        const independent = await collectRole(
+          'challenge',
+          snapshot,
+          signal,
+          selection,
+          runtime,
+          job.reports,
+          undefined,
+          frozen,
+        )
+        if (!('criterion' in independent)) throw new Error(outcome)
+        challenge = independent
+      }
       proposal = output
     } catch {
       if (cleanupUncertain) outcome = 'research_cleanup_unconfirmed'
@@ -219,6 +259,10 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       prompt_version: job.trigger === undefined ? RESEARCH_TEAM_PROMPT_VERSION : SCHEDULED_RESEARCH_PROMPT_VERSION,
       ...(job.trigger === undefined ? {} : { trigger: job.trigger }),
       ...(job.verifiedFollowUps.length === 0 ? {} : { verified_follow_ups: job.verifiedFollowUps }),
+      ...(frozen === undefined
+        ? {}
+        : { frozen_research: frozen, challenge_prompt_version: RESEARCH_CHALLENGE_PROMPT_VERSION }),
+      ...(challenge === undefined ? {} : { thesis_challenge: challenge }),
       snapshot: snapshot ?? null,
       reports: job.reports,
     }
@@ -284,15 +328,25 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     return { ok: true, jobId: id, state: 'running', model: selection }
   }
 
-  function submit(ticket: string, value: unknown, protocol: 'research' | 'scheduled_review' = 'research') {
+  function submit(
+    ticket: string,
+    value: unknown,
+    protocol: 'research' | 'scheduled_review' | 'challenge' = 'research',
+  ) {
     const slot = tickets.get(ticket)
     if (slot === undefined || slot.signal.aborted || slot.receipt !== undefined)
       return { ok: false, code: 'research_ticket_inactive' }
-    if ((slot.review !== undefined) !== (protocol === 'scheduled_review'))
+    if (
+      (slot.role === 'challenge') !== (protocol === 'challenge') ||
+      (slot.review !== undefined) !== (protocol === 'scheduled_review')
+    )
       return { ok: false, code: 'research_report_invalid' }
     try {
       let receipt: Receipt
-      if (slot.role === 'portfolio') {
+      if (slot.role === 'challenge') {
+        if (protocol !== 'challenge' || slot.frozen === undefined) throw new Error('invalid_challenge_ticket')
+        receipt = validateChallengeForm(value, slot.frozen)
+      } else if (slot.role === 'portfolio') {
         const proposal = validateProposal(value, slot.snapshot, clock())
         if (proposal.direction !== 'flat' && !supportsDirectionalReport(slot.snapshot, slot.reports)) {
           throw new Error('research_directional_evidence_missing')
@@ -335,9 +389,28 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     if (storageFailure?.jobId === id) return { ok: true, ...storageFailure }
     try {
       const result = store.read(id, 'terminal')
-      if (result !== undefined) return { ok: true, ...result, follow_up_result: followUps.result(id, result) }
+      if (result !== undefined)
+        return {
+          ok: true,
+          ...result,
+          follow_up_result: followUps.result(id, result),
+          thesis_review: challenges.view(id, result, clock()),
+        }
       const started = store.read(id, 'started')
-      if (started !== undefined) return { ok: true, ...started, state: 'unsealed' }
+      if (started !== undefined) {
+        const provisional = store.read(id, 'provisional')
+        return {
+          ok: true,
+          ...started,
+          state: 'unsealed',
+          ...(provisional === undefined
+            ? {}
+            : {
+                frozen_research: provisional.frozen_research,
+                thesis_review: challenges.view(id, provisional, clock()),
+              }),
+        }
+      }
       return { ok: false, code: 'research_job_not_found' }
     } catch {
       return { ok: false, code: 'research_record_unavailable' }
@@ -349,17 +422,26 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       const selected = id ?? lastStarted ?? store.latest()
       if (selected === undefined) return { ok: true, state: 'empty' }
       if (active?.id !== selected) return status(selected)
+      const provisional = store.read(selected, 'provisional')
       return {
         ok: true,
         state: 'running',
         jobId: selected,
+        ...(provisional === undefined
+          ? {}
+          : {
+              frozen_research: provisional.frozen_research,
+              thesis_review: challenges.view(selected, provisional, clock()),
+            }),
         request: active.request,
         startedAt: active.startedAt,
         model: active.selection,
         reports: active.reports,
         ...(active.trigger === undefined ? {} : { trigger: active.trigger }),
         ...(active.verifiedFollowUps.length === 0 ? {} : { verified_follow_ups: active.verifiedFollowUps }),
-        runningRoles: [...tickets.values()].map((ticket) => ticket.role),
+        runningRoles: [...tickets.values()]
+          .filter((ticket) => ticket.role !== 'challenge')
+          .map((ticket) => ticket.role),
       }
     } catch {
       return { ok: false, code: 'research_record_unavailable' }
@@ -395,26 +477,5 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     runtimeStatus,
     close,
     reconcileFollowUps: followUps.reconcile,
-  }
-}
-
-function assertSnapshot(snapshot: ResearchSnapshot, request: ResearchInstrument, now: number): void {
-  if (
-    snapshot.symbol !== request.symbol ||
-    snapshot.category !== request.category ||
-    !Number.isSafeInteger(snapshot.dataTimestamp) ||
-    snapshot.dataTimestamp > now ||
-    now - snapshot.dataTimestamp >= RESEARCH_PROPOSAL_MAX_AGE_MS ||
-    !Number.isFinite(snapshot.referencePrice) ||
-    snapshot.referencePrice <= 0 ||
-    !Number.isFinite(snapshot.maximumExposure) ||
-    snapshot.maximumExposure <= 0 ||
-    snapshot.maximumExposure > 1 ||
-    !Number.isFinite(snapshot.maximumLossFraction) ||
-    snapshot.maximumLossFraction <= 0 ||
-    snapshot.maximumLossFraction > 1 ||
-    Buffer.byteLength(JSON.stringify(snapshot)) > MAX_SNAPSHOT_BYTES
-  ) {
-    throw new Error('research_snapshot_invalid')
   }
 }

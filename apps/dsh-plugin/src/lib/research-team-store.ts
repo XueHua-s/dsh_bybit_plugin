@@ -19,7 +19,7 @@ import { RESEARCH_ID, record } from './research-team-contract.js'
 
 const RECORD_LIMIT = 192_000
 const TERMINAL_SUFFIX = '.terminal.json'
-type Phase = 'started' | 'terminal' | 'follow-up'
+type Phase = 'started' | 'terminal' | 'follow-up' | 'provisional' | 'challenge-observation'
 
 export function createResearchStore(directory: string) {
   const latestFile = join(directory, 'latest.json')

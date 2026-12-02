@@ -1,5 +1,11 @@
 # Bybit AI Quant
 
+**Bundle 1.5.1** 在普通研究任务中增加了独立质疑。打开「Bybit → AI 研究团队」，按任务 ID 查看已冻结的提案、反方理由以及到期的价格观测。审批策略时，Python 引擎 0.2.0 重放样本外的原生成交，将扣费后的收益与现金及同预算固定做多比较，并核验封存的前向模拟记录。[安装包说明](apps/dsh-plugin/README.zh-CN.md) · [策略审批步骤](docs/runbooks/strategy-research-approval.md#record-and-approve)
+
+在 BTCUSDT、ETHUSDT 四个不重叠测试期中，以声明的基础成本回放，等权选策组合平均每期 −0.89%，现金为 0%，同预算固定做多为 +1.72%。这批数据支持继续研究和模拟。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
+
+使用现有 OAuth 子账户的主网验收通过了签名读取。Bybit 接受了名义金额 16.6488 USDT 的保证金预演，同一请求标识对应的订单与成交均为零。此授权包含钱包划转权限，原生执行器按项目要求保持实盘下单锁定。[验收结果与剩余条件](sdd/reports/ACCEPTANCE_2026-12-03.md)
+
 Bybit AI Quant 是运行在 DeepSeek Harness（DSH）中的 Bybit 量化插件。仓库采用 Nx + pnpm Monorepo；Python uv workspace 提供 `quant-data`、独立的只读 Testnet 行情引擎和可选的原生内部模拟服务。
 
 当前 Bundle 提供 Bybit 行情与交易品种读取、确定性指标、单资产多头回测、模拟账本、观察列表、带代码风控的 AI 模拟决策，以及只读仪表盘。图表筛选只改变展示行情。后台 AI 循环默认关闭，原生 Testnet 开仓需要独立的操作员授权。
@@ -36,7 +42,7 @@ Testnet 策略计划识别上涨、下跌、震荡、高波动、低波动、突
 
 在「账户与交易」展开「交易所历史」，可查询最多七天的 UTC 日期范围内的 USDT 永续已关闭订单或成交。配置的 Testnet 或 Mainnet 原生进程会为每页签名查询核对账户。交易所订单历史可能延迟，可返回的订单状态取决于查询日期。 [Bybit 订单历史](https://bybit-exchange.github.io/docs/v5/order/order-list)
 
-独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。桌面 Profile 已运行经核验的 1.4.9 归档。仪表盘确认已连接的 Testnet 账户有可用测试资金，经过认证的只读行情已就绪。 [桌面升级记录](sdd/reports/BUILD_REPORT_DESKTOP_BUNDLE_DEPLOYMENT.md#2026-11-30-desktop-upgrade-to-149) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。官方桌面管理器已安装 1.4.10，重启后成功打开仪表盘。 [桌面升级记录](sdd/reports/DSH_DESKTOP_BUNDLE_UPGRADE_2026-12-02.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
 
 独立 Testnet 进程合并签名账户查询和私有 WebSocket 事件。默认在保护状态下观察账户。可信启动器可单独授权一笔 IOC 限价单、指定挂单撤销、部分减仓或全量平仓。进程检查当前证据，把命令持久化后交给 Nautilus，再继续对账。沙箱已验证成交、撤单、减仓和平仓。签名下单预检查收到 Bybit `10024`，真实 Testnet 成交验收待交易所放行。 [Testnet 对账](docs/runbooks/testnet-reconciliation-owner.md) · [签名验收记录](sdd/reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收)
 
@@ -53,6 +59,8 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm bundle:check
 ```
+
+安装前将打好的归档放在长期保留的目录中。随包提供可独立运行的终端 OAuth、凭证状态、状态备份与研究沙箱命令。面板在切换币种、市场或周期时清除旧行情，账户信息在收到 Host 响应后显示。1.4.13 会在面板后续保存时保留手动备份，替换备份途中被中断后仍可恢复上一次成功的快照。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md)
 
 Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTNET]`，不包含凭证。由 Plugin Manager 管理插件生命周期，用户状态和凭证保存在 `$DSH_HOME/bybit-quant/` 下。部署手册包含归档校验、本地链接切换和回滚步骤。[Bundle 升级手册](docs/runbooks/dsh-bundle-upgrade.md)
 
@@ -205,7 +213,7 @@ Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `
 
 `quant-engine-mainnet-preflight` 使用全球 Bybit 主网 REST 端点，检查显式绑定的 USDT 永续范围。它核对子账户身份、仅交易的权限、UTA 2.0 全仓保证金模式、USDT 可用保证金、品种规则，以及持仓和未结订单的分页完整性。当前入口提供只读预检，回执始终标记 `order_submission_allowed: false`。
 
-可信启动器通过继承的 Unix 管道发送独立 Mainnet 凭证。消息包含 `environment: mainnet`、与 `--profile-ref` 匹配的 `profile_ref`、`api_key` 和 `api_secret`。命令行的 `--credentials-fd` 只接收文件描述符。用 `--expected-uid` 指定已配置的子账户，并重复传入 `--symbol` 指定审阅范围。预检以 JSON 返回结果，拒绝或证据不可用时以非零状态退出。[命令与验收记录](sdd/reports/BUILD_REPORT_MAINNET_PREFLIGHT.md)
+运行 `pnpm mainnet:owner preflight`，提供仅本机所有者可读的主网凭证来源、选定的 `--expected-uid`、`--profile-ref` 和已审阅的 `--symbol`。启动器通过继承的 FIFO 传递凭证。预检以 JSON 返回结果，拒绝或证据不可用时以非零状态退出。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
 
 `quant-engine-mainnet-owner` 使用同一套隔离凭证持续对账，将世代和对账版本保存在迁移后的数据库，启动时处于保护状态。可信启动器可以提供限时操作员策略以及独立的本机控制和下单套接字。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
 

@@ -1,3 +1,5 @@
+import { submitFixtureChallenge } from './research-challenge-fixture.ts'
+import { SUBMIT_CHALLENGE_TOOL } from '../dist/lib/research-thesis-challenge.js'
 import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -101,11 +103,13 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
         assert.deepEqual(allowed, [
           role === 'portfolio' && (scheduled || coreUnavailable || strategyEndpointUnavailable)
             ? SUBMIT_ABSTENTION_TOOL
-            : analystTool,
+            : role === 'challenge'
+              ? SUBMIT_CHALLENGE_TOOL
+              : analystTool,
         ])
         submittedTickets.add(ticket)
         agentsObserved.push({ session: options.sessionId, role })
-        assert.equal(maxTokens, role === 'portfolio' ? 1200 : 600)
+        assert.equal(maxTokens, role === 'portfolio' ? 1200 : role === 'challenge' ? 1000 : 600)
         active += 1
         peak = Math.max(peak, active)
         const submit = (report: unknown) => call(analystTool, { ticket, report })
@@ -118,6 +122,7 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
                 assert.equal(message.content.length, 1)
                 const evidence = record(JSON.parse(message.content[0]?.text ?? ''))
                 if (!scheduledStrategy) assert.equal(evidence.verified_follow_ups, undefined)
+                if (role === 'challenge') return submitFixtureChallenge(evidence, call, ticket)
                 const snapshot = record(evidence.snapshot)
                 const facts = record(snapshot.facts)
                 const scheduledEvidence = record(facts.strategy).scheduled_review
@@ -147,6 +152,7 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
                   assert.equal(record(coverage.social).status, 'available')
                   assert.deepEqual(record(facts.strategy).repositoryCoverage, [
                     { id: 'tradingagents', verification: 'digest_mismatch' },
+                    { id: 'tradingagents_skills', verification: 'digest_mismatch' },
                     { id: 'rd_agent', verification: 'unavailable' },
                     { id: 'qlib', verification: 'digest_mismatch' },
                   ])
@@ -166,7 +172,7 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
                 }
                 assert.ok(!message.content[0]?.text.includes(sourceInstruction))
                 if (!scheduled && role === 'strategy') {
-                  assert.ok(Array.isArray(snapshot.externalRepositories) && snapshot.externalRepositories.length === 3)
+                  assert.ok(Array.isArray(snapshot.externalRepositories) && snapshot.externalRepositories.length === 4)
                   const first = record(snapshot.externalRepositories[0])
                   assert.equal(record(first.observation).source, 'github')
                   assert.equal(record(first.observation).trusted, false)
@@ -325,7 +331,7 @@ globalThis.fetch = async (input, init) => {
       assert.equal(url.search, '')
       assert.match(
         url.pathname,
-        /^\/(?:TauricResearch\/TradingAgents|microsoft\/(?:RD-Agent|qlib))\/[a-f0-9]{40}\/[^.]+\.py$/u,
+        /^\/(?:(?:TauricResearch\/TradingAgents|microsoft\/(?:RD-Agent|qlib))\/[a-f0-9]{40}\/[^.]+\.py|TauricResearch\/TradingAgents\/[a-f0-9]{40}\/specs\/skills\/thesis-review\/SKILL\.md)$/u,
       )
       if (url.pathname.startsWith('/microsoft/RD-Agent/')) return new Response('retry later', { status: 429 })
       return new Response(sourceInstruction, { headers: { 'content-type': 'text/plain' } })

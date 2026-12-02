@@ -13,6 +13,9 @@ export const zhSettings = {
   settingsRead: '只读凭证',
   settingsReadWrite: '读写凭证',
   settingsNoPermissions: '未返回受支持的权限。',
+  settingsMainnetWalletScope:
+    '签名读取可用，当前权限包含资金划转／提现相关权限，原生主网下单预检会拒绝。可继续读取；需要交易时，请在 Bybit 主账户为同一子账户另签符合要求的凭证。',
+  settingsManageAiSubaccount: '查看 Bybit AI 子账户权限管理说明',
   settingsIpBinding: 'IP 绑定',
   settingsIpBound: '已绑定',
   settingsIpUnbound: '未绑定（可选）',
@@ -85,6 +88,9 @@ export const enSettings: Record<keyof typeof zhSettings, string> = {
   settingsRead: 'Read-only key',
   settingsReadWrite: 'Read-write key',
   settingsNoPermissions: 'No supported permissions were reported.',
+  settingsMainnetWalletScope:
+    'Signed reads are available. The reported API scope includes fund-transfer or withdrawal permissions, so native Mainnet order preflight will reject it. Reads remain available. To trade, issue a separately scoped credential for the same subaccount from your Bybit main account.',
+  settingsManageAiSubaccount: 'View Bybit AI subaccount permission management',
   settingsIpBinding: 'IP binding',
   settingsIpBound: 'Bound',
   settingsIpUnbound: 'Unbound (optional)',

@@ -23,6 +23,7 @@ from quant_strategies.families import STRATEGY_METADATA
 from quant_strategies.passive import PASSIVE_STRATEGIES
 
 from .research_dca import DcaSchedule
+from .research_economics import native_economics
 from .research_evaluation import EvaluationReport, OpaqueRef, TestnetSymbol, defaults_digest, implementation_digest
 from .research_metrics import execution_trace, replay_metrics
 
@@ -221,12 +222,8 @@ def _step_book(job: HistoricalInput, index: int) -> Quote:
     ask_units = (candle.open * (1 + friction) / rules.price_increment).to_integral_value(rounding=ROUND_CEILING)
     depth = min(previous.volume * costs.depth_fraction, costs.max_depth_quantity)
     units = (depth / rules.size_increment).to_integral_value(rounding=ROUND_FLOOR)
-    return Quote(
-        bid_units * rules.price_increment,
-        ask_units * rules.price_increment,
-        units * rules.size_increment,
-        candle.start_ms * _NS_PER_MS,
-    )
+    bid, ask = bid_units * rules.price_increment, ask_units * rules.price_increment
+    return Quote(bid, ask, units * rules.size_increment, candle.start_ms * _NS_PER_MS)
 
 
 def _strategy_steps(
@@ -444,8 +441,7 @@ def run_historical_experiment(
             raise ValueError("historical_isolation_receipt_not_ready")
     replay = HistoricalReplay(job, strategy_id)
     windows = list(replay.measure_partitions())
-    identity = replay.identity
-    engine_version = replay.engine_version
+    identity, engine_version = replay.identity, replay.engine_version
     finished = time_ns() // _NS_PER_MS
     report_windows = []
     for item, _ in windows:
@@ -463,12 +459,13 @@ def run_historical_experiment(
         "final_trace": execution_trace(windows[-1][1]),
     }
     if draft is not None:
+        economics = native_economics(job, [item for item, _ in windows])
         receipts = [
-            item.receipt(row["artifact_sha256"], finished)
+            item.receipt(row["artifact_sha256"], finished) | {"economics_sha256": economics.digest()}
             for (item, _), row in zip(windows, report_windows, strict=True)
         ]
         backtest, oos, *folds, native = receipts
-        score = windows[1][0].metrics["hourly_sharpe_annualized"] or 0
+        score = windows[1][0].metrics["hourly_sharpe_annualized"]
         expected_bps = (
             job.costs.taker_fee_bps + job.costs.half_spread_bps + job.costs.slippage_bps + job.costs.market_impact_bps
         )
@@ -480,10 +477,11 @@ def run_historical_experiment(
                 "interval": "1h",
                 "model_version": "deterministic-built-in",
                 "isolated": draft.isolation,
+                "economics": economics.model_dump(mode="json"),
                 "backtest": backtest,
                 "out_of_sample": {
                     **oos,
-                    "score": max(-100, min(100, score)),
+                    "score": None if score is None else max(-100, min(100, score)),
                     "confidence": draft.confidence,
                     "expected_cost_bps": float(expected_bps),
                     "regimes": draft.regimes,

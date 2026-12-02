@@ -32,6 +32,7 @@ from .research_candidate_review import candidate_review, replay_candidate, revie
 from .research_cohort import CohortEvidenceError
 from .research_cohort_cli import COHORT_ACTIONS, add_cohort_commands, cohort_command
 from .research_cpcv import CpcvSpec, run_cpcv
+from .research_default_review import paper_review_journal, verify_default_archive, verify_default_paper
 from .research_evaluation import (
     Digest,
     EvaluationReport,
@@ -53,6 +54,7 @@ from .research_pair_cli import PAIR_ACTIONS, add_pair_commands, pair_command
 from .research_paper_trial import PaperTrialSpec, run_paper_trial
 from .research_parameter_sensitivity import ParameterGrid, run_parameter_sensitivity
 from .research_parquet import historical_bytes
+from .research_selector_cli import SELECTOR_STUDY_ACTIONS, add_selector_study_commands, selector_study_command
 from .research_venue_cli import VENUE_ACTIONS, add_venue_commands, venue_command
 from .strategy_review import read_strategy_review
 
@@ -126,6 +128,7 @@ def _decide(
     symbol: str,
     strategy_id: str,
     now_ms: int,
+    paper_journal: PaperTrialStore | None = None,
 ) -> dict[str, object]:
     review_ref = TypeAdapter(OpaqueRef).validate_python(args.review_ref)
     if review_ref.startswith("fixture-"):
@@ -155,6 +158,13 @@ def _decide(
         digest = hashlib.sha256(document.encode("ascii")).hexdigest()
     report = read_strategy_review(ledger.evaluation(digest) if document is None else document)
     report.require_testnet_eligible(now_ms)
+    if args.action == "approve":
+        if not isinstance(report, EvaluationReport):
+            raise ValueError("strategy_default_review_required")
+        verify_default_archive(report, args.archive)
+        if paper_journal is None:
+            raise ValueError("strategy_paper_journal_required")
+        verify_default_paper(report, digest, paper_journal)
     if (report.symbol, report.strategy_id) != (symbol, strategy_id):
         raise ValueError("strategy_approval_scope_mismatch")
     approval = ledger.append_approval(
@@ -187,6 +197,8 @@ async def _paper_trial(
 
 
 def _command(args: argparse.Namespace) -> dict[str, object] | bytes:
+    if args.action in SELECTOR_STUDY_ACTIONS:
+        return selector_study_command(args)
     if args.action in PAIR_ACTIONS:
         return pair_command(args)
     if args.action in VENUE_ACTIONS:
@@ -324,8 +336,10 @@ def _command(args: argparse.Namespace) -> dict[str, object] | bytes:
         if args.action == "status":
             return _status(ledger, ledger.approval(scope, symbol, strategy_id))
         review = nullcontext(sessions) if storage.ownership is None else storage.ownership.bound_sessions()
-        with review as review_sessions:
-            return _decide(args, ResearchLedger(review_sessions), scope, symbol, strategy_id, now_ms)
+        paper_source = getattr(args, "paper_database", None) or getattr(args, "paper_postgres_service", None)
+        paper_session = args.paper_session if args.action == "approve" else None
+        with review as review_sessions, paper_review_journal(paper_source, paper_session, review_sessions) as journal:
+            return _decide(args, ResearchLedger(review_sessions), scope, symbol, strategy_id, now_ms, journal)
 
 
 def _print_json(result: dict[str, object]) -> None:
@@ -343,6 +357,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="action", required=True)
     add_archive_commands(commands.add_parser)
     add_cohort_commands(commands.add_parser)
+    add_selector_study_commands(commands.add_parser)
     add_pair_commands(commands.add_parser)
     add_venue_commands(commands.add_parser)
     commands.add_parser("schema", help="print the evaluation report JSON Schema")
@@ -435,6 +450,11 @@ def main() -> None:
             command.add_argument("--expected-revision", required=True, type=int)
             if action == "approve":
                 command.add_argument("--evaluation", required=True)
+                command.add_argument("--archive", required=True, type=Path)
+                command.add_argument("--paper-session", required=True)
+                proof = command.add_mutually_exclusive_group()
+                proof.add_argument("--paper-database", type=Path)
+                proof.add_argument("--paper-postgres-service")
             elif action == "approve-candidate":
                 research = command.add_mutually_exclusive_group(required=True)
                 research.add_argument("--research-database", type=Path)

@@ -30,6 +30,10 @@
 | 独立启动器 | `bybit_private_frame.py`、`bybit_owner_bootstrap.py`、`bybit_mainnet_bootstrap.py`、引擎 `pyproject.toml` |
 | 验收 | 原有 Testnet 只读与进程测试、Mainnet 签名与 CLI 针对性测试、双语 README 和 Build 记录 |
 
+### 本机操作员启动入口
+
+初版工作区启动器使用 Node 的额外 stdio `pipe` 选项。在 macOS 的实测中，子进程收到 Unix socket，原生所有者要求的 FIFO 检查因此拒绝启动。把文件读取与管道交接统一到 Python 原生进程的私有帧模块，供 Demo、Testnet 和 Mainnet 操作员入口复用。Mainnet 入口只读取已有的受限 `live` 凭证记录或由可信凭证服务提供的等效私有文件。启动时仍由原生所有者验证账户、权限和风险，并保留 DSH 人工交易审批。独立的 `preflight` 子命令仅执行签名 GET。 [验收记录](../reports/BUILD_REPORT_MAINNET_OWNER_LIVE_GATE_2026-12-02.md)
+
 ## 原生所有者与审批记录的接线顺序
 
 1. 先扩展原生账户会话和对账仓储。每个所有者在启动时绑定固定环境，数据库的账户、命令与对账行必须使用一致的环境和世代。保留现有 Testnet 调用的固定边界。Mainnet 所有者先核验 REST 身份，再验证私有流；冷启动只有保护状态。

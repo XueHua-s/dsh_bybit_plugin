@@ -20,10 +20,24 @@ export function chartComponents(React: typeof import('react')) {
     t: Translate
     aria: string
   }) {
+    const svg = React.useRef<SVGSVGElement>(null)
+    const [width, setWidth] = React.useState(1000)
+    const hasCandles = Array.isArray(klines) && klines.length >= 2
+    React.useEffect(() => {
+      const chart = svg.current
+      if (!chart) return
+      const measure = () => {
+        const pixels = Math.round(chart.getBoundingClientRect().width)
+        if (pixels > 0) setWidth(pixels)
+      }
+      measure()
+      const observer = new ResizeObserver(measure)
+      observer.observe(chart)
+      return () => observer.disconnect()
+    }, [hasCandles])
     const model = useMemo(() => {
-      if (!Array.isArray(klines) || klines.length < 2) return null
-      const width = 1000
-      const height = 340
+      if (!hasCandles) return null
+      const height = Math.max(180, Math.round(width * 0.34))
       const pad = { left: 6, right: 62, top: 12, bottom: 22 }
       const plotWidth = width - pad.left - pad.right
       const plotHeight = height - pad.top - pad.bottom
@@ -48,12 +62,13 @@ export function chartComponents(React: typeof import('react')) {
         y: pad.top + plotHeight * ratio,
         price: max - span * ratio,
       }))
-      const ticks = [0, Math.floor(klines.length / 2), klines.length - 1].map((index) => ({
+      const last = klines.length - 1
+      const tickIndices = width < 300 || last < 2 ? [0, last] : [0, Math.floor(klines.length / 2), last]
+      const ticks = tickIndices.map((index) => ({
         x: x(index),
         label: fmtBarTime(klines[index]?.[0] ?? 0, interval !== 'D'),
       }))
       return {
-        width,
         height,
         pad,
         step,
@@ -81,14 +96,15 @@ export function chartComponents(React: typeof import('react')) {
         fastLine: line(fast),
         slowLine: line(slow),
       }
-    }, [klines, interval])
+    }, [hasCandles, klines, interval, width])
 
     if (model === null) return h('div', { className: 'bq-empty' }, t('empty'))
-    const { width, height, pad, bodyWidth, span, grid, ticks, candles, fastLine, slowLine } = model
+    const { height, pad, bodyWidth, span, grid, ticks, candles, fastLine, slowLine } = model
     return h(
       'svg',
       {
         className: 'bq-chart',
+        ref: svg,
         viewBox: `0 0 ${width} ${height}`,
         role: 'img',
         'aria-label': aria,

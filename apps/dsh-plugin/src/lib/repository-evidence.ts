@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readPublicEvidence } from './public-evidence-http.js'
 import { evidenceEnvelope, type UntrustedText } from './trust.js'
 
-export const RESEARCH_REFERENCE_IDS = ['tradingagents', 'rd_agent', 'qlib'] as const
+export const RESEARCH_REFERENCE_IDS = ['tradingagents', 'tradingagents_skills', 'rd_agent', 'qlib'] as const
 export type ResearchReferenceId = (typeof RESEARCH_REFERENCE_IDS)[number]
 const VERIFICATIONS = ['matched', 'unavailable', 'digest_mismatch'] as const
 type Verification = (typeof VERIFICATIONS)[number]
@@ -15,6 +15,7 @@ type Reference = {
   sourcePath: string
   sourceSha256: string
   observation: string
+  reviewedOn?: string
 }
 
 /** Reviewed anchors in docs/research/github-repository-audit.md. GitHub cannot modify this allowlist. */
@@ -28,6 +29,17 @@ const references: Record<ResearchReferenceId, Reference> = {
     sourceSha256: 'a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be',
     observation:
       'Independent analyst subgraphs join at a report barrier before bounded opposing research and risk stages. For Bybit, retain separate role evidence and evaluate whether disagreement adds information on fixed future samples. Keep execution and portfolio risk in the native engine.',
+  },
+  tradingagents_skills: {
+    repository: 'TauricResearch/TradingAgents',
+    defaultBranch: 'main',
+    commit: '121265d18d467ac717f7af99cb0d669c15d2e73c',
+    license: 'Apache-2.0',
+    sourcePath: 'specs/skills/thesis-review/SKILL.md',
+    sourceSha256: 'b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114',
+    reviewedOn: '2026-12-03',
+    observation:
+      'TradingAgents 1.0.1 assigns an independent specialist the original thesis and its evidence identifiers. Test the Bybit proposal against the same frozen evidence, record an observable invalidation condition and check the result at the declared horizon.',
   },
   rd_agent: {
     repository: 'microsoft/RD-Agent',
@@ -65,7 +77,7 @@ export async function readResearchReference(
   id: ResearchReferenceId,
   signal?: AbortSignal,
 ): Promise<RepositoryEvidence> {
-  const { observation, ...ref } = references[id]
+  const { observation, reviewedOn = '2026-11-23', ...ref } = references[id]
   const path = `${ref.repository}/${ref.commit}/${ref.sourcePath}`
   let verification: Verification = 'unavailable'
   try {
@@ -79,7 +91,7 @@ export async function readResearchReference(
     id,
     ...ref,
     sourceUrl: `https://github.com/${ref.repository}/blob/${ref.commit}/${ref.sourcePath}`,
-    reviewedOn: '2026-11-23',
+    reviewedOn,
     checkedAt: Date.now(),
     verification,
     observation: evidenceEnvelope(observation, 'github'),

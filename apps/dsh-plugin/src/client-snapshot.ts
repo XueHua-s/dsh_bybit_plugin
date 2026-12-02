@@ -1,8 +1,11 @@
 import type { PanelPayload, SnapshotInitial } from './client-types.js'
 
 const POLL_MS = 5000
+const pending = { data: null, error: null, loading: true, at: 0 }
+type ProfileFacts = Pick<PanelPayload, 'env' | 'demoObservationConfigured' | 'hasKeys' | 'executionAuthority'>
+type Snapshot = SnapshotInitial & { loading: boolean; profile: ProfileFacts | null }
 
-export function snapshotHook(React: typeof import('react')) {
+export function snapshotHook(React: Pick<typeof import('react'), 'useEffect' | 'useState'>) {
   const { useEffect, useState } = React
 
   /**
@@ -22,44 +25,60 @@ export function snapshotHook(React: typeof import('react')) {
     interval: string
     nonce: number
     initial?: SnapshotInitial
-  }): SnapshotInitial & { loading: boolean } {
-    const [state, setState] = useState({
+  }): Snapshot {
+    const selection = new URLSearchParams({ symbol, category, interval, bars: '180' }).toString()
+    const [state, setState] = useState<Snapshot & { selection: string }>({
+      selection,
+      profile: initial?.data ?? null,
       data: initial?.data ?? null,
       error: initial?.error ?? null,
       loading: initial === undefined,
       at: initial?.at ?? 0,
     })
-    const key = `${symbol}|${category}|${interval}|${nonce}`
     useEffect(() => {
-      let cancelled = false
+      const controller = new AbortController()
       let timer: ReturnType<typeof setTimeout> | null = null
-      const query = `symbol=${encodeURIComponent(symbol)}&category=${encodeURIComponent(category)}&interval=${encodeURIComponent(interval)}&bars=180`
       async function tick() {
         try {
-          const response = await fetch(`/api/bybit-quant?${query}`, { headers: { accept: 'application/json' } })
+          const response = await fetch(`/api/bybit-quant?${selection}`, {
+            headers: { accept: 'application/json' },
+            signal: controller.signal,
+          })
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
           const data = (await response.json()) as PanelPayload
-          if (cancelled) return
-          setState({ data, error: data.ok ? null : (data.error ?? 'unknown error'), loading: false, at: Date.now() })
+          if (controller.signal.aborted) return
+          setState({
+            selection,
+            profile: data,
+            data,
+            error: data.ok ? null : (data.error ?? 'unknown error'),
+            loading: false,
+            at: data.ticker === undefined ? 0 : (data.updatedAt ?? Date.now()),
+          })
         } catch (error) {
-          if (cancelled) return
+          if (controller.signal.aborted) return
           setState((previous) => ({
-            data: previous.data,
+            ...pending,
+            selection,
+            profile: previous.profile,
             error: error instanceof Error ? error.message : String(error),
             loading: false,
-            at: previous.at,
           }))
         }
-        if (!cancelled) timer = setTimeout(tick, POLL_MS)
+        if (!controller.signal.aborted) timer = setTimeout(tick, POLL_MS)
       }
-      setState((previous) => ({ ...previous, loading: true }))
+      setState((previous) =>
+        previous.selection === selection
+          ? { ...previous, loading: true }
+          : { ...pending, selection, profile: previous.profile },
+      )
       tick()
       return () => {
-        cancelled = true
+        controller.abort()
         if (timer !== null) clearTimeout(timer)
       }
-    }, [key])
-    return state
+    }, [selection, nonce])
+    return state.selection === selection ? state : { ...pending, profile: state.profile }
   }
 
   return useSnapshot

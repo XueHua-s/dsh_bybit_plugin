@@ -1,6 +1,16 @@
 # Final Acceptance Audit — Bybit AI Quant
 
-The original audit was recorded on 2026-11-17. See [the current desktop and Testnet acceptance](#2026-11-30-桌面-149-与-testnet-签名验收) and [the candidate release evidence](#2026-11-30-候选交付验收).
+## 12 月 3 日验收
+
+主网 OAuth 通过了余额、持仓、挂单、私有 WebSocket 和交易所保证金预演。权限预检仍保护实盘下单。独立审查发现的经济准入、旧报告哈希和观测时间绑定问题均有回归证据。历史选策组合在基础成本下平均每期 −0.895%，同预算固定做多为 +1.722%。本次安装包、模型、界面和工程结果以当日验收记录为准。[12 月 3 日验收](../reports/ACCEPTANCE_2026-12-03.md)
+
+## December 2 release status
+
+Bundle 1.4.13 passed installed dashboard and backup recovery checks and an exact-archive upgrade, rollback and removal. Its Host successfully read the Mainnet account, positions and open orders. The native Mainnet access check denied order submission due to transfer permissions. A real fill, its reduce-only close, post-fill recovery and final repository submission remain open. The active Desktop uses the operator's customized 1.4.10 installation. [1.4.13 release evidence](../reports/BUILD_REPORT_DSH_BACKUP_1_4_13_2026-12-02.md) · [Full dashboard interactions](../reports/BUILD_REPORT_DSH_DASHBOARD_1_4_12_2026-12-02.md)
+
+## November 17 audit baseline
+
+The following verdict, matrix and list of remaining gates record what had been verified on November 17. Later dated entries document subsequent acceptance results.
 Audited revision: `f6e519d` (`codex/bybit-ai-quant-sdd`); current worktree also contains the uncommitted runtime-checkpoint follow-up reviewed below.
 Scope: independent read-only acceptance audit of the pushed HEAD and current worktree evidence. No credentials, `.env`, DSH state, provider account data, or orders were accessed. No external network calls were made by this audit.
 
@@ -32,7 +42,7 @@ The repository search did not find a separate pasted-text architecture brief fil
 | Mainnet lock and code-side guards | **Partial, local tests only** | README and source document Mainnet disabled by default plus account/equity/instrument/notional/risk gates. Reports record mock/integration guard tests, but no live Mainnet or Testnet order request was attempted, appropriately. |
 | Handwritten source size / strict TS checks | **Complete for recorded checks** | Current Verify Gate records maximum handwritten source 494 lines and strict typechecks exit 0. |
 
-## Current verification performed
+## November 17 verification
 
 | Command | Exit | Result / limits |
 |---|---:|---|
@@ -312,3 +322,21 @@ DSH Host 现按 Bybit API 域名暂停受 HTTP 429、V5 429 和 HTTP 403 频率�
 用户批准的 Testnet OAuth 权限兼容通过身份、资金、签名权限、品种与风险检查。真实 IOC 经原生 SDK 提交后观察到 `OrderRejected`。官方签名预检查返回 `10024`，交易所定义为触发合规规则。最终签名查询覆盖两次本地交接，均无交易所订单和成交，USDT 永续挂单及持仓为零。两份原始账本以受限权限留存。真实成交、只减仓平仓、成交后恢复和后续提交推送仍待此项验收。 [执行验收记录](../reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收) · [脱敏结果](../reports/evidence/testnet-venue-denial-2026-11-30.json)
 
 最终工作区 `pnpm run check` 退出 0。默认 Python 1,072 项通过，57 项按环境跳过。另跑隔离 PostgreSQL 53 项和 Qlib、VectorBT 4 项，全数通过。SBOM、凭证检查、依赖审计和 Nx 九项目依赖图通过。本地工作保留在现有草稿 PR 的分支上，远端仍为 `5253775`。 [全量及隔离回归](../reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收) · [草稿 PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+
+## 2026-12-02 Bundle 1.4.10 与依赖安全修复
+
+官方 Desktop Plugins 面板完成了 1.4.10 归档升级和重启确认。后续复核时，已安装的 Host 带本机 HTTP 代理改动，其余 284 个归档文件一致，归档 Host 与工作区构建一致。`minimatch` 升级到 11.0.8，修复 CI 发现的一项高危和一项中危公告。[桌面验收](../reports/DSH_DESKTOP_BUNDLE_UPGRADE_2026-12-02.md)
+
+1.4.10 在 DSH 0.2.2-rc.5 和上游 0.2.3-alpha.3 的临时 Profile 中通过官方安装、升级、失败回滚、降级和卸载。全仓检查退出 0，Python 1,075 项通过，57 项默认跳过。独立 PostgreSQL 53 项及 Qlib、VectorBT 4 项通过，SBOM、依赖审计和凭证扫描通过。中英文 README 已同步。[工作区与 Bundle 验收](../reports/BUILD_REPORT_MAINNET_OWNER_LIVE_GATE_2026-12-02.md#verification)
+
+## 2026-12-02 主网签名验证
+
+Bybit 主网签名身份查询返回成功。当前本机凭证含资金划转权限，原生启动器实测返回 `permissions_unknown_or_excessive`，下单权限为关闭。延续验收需要绑定获准的主网子账户与符合主网权限约束的凭证，再执行订单确认、成交、只减仓平仓和成交后恢复。远端草稿 PR 的最新提交为 `127aabc`，候选改动待真实订单验收后提交推送。[主网记录](../reports/BUILD_REPORT_MAINNET_OWNER_LIVE_GATE_2026-12-02.md#real-account-gate) · [草稿 PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+
+## 2026-12-02 Bundle 1.4.11
+
+在正式安装目录中复现并修复了四个命令的加载错误。用官方管理器安装保留的 1.4.11 归档后，366 个文件全部匹配，实际验证了 OAuth 本机回调、状态备份恢复及 Docker 沙箱。独立 Profile 用实际 1.4.10 归档完成回滚。用户选择保留桌面 1.4.10 的本机代理设置。1.4.11 的干净 Host 完成三项主网签名读取，真实成交、减仓和平仓后恢复仍待主网权限准入。[命令与实测结果](../reports/BUILD_REPORT_BUNDLE_OPERATOR_COMMANDS_2026-12-02.md)
+
+## 2026-12-02 Bundle 1.4.12 交互验收
+
+实际打开保留代理定制的桌面 1.4.10 并刷新行情，24 小时指标正常显示。独立 Profile 通过官方管理器安装 1.4.12 后，在 Chrome 验证了行情切换及断线恢复、观察列表持久化、原生策略回测、八角色研究报告、账户账簿与交易历史、风控草稿、OAuth 发起及取消，以及中英文和窄屏布局。实测 DSH 0.2.2-rc.5 在 Host 重启后可能需要刷新网页。工作区全量检查与两版官方管理器生命周期验收均已通过。实盘成交与成交后对账仍待有效主网准入。[界面验收记录](../reports/BUILD_REPORT_DSH_DASHBOARD_1_4_12_2026-12-02.md)

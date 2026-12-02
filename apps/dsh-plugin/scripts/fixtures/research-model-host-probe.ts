@@ -1,3 +1,5 @@
+import { SUBMIT_CHALLENGE_TOOL } from '../../dist/lib/research-thesis-challenge.js'
+import { CHALLENGE_PARAMETERS } from '../../dist/lib/research-challenge-form.js'
 /** Mounted only by the disposable DSH model evaluator. */
 import { createHash } from 'node:crypto'
 import { renameSync, writeFileSync } from 'node:fs'
@@ -49,6 +51,11 @@ async function evaluate(ctx: ProbeContext, config: { model: string }, home: stri
   let accepted = 0
   for (const target of [
     {
+      name: SUBMIT_CHALLENGE_TOOL,
+      parameters: CHALLENGE_PARAMETERS,
+      description: 'Submit an independent counter-case for the frozen proposal and exact evidence.',
+    },
+    {
       name: SUBMIT_RESEARCH_TOOL,
       parameters: RESEARCH_SUBMISSION_PARAMETERS,
       description: 'Return one structured report for your current DSH research role and its single-use ticket.',
@@ -73,7 +80,9 @@ async function evaluate(ctx: ProbeContext, config: { model: string }, home: stri
         try {
           const { ticket, report } = readResearchSubmission(args)
           const result =
-            target.name === SUBMIT_ABSTENTION_TOOL ? team.submitAbstention(ticket, report) : team.submit(ticket, report)
+            target.name === SUBMIT_ABSTENTION_TOOL
+              ? team.submitAbstention(ticket, report)
+              : team.submit(ticket, report, target.name === SUBMIT_CHALLENGE_TOOL ? 'challenge' : 'research')
           if (result.ok) accepted += 1
           return result
         } catch {
@@ -107,7 +116,9 @@ async function evaluate(ctx: ProbeContext, config: { model: string }, home: stri
                     const tool = filter.allow[0]
                     if (
                       filter.allow.length !== 1 ||
-                      (tool !== SUBMIT_RESEARCH_TOOL && tool !== SUBMIT_ABSTENTION_TOOL)
+                      (tool !== SUBMIT_RESEARCH_TOOL &&
+                        tool !== SUBMIT_ABSTENTION_TOOL &&
+                        tool !== SUBMIT_CHALLENGE_TOOL)
                     ) {
                       throw new Error('research_eval_scope_changed')
                     }

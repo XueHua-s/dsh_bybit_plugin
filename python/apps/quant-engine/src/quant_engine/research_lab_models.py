@@ -4,6 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .research_economics import EconomicEvidence, EconomicMeasurement
 from .research_evaluation import Digest, OpaqueRef
 from .research_model_review import FrozenReviewSpec
 from .research_strategy_models import StrategyDataset, StrategyMetric, StrategyRef
@@ -116,14 +117,7 @@ class StrategyCandidateList(_Contract):
     items: Annotated[list[CandidateRecord], Field(max_length=12)]
 
 
-class CandidateMeasurement(_Contract):
-    ready_samples: _Count
-    filled_orders: _Count
-    net_return: _Number
-    max_drawdown: _Number
-    annualized_hourly_sharpe: _Number | None
-    impaired: bool
-    trace_sha256: Digest
+CandidateMeasurement = EconomicMeasurement
 
 
 class CandidateValidationWindow(_Contract):
@@ -145,6 +139,7 @@ class CandidateValidationSummary(_Contract):
     engine: Literal["nautilus_trader"]
     engine_version: str
     windows: Annotated[list[CandidateValidationWindow], Field(min_length=5, max_length=19)]
+    economics: EconomicEvidence | None = None
 
 
 class ForecastMetrics(_Contract):

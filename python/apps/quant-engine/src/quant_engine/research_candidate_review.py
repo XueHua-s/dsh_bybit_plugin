@@ -30,7 +30,7 @@ def replay_candidate(candidate: Path, archive: Path) -> dict[str, object]:
     return validate_candidate(job, manifest, record.report_sha256, record.summary)
 
 
-def _positive_fills(rows: list[object]) -> dict[str, Decimal]:
+def positive_paper_fills(rows: list[object]) -> dict[str, Decimal]:
     fills = {}
     for row in rows:
         if not isinstance(row, (tuple, list)) or len(row) != 3 or row[0] != "sample":
@@ -67,7 +67,7 @@ def candidate_review(
     if not isinstance(rows, list) or not rows or rows[0][0] != "started":
         raise ValueError("candidate_review_journal_invalid")
     binding = json.loads(rows[0][2])
-    fills = _positive_fills(rows)
+    fills = positive_paper_fills(rows)
     if (
         any(binding.get(key) != value for key, value in frozen.binding().items())
         or len(fills) != paper.simulated_filled_orders
@@ -84,6 +84,11 @@ def candidate_review(
         raise ValueError("candidate_review_isolation_mismatch")
     validation = CandidateValidationSummary.model_validate(parse_json_object(isolated_output)["summary"])
     ((job, _),) = load_strategy_datasets([archive])
+    # The attestation binds bytes; reproducing the native comparison also rejects
+    # self-consistent forged metrics/controls supplied through ordinary Lab paths.
+    reproduced = validate_candidate(job, validation.dataset, source.digest, frozen.manifest)
+    if review_json(reproduced) != comparison.document_json:
+        raise ValueError("candidate_review_native_replay_mismatch")
     costs = job.costs
     return CandidateReview(
         candidate=frozen.manifest,

@@ -49,7 +49,7 @@ class _DelayedTransport(_StrategyTransport):
             if end < time_ns() // 1_000_000 // HOUR_MS * HOUR_MS:
                 assert not headers
                 rows = _window(end)
-                prices = ["9990"] * 10 + ["10100"] * 2 + ["10000"] * (len(rows) - 12)
+                prices = ["9990"] * 2 + ["10100"] + ["10000"] * (len(rows) - 3)
                 for row, price in zip(rows, prices, strict=True):
                     row[1:5] = [price] * 4
                 result = {"category": "linear", "symbol": "BTCUSDT", "list": rows}
@@ -124,7 +124,7 @@ def test_candidate_review_resolves_delayed_approved_settings_and_rolls_back(
     research_root = tmp_path / "research"
     research_root.mkdir()
     research = _database(research_root)
-    _, archive, candidate, validation = _candidate_fixture(research_root, research)
+    _, archive, candidate, validation = _candidate_fixture(research_root, research, fast=3, economic=True)
     paper = asyncio.run(
         run_candidate_paper_trial(
             research,

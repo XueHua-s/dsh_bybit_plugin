@@ -59,6 +59,43 @@ try {
       ...job,
       jobId: second,
       state: 'completed',
+      thesis_review: {
+        frozen: {
+          version: 'research-thesis-v1',
+          frozen_at_ms: now,
+          proposal_sha256: 'a'.repeat(64),
+          evidence_sha256: 'b'.repeat(64),
+          evidence_ids: [`market:${'c'.repeat(64)}`],
+        },
+        challenge: {
+          proposal_sha256: 'a'.repeat(64),
+          evidence_sha256: 'b'.repeat(64),
+          counter_case: marker,
+          evidence_ids: [`market:${'c'.repeat(64)}`],
+          criterion: {
+            metric: 'price_return_bps',
+            comparator: 'lte',
+            threshold_bps: -50,
+            horizon_hours: 1,
+            due_at_ms: now + 3600000,
+            observe_until_ms: now + 3900000,
+          },
+        },
+        outcome: 'invalidated',
+        observation: {
+          source_job_id: first,
+          snapshot_sha256: 'd'.repeat(64),
+          observed_at_ms: now + 3600001,
+          reference_price: 100,
+          observed_price: 99,
+          price_return_bps: -100,
+          cash_return_bps: 0,
+          passive_long_gross_return_bps: -100,
+          hypothetical_proposal_gross_return_bps: -5,
+          actual_costs_bps: null,
+          actual_strategy_net_return_bps: null,
+        },
+      },
       follow_up_result: {
         outcome: 'met',
         observed_evidence_sha256: '9'.repeat(64),
@@ -125,6 +162,12 @@ try {
     },
   })
   await view.settle()
+  assert.ok(view.summary().includes('Independent thesis challenge') && view.summary().includes('≤ -50 bps'))
+  assert.ok(
+    view.summary().includes('Price invalidation criterion triggered') &&
+      view.summary().includes('strategy net returns are unknown'),
+  )
+  assert.ok(view.inspect().some((node) => node.props.title === 'a'.repeat(64)))
   assert.ok(view.summary().includes('Bull case') && view.summary().includes(marker))
   assert.ok(view.summary().includes('Mean absolute forecast error') && view.summary().includes('47 paired forecasts'))
   assert.ok(view.summary().includes('Follow-up research check') && view.summary().includes('Earliest window end'))

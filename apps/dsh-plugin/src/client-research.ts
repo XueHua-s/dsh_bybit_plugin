@@ -1,3 +1,4 @@
+import { renderResearchChallenge } from './client-research-challenge.ts'
 import type * as React from 'react'
 import type { Translate } from './client-types.js'
 import type { ResearchFollowUp } from './lib/research-follow-up.js'
@@ -284,6 +285,7 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
                 ),
               ),
             ),
+            renderResearchChallenge(h, job.thesis_review, t, lookup, job.state === 'running'),
             proposal === null
               ? null
               : h(

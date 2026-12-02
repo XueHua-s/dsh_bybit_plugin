@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { runAlgorithmSandbox, SANDBOX_IMAGE, SANDBOX_SOURCE_LIMIT } from '../dist/lib/sandbox.js'
+import { runAlgorithmSandbox, SANDBOX_IMAGE, SANDBOX_SOURCE_LIMIT } from '../src/lib/sandbox.ts'
 
 function readSource(path: string): Buffer {
   const file = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { pnpmEnvironment } from './pnpm-environment.ts'
 import { bundleFiles, inspectBundleArchive, validateBundleManifest } from './bundle-archive.ts'
+import { checkInstalledCommands } from './bundle-operator-smoke.ts'
 
 const [mode, archivePath, ...rest] = process.argv.slice(2)
 if (mode !== undefined) {
@@ -66,7 +67,12 @@ try {
   inspectBundleArchive(archiveFile)
   const extract = spawnSync('tar', ['-xzf', archiveFile, '-C', isolated], { encoding: 'utf8' })
   if (extract.status !== 0) throw new Error(`bundle extraction failed: ${extract.stderr}`)
-  const packedRoot = join(isolated, 'package')
+  const scope = join(isolated, 'node_modules', '@bybit-quant')
+  mkdirSync(scope, { recursive: true })
+  const packedRoot = join(scope, 'dsh-plugin')
+  renameSync(join(isolated, 'package'), packedRoot)
+  checkInstalledCommands(packedRoot, isolated)
+  console.log('installed OAuth, credentials, backup/restore and sandbox commands: ok')
   const packed = JSON.parse(readFileSync(join(packedRoot, 'package.json'), 'utf8')) as {
     dependencies?: Record<string, string>
   }

@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import getpass
 import json
 import os
-import stat
 import sys
 import tempfile
 import time
 import warnings
 from collections.abc import Sequence
-from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Never, cast
@@ -32,7 +29,12 @@ from quant_execution.bybit_preflight import (
 )
 
 from .bybit_owner_handoff import receive_testnet_owner_grant
-from .bybit_private_frame import parse_private_object, parse_profile_credential
+from .bybit_private_frame import (
+    exec_with_private_frames,
+    parse_private_object,
+    parse_profile_credential,
+    read_private_file,
+)
 
 type Environment = Literal["demo", "testnet"]
 _OWNER_MODULES = {"demo": "quant_engine.bybit_demo_owner", "testnet": "quant_engine.bybit_owner_bootstrap"}
@@ -103,23 +105,8 @@ class _CredentialRecord:
             Path(temporary).unlink()
 
 
-def _read_private_file(path: Path, maximum: int) -> bytes:
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    try:
-        status = os.fstat(fd)
-        if not stat.S_ISREG(status.st_mode) or status.st_uid != os.getuid() or status.st_mode & 0o077:
-            raise ValueError("owner-only regular file required")
-        with os.fdopen(fd, "rb", closefd=False) as file:
-            payload = file.read(maximum + 1)
-        if not payload or len(payload) > maximum:
-            raise ValueError("invalid private file size")
-        return payload
-    finally:
-        os.close(fd)
-
-
 def _read_credentials(path: Path, environment: Environment, profile_ref: str) -> _CredentialRecord:
-    record = parse_private_object(_read_private_file(path, _RECORD_BYTES))
+    record = parse_private_object(read_private_file(path, _RECORD_BYTES))
     origin = record.pop("credential_origin", None)
     values = (record.get("expected_uid"), record.get("api_key"), record.get("api_secret"))
     parent = record.get("expected_parent_uid")
@@ -143,7 +130,7 @@ def _operator_credentials(args: argparse.Namespace, environment: Environment, pa
         return _read_credentials(path, environment, args.profile_ref)
     if environment != "testnet" or args.expected_uid is None:
         raise ValueError("OAuth source requires Testnet and the selected account UID")
-    source = parse_private_object(_read_private_file(args.oauth_credentials_file.expanduser(), _RECORD_BYTES))
+    source = parse_private_object(read_private_file(args.oauth_credentials_file.expanduser(), _RECORD_BYTES))
     key, secret = source.get("apiKey"), source.get("apiSecret")
     if source.get("env") != "testnet" or not isinstance(key, str) or not isinstance(secret, str):
         raise ValueError("OAuth credentials do not match the Testnet source")
@@ -152,22 +139,6 @@ def _operator_credentials(args: argparse.Namespace, environment: Environment, pa
     return _CredentialRecord(
         environment, args.profile_ref, args.expected_uid, args.expected_parent_uid, key, secret, _OAUTH_ORIGIN
     )
-
-
-def _pipe(payload: bytes, stack: ExitStack) -> int:
-    reader, writer = os.pipe()
-    stack.callback(os.close, reader)
-    try:
-        if reader < 3:
-            reader = fcntl.fcntl(reader, fcntl.F_DUPFD_CLOEXEC, 3)
-            stack.callback(os.close, reader)
-        os.set_blocking(writer, False)
-        remaining = memoryview(payload)
-        while remaining:
-            remaining = remaining[os.write(writer, remaining) :]
-    finally:
-        os.close(writer)
-    return reader
 
 
 def _preflight(record: _CredentialRecord, symbol: str, *, accept_testnet_oauth_scopes: bool = False) -> None:
@@ -219,7 +190,7 @@ def _launch(args: argparse.Namespace, environment: Environment, path: Path) -> N
         raise ValueError("invalid Demo owner scope")
 
     record = _operator_credentials(args, environment, path)
-    command = [sys.executable, "-I", "-m", _OWNER_MODULES[environment]]
+    command: list[str] = []
     for flag, value in (
         ("--database", args.database),
         ("--postgres-service", args.postgres_service),
@@ -239,22 +210,11 @@ def _launch(args: argparse.Namespace, environment: Environment, path: Path) -> N
     for symbol in args.native_symbol:
         command.append(f"--native-symbol={symbol}")
 
-    # Keep the owner's service-manager PID and pass only the explicit operator frames.
-    with ExitStack() as descriptors:
-        credentials_fd = _pipe(record.frame(accept_testnet_oauth_scopes=args.accept_testnet_oauth_scopes), descriptors)
-        command.extend(["--credentials-fd", str(credentials_fd)])
-        os.set_inheritable(credentials_fd, True)
-        if action is not None and grant is not None:
-            limit = 16384 if environment == "demo" and action == "--approved-order-fd" else 4096
-            grant_fd = _pipe(_read_private_file(grant, limit), descriptors)
-            command.extend([action, str(grant_fd)])
-            os.set_inheritable(grant_fd, True)
-        owner_env = {
-            name: value
-            for name, value in os.environ.items()
-            if not (name.startswith("BYBIT_") and name.endswith(("_KEY", "_SECRET", "_TOKEN")))
-        }
-        os.execve(sys.executable, command, owner_env)
+    frames = [("--credentials-fd", record.frame(accept_testnet_oauth_scopes=args.accept_testnet_oauth_scopes))]
+    if action is not None and grant is not None:
+        limit = 16384 if environment == "demo" and action == "--approved-order-fd" else 4096
+        frames.append((action, read_private_file(grant, limit)))
+    exec_with_private_frames(_OWNER_MODULES[environment], command, frames)
 
 
 class _PrivateArgumentParser(argparse.ArgumentParser):

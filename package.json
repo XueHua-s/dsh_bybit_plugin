@@ -1,6 +1,6 @@
 {
   "name": "bybit-ai-quant-workspace",
-  "version": "1.4.9",
+  "version": "1.5.1",
   "private": true,
   "description": "Nx + pnpm workspace for the Bybit AI Quant DSH Bundle",
   "license": "MIT",
@@ -36,7 +36,8 @@
     "sdk:check": "nx run @bybit-quant/quant-api-client:generate:check",
     "sdk:test": "nx run @bybit-quant/quant-api-client:test",
     "typecheck:tooling": "tsc -p scripts/tsconfig.json",
-    "test:tooling": "node scripts/test-git-hooks.ts"
+    "test:tooling": "node scripts/test-git-hooks.ts",
+    "mainnet:owner": "uv run --project python --locked python -I -m quant_engine.bybit_mainnet_launcher"
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "^7.0.1",

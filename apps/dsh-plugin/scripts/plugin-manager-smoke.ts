@@ -18,6 +18,7 @@ import { pnpmEnvironment } from './pnpm-environment.ts'
 import { smokeHost } from './plugin-manager-host-smoke.ts'
 import { PRODUCT_SKILL_NAMES, PRODUCT_SKILL_PROVIDER } from '../dist/lib/product-skills.js'
 import { inspectBundleArchive } from './bundle-archive.ts'
+import { checkInstalledCommands } from './bundle-operator-smoke.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const packageName = '@bybit-quant/dsh-plugin'
@@ -178,6 +179,7 @@ async function main(): Promise<void> {
     throw new Error('official CLI reported success but the disposable profile does not select the Bundle')
   const installed = installedVersion()
   if (installed !== upgrade.previousVersion) throw new Error(`unexpected installed Bundle version: ${installed}`)
+  checkInstalledCommands(join(tempHome, 'profiles', 'sdk', 'node_modules', packageName), tempHome)
   assertStatePreserved(before, 'install')
   command(dsh, ['plugin', '--profile', 'sdk', 'add', upgrade.archive], 'plugin upgrade')
   const upgradedConfig = command(dsh, ['--profile', 'sdk', '--dump-config'], 'upgraded profile inspection')
@@ -223,6 +225,7 @@ async function main(): Promise<void> {
       selectedAfterDowngrade: true,
       selectedAfterUninstall: false,
       statePreserved: true,
+      installedOperatorCommandsVerified: true,
       missingBundleDeclarationRejectedBeforeLocalInstall: true,
       host,
       exchangeRequests: 0,

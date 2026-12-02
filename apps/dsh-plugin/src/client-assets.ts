@@ -130,6 +130,8 @@ export const zh = {
   errorFetch: '无法读取面板数据',
   errorRoute: '连不上 Host 的 /api/bybit-quant 面板接口。请刷新页面确认已登录，并确认插件已启用。',
   loading: '加载中…',
+  snapshotUnavailable: '暂无可用数据',
+  errorMarket: '未能取得所选行情。请确认币种和市场，或稍后刷新。',
   empty: '暂无数据',
   colSymbol: '合约',
   colQty: '数量',
@@ -342,6 +344,8 @@ export const en = {
   errorRoute:
     'The Host route /api/bybit-quant is unreachable. Reload the page to confirm you are signed in, and check that the plugin is enabled.',
   loading: 'Loading…',
+  snapshotUnavailable: 'Data unavailable',
+  errorMarket: 'Could not load the selected market. Check the symbol and market, or refresh to try again.',
   empty: 'No data',
   colSymbol: 'Contract',
   colQty: 'Qty',

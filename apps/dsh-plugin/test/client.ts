@@ -7,6 +7,8 @@
  * Run from the bundle directory: `node test/client.ts`
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createContext, Script } from 'node:vm'
 import {
   assertDefined,
   installBundleLoader,
@@ -18,6 +20,13 @@ import {
 } from './client-fixtures.ts'
 
 let loaded: LoadedBundle | undefined
+const registrationsOnReload: string[] = []
+const window = { __ModuleLoader__: { load: (entry: LoadedBundle) => registrationsOnReload.push(entry.id) } }
+const realm = createContext({ window })
+const clientScript = new Script(readFileSync(new URL('../dist/client.js', import.meta.url), 'utf8'))
+clientScript.runInContext(realm)
+clientScript.runInContext(realm)
+assert.deepEqual(registrationsOnReload, ['@bybit-quant/dsh-plugin', '@bybit-quant/dsh-plugin'])
 installBundleLoader((bundle) => {
   loaded = bundle
 })

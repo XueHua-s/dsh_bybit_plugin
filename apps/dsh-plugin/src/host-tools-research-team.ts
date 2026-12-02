@@ -1,3 +1,5 @@
+import { SUBMIT_CHALLENGE_TOOL } from './lib/research-thesis-challenge.js'
+import { CHALLENGE_PARAMETERS } from './lib/research-challenge-form.js'
 import type { ScheduledResearchReview } from '@bybit-quant/quant-api-client'
 import type { HostRuntime } from './host-runtime.js'
 import { buildSymbolBrief } from './lib/ai-market.js'
@@ -80,7 +82,7 @@ export async function publicResearchSnapshot(
   scheduled?: ScheduledResearchReview,
 ): Promise<ResearchSnapshot> {
   const { symbol, category } = request
-  const { candidate, dataTimestamp } = await researchCandidate(runtime, request, signal)
+  const { candidate } = await researchCandidate(runtime, request, signal)
   const [detail, externalSentiment, externalRepositories, review] = await Promise.all([
     buildSymbolBrief({
       client: runtime.researchMarket.client,
@@ -120,7 +122,7 @@ export async function publicResearchSnapshot(
   const limits = runtime.aiLimits()
   return {
     ...request,
-    dataTimestamp,
+    dataTimestamp: detail.priceObservedAt,
     referencePrice: detail.price,
     maximumExposure: limits.maxPositionPct / 100,
     maximumLossFraction: limits.riskPerTradePct / 100,
@@ -133,6 +135,7 @@ export async function publicResearchSnapshot(
       market: {
         venue: 'bybit_testnet',
         price: detail.price,
+        priceObservedAt: detail.priceObservedAt,
         turnover24hUsd: detail.turnover24hUsd,
         change24hPct: detail.change24hPct,
         liquidity: detail.book,
@@ -287,6 +290,13 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
   )
 
   for (const target of [
+    {
+      name: SUBMIT_CHALLENGE_TOOL,
+      parameters: CHALLENGE_PARAMETERS,
+      submit: (ticket: string, value: unknown) => researchTeam.submit(ticket, value, 'challenge'),
+      description:
+        'Challenge the exact frozen research proposal with a counter-case, evidence IDs and measurable price criterion. No trading authority.',
+    },
     {
       name: SUBMIT_RESEARCH_TOOL,
       parameters: RESEARCH_SUBMISSION_PARAMETERS,

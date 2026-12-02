@@ -25,6 +25,8 @@ shasum -a 256 "$CANDIDATE_ARCHIVE" "$PREVIOUS_ARCHIVE"
 
 On an existing Profile, record its selected Bundle version, enabled rows, configured state locations and database revision. Quiesce the scheduler and state writers. Keep an owner-only copy of `$DSH_HOME/bybit-quant/` and any separately configured state files outside the checkout. The default DSH Home is `~/.dsh`. Back up SQLite or PostgreSQL using its database recovery procedure. Keep archives of credentials and user state private and separate from the Bundle artifacts. [Database backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
+For a dashboard JSON snapshot, the installed `npm run backup -- create "$STATE_FILE"` command produces a raw `.bak` payload and a v1 checksum manifest. From 1.4.13 the dashboard writes its rolling copy to `.previous`. If replacing a snapshot is interrupted, keep the adjacent `.manifest.json.work` directory and restore through the manifest. The 1.4.12 restore command can read the last committed copy. Before rolling back to a 1.4.12 Host, create a snapshot at an explicit path outside the state directory because that Host overwrites its own rolling `.bak` file. [Installed backup commands](../../apps/dsh-plugin/README.md)
+
 ## Install or replace
 
 1. Confirm the target Profile in DSH. Use the official `plugin_manager` operations or their equivalents in the Plugins panel. On a fresh Profile, start with Install.
@@ -33,6 +35,8 @@ On an existing Profile, record its selected Bundle version, enabled rows, config
 4. Reinstall the retained configuration-only Bundles after the product. Verify the saved version and loaded Host tools, then open the Bybit dashboard in the same Profile. Run `quant_list_strategies` and check the displayed strategy settings, history and existing credential status. Keep order execution disabled during this check. If an engine is connected, verify its observation endpoint and the intended database revision before resuming writers.
 
 On DSH `0.2.2-rc.5`, handing a local archive directly to Install over a linked package returned success in a rehearsal without establishing that the expected Host was loaded. Confirm the saved source, loaded version and runtime behavior after the removal and installation sequence. Package metadata and patch changes belong to the official manager.
+
+If an open Web tab turns blank after restarting DSH 0.2.2-rc.5, reload the tab and open Bybit in the sidebar. This restored the installed dashboard and its saved watchlist. The same blank tab was reproduced in a clean DSH Profile with no Bybit Bundle. [Dashboard verification](../../sdd/reports/BUILD_REPORT_DSH_DASHBOARD_1_4_12_2026-12-02.md)
 
 ## Roll back or uninstall
 

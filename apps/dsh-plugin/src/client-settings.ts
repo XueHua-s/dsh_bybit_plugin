@@ -117,6 +117,11 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
     function connection() {
       const verified = typeof permission === 'object' && permission?.status === 'verified' ? permission : null
       const testnet = environment === 'testnet' ? verified?.testnet : undefined
+      const mainnetWalletScopeReported =
+        environment === 'live' &&
+        verified?.permissions.some((name) =>
+          ['AccountTransfer', 'SubMemberTransfer', 'SubMemberTransferList', 'Withdraw'].includes(name),
+        )
       const scopeNeedsUpdate =
         testnet !== undefined &&
         (verified?.access === 'read_only' ||
@@ -152,6 +157,22 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
             })
           : null,
         testnet === undefined && result !== null ? h('p', { role: 'status' }, result) : null,
+        mainnetWalletScopeReported
+          ? h(
+              'div',
+              null,
+              h('p', { role: 'status' }, t('settingsMainnetWalletScope')),
+              h(
+                'a',
+                {
+                  href: 'https://www.bybit.com/en/help-center/article/Introduction-to-the-AI-Subaccount',
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                },
+                t('settingsManageAiSubaccount'),
+              ),
+            )
+          : null,
         testnet === undefined
           ? null
           : h(

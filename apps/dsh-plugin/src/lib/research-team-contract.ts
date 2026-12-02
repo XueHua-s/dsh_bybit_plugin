@@ -400,3 +400,24 @@ export function validateProposal(value: unknown, snapshot: ResearchSnapshot, now
     data_timestamp: snapshot.dataTimestamp,
   }
 }
+
+export function assertResearchSnapshot(snapshot: ResearchSnapshot, request: ResearchInstrument, now: number): void {
+  if (
+    snapshot.symbol !== request.symbol ||
+    snapshot.category !== request.category ||
+    !Number.isSafeInteger(snapshot.dataTimestamp) ||
+    snapshot.dataTimestamp > now ||
+    now - snapshot.dataTimestamp >= RESEARCH_PROPOSAL_MAX_AGE_MS ||
+    !Number.isFinite(snapshot.referencePrice) ||
+    snapshot.referencePrice <= 0 ||
+    !Number.isFinite(snapshot.maximumExposure) ||
+    snapshot.maximumExposure <= 0 ||
+    snapshot.maximumExposure > 1 ||
+    !Number.isFinite(snapshot.maximumLossFraction) ||
+    snapshot.maximumLossFraction <= 0 ||
+    snapshot.maximumLossFraction > 1 ||
+    Buffer.byteLength(JSON.stringify(snapshot)) > 32_768
+  ) {
+    throw new Error('research_snapshot_invalid')
+  }
+}

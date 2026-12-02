@@ -7,7 +7,7 @@
  *
  *   pnpm run credentials -- key        # reads the clipboard into apiKey
  *   pnpm run credentials -- secret     # reads the clipboard into apiSecret
- *   pnpm run credentials -- status     # shows what is configured (masked)
+ *   pnpm run credentials -- status     # shows which fields are configured
  *   pnpm run credentials -- clear      # removes both values
  *   pnpm run credentials -- key --stdin
  *
@@ -15,40 +15,17 @@
  * the same path the plugin reads when the profile config has no apiKey/apiSecret.
  */
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { readBybitPrivateObject, writeBybitPrivateObject } from '../src/lib/bybit-private-json.ts'
 
 const home =
   process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
 const file = join(home, 'bybit-quant', 'credentials.json')
 const argumentsList = process.argv.slice(2).filter((value) => value !== '--')
-const field = argumentsList[0]
+const field = argumentsList[0] ?? 'status'
 const useStdin = argumentsList.includes('--stdin')
-
-interface CredentialsDocument {
-  apiKey?: string
-  apiSecret?: string
-  env?: string
-}
-
-/** Read the current document, tolerating a missing or malformed file. */
-function read(): CredentialsDocument {
-  try {
-    if (!existsSync(file)) return {}
-    const parsed = JSON.parse(readFileSync(file, 'utf8'))
-    return typeof parsed === 'object' && parsed !== null ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
-/** Persist with owner-only permissions. */
-function write(document: CredentialsDocument): void {
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(document, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
-  chmodSync(file, 0o600)
-}
 
 /** Clipboard on macOS, or stdin for other platforms and scripts. */
 function readValue() {
@@ -63,25 +40,29 @@ function readValue() {
   }
 }
 
-/** Show only the tail so a screenshot of the terminal is harmless. */
-function mask(value: unknown): string {
-  if (typeof value !== 'string' || value === '') return '(empty)'
-  if (value.length <= 4) return '****'
-  return `${'*'.repeat(Math.min(value.length - 4, 10))}${value.slice(-4)}`
+function presence(value: unknown): string {
+  return typeof value === 'string' && value !== '' ? 'set' : '(empty)'
 }
 
-const document = read()
+if (argumentsList.length > 1 && !(argumentsList.length === 2 && (field === 'key' || field === 'secret') && useStdin)) {
+  console.error('Usage: credentials key|secret [--stdin] | status | clear')
+  process.exit(1)
+}
 
-if (field === undefined || field === 'status') {
+const document = readBybitPrivateObject(file) ?? {}
+if (field === 'status') {
   console.log(`file     ${file}`)
-  console.log(`apiKey   ${mask(document.apiKey)}`)
-  console.log(`apiSecret${typeof document.apiSecret === 'string' && document.apiSecret !== '' ? ' set' : ' (empty)'}`)
-  console.log(`env      ${typeof document.env === 'string' ? document.env : '(not set; the plugin config decides)'}`)
+  console.log(`apiKey   ${presence(document.apiKey)}`)
+  console.log(`apiSecret ${presence(document.apiSecret)}`)
+  const environment = document.env
+  console.log(
+    `env      ${environment === 'testnet' || environment === 'demo' || environment === 'live' ? environment : '(unspecified)'}`,
+  )
   process.exit(0)
 }
 
 if (field === 'clear') {
-  write({})
+  await writeBybitPrivateObject(file, {})
   console.log('credentials cleared')
   process.exit(0)
 }
@@ -104,5 +85,5 @@ if (/\s/.test(value)) {
 if (field === 'key') document.apiKey = value
 else document.apiSecret = value
 
-write(document)
-console.log(`${field} written (${mask(value)}) to ${file}`)
+await writeBybitPrivateObject(file, document)
+console.log(`${field} written to ${file}`)

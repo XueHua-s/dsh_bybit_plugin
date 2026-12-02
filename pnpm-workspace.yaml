@@ -7,7 +7,7 @@ allowBuilds:
   nx: true
 overrides:
   esbuild: 0.28.2
-  minimatch: 11.0.1
+  minimatch: 11.0.8
 minimumReleaseAgeExclude:
   - '@oxlint/binding-android-arm-eabi@1.94.0'
   - '@oxlint/binding-android-arm64@1.94.0'

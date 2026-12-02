@@ -319,6 +319,25 @@ const loading = renderToStaticMarkup(
 )
 assert.ok(loading.includes('bq-root'), 'loading state did not render')
 assert.ok(!loading.includes('NaN'), 'loading markup contains NaN')
+for (const html of [loading, failed]) {
+  for (const unverified of [
+    'envDemo',
+    'keysOff',
+    'Exchange writes unavailable',
+    '0.00 USDT',
+    'noPositions',
+    'noBacktest',
+    'aiNoDecision',
+  ]) {
+    assert.ok(!html.includes(unverified), `missing observations must not claim ${unverified}`)
+  }
+}
+const marketError = render({
+  data: { ...snapshot(), ok: false, error: 'market offline' },
+  error: 'market offline',
+  at: 0,
+})
+assert.ok(marketError.includes('errorMarket') && !marketError.includes('errorRoute'))
 
 console.log(
   'ok real React19 panel render: populated, empty, failed, loading, display-only filters and observation-only paper status (SSR effects do not run)\n',

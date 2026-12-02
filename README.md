@@ -1,8 +1,14 @@
 # Bybit AI Quant
 
+**Bundle 1.5.1** adds an independent challenge to ordinary research jobs. Open **Bybit → AI Research Team**, look up a job, and inspect the frozen proposal, the opposing case and the outcome of its dated price check. For strategy approval, the Python 0.2.0 engine replays the native out-of-sample fills and compares net returns with cash and a same-budget passive position. It also verifies the sealed prospective paper session. [Installed Bundle guide](apps/dsh-plugin/README.md) · [Strategy approval procedure](docs/runbooks/strategy-research-approval.md#record-and-approve)
+
+The retrospective selector study covers BTCUSDT and ETHUSDT over four non-overlapping dates. With the declared base costs, the equally weighted selector portfolio averaged −0.89% per period. Cash returned 0% and the comparable passive long averaged +1.72%. This sample supports research and paper use. To reproduce it, use `quant-engine-research selector-study-freeze` and `selector-study-replay` with the archived inputs. [Original strategy audit](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [Study design](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
+
+The Mainnet release check used an existing OAuth subaccount for signed reads and a 16.6488 USDT margin simulation. Bybit accepted the simulation. Order and execution history showed zero entries for that request. The native owner denied live order entry because the grant includes wallet transfers. [Acceptance and current limits](sdd/reports/ACCEPTANCE_2026-12-03.md)
+
 Bybit AI Quant is a DeepSeek Harness (DSH) Bundle with a TypeScript Host and browser Client, organized in an Nx and pnpm workspace. The Python uv workspace supplies market ingestion, persistence, simulated paper execution and a native Testnet owner. The dashboard displays Bybit market data, deterministic indicators, backtests, paper results and runtime status. Chart filters affect display data. The background loop defaults to off. Native Testnet entries require a separate operator grant.
 
-The independent Python engine consumes public Testnet WebSocket tickers and 50-level order books. DSH uses a generated, runtime-validated TypeScript SDK for engine and owner observations. Nautilus powers historical replays and the isolated sandboxes used to verify the native order lifecycle. The desktop Profile runs the verified 1.4.9 archive. Its dashboard confirms that the connected Testnet account has available test funds and displays authenticated public market readiness. [Desktop upgrade](sdd/reports/BUILD_REPORT_DESKTOP_BUNDLE_DEPLOYMENT.md#2026-11-30-desktop-upgrade-to-149) · [Architecture audit](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+The independent Python engine consumes public Testnet WebSocket tickers and 50-level order books. DSH uses a generated, runtime-validated TypeScript SDK for engine and owner observations. Nautilus powers historical replays and the isolated sandboxes used to verify the native order lifecycle. The official desktop upgrade installed Bundle 1.4.10 and verified that the dashboard opened after restart. [Desktop upgrade](sdd/reports/DSH_DESKTOP_BUNDLE_UPGRADE_2026-12-02.md) · [Architecture audit](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
 
 The independent Testnet worker joins signed account reads with private WebSocket events. The default mode observes a protected account. A trusted launcher can separately authorize a single IOC limit order, cancellation of a specific open order, a partial reduction or a full-position close. The worker checks current evidence, hands the durable command to Nautilus, and continues protected reconciliation. The Nautilus sandbox has verified fills, cancellation, reductions and closes. The signed Testnet order preview returned Bybit code `10024`, leaving venue fill acceptance pending. [Testnet reconciliation worker](docs/runbooks/testnet-reconciliation-owner.md) · [Signed acceptance record](sdd/reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收)
 
@@ -21,6 +27,8 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm bundle:check
 ```
+
+Keep the packed archive in a persistent directory before installing it. The Bundle includes compiled commands for terminal OAuth, credential status, state backup and the research sandbox. The dashboard clears the previous quote when you change symbol, market or interval and shows account information after the Host responds. In 1.4.13 an operator backup survives later dashboard saves and an interrupted replacement can restore its last committed snapshot. [Installed Bundle instructions](apps/dsh-plugin/README.md)
 
 The Bundle patch inserts the `@bybit-quant/dsh-plugin` Host row and defaults to `[TESTNET]`. It contains no credentials. Use the Plugin Manager for lifecycle operations and keep user-owned state and credential files under `$DSH_HOME/bybit-quant/`. The deployment runbook covers archive verification, linked installations and rollback. [Bundle upgrade runbook](docs/runbooks/dsh-bundle-upgrade.md)
 
@@ -185,7 +193,7 @@ An enabled scheduler uses a local Profile lease and saves its cadence. After a r
 
 `quant-engine-mainnet-preflight` uses the global Bybit REST endpoint for an explicitly bound Mainnet USDT-perpetual scope. It verifies subaccount identity, trade-only permissions, UTA 2.0 cross margin, available USDT margin, instrument rules, and complete position and open-order pagination. The current entry point performs read-only preflight and reports `order_submission_allowed: false`.
 
-The trusted launcher supplies a separate Mainnet credential through an inherited Unix pipe and binds it to the selected `--profile-ref`. The pipe carries `environment: mainnet`, `profile_ref`, `api_key` and `api_secret`. Pass only the descriptor through `--credentials-fd`; use `--expected-uid` and repeat `--symbol` for the reviewed scope. The command returns JSON and exits nonzero if the evidence is denied or unavailable. [CLI and test record](sdd/reports/BUILD_REPORT_MAINNET_PREFLIGHT.md)
+Run `pnpm mainnet:owner preflight` with the owner-only Mainnet credential source, selected `--expected-uid`, `--profile-ref` and reviewed `--symbol`. The launcher sends the credentials through an inherited FIFO. The command returns JSON and exits nonzero if the evidence is denied or unavailable. [Mainnet owner setup](docs/runbooks/mainnet-reconciliation-owner.md)
 
 `quant-engine-mainnet-owner` uses the same isolated credential binding to reconcile continuously. It retains generations and revisions in the migrated database and starts protected. A trusted launcher can supply an expiring operator policy and separate local control and order sockets. [Mainnet owner setup](docs/runbooks/mainnet-reconciliation-owner.md)
 

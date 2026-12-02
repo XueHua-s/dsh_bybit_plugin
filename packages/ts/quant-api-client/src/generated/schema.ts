@@ -44,62 +44,6 @@ export const schema = {
         "title": "BookObservation",
         "type": "object"
       },
-      "CandidateMeasurement": {
-        "additionalProperties": false,
-        "properties": {
-          "annualized_hourly_sharpe": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Annualized Hourly Sharpe"
-          },
-          "filled_orders": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "title": "Filled Orders",
-            "type": "integer"
-          },
-          "impaired": {
-            "title": "Impaired",
-            "type": "boolean"
-          },
-          "max_drawdown": {
-            "title": "Max Drawdown",
-            "type": "number"
-          },
-          "net_return": {
-            "title": "Net Return",
-            "type": "number"
-          },
-          "ready_samples": {
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "title": "Ready Samples",
-            "type": "integer"
-          },
-          "trace_sha256": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Trace Sha256",
-            "type": "string"
-          }
-        },
-        "required": [
-          "ready_samples",
-          "filled_orders",
-          "net_return",
-          "max_drawdown",
-          "annualized_hourly_sharpe",
-          "impaired",
-          "trace_sha256"
-        ],
-        "title": "CandidateMeasurement",
-        "type": "object"
-      },
       "CandidateParameter": {
         "additionalProperties": false,
         "properties": {
@@ -338,6 +282,16 @@ export const schema = {
             "title": "Discovery Archive End Ms",
             "type": "integer"
           },
+          "economics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EconomicEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "engine": {
             "const": "nautilus_trader",
             "title": "Engine",
@@ -388,10 +342,10 @@ export const schema = {
         "additionalProperties": false,
         "properties": {
           "baseline": {
-            "$ref": "#/components/schemas/CandidateMeasurement"
+            "$ref": "#/components/schemas/EconomicMeasurement"
           },
           "candidate": {
-            "$ref": "#/components/schemas/CandidateMeasurement"
+            "$ref": "#/components/schemas/EconomicMeasurement"
           },
           "end_ms": {
             "maximum": 9007199254740991,
@@ -450,6 +404,217 @@ export const schema = {
           "value"
         ],
         "title": "CandidateValue",
+        "type": "object"
+      },
+      "EconomicEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_model_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Cost Model Sha256",
+            "type": "string"
+          },
+          "data_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Data Sha256",
+            "type": "string"
+          },
+          "engine": {
+            "const": "nautilus_trader",
+            "default": "nautilus_trader",
+            "title": "Engine",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "exposure_fraction": {
+            "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+            "title": "Exposure Fraction",
+            "type": "string"
+          },
+          "initial_cash": {
+            "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+            "title": "Initial Cash",
+            "type": "string"
+          },
+          "policy_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/EconomicWindow"
+            },
+            "maxItems": 19,
+            "minItems": 5,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine_version",
+          "symbol",
+          "data_sha256",
+          "cost_model_sha256",
+          "initial_cash",
+          "exposure_fraction",
+          "windows"
+        ],
+        "title": "EconomicEvidence",
+        "type": "object"
+      },
+      "EconomicMeasurement": {
+        "additionalProperties": false,
+        "properties": {
+          "annualized_hourly_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annualized Hourly Sharpe"
+          },
+          "filled_orders": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Filled Orders",
+            "type": "integer"
+          },
+          "impaired": {
+            "title": "Impaired",
+            "type": "boolean"
+          },
+          "max_drawdown": {
+            "minimum": 0,
+            "title": "Max Drawdown",
+            "type": "number"
+          },
+          "net_return": {
+            "title": "Net Return",
+            "type": "number"
+          },
+          "ready_samples": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Ready Samples",
+            "type": "integer"
+          },
+          "trace_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Trace Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ready_samples",
+          "filled_orders",
+          "net_return",
+          "max_drawdown",
+          "annualized_hourly_sharpe",
+          "impaired",
+          "trace_sha256"
+        ],
+        "title": "EconomicMeasurement",
+        "type": "object"
+      },
+      "EconomicWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "cash": {
+            "$ref": "#/components/schemas/EconomicMeasurement"
+          },
+          "end_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "installed_default": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EconomicMeasurement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passive_long": {
+            "$ref": "#/components/schemas/EconomicMeasurement"
+          },
+          "phase": {
+            "enum": [
+              "backtest",
+              "out_of_sample",
+              "walk_forward",
+              "native"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "start_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/EconomicMeasurement"
+          },
+          "train_end_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train End Ms"
+          },
+          "train_start_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Start Ms"
+          }
+        },
+        "required": [
+          "phase",
+          "start_ms",
+          "end_ms",
+          "samples",
+          "strategy",
+          "cash",
+          "passive_long"
+        ],
+        "title": "EconomicWindow",
         "type": "object"
       },
       "ErrorResponse": {

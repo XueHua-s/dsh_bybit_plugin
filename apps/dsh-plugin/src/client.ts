@@ -82,8 +82,11 @@ window.__ModuleLoader__.load({
       const backtest = data?.lastBacktest
       const signal = data?.lastSignal
       const klines = data?.klines ?? []
-      const ai = data?.ai ?? null
-      const envLabel = data?.env === 'live' ? t('envLive') : data?.env === 'testnet' ? t('envTestnet') : t('envDemo')
+      const profile = snapshot.profile
+      const env = profile?.env
+      const missing = t(snapshot.loading ? 'loading' : 'snapshotUnavailable')
+      const unobserved = h('div', { className: 'bq-empty' }, missing)
+      const envLabels = { live: 'envLive', testnet: 'envTestnet', demo: 'envDemo' }
 
       const applySymbol = useCallback(() => {
         const next = draft.trim().toUpperCase()
@@ -102,19 +105,25 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'bq-badges' },
-            h('span', { className: `bq-badge ${data?.env === 'live' ? 'bq-badge-warn' : ''}` }, envLabel),
             h(
               'span',
-              { className: 'bq-badge bq-badge-warn' },
-              t(
-                data?.env === 'live'
-                  ? 'mainnetApprovalBound'
-                  : data?.executionAuthority === 'native_testnet_owner'
-                    ? 'nativeExecutionConfigured'
-                    : 'writesUnavailable',
-              ),
+              { className: `bq-badge ${env === 'live' ? 'bq-badge-warn' : ''}` },
+              env ? t(envLabels[env]) : missing,
             ),
-            h('span', { className: 'bq-badge' }, data?.hasKeys ? t('keysOn') : t('keysOff')),
+            (env === 'live' || profile?.executionAuthority !== undefined) &&
+              h(
+                'span',
+                { className: 'bq-badge bq-badge-warn' },
+                t(
+                  env === 'live'
+                    ? 'mainnetApprovalBound'
+                    : profile?.executionAuthority === 'native_testnet_owner'
+                      ? 'nativeExecutionConfigured'
+                      : 'writesUnavailable',
+                ),
+              ),
+            typeof profile?.hasKeys === 'boolean' &&
+              h('span', { className: 'bq-badge' }, t(profile.hasKeys ? 'keysOn' : 'keysOff')),
             h(
               'button',
               { type: 'button', className: 'bq-button', onClick: () => setNonce((value) => value + 1) },
@@ -134,7 +143,7 @@ window.__ModuleLoader__.load({
             { className: 'bq-error', role: 'alert' },
             h('div', { className: 'bq-error-title' }, t('errorFetch')),
             h('div', null, snapshot.error),
-            h('div', { className: 'bq-hint' }, t('errorRoute')),
+            h('div', { className: 'bq-hint' }, t(data?.ok === false ? 'errorMarket' : 'errorRoute')),
           ),
 
         h(MarketViewControls, {
@@ -195,7 +204,7 @@ window.__ModuleLoader__.load({
                     ),
               ),
             )
-          : h('div', { className: 'bq-empty' }, snapshot.loading ? t('loading') : t('empty')),
+          : unobserved,
 
         h(
           'div',
@@ -215,10 +224,10 @@ window.__ModuleLoader__.load({
         h(StrategyCenter, { t }),
         h(RiskPanel, { t, prepareEmergency: props.prepareEmergency }),
         h(SettingsPanel, { t }),
-        data?.env === 'live' || data?.env === 'testnet' || (data?.env === 'demo' && data.demoObservationConfigured)
+        env === 'live' || env === 'testnet' || (env === 'demo' && profile?.demoObservationConfigured)
           ? h(ExchangeBookPanel, {
-              key: data.env,
-              environment: data.env === 'live' ? 'mainnet' : data.env,
+              key: env,
+              environment: env === 'live' ? 'mainnet' : env,
               t,
             })
           : null,
@@ -230,145 +239,156 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'bq-card' },
             h('h2', { className: 'bq-card-title' }, t('paper')),
-            h(
-              'div',
-              { className: 'bq-kv' },
-              h(Stat, { label: t('balance'), value: `${fmtUsd(paper?.balanceUsd ?? 0)} USDT` }),
-              h(Stat, { label: t('equity'), value: `${fmtUsd(paper?.equityUsd ?? 0)} USDT` }),
-              h(Stat, {
-                label: t('totalReturn'),
-                value: fmtPct(paper?.totalReturnPct ?? 0),
-                valueClass: tone(paper?.totalReturnPct ?? 0),
-              }),
-            ),
-            (paper?.positions ?? []).length === 0
-              ? h('div', { className: 'bq-empty' }, t('noPositions'))
-              : h(
-                  'table',
-                  { className: 'bq-table' },
-                  h(
-                    'thead',
-                    null,
-                    h(
-                      'tr',
-                      null,
-                      h('th', null, t('colSymbol')),
-                      h('th', { className: 'bq-num' }, t('colQty')),
-                      h('th', { className: 'bq-num' }, t('colAvg')),
-                      h('th', { className: 'bq-num' }, t('colMark')),
-                      h('th', { className: 'bq-num' }, t('colPnl')),
-                    ),
-                  ),
-                  h(
-                    'tbody',
-                    null,
-                    (paper?.positions ?? []).map((position, positionIndex) =>
-                      h(
-                        'tr',
-                        { key: position.key ?? `${position.symbol}-${positionIndex}` },
-                        h(
-                          'td',
-                          null,
-                          position.symbol,
-                          h('span', { className: 'bq-meta-label' }, ` ${position.category}`),
-                        ),
-                        h('td', { className: 'bq-num' }, fmtQty(position.qty)),
-                        h('td', { className: 'bq-num' }, fmtPrice(position.avgPrice)),
-                        h('td', { className: 'bq-num' }, fmtPrice(position.markPrice)),
-                        h(
-                          'td',
-                          { className: `bq-num ${tone(position.unrealizedPnlUsd)}` },
-                          `${fmtUsd(position.unrealizedPnlUsd)} (${fmtPct(position.unrealizedPnlPct ?? 0)})`,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            h('div', { className: 'bq-hint', style: { marginTop: '10px' } }, t('recentTrades')),
-            (paper?.recentTrades ?? []).length === 0
-              ? h('div', { className: 'bq-empty' }, t('noTrades'))
-              : h(
-                  'table',
-                  { className: 'bq-table' },
-                  h(
-                    'tbody',
-                    null,
-                    (paper?.recentTrades ?? []).map((trade, index) =>
-                      h(
-                        'tr',
-                        { key: `${trade.time}-${index}` },
-                        h(
-                          'td',
-                          { className: trade.side === 'buy' ? 'bq-up' : 'bq-down' },
-                          trade.side === 'buy' ? t('sideBuy') : t('sideSell'),
-                        ),
-                        h('td', null, trade.symbol),
-                        h('td', { className: 'bq-num' }, fmtQty(trade.qty)),
-                        h('td', { className: 'bq-num' }, fmtPrice(trade.price)),
-                        h('td', { className: 'bq-num' }, new Date(trade.time).toLocaleTimeString()),
-                      ),
-                    ),
-                  ),
-                ),
-          ),
-
-          h(
-            'div',
-            { className: 'bq-card' },
-            h('h2', { className: 'bq-card-title' }, t('backtest')),
-            backtest === null || backtest === undefined
-              ? h('div', { className: 'bq-empty' }, t('noBacktest'))
+            paper === undefined
+              ? unobserved
               : h(
                   'div',
                   null,
                   h(
                     'div',
-                    { className: 'bq-legend', style: { marginTop: 0, marginBottom: '8px' } },
-                    h('span', null, `${backtest.strategy} · ${backtest.symbol} · ${backtest.interval}`),
-                    h('span', null, `${backtest.metrics.bars} ${t('captionBars')}`),
-                  ),
-                  h(
-                    'div',
                     { className: 'bq-kv' },
+                    h(Stat, { label: t('balance'), value: `${fmtUsd(paper.balanceUsd)} USDT` }),
+                    h(Stat, { label: t('equity'), value: `${fmtUsd(paper.equityUsd)} USDT` }),
                     h(Stat, {
-                      label: t('mReturn'),
-                      value: fmtPct(backtest.metrics.totalReturnPct),
-                      valueClass: tone(backtest.metrics.totalReturnPct),
+                      label: t('totalReturn'),
+                      value: fmtPct(paper.totalReturnPct),
+                      valueClass: tone(paper.totalReturnPct),
                     }),
-                    h(Stat, {
-                      label: t('mBuyHold'),
-                      value: fmtPct(backtest.metrics.buyHoldReturnPct),
-                      valueClass: tone(backtest.metrics.buyHoldReturnPct),
-                    }),
-                    h(Stat, {
-                      label: t('mDrawdown'),
-                      value: `-${fmtUsd(backtest.metrics.maxDrawdownPct, 2)}%`,
-                      valueClass: '',
-                    }),
-                    h(Stat, {
-                      label: t('mWinRate'),
-                      value: `${fmtUsd(backtest.metrics.winRatePct, 1)}%`,
-                      valueClass: '',
-                    }),
-                    h(Stat, { label: t('mTrades'), value: String(backtest.metrics.trades), valueClass: '' }),
-                    h(Stat, { label: t('mSharpe'), value: String(backtest.metrics.sharpe), valueClass: '' }),
-                    h(Stat, { label: t('mFees'), value: `${fmtUsd(backtest.metrics.feeDragPct, 2)}%`, valueClass: '' }),
                   ),
-                  h(Sparkline, { curve: backtest.curve }),
-                  signal === null || signal === undefined
-                    ? null
+                  paper.positions.length === 0
+                    ? h('div', { className: 'bq-empty' }, t('noPositions'))
                     : h(
-                        'div',
-                        { style: { marginTop: '6px' } },
-                        h('span', { className: 'bq-meta-label' }, `${t('signal')}: `),
+                        'table',
+                        { className: 'bq-table' },
                         h(
-                          'span',
-                          { className: signal.target === 'long' ? 'bq-up' : 'bq-meta-value' },
-                          signal.target === 'long' ? t('long') : t('flat'),
+                          'thead',
+                          null,
+                          h(
+                            'tr',
+                            null,
+                            h('th', null, t('colSymbol')),
+                            h('th', { className: 'bq-num' }, t('colQty')),
+                            h('th', { className: 'bq-num' }, t('colAvg')),
+                            h('th', { className: 'bq-num' }, t('colMark')),
+                            h('th', { className: 'bq-num' }, t('colPnl')),
+                          ),
                         ),
-                        h('span', { className: 'bq-meta-label' }, ` · ${signal.time}`),
+                        h(
+                          'tbody',
+                          null,
+                          paper.positions.map((position, positionIndex) =>
+                            h(
+                              'tr',
+                              { key: position.key ?? `${position.symbol}-${positionIndex}` },
+                              h(
+                                'td',
+                                null,
+                                position.symbol,
+                                h('span', { className: 'bq-meta-label' }, ` ${position.category}`),
+                              ),
+                              h('td', { className: 'bq-num' }, fmtQty(position.qty)),
+                              h('td', { className: 'bq-num' }, fmtPrice(position.avgPrice)),
+                              h('td', { className: 'bq-num' }, fmtPrice(position.markPrice)),
+                              h(
+                                'td',
+                                { className: `bq-num ${tone(position.unrealizedPnlUsd)}` },
+                                `${fmtUsd(position.unrealizedPnlUsd)} (${fmtPct(position.unrealizedPnlPct ?? 0)})`,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  h('div', { className: 'bq-hint', style: { marginTop: '10px' } }, t('recentTrades')),
+                  paper.recentTrades.length === 0
+                    ? h('div', { className: 'bq-empty' }, t('noTrades'))
+                    : h(
+                        'table',
+                        { className: 'bq-table' },
+                        h(
+                          'tbody',
+                          null,
+                          paper.recentTrades.map((trade, index) =>
+                            h(
+                              'tr',
+                              { key: `${trade.time}-${index}` },
+                              h(
+                                'td',
+                                { className: trade.side === 'buy' ? 'bq-up' : 'bq-down' },
+                                trade.side === 'buy' ? t('sideBuy') : t('sideSell'),
+                              ),
+                              h('td', null, trade.symbol),
+                              h('td', { className: 'bq-num' }, fmtQty(trade.qty)),
+                              h('td', { className: 'bq-num' }, fmtPrice(trade.price)),
+                              h('td', { className: 'bq-num' }, new Date(trade.time).toLocaleTimeString()),
+                            ),
+                          ),
+                        ),
                       ),
                 ),
+          ),
+          h(
+            'div',
+            { className: 'bq-card' },
+            h('h2', { className: 'bq-card-title' }, t('backtest')),
+            backtest === undefined
+              ? unobserved
+              : backtest === null
+                ? h('div', { className: 'bq-empty' }, t('noBacktest'))
+                : h(
+                    'div',
+                    null,
+                    h(
+                      'div',
+                      { className: 'bq-legend', style: { marginTop: 0, marginBottom: '8px' } },
+                      h('span', null, `${backtest.strategy} · ${backtest.symbol} · ${backtest.interval}`),
+                      h('span', null, `${backtest.metrics.bars} ${t('captionBars')}`),
+                    ),
+                    h(
+                      'div',
+                      { className: 'bq-kv' },
+                      h(Stat, {
+                        label: t('mReturn'),
+                        value: fmtPct(backtest.metrics.totalReturnPct),
+                        valueClass: tone(backtest.metrics.totalReturnPct),
+                      }),
+                      h(Stat, {
+                        label: t('mBuyHold'),
+                        value: fmtPct(backtest.metrics.buyHoldReturnPct),
+                        valueClass: tone(backtest.metrics.buyHoldReturnPct),
+                      }),
+                      h(Stat, {
+                        label: t('mDrawdown'),
+                        value: `-${fmtUsd(backtest.metrics.maxDrawdownPct, 2)}%`,
+                        valueClass: '',
+                      }),
+                      h(Stat, {
+                        label: t('mWinRate'),
+                        value: `${fmtUsd(backtest.metrics.winRatePct, 1)}%`,
+                        valueClass: '',
+                      }),
+                      h(Stat, { label: t('mTrades'), value: String(backtest.metrics.trades), valueClass: '' }),
+                      h(Stat, { label: t('mSharpe'), value: String(backtest.metrics.sharpe), valueClass: '' }),
+                      h(Stat, {
+                        label: t('mFees'),
+                        value: `${fmtUsd(backtest.metrics.feeDragPct, 2)}%`,
+                        valueClass: '',
+                      }),
+                    ),
+                    h(Sparkline, { curve: backtest.curve }),
+                    signal === null || signal === undefined
+                      ? null
+                      : h(
+                          'div',
+                          { style: { marginTop: '6px' } },
+                          h('span', { className: 'bq-meta-label' }, `${t('signal')}: `),
+                          h(
+                            'span',
+                            { className: signal.target === 'long' ? 'bq-up' : 'bq-meta-value' },
+                            signal.target === 'long' ? t('long') : t('flat'),
+                          ),
+                          h('span', { className: 'bq-meta-label' }, ` · ${signal.time}`),
+                        ),
+                  ),
           ),
         ),
 
@@ -376,30 +396,31 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'bq-card', style: { marginTop: '12px' } },
           h('h2', { className: 'bq-card-title' }, t('aiTitle'), h('span', null, t('aiSub'))),
-          h(AiPanel, { ai, t }),
+          data?.ai === undefined ? unobserved : h(AiPanel, { ai: data.ai, t }),
         ),
 
         h(
           'details',
           { className: 'bq-system-details' },
           h('summary', null, t('systemDetails')),
-          data?.env === 'live' ? h(MainnetPanel, { t }) : null,
+          env === 'live' ? h(MainnetPanel, { t }) : null,
           h(EnginePanel),
           h(PaperPanel),
-          h(ReadinessPanel, { data, t }),
+          data?.automation === undefined ? unobserved : h(ReadinessPanel, { data, t }),
         ),
 
-        h(
-          'p',
-          { className: 'bq-hint' },
-          t(
-            data?.env === 'live'
-              ? 'mainnetPanelHint'
-              : data?.executionAuthority === 'native_testnet_owner'
-                ? 'nativeHint'
-                : 'hint',
+        env &&
+          h(
+            'p',
+            { className: 'bq-hint' },
+            t(
+              env === 'live'
+                ? 'mainnetPanelHint'
+                : profile?.executionAuthority === 'native_testnet_owner'
+                  ? 'nativeHint'
+                  : 'hint',
+            ),
           ),
-        ),
       )
     }
 

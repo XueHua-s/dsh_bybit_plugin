@@ -196,6 +196,7 @@ export async function buildSymbolBrief({
     symbol,
     category,
     price: ticker.last,
+    priceObservedAt: ticker.time,
     change24hPct: round(ticker.change24hPct, 2),
     high24h: ticker.high24h,
     low24h: ticker.low24h,

@@ -117,3 +117,10 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 ## Qlib 正式发布版接入离线研究 · 2026-11-29
 
 Qlib 的可选研究环境锁定 PyPI 的 0.9.7，对应上游提交 `da920b7f954f48ab1bb64117c976710de198373e`，按 MIT 许可使用。加载器通过公开接口从本地 Bybit 小时 K 线生成源版 Alpha158 因子。Qlib 的岭回归使用已到期标签拟合，预测数据集只含因子，Nautilus 负责留出段的合约回放。依赖及其传递闭包进入锁文件和 Python SBOM。 [上游源码及许可](https://github.com/microsoft/qlib/tree/da920b7f954f48ab1bb64117c976710de198373e) · [研究设计](../../sdd/features/DESIGN_RESEARCH_PURGED_MODEL.md#qlib-research-on-bybit-archives)
+
+
+## TradingAgents 1.0.1 的独立评审
+
+2026-12-03 再次从上游 `main` 核对提交 `121265d18d467ac717f7af99cb0d669c15d2e73c`。发布树包含 16 个 `SKILL.md`。其读取器要求内置技能使用与目录一致的名称、有意义的描述和非空正文。技能的描述让系统知道何时采用该流程，正文说明材料、取证顺序和应交付的结论。例如 `full-analysis` 把具体问题和日期传给有相关材料的专家，再把他们的报告按证据 ID 交给风险评审。该方法能移用于本项目的冻结提案、独立反方和到期观测。涉及公司估值和财报的专用流程不适合直接用于永续合约。[上游技能读取器](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/src/agents/skill-file.ts) · [上游综合研究流程](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/full-analysis/SKILL.md)
+
+原有 `tradingagents` 引用固定早期 Python 图编排实现。新增的 `tradingagents_skills` 固定上游 1.0.1 的 `thesis-review` 和逐文件摘要，保留旧记录的来源。新版本将同一份投资论点及证据标识交给独立反方，要求列出能推翻论点的可观察变化。Bybit 研究团队据此把初始提案、证据、反例和后来的观测关联起来。策略是否具备交易资格仍由本地原生证据、风控与操作员审批决定。[上游固定提交](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [同口径绩效比较](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/performance-comparison/SKILL.md) · [组合风险评估](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/portfolio-review/SKILL.md)

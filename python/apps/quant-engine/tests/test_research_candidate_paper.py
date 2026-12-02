@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import math
 from collections.abc import Mapping
 from hashlib import sha256
 from pathlib import Path
@@ -13,6 +14,7 @@ from quant_data.paper_trial_store import PaperTrialStore
 from quant_data.research_artifacts import ResearchArtifactStore
 from quant_engine.paper_config import PostgresPaperTarget
 from quant_engine.research_candidate_paper import run_candidate_paper_trial
+from quant_engine.research_history import HistoricalInput
 from quant_engine.research_lab_api import ResearchLab
 from quant_engine.research_lab_models import CandidateRequest, CandidateValidationRequest, FactorRequest, LabReport
 from quant_engine.research_paper_trial import PaperTrialSpec
@@ -28,6 +30,7 @@ from quant_execution.bybit_paper_market import BybitPaperMarket
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
+from test_research_history import _input
 from test_research_lab_api import _future_archive, _independent_archive
 
 _MS = 1_000_000
@@ -98,10 +101,41 @@ class _PublicCandidateMarket:
 
 
 def _candidate_fixture(
-    tmp_path: Path, location: Path | str, *, fast: int = 12
+    tmp_path: Path, location: Path | str, *, fast: int = 12, economic: bool = False
 ) -> tuple[Path, Path, LabReport, LabReport]:
     discovery = _future_archive(tmp_path)
     independent = _independent_archive(discovery)
+    if economic:
+        # A deterministic, liquid oscillating market: the faster variant captures
+        # reversals before the installed lookback, on every independent window.
+        prior = HistoricalInput.model_validate_json(independent.read_bytes())
+        payload = HistoricalInput.model_validate(_input(historical_bars=95, holdout_bars=128, fold_bars=128))
+        recent_start = (time_ns() // _MS // _PERIOD - 80) * _PERIOD
+        offset = recent_start - payload.candles[0].start_ms
+        document = payload.model_dump(mode="json")
+        document["dataset_version"] = prior.dataset_version
+        candles = []
+        for index, candle in enumerate(payload.candles):
+            price = round(100 - 0.02 * index + 6 * math.sin(index * 2 * math.pi / 64), 3)
+            candles.append(
+                candle.model_dump(mode="json")
+                | {
+                    "start_ms": candle.start_ms + offset,
+                    "open": str(price),
+                    "close": str(price),
+                    "high": str(round(price + 1, 3)),
+                    "low": str(round(price - 1, 3)),
+                }
+            )
+        document["candles"] = candles
+        document["funding"] = [
+            row.model_dump(mode="json") | {"timestamp_ms": row.timestamp_ms + offset} for row in payload.funding
+        ]
+        document["costs"] = payload.costs.model_dump(mode="json") | {
+            "depth_fraction": "1",
+            "max_depth_quantity": "100",
+        }
+        independent.write_text(json.dumps(document))
     archives = load_strategy_datasets([discovery, independent])
     lab = ResearchLab(StrategyResearch(archives), ResearchArtifactStore(location), None)
     try:

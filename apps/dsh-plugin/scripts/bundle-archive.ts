@@ -1,7 +1,7 @@
 /** Validate the packaged metadata before handing a local archive to DSH. */
 import { spawnSync } from 'node:child_process'
 
-export const bundleFiles = [
+const coreFiles = [
   'cordis.patch.yml',
   'dist/index.js',
   'dist/client.js',
@@ -9,6 +9,20 @@ export const bundleFiles = [
   'locale/en.json',
   'locale/zh.json',
 ]
+
+const operatorEntries = {
+  backup: 'dist/cli/backup.js',
+  oauth: 'dist/cli/bybit-oauth.js',
+  credentials: 'dist/cli/credentials.js',
+  'sandbox:run': 'dist/cli/run-research-sandbox.js',
+}
+export const bundleFiles = [...coreFiles, 'README.md', 'README.zh-CN.md', ...Object.values(operatorEntries)]
+
+// A retained rollback archive is checked against the layout it actually shipped.
+function shipsOperatorEntries(version: string): boolean {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => Number.parseInt(part, 10))
+  return major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 11)))
+}
 
 const requiredManifest: Array<[string[], string]> = [
   [['name'], '@bybit-quant/dsh-plugin'],
@@ -36,6 +50,12 @@ export function validateBundleManifest(manifest: unknown): string {
   ) {
     throw new Error('Bundle manifest must contain a version')
   }
+  if (shipsOperatorEntries(version)) {
+    for (const [name, entry] of Object.entries(operatorEntries)) {
+      if (field(field(manifest, 'scripts'), name) !== `node ${entry}`)
+        throw new Error(`Invalid package command ${name}`)
+    }
+  }
   return version
 }
 
@@ -47,7 +67,28 @@ function readTar(args: string[]): string {
 
 export function inspectBundleArchive(archive: string): string {
   const entries = readTar(['-tzf', archive]).split('\n')
-  const members = ['package.json', ...bundleFiles].map((file) => `package/${file}`)
+  // Read the manifest only after rejecting duplicate or non-regular manifest entries.
+  requireRegularMembers(archive, entries, ['package/package.json'])
+  const manifestText = readTar(['-xOzf', archive, 'package/package.json'])
+  let manifest: unknown
+  try {
+    manifest = JSON.parse(manifestText) as unknown
+  } catch {
+    throw new Error('Bundle archive manifest is not valid JSON')
+  }
+  const version = validateBundleManifest(manifest)
+  const files = shipsOperatorEntries(version) ? bundleFiles : coreFiles
+  requireRegularMembers(
+    archive,
+    entries,
+    files.map((file) => `package/${file}`),
+  )
+  const patch = readTar(['-xOzf', archive, 'package/cordis.patch.yml'])
+  if (!patch.includes("name: '@bybit-quant/dsh-plugin'")) throw new Error('Bundle patch does not select the Host')
+  return version
+}
+
+function requireRegularMembers(archive: string, entries: string[], members: string[]): void {
   for (const path of members) {
     if (entries.filter((entry) => entry === path).length !== 1) throw new Error(`Expected one archive entry ${path}`)
   }
@@ -57,15 +98,4 @@ export function inspectBundleArchive(archive: string): string {
   if (metadata.length !== members.length || metadata.some((entry) => !entry.startsWith('-'))) {
     throw new Error('Bundle archive entries must be regular files')
   }
-  const manifestText = readTar(['-xOzf', archive, 'package/package.json'])
-  let manifest: unknown
-  try {
-    manifest = JSON.parse(manifestText) as unknown
-  } catch {
-    throw new Error('Bundle archive manifest is not valid JSON')
-  }
-  const version = validateBundleManifest(manifest)
-  const patch = readTar(['-xOzf', archive, 'package/cordis.patch.yml'])
-  if (!patch.includes("name: '@bybit-quant/dsh-plugin'")) throw new Error('Bundle patch does not select the Host')
-  return version
 }

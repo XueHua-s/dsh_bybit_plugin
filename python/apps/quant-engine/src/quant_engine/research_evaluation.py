@@ -12,6 +12,7 @@ from quant_execution.bybit_klines import HOUR_MS, LINEAR_USDT, WINDOW
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 from quant_strategies.metadata import Market
 
+from .research_economics import EconomicEvidence
 from .strategy_regime import ReviewRegime
 from .strategy_selector import MAX_EVALUATION_AGE_MS, MIN_OOS_SAMPLE_COUNT
 
@@ -61,6 +62,7 @@ class _IsolatedReceipt(_Receipt):
 
 
 class _WindowReceipt(_Receipt):
+    economics_sha256: Digest | None = None
     start_ms: _Time
     end_ms: _Time
     samples: _Observations
@@ -76,7 +78,7 @@ class _WindowReceipt(_Receipt):
 
 
 class _OosReceipt(_WindowReceipt):
-    score: _Score
+    score: _Score | None
     confidence: _Fraction
     expected_cost_bps: _BasisPoints
     regimes: ReviewRegimes
@@ -123,6 +125,7 @@ class EvaluationReport(_Evidence):
     walk_forward: Annotated[list[_FoldReceipt], Field(max_length=16)] = Field(default_factory=list)
     native: _NativeReceipt | None = None
     paper: _PaperReceipt | None = None
+    economics: EconomicEvidence | None = None
 
     @model_validator(mode="after")
     def ordered_evidence(self) -> Self:
@@ -150,13 +153,24 @@ class EvaluationReport(_Evidence):
         return self
 
     def canonical_json(self) -> str:
-        return _canonical(self.model_dump(mode="json"))
+        document = self.model_dump(mode="json")
+        # Preserve v1 content addresses: only these additive optional fields were
+        # absent from old producers. Existing nullable fields remain serialized.
+        if self.economics is None:
+            document.pop("economics")
+        for receipt in [document[name] for name in ("backtest", "out_of_sample", "native", "paper")] + document[
+            "walk_forward"
+        ]:
+            if isinstance(receipt, dict) and receipt.get("economics_sha256") is None:
+                receipt.pop("economics_sha256", None)
+        return _canonical(document)
 
     def require_testnet_eligible(self, now_ms: int) -> None:
         paper = self.paper
         if paper is None:
             raise ValueError("strategy_evaluation_incomplete")
         self._require_historical(now_ms)
+        self._require_economics(now_ms)
         if not 0 <= now_ms - paper.finished_at_ms <= MAX_EVALUATION_AGE_MS or not paper.passed or not paper.trades:
             raise ValueError("strategy_evaluation_not_qualified")
 
@@ -198,6 +212,56 @@ class EvaluationReport(_Evidence):
         ):
             raise ValueError("strategy_evaluation_implementation_mismatch")
 
+    def _require_economics(self, now_ms: int) -> None:
+        economics = self.economics
+        receipts = [self.backtest, self.out_of_sample, *self.walk_forward, self.native]
+        if economics is None:
+            raise ValueError("strategy_economics_missing")
+        if not 0 <= now_ms - economics.windows[1].end_ms <= MAX_EVALUATION_AGE_MS:
+            raise ValueError("strategy_economics_stale")
+        if (economics.symbol, economics.data_sha256, economics.cost_model_sha256) != (
+            self.symbol,
+            self.data_sha256,
+            self.cost_model_sha256,
+        ) or len(economics.windows) != len(receipts):
+            raise ValueError("strategy_economics_receipt_mismatch")
+        digest = economics.digest()
+        for row, receipt in zip(economics.windows, receipts, strict=True):
+            if receipt is None or (
+                receipt.economics_sha256 != digest
+                or (
+                    row.start_ms,
+                    row.end_ms,
+                    row.samples,
+                    row.strategy.filled_orders,
+                    row.strategy.net_return,
+                    row.strategy.max_drawdown,
+                )
+                != (
+                    receipt.start_ms,
+                    receipt.end_ms,
+                    receipt.samples,
+                    receipt.trades,
+                    receipt.net_return,
+                    receipt.max_drawdown,
+                )
+                or (
+                    isinstance(receipt, _OosReceipt)
+                    and receipt.score
+                    != (
+                        None
+                        if row.strategy.annualized_hourly_sharpe is None
+                        else max(-100, min(100, row.strategy.annualized_hourly_sharpe))
+                    )
+                )
+                or (
+                    isinstance(receipt, _FoldReceipt)
+                    and (receipt.train_start_ms, receipt.train_end_ms) != (row.train_start_ms, row.train_end_ms)
+                )
+            ):
+                raise ValueError("strategy_economics_receipt_mismatch")
+        economics.require_eligible(changed=False)
+
     def attach_paper_receipt(self, paper: dict[str, object]) -> Self:
         return type(self).model_validate(self.model_dump() | {"paper": paper})
 
@@ -213,7 +277,7 @@ class EvaluationReport(_Evidence):
             defaults_sha256=self.defaults_sha256,
             evaluation_sha256=approval.evaluation_digest,
             evaluated_at_ms=paper.finished_at_ms,
-            oos_score=oos.score,
+            oos_score=oos.score or 0,
             confidence=oos.confidence,
             expected_cost_bps=oos.expected_cost_bps,
             out_of_sample_samples=oos.samples,

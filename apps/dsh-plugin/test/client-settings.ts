@@ -204,3 +204,91 @@ try {
   oauth.unmount()
   globalThis.fetch = originalFetch
 }
+
+for (const scenario of [
+  { environment: 'live', permissions: ['AccountTransfer'], warn: true },
+  { environment: 'live', permissions: ['SubMemberTransfer'], warn: true },
+  { environment: 'live', permissions: ['SubMemberTransferList'], warn: true },
+  { environment: 'live', permissions: ['Withdraw'], warn: true },
+  { environment: 'live', permissions: ['Order', 'Position'], warn: false },
+  { environment: 'live', permissions: [], warn: false },
+  { environment: 'live', permissions: [], unavailable: true, warn: false },
+  { environment: 'testnet', permissions: ['Withdraw'], warn: false },
+  { environment: 'demo', permissions: ['Withdraw'], warn: false },
+] as const) {
+  const view = browserStatusHarness(
+    (runtime) => {
+      const Panel = settingsPanel(runtime)
+      return () => Panel({ t })
+    },
+    scenario.environment === 'testnet' ? enSettings.settingsRecheck : enSettings.settingsCheck,
+  )
+  try {
+    const toggle = view.inspect().find((node) => node.type === 'details')?.props.onToggle
+    assert.ok(typeof toggle === 'function')
+    toggle({ currentTarget: { open: true } })
+    view.render()
+    view.requests[0]!.respond({
+      environment: scenario.environment,
+      symbol: 'BTCUSDT',
+      category: 'linear',
+      watchlist: [],
+      timeframes: ['60'],
+      backtestFeeBps: 6,
+      risk: {
+        previewNotionalUsdt: 24,
+        aiEnabled: false,
+        maxPositionPct: 20,
+        maxOpenPositions: 3,
+        riskPerTradePct: 1,
+        maxDailyLossPct: 3,
+        maxDrawdownPct: 15,
+      },
+      automation: {
+        state: 'disabled',
+        enabled: false,
+        intervalMs: 900000,
+        environment: 'testnet',
+        mode: 'simulated_decisions_only',
+      },
+    } satisfies DashboardSettings)
+    await view.settle()
+    if (scenario.environment !== 'testnet') {
+      assert.equal(view.requests.length, 1)
+      view.check()
+      view.render()
+    }
+    view.requests.at(-1)!.respond(
+      'unavailable' in scenario
+        ? { environment: scenario.environment, status: 'unavailable' }
+        : {
+            environment: scenario.environment,
+            status: 'verified',
+            access: 'read_write',
+            permissions: scenario.permissions,
+          },
+    )
+    await view.settle()
+    assert.equal(view.summary().includes(enSettings.settingsMainnetWalletScope), scenario.warn)
+    assert.equal(
+      view
+        .inspect()
+        .some(
+          (node) =>
+            node.props.href === 'https://www.bybit.com/en/help-center/article/Introduction-to-the-AI-Subaccount',
+        ),
+      scenario.warn,
+    )
+    assert.ok(!view.summary().includes('allowed to trade'))
+    assert.ok(
+      view.requests.every((entry) => entry.init.method === undefined),
+      'permission hint must remain read-only',
+    )
+  } finally {
+    view.unmount()
+    globalThis.fetch = originalFetch
+  }
+}
+console.log(
+  'ok Mainnet signed-scope explanation requires explicit wallet permission, stays neutral on unknown scope and never appears on Testnet or Demo',
+)

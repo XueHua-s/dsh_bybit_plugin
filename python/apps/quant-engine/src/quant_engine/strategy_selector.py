@@ -33,7 +33,12 @@ MIN_OOS_SAMPLE_COUNT = 30
 
 @dataclass(frozen=True, slots=True)
 class SelectionCandidate:
-    """Caller-supplied evaluation inputs with auditable age and source metadata."""
+    """After-cost OOS risk-adjusted score and independent evidence metadata.
+
+    The score already includes execution costs over its measured horizon.
+    Confidence describes the evidence, and expected_cost_bps documents the
+    cost assumptions; neither can manufacture economic edge or change units.
+    """
 
     strategy_id: str
     version: str
@@ -186,7 +191,7 @@ def select_strategy(
             continue
         if not signal.ready:
             continue
-        score = candidate.oos_score + (0.1 * candidate.confidence) - (candidate.expected_cost_bps / 10_000.0)
+        score = candidate.oos_score
         scored.append((score, record, signal, candidate))
     if not scored:
         return _abstain(evidence, "stale_evaluation_evidence" if stale_evidence else "no_validated_strategy")

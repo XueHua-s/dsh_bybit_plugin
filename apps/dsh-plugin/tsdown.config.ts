@@ -6,7 +6,11 @@ import { defineConfig } from 'tsdown'
  */
 export default defineConfig([
   {
-    entry: ['src/index.ts', 'src/lib/**/*.ts'],
+    entry: {
+      index: 'src/index.ts',
+      'lib/*': 'src/lib/**/*.ts',
+      'cli/*': 'scripts/{backup,bybit-oauth,credentials,run-research-sandbox}.ts',
+    },
     format: 'esm',
     target: 'node22',
     platform: 'node',
@@ -31,9 +35,10 @@ export default defineConfig([
   },
   {
     entry: ['src/client.ts'],
-    format: 'esm',
+    format: 'iife',
     target: 'es2020',
     platform: 'browser',
+    outputOptions: { entryFileNames: 'client.js' },
     sourcemap: true,
     clean: false,
     outDir: 'dist',

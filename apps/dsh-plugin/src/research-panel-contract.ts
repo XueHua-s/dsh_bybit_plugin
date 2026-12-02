@@ -1,3 +1,4 @@
+import type { ChallengeView } from './lib/research-thesis-challenge.js'
 import type { AnalystReport, ResearchInstrument, ResearchProposal, TeamRole } from './lib/research-team-contract.js'
 import type { ScheduledResearchTrigger } from './lib/research-team.js'
 import type { ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
@@ -31,6 +32,7 @@ export type ResearchPanelJob = {
   reason: string | null
   roles: ResearchPanelRole[]
   proposal: ResearchPanelProposal | null
+  thesis_review?: ChallengeView
   trigger?: ScheduledResearchTrigger
   follow_up_result?: ResearchFollowUpResultView
 }

@@ -4,9 +4,10 @@ from dataclasses import asdict
 
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 
+from .research_economics import measurement, native_economics
 from .research_evaluation import implementation_digest
 from .research_history import HistoricalInput, HistoricalReplay, WindowEvidence
-from .research_lab_models import CandidateMeasurement, CandidateSummary, CandidateValidationSummary
+from .research_lab_models import CandidateSummary, CandidateValidationSummary
 from .research_strategy_models import StrategyDataset
 from .strategy_registry import StrategyRegistry
 
@@ -43,21 +44,6 @@ def frozen_candidate_settings(candidate: CandidateSummary) -> dict[str, int | fl
     return settings
 
 
-def _measurement(window: WindowEvidence) -> dict[str, object]:
-    metrics = window.metrics
-    return CandidateMeasurement.model_validate(
-        {
-            "ready_samples": window.signal_ready_samples,
-            "filled_orders": metrics["filled_orders"],
-            "net_return": metrics["net_return"],
-            "max_drawdown": metrics["max_drawdown"],
-            "annualized_hourly_sharpe": metrics["hourly_sharpe_annualized"],
-            "impaired": metrics["historical_equity_impaired"],
-            "trace_sha256": window.trace_sha256,
-        }
-    ).model_dump(mode="json")
-
-
 def validate_candidate(
     job: HistoricalInput,
     archive: StrategyDataset,
@@ -73,6 +59,8 @@ def validate_candidate(
     baseline = HistoricalReplay(job, strategy.strategy_id)
     windows = []
     evidence = []
+    actual_windows: list[WindowEvidence] = []
+    default_windows: list[WindowEvidence] = []
     for (actual, _), (default, _) in zip(proposed.measure_partitions(), baseline.measure_partitions(), strict=True):
         windows.append(
             {
@@ -80,11 +68,13 @@ def validate_candidate(
                 "start_ms": actual.start_ms,
                 "end_ms": actual.end_ms,
                 "samples": actual.samples,
-                "candidate": _measurement(actual),
-                "baseline": _measurement(default),
+                "candidate": measurement(actual),
+                "baseline": measurement(default),
             }
         )
         evidence.append({"candidate": asdict(actual), "baseline": asdict(default)})
+        actual_windows.append(actual)
+        default_windows.append(default)
     summary = CandidateValidationSummary.model_validate(
         {
             "kind": "strategy_candidate_validation",
@@ -96,6 +86,7 @@ def validate_candidate(
             "engine": "nautilus_trader",
             "engine_version": proposed.engine_version,
             "windows": windows,
+            "economics": native_economics(job, actual_windows, defaults=default_windows).model_dump(mode="json"),
         }
     )
     return {"summary": summary.model_dump(mode="json"), "assumptions": proposed.assumptions(), "windows": evidence}

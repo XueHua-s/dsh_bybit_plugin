@@ -120,15 +120,15 @@ try {
   const completed = await waitForTerminal(host.call, started.jobId)
   assert.deepEqual(agentErrors, [])
   assert.deepEqual(fetchErrors, [])
-  assert.equal(completed.state, 'completed')
+  assert.equal(completed.state, 'completed', JSON.stringify({ reason: completed.reason, roles: agentsObserved }))
   assert.equal(completed.purpose, 'research_only')
   assert.equal(completed.prompt_version, 'research-team-v4')
   assert.deepEqual(completed.model, model)
   assert.deepEqual(
     agentsObserved.map((agent) => agent.role),
-    [...RESEARCH_ROLES, 'portfolio'],
+    [...RESEARCH_ROLES, 'portfolio', 'challenge'],
   )
-  assert.equal(new Set(agentsObserved.map((agent) => agent.session)).size, 8)
+  assert.equal(new Set(agentsObserved.map((agent) => agent.session)).size, 9)
   assert.equal(peak, 3)
   assert.equal(active, 0)
   const { instrument_id, data_timestamp, expiry, ...proposal } = record(completed.proposal)
@@ -177,7 +177,7 @@ try {
     (await host.call('quant_analyze_sentiment', { ...request, url: 'https://invalid.example' })).code,
     'invalid_research_arguments',
   )
-  console.log('ok built Host runs eight restricted Testnet research roles and seals validated evidence')
+  console.log('ok built Host runs nine restricted Testnet research turns and seals validated evidence')
 
   const beforeReload = delivered.length
   const reloaded = mount({ env: 'demo', telemetryPort: collectorAddress.port })
@@ -229,7 +229,7 @@ try {
   assert.equal(record(externalOnly.proposal).direction, 'flat')
   const sourceStatus = record(record(externalOnlySnapshot.facts).strategy)
   assert.equal(sourceStatus.snapshot_status, 'unavailable')
-  assert.ok(Array.isArray(sourceStatus.repositoryCoverage) && sourceStatus.repositoryCoverage.length === 3)
+  assert.ok(Array.isArray(sourceStatus.repositoryCoverage) && sourceStatus.repositoryCoverage.length === 4)
   setStrategyEndpointUnavailable(false)
   console.log(
     'ok external repository evidence cannot authorize a directional proposal when the local strategy engine is unavailable',

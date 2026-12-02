@@ -1199,11 +1199,11 @@
       "version": "0.1.0"
     },
     {
-      "bom-ref": "bybit-quant-engine==0.1.0",
+      "bom-ref": "bybit-quant-engine==0.2.0",
       "description": "Long-running lifecycle and health boundary for Bybit AI Quant",
       "name": "bybit-quant-engine",
       "type": "library",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     {
       "bom-ref": "bybit-quant-execution==0.1.0",
@@ -8783,7 +8783,7 @@
         "uvicorn==0.54.0",
         "websockets==15.0.1"
       ],
-      "ref": "bybit-quant-engine==0.1.0"
+      "ref": "bybit-quant-engine==0.2.0"
     },
     {
       "dependsOn": [

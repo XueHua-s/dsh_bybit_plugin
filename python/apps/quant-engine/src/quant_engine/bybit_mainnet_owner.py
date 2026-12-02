@@ -32,7 +32,7 @@ from quant_execution.bybit_read_transport import ReadTransport, UrllibReadTransp
 from sqlalchemy.orm import Session, sessionmaker
 
 from .bybit_database import open_bybit_database
-from .bybit_mainnet_bootstrap import mainnet_arguments, mainnet_inputs
+from .bybit_mainnet_bootstrap import add_mainnet_owner_arguments, mainnet_arguments, mainnet_inputs
 from .bybit_mainnet_control import MainnetControlState, MainnetOwnerControl, MainnetRuntimeFactory
 from .bybit_mainnet_execution import build_verified_mainnet_runtime
 from .bybit_mainnet_policy import NS_PER_MS, MainnetControlPolicy
@@ -51,7 +51,7 @@ from .local_database_lock import open_bybit_account_lock
 from .market_data import Connector
 from .native_process_output import sanitized_native_output
 from .native_risk_observation import NativeRiskObservation, native_risk_view
-from .operator_telemetry import add_telemetry_argument, runtime_telemetry
+from .operator_telemetry import runtime_telemetry
 from .telemetry_adapters import MeasureVenueReads, owner_publisher
 from .trading_observation import MainnetTradingBook, mainnet_book
 from .venue_history import HistoryRead, OwnerVenueHistory
@@ -387,18 +387,8 @@ def main(
     runtime_factory: MainnetRuntimeFactory = build_verified_mainnet_runtime,
 ) -> None:
     parser = mainnet_arguments(__doc__)
-    database = parser.add_mutually_exclusive_group(required=True)
-    database.add_argument("--database", type=Path)
-    database.add_argument("--postgres-service")
-    parser.add_argument("--session", required=True)
-    parser.add_argument("--account-ref", required=True)
-    parser.add_argument("--reconcile-interval", type=float, default=5)
-    parser.add_argument("--status-capability-socket", type=Path)
-    parser.add_argument("--status-port", type=int)
+    add_mainnet_owner_arguments(parser)
     parser.add_argument("--control-policy-fd", type=int, help="inherited Mainnet operator policy pipe")
-    parser.add_argument("--control-capability-socket", type=Path)
-    parser.add_argument("--order-capability-socket", type=Path)
-    add_telemetry_argument(parser)
     args = parser.parse_args(argv)
     target: Path | str = args.database if args.database is not None else args.postgres_service
 

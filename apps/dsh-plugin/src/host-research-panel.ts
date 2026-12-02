@@ -1,3 +1,4 @@
+import { projectChallengeView } from './lib/research-thesis-challenge.js'
 import {
   MAX_VERIFIED_FOLLOW_UPS,
   MAX_RESEARCH_FOLLOW_UP_REASON,
@@ -26,6 +27,7 @@ const reasons = [
   'source_unavailable',
   'analyst_evidence_incomplete',
   'portfolio_proposal_unavailable',
+  'independent_challenge_unavailable',
   'research_cleanup_unconfirmed',
   'research_deadline_elapsed',
   'research_interrupted',
@@ -200,12 +202,18 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
     followUpResult =
       source.outcome === 'unavailable' ? { outcome: 'unavailable' } : readFollowUpResult(source, followUp)
   }
-  const proposal = state === 'completed' ? projectProposal(status.proposal) : null
+  const proposal =
+    state === 'completed'
+      ? projectProposal(status.proposal)
+      : status.frozen_research === undefined
+        ? null
+        : projectProposal(record(status.frozen_research).proposal)
   const active = list(status.runningRoles ?? [], roles.length, (role) => oneOf(role, roles))
   return {
     state,
     jobId: status.jobId,
     ...(trigger === undefined ? {} : { trigger }),
+    ...(status.thesis_review === undefined ? {} : { thesis_review: projectChallengeView(status.thesis_review) }),
     ...(followUpResult === undefined ? {} : { follow_up_result: followUpResult }),
     startedAt: status.startedAt === undefined ? null : timestamp(status.startedAt),
     instrument:

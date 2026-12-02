@@ -6,18 +6,32 @@
 
 Use a dedicated SQLite database and apply the migration and backup procedure. The owner requires revision `0020_mainnet_position_exit` or newer. The database retains reconciliation evidence, approvals, emergency revocations and the link between each native order and its original grant. Downgrade refuses to erase existing authority, dispatch, emergency, or position-exit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
-Have the trusted launcher write one JSON object directly to an inherited pipe. It contains `environment: mainnet`, the configured `profile_ref`, and the isolated `api_key` and `api_secret` fields. Close the writer after emitting the frame. The optional parent UID check uses `--expected-parent-uid`. Repeat `--symbol` for each reviewed USDT perpetual.
+Select the Mainnet subaccount UID in Bybit and use a credential scoped to account reads and derivatives orders. The owner checks the signed permission list before reading the account. If the OAuth grant includes wallet transfers, use the existing main account on the Bybit website to issue a separate key for the chosen subaccount. Keep wallet transfers and withdrawals disabled on that key. Bybit requires a main-account credential to issue a new subaccount key through its API. Configure the new key in the local protected source and bind the UID shown in Bybit with `--expected-uid`. [Bybit API management](https://www.bybit.com/en/help-center/article/How-to-create-your-API-key) · [AI subaccount permissions](https://www.bybit.com/en/help-center/article/Introduction-to-the-AI-Subaccount) · [Subaccount key issuance](https://bybit-exchange.github.io/docs/v5/user/create-subuid-apikey)
+
+The workspace launcher accepts an existing owner-only credential source outside the checkout with the fields `apiKey`, `apiSecret` and `env`. Set `env` to `live`. The launcher passes credentials through an inherited FIFO. Start with the signed preflight, which performs only GET requests and works without an owner database.
 
 ```sh
-uv run --project python --locked quant-engine-mainnet-owner \
+pnpm mainnet:owner preflight \
+  --credentials-file "$MAINNET_CREDENTIAL_SOURCE" \
+  --profile-ref mainnet-account-profile \
+  --expected-uid "$MAINNET_UID" \
+  --symbol BTCUSDT
+```
+
+After preflight, start the protected owner against the prepared database. Repeat `--symbol` for each reviewed USDT perpetual. To verify the selected account's parent UID, add `--expected-parent-uid`.
+
+```sh
+pnpm mainnet:owner start \
   --database /secure/mainnet.sqlite \
   --session mainnet-session \
   --account-ref mainnet-account \
   --profile-ref mainnet-account-profile \
   --expected-uid "$MAINNET_UID" \
-  --credentials-fd "$MAINNET_CREDENTIALS_FD" \
+  --credentials-file "$MAINNET_CREDENTIAL_SOURCE" \
   --symbol BTCUSDT
 ```
+
+A service manager that already manages credential descriptors can invoke `quant-engine-mainnet-owner` directly with `--credentials-fd`. Pass one JSON object with `environment` set to `mainnet`, the configured `profile_ref`, and the isolated `api_key` and `api_secret` fields. Close the FIFO writer after sending the frame.
 
 The owner runs signed preflight before opening the persisted account. Its JSON status stream reports generation, reconciliation revision, evidence quality, pending private events, reconnects, CPU, peak RSS and measured reconciliation latency. Use SIGTERM for graceful shutdown. A restart discards the old private-stream view and requires new evidence for the next generation.
 
@@ -37,7 +51,7 @@ In the Bybit sidebar panel, open **System and runtime status** and select **Chec
 
 ## Configure optional entry authority
 
-For an explicitly authorized operator launch, add `--control-policy-fd` and `--control-capability-socket` to the owner flags, along with the observation socket. The control policy arrives as one JSON object in a separate inherited pipe. The launcher closes the pipe after the frame.
+For an explicitly authorized operator launch, add `--control-policy-file` and `--control-capability-socket` to the workspace launcher flags, along with the observation socket. Pass `--control-policy-fd` instead of the file when invoking the native owner directly. The control policy arrives as one JSON object in a separate inherited FIFO.
 
 | Policy field | Value |
 | --- | --- |

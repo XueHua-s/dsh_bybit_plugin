@@ -1,3 +1,9 @@
+import {
+  RESEARCH_CHALLENGE_PROMPT_VERSION,
+  researchChallengePrompt,
+  researchChallengeRetryPrompt,
+} from '../prompts/bybit-quant/research-challenge-v3.js'
+import { SUBMIT_CHALLENGE_TOOL } from './research-thesis-challenge.js'
 import { randomUUID } from 'node:crypto'
 import { RESEARCH_TEAM_PROMPT_VERSION, researchTeamPrompt } from '../prompts/bybit-quant/research-team-v4.js'
 import {
@@ -33,7 +39,7 @@ async function release(handle: AgentHandle, idle: boolean): Promise<void> {
 export async function runResearchTurn(input: {
   services: AgentServices
   selection: ModelSelection
-  role: TeamRole
+  role: TeamRole | 'challenge'
   ticket: string
   facts: string
   available: readonly string[]
@@ -59,17 +65,23 @@ export async function runResearchTurn(input: {
   if (signal.aborted) throw new Error('research_turn_interrupted')
   const creation = services.agents.create({
     sessionId: randomUUID(),
-    agentOptions: { ...selection, maxTokens: role === 'portfolio' ? 1_200 : 600 },
+    agentOptions: { ...selection, maxTokens: role === 'portfolio' ? 1_200 : role === 'challenge' ? 1_000 : 600 },
     signal,
     setup(context) {
-      context.tools.restrict({ allow: [researchSubmissionTool(role, directionalReady, scheduled)] })
+      context.tools.restrict({
+        allow: [
+          role === 'challenge' ? SUBMIT_CHALLENGE_TOOL : researchSubmissionTool(role, directionalReady, scheduled),
+        ],
+      })
       context.systemPrompt.section({
-        name: `bybit-quant:${scheduled === true ? SCHEDULED_RESEARCH_PROMPT_VERSION : RESEARCH_TEAM_PROMPT_VERSION}:${role}`,
+        name: `bybit-quant:${role === 'challenge' ? RESEARCH_CHALLENGE_PROMPT_VERSION : scheduled === true ? SCHEDULED_RESEARCH_PROMPT_VERSION : RESEARCH_TEAM_PROMPT_VERSION}:${role}`,
         order: 630,
         text:
-          scheduled === true
-            ? scheduledResearchPrompt(role, ticket, available)
-            : researchTeamPrompt(role, ticket, available, directionalReady),
+          role === 'challenge'
+            ? researchChallengePrompt(ticket)
+            : scheduled === true
+              ? scheduledResearchPrompt(role, ticket, available)
+              : researchTeamPrompt(role, ticket, available, directionalReady),
       })
     },
   })
@@ -86,11 +98,19 @@ export async function runResearchTurn(input: {
   let finished: 'idle' | 'receipt' | undefined
   try {
     if (signal.aborted) throw new Error('research_turn_interrupted')
-    handle.agent.followup({ content: [{ type: 'text', text: facts }], source: { kind: 'my-plugin' } })
-    finished = await abortable(
-      Promise.race([handle.agent.whenIdle().then(() => 'idle' as const), accepted.then(() => 'receipt' as const)]),
-      signal,
-    )
+    let receiptAccepted = false
+    void accepted.then(() => {
+      receiptAccepted = true
+    })
+    for (let attempt = 0; attempt < (role === 'challenge' ? 2 : 1); attempt += 1) {
+      const content = attempt === 0 ? facts : researchChallengeRetryPrompt(ticket)
+      handle.agent.followup({ content: [{ type: 'text', text: content }], source: { kind: 'my-plugin' } })
+      finished = await abortable(
+        Promise.race([handle.agent.whenIdle().then(() => 'idle' as const), accepted.then(() => 'receipt' as const)]),
+        signal,
+      )
+      if (finished === 'receipt' || receiptAccepted || signal.aborted) break
+    }
   } catch {
     /* cancellation and disposal run before returning a bounded failure */
   }

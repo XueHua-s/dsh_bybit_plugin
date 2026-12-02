@@ -22,3 +22,7 @@ Bybit Testnet signed `POST /v5/order/pre-check` continues to return HTTP 200 wit
 | Plugin detail version | `v1.4.10` |
 | New renderer crash after restart | no crash log observed |
 | Bybit Testnet order pre-check | external `10024` blocker remains |
+
+## Installed Host follow-up
+
+A subsequent read of the Desktop Profile found a local HTTP proxy override prepended to the installed `dist/index.js`. The other 284 archive members still matched, and the archived Host matched the workspace build byte for byte. The override is outside the release archive. Treat the Desktop copy as locally customized when comparing runtime behavior with the release build.

@@ -1,12 +1,17 @@
 """Bounded private operator frames and profile-local credentials."""
 
+import fcntl
 import json
 import os
 import select
 import stat
+import sys
 import time
+from collections.abc import Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass
-from typing import Literal
+from pathlib import Path
+from typing import Literal, Never
 
 from quant_execution.bybit_read_transport import BybitCredential
 
@@ -24,6 +29,54 @@ class ProfileCredential:
 
     def resolve(self, profile_ref: str) -> BybitCredential | None:
         return self._credential if profile_ref == self.profile_ref else None
+
+
+def read_private_file(path: Path, maximum: int) -> bytes:
+    """Read a bounded frame from an existing owner-only regular file."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        status = os.fstat(fd)
+        if not stat.S_ISREG(status.st_mode) or status.st_uid != os.getuid() or status.st_mode & 0o077:
+            raise ValueError("owner-only regular file required")
+        with os.fdopen(fd, "rb", closefd=False) as file:
+            payload = file.read(maximum + 1)
+        if not payload or len(payload) > maximum:
+            raise ValueError("invalid private file size")
+        return payload
+    finally:
+        os.close(fd)
+
+
+def _pipe(payload: bytes, stack: ExitStack) -> int:
+    reader, writer = os.pipe()
+    stack.callback(os.close, reader)
+    try:
+        if reader < 3:
+            reader = fcntl.fcntl(reader, fcntl.F_DUPFD_CLOEXEC, 3)
+            stack.callback(os.close, reader)
+        os.set_blocking(writer, False)
+        remaining = memoryview(payload)
+        while remaining:
+            remaining = remaining[os.write(writer, remaining) :]
+    finally:
+        os.close(writer)
+    return reader
+
+
+def exec_with_private_frames(module: str, arguments: Sequence[str], frames: Sequence[tuple[str, bytes]]) -> Never:
+    """Replace the launcher and pass each private frame through a separate inherited FIFO."""
+    command = [sys.executable, "-I", "-m", module, *arguments]
+    with ExitStack() as descriptors:
+        for flag, payload in frames:
+            fd = _pipe(payload, descriptors)
+            command.extend([flag, str(fd)])
+            os.set_inheritable(fd, True)
+        owner_env = {
+            name: value
+            for name, value in os.environ.items()
+            if not (name.startswith("BYBIT_") and name.endswith(("_KEY", "_SECRET", "_TOKEN")))
+        }
+        os.execve(sys.executable, command, owner_env)
 
 
 def read_private_frame(fd: int, maximum: int) -> bytes:

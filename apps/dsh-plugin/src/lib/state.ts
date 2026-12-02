@@ -155,9 +155,9 @@ export function createStore({ file, startingBalance }: { file: string; startingB
     const next = `${JSON.stringify(state, null, 2)}\n`
     writeFileSync(temporary, next, { encoding: 'utf8', mode: 0o600, flush: true })
     if (existsSync(file)) {
-      const backupTemporary = `${file}.bak.tmp-${String(process.pid)}`
+      const backupTemporary = `${file}.previous.tmp-${String(process.pid)}`
       copyFileSync(file, backupTemporary)
-      renameSync(backupTemporary, `${file}.bak`)
+      renameSync(backupTemporary, `${file}.previous`)
     }
     renameSync(temporary, file)
     if (process.platform !== 'win32') {

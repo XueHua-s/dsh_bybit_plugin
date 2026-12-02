@@ -432,23 +432,6 @@ export interface components {
             /** Event Time Ms */
             event_time_ms: number;
         };
-        /** CandidateMeasurement */
-        CandidateMeasurement: {
-            /** Annualized Hourly Sharpe */
-            annualized_hourly_sharpe: number | null;
-            /** Filled Orders */
-            filled_orders: number;
-            /** Impaired */
-            impaired: boolean;
-            /** Max Drawdown */
-            max_drawdown: number;
-            /** Net Return */
-            net_return: number;
-            /** Ready Samples */
-            ready_samples: number;
-            /** Trace Sha256 */
-            trace_sha256: string;
-        };
         /** CandidateParameter */
         CandidateParameter: {
             /** Name */
@@ -529,6 +512,7 @@ export interface components {
             dataset: components["schemas"]["StrategyDataset"];
             /** Discovery Archive End Ms */
             discovery_archive_end_ms: number;
+            economics?: components["schemas"]["EconomicEvidence"] | null;
             /**
              * Engine
              * @constant
@@ -549,8 +533,8 @@ export interface components {
         };
         /** CandidateValidationWindow */
         CandidateValidationWindow: {
-            baseline: components["schemas"]["CandidateMeasurement"];
-            candidate: components["schemas"]["CandidateMeasurement"];
+            baseline: components["schemas"]["EconomicMeasurement"];
+            candidate: components["schemas"]["EconomicMeasurement"];
             /** End Ms */
             end_ms: number;
             /**
@@ -569,6 +553,74 @@ export interface components {
             name: string;
             /** Value */
             value: number;
+        };
+        /** EconomicEvidence */
+        EconomicEvidence: {
+            /** Cost Model Sha256 */
+            cost_model_sha256: string;
+            /** Data Sha256 */
+            data_sha256: string;
+            /**
+             * Engine
+             * @default nautilus_trader
+             * @constant
+             */
+            engine?: "nautilus_trader";
+            /** Engine Version */
+            engine_version: string;
+            /** Exposure Fraction */
+            exposure_fraction: string;
+            /** Initial Cash */
+            initial_cash: string;
+            /**
+             * Policy Version
+             * @default 1
+             * @constant
+             */
+            policy_version?: 1;
+            /** Symbol */
+            symbol: string;
+            /** Windows */
+            windows: components["schemas"]["EconomicWindow"][];
+        };
+        /** EconomicMeasurement */
+        EconomicMeasurement: {
+            /** Annualized Hourly Sharpe */
+            annualized_hourly_sharpe: number | null;
+            /** Filled Orders */
+            filled_orders: number;
+            /** Impaired */
+            impaired: boolean;
+            /** Max Drawdown */
+            max_drawdown: number;
+            /** Net Return */
+            net_return: number;
+            /** Ready Samples */
+            ready_samples: number;
+            /** Trace Sha256 */
+            trace_sha256: string;
+        };
+        /** EconomicWindow */
+        EconomicWindow: {
+            cash: components["schemas"]["EconomicMeasurement"];
+            /** End Ms */
+            end_ms: number;
+            installed_default?: components["schemas"]["EconomicMeasurement"] | null;
+            passive_long: components["schemas"]["EconomicMeasurement"];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "backtest" | "out_of_sample" | "walk_forward" | "native";
+            /** Samples */
+            samples: number;
+            /** Start Ms */
+            start_ms: number;
+            strategy: components["schemas"]["EconomicMeasurement"];
+            /** Train End Ms */
+            train_end_ms?: number | null;
+            /** Train Start Ms */
+            train_start_ms?: number | null;
         };
         /** ErrorResponse */
         ErrorResponse: {

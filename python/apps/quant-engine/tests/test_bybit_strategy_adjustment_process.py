@@ -257,7 +257,7 @@ def test_adjusted_weight_reaches_native_fill_and_recovers_the_authorized_plan(
 def _approve_candidate(target: Path | str, folder: Path, fast: int, previous_revision: int) -> dict[str, object]:
     folder.mkdir()
     source = _database(folder)
-    _, archive, candidate, validation = _candidate_fixture(folder, source, fast=fast)
+    _, archive, candidate, validation = _candidate_fixture(folder, source, fast=fast, economic=True)
     paper = asyncio.run(
         run_candidate_paper_trial(
             source,
@@ -317,8 +317,8 @@ def test_parameter_variant_uses_approved_configuration_and_old_pin_is_refused_af
     tmp_path: Path,
 ) -> None:
     database, engine = venue_storage
-    variant = _approve_candidate(database, tmp_path / "variant", 11, 0)
-    base = _approve_candidate(database, tmp_path / "baseline", 12, 1)
+    variant = _approve_candidate(database, tmp_path / "variant", 2, 0)
+    base = _approve_candidate(database, tmp_path / "baseline", 3, 1)
     roster = _policy() | {"strategies": [base]}
     schedule = _publish_feedback(engine, str(base["evaluation_sha256"]))
     rule = {

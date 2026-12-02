@@ -199,7 +199,8 @@ def test_never_unlinks_existing_path(private_path: Path, kind: str) -> None:
 
 def test_unsafe_directory_symlink_and_replacement_cleanup(private_path: Path) -> None:
     async def scenario() -> None:
-        private_path.parent.mkdir(mode=0o755)
+        private_path.parent.mkdir(mode=0o700)
+        private_path.parent.chmod(0o755)
         broker = PaperCapabilityBroker(private_path, principal(), ORIGIN)
         with pytest.raises(ValueError):
             await broker.open()

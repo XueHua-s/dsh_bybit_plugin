@@ -66,6 +66,78 @@ object as a report for `record`.
 Run the prospective paper stage and obtain a separate approval before using
 the strategy for Testnet execution.
 
+## Compare the deployed selector offline
+
+Use `selector-study-schema` to declare the complete candidate list, each candidate's
+family, confidence and allowed regimes, every symbol, every original holdout start,
+qualification length and refresh interval, evaluation scope, cooldown and hysteresis.
+Seal the declaration with all local historical archives before replaying results.
+
+```sh
+uv run --project python --locked quant-engine-research selector-study-schema > "$SELECTOR_SCHEMA"
+uv run --project python --locked quant-engine-research selector-study-freeze \
+  --spec "$SELECTOR_SPEC" --output "$SELECTOR_STUDY" \
+  --input "$BTC_ARCHIVE" --input "$ETH_ARCHIVE"
+uv run --project python --locked quant-engine-research selector-study-replay \
+  --study "$SELECTOR_STUDY" \
+  --input "$BTC_ARCHIVE" --input "$ETH_ARCHIVE" > "$SELECTOR_REPORT"
+```
+
+Each symbol must appear at every declared holdout start. Repeat `--input` for every
+cell, including losing or empty windows. All cells must have identical capital,
+costs, delay and splits; symbols on a date must have identical timestamps. The
+seal pins complete inputs, strategy defaults, the research/regime/registry/parsing
+source chain, recursive strategy and execution package sources, and actual
+Python/native/numeric/parser dependency versions. Changed data, code, missing cells and substituted
+symbols require a new seal. Existing seals are never overwritten. A declaration
+made after collecting the data is a retrospective study, even when frozen before
+replay. It does not establish prospective validation.
+Each source digest carries an explicit `sha256:<hex>` label; its hex suffix is the
+ordinary file-byte SHA-256, and runtime entries remain version strings.
+
+The study invokes the deployed `select_strategy` every hour with its previous
+selection state. Its snapshot ends before the configured signal cutoff. Rolling
+qualification uses only native after-cost outcomes whose terminal marking open is
+already known at that cutoff; no outcome from the future execution horizon can
+qualify a candidate. The shared `EconomicWindow.rejection_reasons()` requires ready
+signals, fills, positive defined net Sharpe and return above same-budget native cash
+and passive-long controls. At least 30 past observations are required. Qualification
+is refreshed only at the sealed interval. Built-in defaults are fixed; no fitting or
+parameter selection is performed. `holdout` evaluates the original holdout alone;
+`holdout_and_walk_forward` continues chronologically through the remaining folds.
+Later qualification may use outcomes observed earlier in that evaluation, never
+outcomes after its decision time.
+
+Ranking uses the already after-cost OOS Sharpe in Sharpe units. Confidence remains
+independently bounded evidence metadata; the trading owner's confidence policy
+still applies. The declared one-way cost is retained for audit and is not subtracted
+a second time. Zero, negative and unavailable scores cannot become positive through
+confidence or a fee adjustment. DCA remains in a declared complete comparison but
+is unavailable to the hourly selector because it requires its offline schedule.
+
+Selected exposures execute after the original delay in the same native depth,
+quantity, fee, spread, slippage, impact and funding model as all fixed candidates
+and controls. The report retains every decision, abstention, switch, qualification
+and native selector fill/mark trace. Abstention sends a zero target; minimum sizes
+or insufficient depth can leave residual inventory, which the actual exposure
+metrics retain. Each date sums equally funded symbol sleeves without cross-symbol
+rebalancing. Symbol P&L and drawdown contributions reconcile to the marked net
+portfolio, including switch costs. Correlations and actual capital/exposure weights
+describe those sleeves. Family baskets are separately funded fixed-candidate
+comparisons, with the summed capital of their component accounts rather than a
+reallocation of the selector's capital budget. Netting and partial fills do not identify selector family lot P&L;
+ensemble voting weights likewise do not establish capital or risk diversification.
+Date blocks reset capital and are summarized equally, with leave-one-date-out means;
+the shared dates and overlapping qualification windows are not independent trials.
+
+The output is `research_only`. Its process-local registry is an offline selector
+contract fixture. It writes no approval, paper receipt, account state or execution
+grant and sends no venue orders. Full promotion separately requires the held-out,
+later-fold and paper evidence described below. Historical candle archives also
+cannot reproduce live top-of-book quality filters or historical queue priority.
+The [frozen public selector example](../../sdd/reports/BUILD_REPORT_CAUSAL_SELECTOR_STUDY_2026-12-03.md)
+retains all 19 defaults across eight symbol/date cells under base and stressed costs.
+
 ## Replay a statistical arbitrage pair
 
 Create a sealed paired archive using public linear Testnet history, then
@@ -1097,11 +1169,11 @@ uv run --project python --locked quant-engine-research schema
 uv run --project python --locked quant-engine-research identity --strategy-id sma_cross
 ```
 
-Use the reported strategy/version, source, license, implementation and
-defaults hashes. Record the hypothesis, model and dataset versions, the hash
-of the underlying data, and the hash of the common cost assumptions. Use
-closed one-hour USDT-linear observations. Keep the individual experiment
-artifacts available to the reviewer under their SHA-256 references.
+Generate the evaluation draft with `replay --input "$REPLAY_INPUT"` and the
+isolation, hypothesis, confidence and regime options described above. Retain that
+exact archive. It binds the installed strategy/version, implementation and defaults,
+closed one-hour USDT-linear data, capital, execution costs and settled funding.
+Keep the individual experiment artifacts available under their SHA-256 references.
 
 Provide `isolated`, `backtest`, `out_of_sample`, `walk_forward`, `native`
 and `paper` receipts. Each receipt includes its artifact hash, pass outcome
@@ -1112,15 +1184,29 @@ and maximum drawdown. Include at least 30 OOS observations, and supply the
 OOS score, confidence, expected cost and eligible regimes used by the selector.
 The walk-forward test windows must be disjoint and each training window must
 end before its own test window begins. Final historical validation runs in
-NautilusTrader and covers the held-out period. Paper evidence comes afterward
-from Internal Paper or Bybit Demo. Final native and paper receipts require
-at least one trade each for this approval path.
+NautilusTrader and covers the held-out period. Run `paper-trial` afterward and
+retain its completed journal, original draft and published evaluation digest.
+Executable default approval requires that actual prospective internal-paper journal
+and its native simulated fills; writing a receipt into JSON does not establish them.
 
-The record command checks the supplied report and installed strategy hashes.
-The reviewer must examine the underlying files and verify the costs, data,
-model and actual execution before approving. Use the replay command to
-reproduce a historical artifact from its archived input. Keep secrets out
-of reports and experiment artifacts.
+The generated `economics` evidence compares native strategy, cash and passive-long
+replays on the same dates, instrument, initial cash, exposure allowance, costs and
+funding. The held-out window must have actual fills, ready signals, defined positive
+net Sharpe and positive net return above both controls. At least two subsequent
+independent folds must be informative; a strict majority of all declared folds must
+win, and mean net excess across all folds must be positive against each control.
+With two declared folds, both must win. Flat and undefined folds remain visible and
+do not count as evidence of edge. Changed configurations must also beat installed
+defaults under the same held-out and fold rules. Drawdown and actual exposure remain
+reported risk observations. Confidence does not create an economic return.
+
+`record` validates and retains the report, including incomplete or losing research.
+It does not grant eligibility. On executable approval, the CLI independently replays
+the exact archive and verifies the prospective journal's sealed digest, source report,
+native fills, scope, sample times, net return and drawdown. Receipt measurements and
+the economics digest must agree. OOS terminal dates and prospective paper evidence
+must satisfy the existing 30-day freshness policy. The reviewer still examines
+market coverage and the stated assumptions. Keep secrets out of all artifacts.
 
 ## Record and approve
 
@@ -1149,8 +1235,28 @@ uv run --project python --locked quant-engine-research approve \
   --account-ref "$TESTNET_ACCOUNT_REF" --profile-ref "$TESTNET_PROFILE_REF" \
   --symbol BTCUSDT --strategy-id sma_cross \
   --evaluation "$EVALUATION_SHA256" --review-ref "$REVIEW_REF" \
+  --archive "$REPLAY_INPUT" --paper-session "$PAPER_SESSION" \
+  --paper-database "$RESEARCH_DB" \
   --expected-revision "$CURRENT_APPROVAL_REVISION"
 ```
+
+`--archive` and `--paper-session` are required for default approval. Use the exact
+archive that generated the economics evidence and the completed prospective
+session that published this evaluation. For a separate research ledger, pass
+`--paper-database "$RESEARCH_DB"` as shown; omit it when the journal is in the
+approval database. PostgreSQL supports `--postgres-service` for the approval ledger
+and `--paper-postgres-service` for the research journal, with `uv run --extra postgres`.
+The two paper-source options are mutually exclusive. Export the completed report
+from the research ledger and `record` it in the approval ledger before approval;
+its canonical digest must remain unchanged.
+
+Historical v1 reports retain their original canonical bytes and content addresses.
+New optional economic fields that were absent in v1 are omitted when null; existing
+nullable v1 fields retain their original form. Inspecting, exporting or recording a
+legacy report again preserves its digest and audit history. A prior administrative
+approval can still appear in `status`, while activation and rollback reject missing,
+stale or failing economics. Retest and record a new complete report for a new explicit
+approval; old evidence is never silently upgraded or reapproved.
 
 Copy the returned `roster_entry` into the private launcher's `strategies`
 list with the existing scope and portfolio limits. The native worker checks
@@ -1163,7 +1269,8 @@ strategy selection. See the [Testnet owner runbook](testnet-reconciliation-owner
 
 Stop the worker and replace `approve` with `rollback`, omitting `--evaluation`
 and adding `--restore-revision` for the earlier approved revision. Pass the
-current `--expected-revision` and a new review reference. The command appends
+current `--expected-revision` and a new review reference. Omit the default approval's
+`--archive`, `--paper-session` and paper-source options too. The command appends
 a new approval event pointing to the older report. The older report must still
 qualify against the installed code and evaluation freshness. Use the new
 `roster_entry` on the next worker launch. The old strategy and review history

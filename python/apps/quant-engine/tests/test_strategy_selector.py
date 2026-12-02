@@ -227,6 +227,32 @@ def test_selector_filters_regime_and_negative_scores() -> None:
     assert result.reason == "score_below_minimum"
 
 
+@pytest.mark.parametrize("score", [-0.04, 0.0])
+@pytest.mark.parametrize("confidence,cost", [(1.0, 0.0), (0.8, 11.0), (0.0, 10_000.0)])
+def test_confidence_and_cost_metadata_cannot_create_positive_edge(score: float, confidence: float, cost: float) -> None:
+    item = replace(candidate("sma_cross", score), confidence=confidence, expected_cost_bps=cost)
+    result = select_strategy(snapshot(), (item,), approved_registry(), 100_000)
+    assert result.kind == "abstain" and result.reason == "score_below_minimum"
+
+
+def test_scores_keep_net_risk_adjusted_units_and_stable_ties() -> None:
+    registry = approved_registry()
+    costly = replace(candidate("sma_cross", 0.001), confidence=0.0, expected_cost_bps=10_000.0)
+    chosen = select_strategy(snapshot(), (costly,), registry, 100_000)
+    assert chosen.strategy_id == "sma_cross" and chosen.score == 0.001 and chosen.confidence == 0.0
+    low = replace(candidate("ema_cross", 0.0009), confidence=1.0, expected_cost_bps=0.0)
+    assert select_strategy(snapshot(), (low, costly), registry, 100_000).strategy_id == "sma_cross"
+    tied = replace(low, oos_score=costly.oos_score)
+    for items in ((tied, costly), (costly, tied)):
+        assert select_strategy(snapshot(), items, registry, 100_000).strategy_id == "ema_cross"
+
+
+@pytest.mark.parametrize("score", [float("nan"), float("inf"), None])
+def test_undefined_score_never_becomes_a_selection_candidate(score: object) -> None:
+    with pytest.raises(ValueError, match="invalid_oos_score"):
+        replace(candidate("sma_cross", 0.1), oos_score=score)  # type: ignore[arg-type]
+
+
 def test_selector_rejects_stale_future_and_small_oos_evidence() -> None:
     registry = approved_registry()
     now_ms = 1_800_000_000_000
