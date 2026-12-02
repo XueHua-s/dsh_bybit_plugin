@@ -897,6 +897,106 @@ export const schema = {
         "title": "HealthResponse",
         "type": "object"
       },
+      "InstrumentCatalogEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "base_asset": {
+            "pattern": "^[A-Z0-9]{1,24}$",
+            "title": "Base Asset",
+            "type": "string"
+          },
+          "quote_asset": {
+            "pattern": "^[A-Z0-9]{1,24}$",
+            "title": "Quote Asset",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PreLaunch",
+              "PendingOpen",
+              "Trading",
+              "Delivering",
+              "Settling",
+              "Closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{2,32}$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "base_asset",
+          "quote_asset",
+          "status"
+        ],
+        "title": "InstrumentCatalogEntry",
+        "type": "object"
+      },
+      "InstrumentCatalogPage": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/InstrumentCategory"
+          },
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "execution_ready": {
+            "const": false,
+            "default": false,
+            "title": "Execution Ready",
+            "type": "boolean"
+          },
+          "instruments": {
+            "items": {
+              "$ref": "#/components/schemas/InstrumentCatalogEntry"
+            },
+            "maxItems": 100,
+            "title": "Instruments",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}\\.[A-Z0-9]{2,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "observed_at_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 253402300799999,
+            "title": "Observed At Ms",
+            "type": "integer"
+          },
+          "source": {
+            "const": "bybit_v5_public_instruments",
+            "default": "bybit_v5_public_instruments",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "observed_at_ms",
+          "instruments",
+          "next_cursor"
+        ],
+        "title": "InstrumentCatalogPage",
+        "type": "object"
+      },
       "InstrumentCategory": {
         "enum": [
           "linear",
@@ -2138,6 +2238,21 @@ export const schema = {
         "title": "RecentTradesResponse",
         "type": "object"
       },
+      "Regime": {
+        "enum": [
+          "trend_up",
+          "trend_down",
+          "range",
+          "volatile",
+          "low_volatility",
+          "breakout",
+          "market_stress",
+          "abnormal_liquidity",
+          "unknown"
+        ],
+        "title": "Regime",
+        "type": "string"
+      },
       "RegisteredEvidenceSummary": {
         "additionalProperties": false,
         "properties": {
@@ -2180,6 +2295,384 @@ export const schema = {
           "report_bytes_sha256"
         ],
         "title": "RegisteredEvidenceSummary",
+        "type": "object"
+      },
+      "ReplayDataset": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/StrategyDataset"
+          },
+          {
+            "$ref": "#/components/schemas/StrategyVenueDataset"
+          },
+          {
+            "$ref": "#/components/schemas/StrategyPassiveDataset"
+          },
+          {
+            "$ref": "#/components/schemas/StrategyPairDataset"
+          }
+        ]
+      },
+      "ScheduledFeedback": {
+        "additionalProperties": false,
+        "properties": {
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledStrategyCohort"
+            },
+            "maxItems": 6,
+            "title": "Cohorts",
+            "type": "array"
+          },
+          "coverage": {
+            "enum": [
+              "complete",
+              "partial"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "covered_ms": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Covered Ms",
+            "type": "integer"
+          },
+          "gap_count": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Gap Count",
+            "type": "integer"
+          },
+          "observations_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Observations Sha256",
+            "type": "string"
+          },
+          "start_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "total_cohorts": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Total Cohorts",
+            "type": "integer"
+          },
+          "unattributed_closures": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Unattributed Closures",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "observations_sha256",
+          "coverage",
+          "covered_ms",
+          "gap_count",
+          "unattributed_closures",
+          "total_cohorts",
+          "cohorts"
+        ],
+        "title": "ScheduledFeedback",
+        "type": "object"
+      },
+      "ScheduledResearchReview": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline_net_return": {
+            "title": "Baseline Net Return",
+            "type": "number"
+          },
+          "evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Evidence Sha256",
+            "type": "string"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ForecastMetrics"
+          },
+          "model_version_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Model Version Sha256",
+            "type": "string"
+          },
+          "ready_at_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Ready At Ms",
+            "type": "integer"
+          },
+          "recorded_at_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Recorded At Ms",
+            "type": "integer"
+          },
+          "replay_max_drawdown": {
+            "title": "Replay Max Drawdown",
+            "type": "number"
+          },
+          "replay_net_return": {
+            "title": "Replay Net Return",
+            "type": "number"
+          },
+          "schedule_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Schedule Sha256",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "within_tolerances",
+              "degraded",
+              "impaired"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "testnet_feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledFeedback"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "training_mean_baseline": {
+            "$ref": "#/components/schemas/ForecastMetrics"
+          },
+          "triggered_checks": {
+            "items": {
+              "$ref": "#/components/schemas/_Check"
+            },
+            "maxItems": 2,
+            "title": "Triggered Checks",
+            "type": "array"
+          },
+          "valid_until_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Valid Until Ms",
+            "type": "integer"
+          },
+          "window_end_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Window End Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "symbol",
+          "schedule_sha256",
+          "evidence_sha256",
+          "model_version_sha256",
+          "window_end_ms",
+          "ready_at_ms",
+          "valid_until_ms",
+          "recorded_at_ms",
+          "state",
+          "forecast",
+          "training_mean_baseline",
+          "replay_net_return",
+          "baseline_net_return",
+          "replay_max_drawdown",
+          "triggered_checks",
+          "testnet_feedback"
+        ],
+        "title": "ScheduledResearchReview",
+        "type": "object"
+      },
+      "ScheduledResearchReviews": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_eligible": {
+            "const": false,
+            "default": false,
+            "title": "Deployment Eligible",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduledResearchReview"
+            },
+            "maxItems": 8,
+            "title": "Items",
+            "type": "array"
+          },
+          "research_only": {
+            "const": true,
+            "default": true,
+            "title": "Research Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ScheduledResearchReviews",
+        "type": "object"
+      },
+      "ScheduledStrategyCohort": {
+        "additionalProperties": false,
+        "properties": {
+          "change_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Bps"
+          },
+          "closed_positions": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Closed Positions",
+            "type": "integer"
+          },
+          "evaluation_ref": {
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "title": "Evaluation Ref",
+            "type": "string"
+          },
+          "fees_usdt": {
+            "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+            "title": "Fees Usdt",
+            "type": "string"
+          },
+          "funding_usdt": {
+            "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+            "title": "Funding Usdt",
+            "type": "string"
+          },
+          "mean_position_entry_slippage_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Position Entry Slippage Bps"
+          },
+          "net_pnl_usdt": {
+            "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+            "title": "Net Pnl Usdt",
+            "type": "string"
+          },
+          "net_return_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Return Bps"
+          },
+          "opening_regime": {
+            "$ref": "#/components/schemas/Regime"
+          },
+          "prior_closed_positions": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Prior Closed Positions",
+            "type": "integer"
+          },
+          "prior_net_return_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Net Return Bps"
+          },
+          "stability": {
+            "enum": [
+              "insufficient_evidence",
+              "deteriorating",
+              "within_tolerance",
+              "improving"
+            ],
+            "title": "Stability",
+            "type": "string"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          },
+          "worst_sampled_position_drawdown_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,40}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Sampled Position Drawdown Usdt"
+          }
+        },
+        "required": [
+          "strategy",
+          "evaluation_ref",
+          "opening_regime",
+          "closed_positions",
+          "prior_closed_positions",
+          "net_return_bps",
+          "prior_net_return_bps",
+          "change_bps",
+          "net_pnl_usdt",
+          "fees_usdt",
+          "funding_usdt",
+          "worst_sampled_position_drawdown_usdt",
+          "mean_position_entry_slippage_bps",
+          "stability"
+        ],
+        "title": "ScheduledStrategyCohort",
+        "type": "object"
+      },
+      "StrategyBacktestReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "study": {
+            "$ref": "#/components/schemas/StrategyStudy"
+          }
+        },
+        "required": [
+          "id",
+          "study"
+        ],
+        "title": "StrategyBacktestReceipt",
         "type": "object"
       },
       "StrategyBacktestRequest": {
@@ -2230,17 +2723,7 @@ export const schema = {
         "properties": {
           "datasets": {
             "items": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/StrategyDataset"
-                },
-                {
-                  "$ref": "#/components/schemas/StrategyVenueDataset"
-                },
-                {
-                  "$ref": "#/components/schemas/StrategyPassiveDataset"
-                }
-              ]
+              "$ref": "#/components/schemas/ReplayDataset"
             },
             "title": "Datasets",
             "type": "array"
@@ -2940,6 +3423,131 @@ export const schema = {
         "title": "StrategyMetric",
         "type": "object"
       },
+      "StrategyPairDataset": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_bytes_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Archive Bytes Sha256",
+            "type": "string"
+          },
+          "assumptions_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assumptions Sha256",
+            "type": "string"
+          },
+          "calibration_bars": {
+            "maximum": 128,
+            "minimum": 64,
+            "title": "Calibration Bars",
+            "type": "integer"
+          },
+          "candles": {
+            "maximum": 4096,
+            "minimum": 250,
+            "title": "Candles",
+            "type": "integer"
+          },
+          "dataset_version": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$",
+            "title": "Dataset Version",
+            "type": "string"
+          },
+          "delay_hours": {
+            "maximum": 24,
+            "minimum": 1,
+            "title": "Delay Hours",
+            "type": "integer"
+          },
+          "dependent_data_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Dependent Data Sha256",
+            "type": "string"
+          },
+          "first_bar_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "First Bar Ms",
+            "type": "integer"
+          },
+          "hedge_data_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Hedge Data Sha256",
+            "type": "string"
+          },
+          "hedge_symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Hedge Symbol",
+            "type": "string"
+          },
+          "kind": {
+            "const": "paired_candles",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_close_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Last Close Ms",
+            "type": "integer"
+          },
+          "replay_start_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Replay Start Ms",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "bybit_testnet_public",
+              "bybit_demo_archive",
+              "offline_fixture"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "statsmodels_version": {
+            "title": "Statsmodels Version",
+            "type": "string"
+          },
+          "strategy_ids": {
+            "items": {
+              "const": "statistical_arbitrage",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "title": "Strategy Ids",
+            "type": "array"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "dataset_version",
+          "symbol",
+          "hedge_symbol",
+          "source",
+          "candles",
+          "first_bar_ms",
+          "last_close_ms",
+          "replay_start_ms",
+          "delay_hours",
+          "calibration_bars",
+          "archive_bytes_sha256",
+          "dependent_data_sha256",
+          "hedge_data_sha256",
+          "assumptions_sha256",
+          "statsmodels_version",
+          "strategy_ids"
+        ],
+        "title": "StrategyPairDataset",
+        "type": "object"
+      },
       "StrategyPassiveDataset": {
         "additionalProperties": false,
         "properties": {
@@ -3161,18 +3769,7 @@ export const schema = {
         "additionalProperties": false,
         "properties": {
           "dataset": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrategyDataset"
-              },
-              {
-                "$ref": "#/components/schemas/StrategyVenueDataset"
-              },
-              {
-                "$ref": "#/components/schemas/StrategyPassiveDataset"
-              }
-            ],
-            "title": "Dataset"
+            "$ref": "#/components/schemas/ReplayDataset"
           },
           "deployment_eligible": {
             "const": false,
@@ -3691,6 +4288,13 @@ export const schema = {
         ],
         "title": "VenueSignal",
         "type": "object"
+      },
+      "_Check": {
+        "enum": [
+          "forecast_error",
+          "native_return"
+        ],
+        "type": "string"
       }
     },
     "securitySchemes": {

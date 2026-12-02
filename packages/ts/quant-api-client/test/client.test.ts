@@ -28,6 +28,44 @@ const market: MarketResponse = {
   exchange_lag_seconds: 0,
   age_seconds: 0,
 }
+
+test('reads the authenticated market catalog and binds paging to the requested scope', async () => {
+  const cursor = 'a'.repeat(64) + '.ETHUSDT'
+  const capability = 'synthetic-market-catalog-observer-token'
+  let next: string | null = cursor
+  const client = createQuantApiClient({
+    engineCapability: () => capability,
+    fetch: async (request) => {
+      assert.ok(request instanceof Request)
+      const url = new URL(request.url)
+      assert.equal(url.pathname, '/api/v1/instruments')
+      assert.equal(url.searchParams.get('category'), 'linear')
+      assert.equal(request.headers.get('authorization'), 'Bearer ' + capability)
+      return Response.json({
+        environment: 'testnet',
+        source: 'bybit_v5_public_instruments',
+        execution_ready: false,
+        category: 'linear',
+        observed_at_ms: 125,
+        instruments: [{ symbol: 'ETHUSDT', base_asset: 'ETH', quote_asset: 'USDT', status: 'Trading' }],
+        next_cursor: next,
+      })
+    },
+  })
+  const first = await client.instruments({ category: 'linear', limit: 1 })
+  assert.ok(first.ok && first.data.next_cursor === cursor)
+  next = 'a'.repeat(64) + '.SOLUSDT'
+  assert.deepEqual(await client.instruments({ category: 'linear', limit: 1 }), {
+    ok: false,
+    code: 'invalid_response',
+    status: 200,
+  })
+  next = null
+  assert.equal((await client.instruments({ category: 'linear', cursor })).ok, false)
+  assert.deepEqual(await client.instruments({ category: 'linear', limit: 101 }), { ok: false, code: 'invalid_request' })
+  client.close()
+})
+
 const evidenceRequest: StrategyEvidenceRequest = {
   symbol: 'BTCUSDT',
   market: 'linear',
@@ -265,6 +303,29 @@ test('passive tape studies require exact irregular windows and depth coverage', 
   const compare = (value: unknown) =>
     withResponse(() => json(value)).strategies.run({ dataset_version: 'tape-v1', strategies: refs })
   assert.deepEqual(await compare(study), { ok: true, status: 200, data: study })
+  const receipt = { id: digest, study }
+  const recorded = createQuantApiClient({
+    fetch: async (request) => {
+      assert.ok(request instanceof Request)
+      assert.equal(
+        new URL(request.url).pathname,
+        request.method === 'POST' ? '/api/v1/backtests' : '/api/v1/backtests/' + digest,
+      )
+      return json(receipt)
+    },
+  })
+  assert.deepEqual(await recorded.strategies.recordBacktest({ dataset_version: 'tape-v1', strategies: refs }), {
+    ok: true,
+    status: 200,
+    data: receipt,
+  })
+  assert.deepEqual(await recorded.strategies.backtest(digest), { ok: true, status: 200, data: receipt })
+  assert.deepEqual(await withResponse(() => json({ ...receipt, id: 'b'.repeat(64) })).strategies.backtest(digest), {
+    ok: false,
+    status: 200,
+    code: 'invalid_response',
+  })
+  recorded.close()
   for (const value of [
     { ...study, dataset: { ...study.dataset, depth_records: 9 } },
     { ...study, dataset: { ...study.dataset, strategy_ids: ['grid', 'grid'] } },
@@ -279,6 +340,96 @@ test('passive tape studies require exact irregular windows and depth coverage', 
     },
   ]) {
     assert.deepEqual(await compare(value), { ok: false, status: 200, code: 'invalid_response' })
+  }
+})
+
+test('pair studies require two distinct legs and causally fitted windows', async () => {
+  const hour = 3_600_000
+  const first = 470_000 * hour
+  const initial = first + 129 * hour
+  const digest = 'a'.repeat(64)
+  const ref = { strategy_id: 'statistical_arbitrage', version: '0.1.0' }
+  const scopes = [
+    ['backtest', 0, 30],
+    ['out_of_sample', 30, 60],
+    ['walk_forward', 60, 90],
+    ['walk_forward', 90, 120],
+    ['native', 0, 120],
+  ] as const
+  const windows = scopes.map(([phase, start, end]) => {
+    const cutoff = initial + ((phase === 'walk_forward' ? start : 0) - 1) * hour
+    const qualified = start !== 60
+    return {
+      phase,
+      start_ms: initial + start * hour,
+      end_ms: initial + end * hour,
+      samples: end - start,
+      signal_ready_samples: qualified ? end - start : 0,
+      train_start_ms: cutoff - 128 * hour,
+      train_end_ms: cutoff,
+      trace_sha256: digest,
+      artifact_sha256: digest,
+      metrics: [
+        { name: 'pair_qualified', value: qualified },
+        { name: 'peak_hedge_residual_usdt', value: 3.2 },
+        { name: 'cointegration_p_value', value: qualified ? 0.018 : null },
+        { name: 'terminal_imbalance', value: false },
+      ],
+    }
+  })
+  const study: StrategyStudy = {
+    dataset: {
+      kind: 'paired_candles',
+      dataset_version: 'pair-v1',
+      symbol: 'BTCUSDT',
+      hedge_symbol: 'ETHUSDT',
+      source: 'offline_fixture',
+      candles: 250,
+      first_bar_ms: first,
+      last_close_ms: first + 250 * hour,
+      replay_start_ms: initial,
+      delay_hours: 1,
+      calibration_bars: 128,
+      archive_bytes_sha256: digest,
+      dependent_data_sha256: 'b'.repeat(64),
+      hedge_data_sha256: 'c'.repeat(64),
+      assumptions_sha256: digest,
+      statsmodels_version: '0.15.0',
+      strategy_ids: ['statistical_arbitrage'],
+    },
+    research_only: true,
+    deployment_eligible: false,
+    replays: [
+      {
+        ...ref,
+        engine: 'nautilus_trader',
+        engine_version: '1.231.0',
+        implementation_sha256: digest,
+        defaults_sha256: digest,
+        metrics_code_sha256: digest,
+        windows,
+      },
+    ],
+  }
+  const run = (value: unknown) =>
+    withResponse(() => json(value)).strategies.run({ dataset_version: 'pair-v1', strategies: [ref] })
+  assert.deepEqual(await run(study), { ok: true, status: 200, data: study })
+  const changedWindow = (index: number, patch: Partial<(typeof windows)[number]>) => ({
+    ...study,
+    replays: [
+      {
+        ...study.replays[0],
+        windows: windows.map((window, row) => (row === index ? { ...window, ...patch } : window)),
+      },
+    ],
+  })
+  for (const value of [
+    { ...study, dataset: { ...study.dataset, hedge_symbol: 'BTCUSDT' } },
+    changedWindow(1, { train_end_ms: windows[1]!.start_ms }),
+    changedWindow(2, { signal_ready_samples: windows[2]!.samples }),
+    changedWindow(4, { end_ms: windows[4]!.end_ms - hour }),
+  ]) {
+    assert.deepEqual(await run(value), { ok: false, status: 200, code: 'invalid_response' })
   }
 })
 

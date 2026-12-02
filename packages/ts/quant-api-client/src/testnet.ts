@@ -1,4 +1,5 @@
 import type { paths, components } from './generated/testnet-paths.js'
+import { schema as testnetSchema } from './generated/testnet-schema.js'
 import { createTransport, localBaseUrl, TransportError } from './transport.js'
 import type { ClientFailure, ClientOptions, RequestOptions } from './index.js'
 import { validateResponse } from './validation.js'
@@ -8,6 +9,12 @@ import type { MutationUncertain } from './mutation-outcome.js'
 import { validStrategyRef } from './strategy.js'
 import { validRiskClock } from './native-risk.js'
 import type { NativeRiskObservation } from './native-risk.js'
+import {
+  matchesTestnetPerformance,
+  testnetPerformanceParams,
+  type TestnetPerformanceQuery,
+  type TestnetStrategyPerformance,
+} from './testnet-performance.js'
 import {
   matchesVenueHistory,
   venueHistoryParams,
@@ -21,7 +28,19 @@ export type TestnetEntryAction = TestnetEntryReceipt['action']
 export type TestnetEntryResult = TestnetResult<TestnetEntryReceipt> | MutationUncertain<{ action: 'query_status' }>
 export type TestnetCommand = components['schemas']['TestnetCommand']
 export type TestnetStrategyPlan = components['schemas']['TestnetStrategyPlan']
+export const testnetSelectionShape = {
+  regime: testnetSchema.components.schemas.Regime,
+  reason: testnetSchema.components.schemas.TestnetStrategyChoice.properties.reason,
+}
 export type TestnetStrategyHistory = components['schemas']['TestnetStrategyHistory']
+export type TestnetStrategyExecutionEvidence = components['schemas']['TestnetStrategyExecutionEvidence']
+export type TestnetActivationReceipt = components['schemas']['TestnetActivationReceipt']
+export type TestnetActivationSet = components['schemas']['TestnetActivationSet']
+export type TestnetActivationRequest =
+  paths['/api/v1/strategies/activate']['post']['requestBody']['content']['application/json']
+export type TestnetActivationResult =
+  | TestnetResult<TestnetActivationReceipt>
+  | MutationUncertain<{ action: 'query_activations' }>
 export type TestnetStrategyReceipt = components['schemas']['TestnetStrategyReceipt']
 export type TestnetStrategyRequest =
   paths['/api/v1/testnet/strategy-requests']['post']['requestBody']['content']['application/json']
@@ -46,6 +65,7 @@ export function createTestnetReadClient(options: TestnetOptions) {
   const observation = createTransport(fetcher, 2000, 16384)
   const planning = createTransport(fetcher, 5000, 65536)
   const books = createTransport(fetcher, 5000, 192 * 1024)
+  const performance = createTransport(fetcher, 10_000, 512 * 1024)
 
   type Schema =
     | 'TestnetStatus'
@@ -53,6 +73,10 @@ export function createTestnetReadClient(options: TestnetOptions) {
     | 'TestnetStrategyPlan'
     | 'TestnetStrategyReceipt'
     | 'TestnetStrategyHistory'
+    | 'TestnetStrategyExecutionEvidence'
+    | 'TestnetStrategyPerformance'
+    | 'TestnetActivationReceipt'
+    | 'TestnetActivationSet'
     | 'TradingBook'
     | 'TestnetEntryReceipt'
     | 'NativeRiskObservation'
@@ -65,14 +89,19 @@ export function createTestnetReadClient(options: TestnetOptions) {
   ): Promise<TestnetResult<components['schemas'][T], S>> {
     if (!principal) return { ok: false, code: 'capability_unavailable' }
     const transport =
-      schema === 'TradingBook'
-        ? books
-        : schema === 'TestnetStrategyPlan' ||
-            schema === 'TestnetStrategyHistory' ||
-            schema === 'TestnetEntryReceipt' ||
-            schema === 'VenueHistoryView'
-          ? planning
-          : observation
+      schema === 'TestnetStrategyPerformance'
+        ? performance
+        : schema === 'TradingBook'
+          ? books
+          : schema === 'TestnetStrategyPlan' ||
+              schema === 'TestnetStrategyHistory' ||
+              schema === 'TestnetStrategyExecutionEvidence' ||
+              schema === 'TestnetActivationReceipt' ||
+              schema === 'TestnetActivationSet' ||
+              schema === 'TestnetEntryReceipt' ||
+              schema === 'VenueHistoryView'
+            ? planning
+            : observation
     try {
       const response = await transport.fetch(outgoing, { origin, capability: principal })
       const value: unknown = await response.json()
@@ -107,6 +136,50 @@ export function createTestnetReadClient(options: TestnetOptions) {
     const url = new URL(path, origin)
     if (query !== undefined) url.search = query.toString()
     return request(schema, new Request(url, signal ? { signal } : {}), 200, capability)
+  }
+  async function plan(
+    symbols: readonly string[],
+    opts: RequestOptions,
+    canonical: boolean,
+  ): Promise<TestnetResult<TestnetStrategyPlan>> {
+    const scope = new Set(symbols)
+    if (
+      scope.size < 1 ||
+      scope.size > 4 ||
+      scope.size !== symbols.length ||
+      symbols.some((symbol) => !LINEAR_USDT.test(symbol))
+    )
+      return { ok: false, code: 'invalid_request' }
+    const canonicalPath: keyof paths = '/api/v1/strategies/select'
+    const result = canonical
+      ? await request(
+          'TestnetStrategyPlan',
+          new Request(new URL(canonicalPath, origin), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ symbols }),
+            ...(opts.signal === undefined ? {} : { signal: opts.signal }),
+          }),
+          200,
+          capability,
+        )
+      : await read(
+          '/api/v1/testnet/strategy-plan',
+          'TestnetStrategyPlan',
+          opts.signal,
+          new URLSearchParams(symbols.map((symbol) => ['symbol', symbol])),
+        )
+    if (result.ok) {
+      const choices = new Set(result.data.choices.map((choice) => choice.symbol))
+      if (
+        choices.size !== scope.size ||
+        choices.size !== result.data.choices.length ||
+        [...choices].some((symbol) => !scope.has(symbol))
+      ) {
+        return { ok: false, code: 'invalid_response' }
+      }
+    }
+    return result
   }
   return {
     async changeEntry(
@@ -179,36 +252,71 @@ export function createTestnetReadClient(options: TestnetOptions) {
       )
       return result.ok && result.data.request_id !== requestId ? { ok: false, code: 'invalid_response' } : result
     },
-    async strategyPlan(
-      symbols: readonly string[],
-      request: RequestOptions = {},
-    ): Promise<TestnetResult<TestnetStrategyPlan>> {
-      const scope = new Set(symbols)
+    strategyPlan(symbols: readonly string[], request: RequestOptions = {}) {
+      return plan(symbols, request, false)
+    },
+    selectStrategies(symbols: readonly string[], request: RequestOptions = {}) {
+      return plan(symbols, request, true)
+    },
+    async activations(options: RequestOptions = {}): Promise<TestnetResult<TestnetActivationSet>> {
+      const result = await read('/api/v1/strategies/activations', 'TestnetActivationSet', options.signal)
       if (
-        scope.size < 1 ||
-        scope.size > 4 ||
-        scope.size !== symbols.length ||
-        symbols.some((symbol) => !LINEAR_USDT.test(symbol))
-      ) {
-        return { ok: false, code: 'invalid_request' }
-      }
-      const result = await read(
-        '/api/v1/testnet/strategy-plan',
-        'TestnetStrategyPlan',
-        request.signal,
-        new URLSearchParams(symbols.map((symbol) => ['symbol', symbol])),
+        result.ok &&
+        (new Set(result.data.active.map((row) => row.symbol)).size !== result.data.active.length ||
+          result.data.active.some(
+            (row) =>
+              row.session_id !== sessionId ||
+              row.strategy === null ||
+              !validStrategyRef(row.strategy) ||
+              row.generation !== result.data.generation ||
+              row.entry_revision !== result.data.entry_revision ||
+              row.recorded_at_ms > row.expires_at_ms,
+          ))
       )
-      if (result.ok) {
-        const choices = new Set(result.data.choices.map((choice) => choice.symbol))
-        if (
-          choices.size !== scope.size ||
-          choices.size !== result.data.choices.length ||
-          [...choices].some((symbol) => !scope.has(symbol))
-        ) {
-          return { ok: false, code: 'invalid_response' }
-        }
-      }
+        return { ok: false, status: 200, code: 'invalid_response' }
       return result
+    },
+    async activateStrategy(
+      input: TestnetActivationRequest,
+      opts: RequestOptions = {},
+    ): Promise<TestnetActivationResult> {
+      const selection = input.strategy
+      if (
+        input.session_id !== sessionId ||
+        input.environment !== 'testnet' ||
+        !ID.test(input.request_id) ||
+        !LINEAR_USDT.test(input.symbol) ||
+        !Number.isSafeInteger(input.generation) ||
+        input.generation < 1 ||
+        !Number.isSafeInteger(input.entry_revision) ||
+        input.entry_revision < 0 ||
+        (selection !== null && (!validStrategyRef(selection) || !/^[a-f0-9]{64}$/u.test(selection.evaluation_sha256)))
+      )
+        return { ok: false, code: 'invalid_request' }
+      const outgoing = new Request(new URL('/api/v1/strategies/activate', origin), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(input),
+        ...(opts.signal === undefined ? {} : { signal: opts.signal }),
+      })
+      const result = await request('TestnetActivationReceipt', outgoing, 200, options.controlCapability)
+      const recovery = { action: 'query_activations' } as const
+      if (result.ok) {
+        const data = result.data
+        const applied = data.strategy
+        if (
+          data.request_id !== input.request_id ||
+          data.generation !== input.generation ||
+          data.entry_revision !== input.entry_revision ||
+          data.symbol !== input.symbol ||
+          data.recorded_at_ms > data.expires_at_ms ||
+          applied?.strategy_id !== selection?.strategy_id ||
+          applied?.version !== selection?.version ||
+          applied?.evaluation_sha256 !== selection?.evaluation_sha256
+        )
+          return { ok: false, code: 'outcome_uncertain', cause: 'invalid_response', recovery }
+      }
+      return mutationOutcome(result, recovery)
     },
     async strategyReceipt(
       requestId: string,
@@ -225,6 +333,39 @@ export function createTestnetReadClient(options: TestnetOptions) {
     },
     async strategyHistory(options: RequestOptions = {}): Promise<TestnetResult<TestnetStrategyHistory>> {
       const result = await read('/api/v1/testnet/strategy-history', 'TestnetStrategyHistory', options.signal)
+      return result.ok && !historyMatches(result.data, sessionId) ? { ok: false, code: 'invalid_response' } : result
+    },
+    async strategyExecution(
+      requestId: string,
+      opts: RequestOptions = {},
+    ): Promise<TestnetResult<TestnetStrategyExecutionEvidence>> {
+      if (!ID.test(requestId)) return { ok: false, code: 'invalid_request' }
+      const result = await read(
+        '/api/v1/testnet/strategy-executions',
+        'TestnetStrategyExecutionEvidence',
+        opts.signal,
+        new URLSearchParams({ request_id: requestId }),
+      )
+      return result.ok && !executionMatches(result.data, requestId) ? { ok: false, code: 'invalid_response' } : result
+    },
+    async strategyPerformance(
+      query: TestnetPerformanceQuery,
+      opts: RequestOptions = {},
+    ): Promise<TestnetResult<TestnetStrategyPerformance>> {
+      const params = testnetPerformanceParams(query)
+      if (params === null) return { ok: false, code: 'invalid_request' }
+      const result = await read(
+        '/api/v1/testnet/strategy-performance',
+        'TestnetStrategyPerformance',
+        opts.signal,
+        params,
+      )
+      return result.ok && !matchesTestnetPerformance(result.data, query)
+        ? { ok: false, code: 'invalid_response' }
+        : result
+    },
+    async decisions(options: RequestOptions = {}): Promise<TestnetResult<TestnetStrategyHistory>> {
+      const result = await read('/api/v1/decisions', 'TestnetStrategyHistory', options.signal)
       return result.ok && !historyMatches(result.data, sessionId) ? { ok: false, code: 'invalid_response' } : result
     },
     async submitStrategy(
@@ -245,8 +386,30 @@ export function createTestnetReadClient(options: TestnetOptions) {
       observation.close()
       planning.close()
       books.close()
+      performance.close()
     },
   }
+}
+
+function executionMatches(data: TestnetStrategyExecutionEvidence, requestId: string): boolean {
+  return (
+    data.request_id === requestId &&
+    data.source === 'signed_reconciliation' &&
+    new Set(data.legs.map((row) => row.leg)).size === data.legs.length &&
+    new Set(data.legs.map((row) => row.command_id)).size === data.legs.length &&
+    data.legs.every(
+      (row) =>
+        validStrategyRef(row.strategy) &&
+        (row.command_state === 'filled' || row.command_state === 'cancelled') &&
+        (row.leg !== 'reverse_entry' || row.action === 'increase') &&
+        row.reconciled_at_ms >= row.decision_at_ms &&
+        Number(row.filled_quantity) > 0 &&
+        Number(row.average_fill_price) > 0 &&
+        (row.reference_mid_usdt === null
+          ? row.slippage_bps === null
+          : Number(row.reference_mid_usdt) > 0 && row.slippage_bps !== null),
+    )
+  )
 }
 
 function historyMatches(data: TestnetStrategyHistory, sessionId: string): boolean {

@@ -1,21 +1,26 @@
 import type { Client } from 'openapi-fetch'
 import type { components, paths } from './generated/paths.js'
 import type { RequestOptions } from './index.js'
-import { researchRequest, researchSchema } from './research-contract.js'
+import { researchRequest, researchSchema, signalOptions } from './research-contract.js'
 import type { ResearchResult } from './research-contract.js'
 
 export type StrategyRef = components['schemas']['StrategyRef']
 export type StrategyBacktestRequest = components['schemas']['StrategyBacktestRequest']
+export type StrategyBacktestReceipt = components['schemas']['StrategyBacktestReceipt']
 export type StrategyCatalog = components['schemas']['StrategyCatalog']
 export type StrategyDetail = components['schemas']['StrategyDetail']
 export type StrategyStudy = components['schemas']['StrategyStudy']
 type StrategyDataset = StrategyStudy['dataset']
+type PairDataset = components['schemas']['StrategyPairDataset']
 type StrategyWindow = StrategyStudy['replays'][number]['windows'][number]
 type StrategyResult<T> = ResearchResult<T>
 type ResponseName = 'StrategyCatalog' | 'StrategyDetail' | 'StrategyStudy'
 const identifier = /^[a-z0-9][a-z0-9._-]{0,63}$/u
 const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$/u
 const datasetVersion = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u
+const backtestId = /^[0-9a-f]{64}$/u
+const hourMs = 3_600_000
+const pairStrategy = 'statistical_arbitrage'
 
 export function validStrategyRef(ref: StrategyRef): boolean {
   return identifier.test(ref.strategy_id) && ref.version.length <= 64 && version.test(ref.version)
@@ -23,6 +28,17 @@ export function validStrategyRef(ref: StrategyRef): boolean {
 
 export function validStrategyDataset(value: string): boolean {
   return datasetVersion.test(value)
+}
+
+function validBacktestRequest(request: StrategyBacktestRequest): boolean {
+  const refs = request.strategies
+  return (
+    validStrategyDataset(request.dataset_version) &&
+    refs.length >= 1 &&
+    refs.length <= 4 &&
+    refs.every(validStrategyRef) &&
+    new Set(refs.map(refKey)).size === refs.length
+  )
 }
 
 function sameRef(left: StrategyRef, right: StrategyRef): boolean {
@@ -38,6 +54,17 @@ function cadenceFits(elapsed: number, steps: number, interval: number): boolean 
 }
 
 function datasetPeriod(dataset: StrategyDataset): boolean {
+  if ('kind' in dataset && dataset.kind === 'paired_candles') {
+    return (
+      dataset.symbol !== dataset.hedge_symbol &&
+      dataset.dependent_data_sha256 !== dataset.hedge_data_sha256 &&
+      dataset.first_bar_ms > 0 &&
+      dataset.first_bar_ms % hourMs === 0 &&
+      dataset.last_close_ms - dataset.first_bar_ms === dataset.candles * hourMs &&
+      dataset.replay_start_ms === dataset.first_bar_ms + (128 + dataset.delay_hours) * hourMs &&
+      dataset.replay_start_ms < dataset.last_close_ms - hourMs
+    )
+  }
   if ('kind' in dataset) {
     const elapsed = dataset.last_capture_ms - dataset.first_capture_ms
     if (dataset.first_capture_ms <= 0 || new Set(dataset.strategy_ids).size !== dataset.strategy_ids.length)
@@ -46,11 +73,35 @@ function datasetPeriod(dataset: StrategyDataset): boolean {
       ? elapsed > 0 && elapsed <= 120_000
       : cadenceFits(elapsed, dataset.samples - 1, dataset.interval_ms)
   }
-  return dataset.last_close_ms - dataset.first_bar_ms === dataset.candles * 3_600_000 && dataset.candles > 0
+  return dataset.last_close_ms - dataset.first_bar_ms === dataset.candles * hourMs && dataset.candles > 0
+}
+
+function pairWindowFits(dataset: PairDataset, window: StrategyWindow): boolean {
+  const metrics = new Map(window.metrics.map(({ name, value }) => [name, value]))
+  const qualified = metrics.get('pair_qualified')
+  const residual = metrics.get('peak_hedge_residual_usdt')
+  const probability = metrics.get('cointegration_p_value')
+  const calibrationCutoff =
+    (window.phase === 'walk_forward' ? window.start_ms : dataset.replay_start_ms) - dataset.delay_hours * hourMs
+  return (
+    window.start_ms >= dataset.replay_start_ms &&
+    window.end_ms - window.start_ms === window.samples * hourMs &&
+    window.end_ms < dataset.last_close_ms &&
+    window.train_start_ms === calibrationCutoff - dataset.calibration_bars * hourMs &&
+    window.train_end_ms === calibrationCutoff &&
+    typeof qualified === 'boolean' &&
+    window.signal_ready_samples === (qualified ? window.samples : 0) &&
+    ((probability === null && !qualified) ||
+      (typeof probability === 'number' && probability >= 0 && probability <= (qualified ? 0.1 : 1))) &&
+    typeof residual === 'number' &&
+    residual >= 0 &&
+    typeof metrics.get('terminal_imbalance') === 'boolean'
+  )
 }
 
 function windowFits(dataset: StrategyDataset, window: StrategyWindow): boolean {
   if ('kind' in dataset) {
+    if (dataset.kind === 'paired_candles') return pairWindowFits(dataset, window)
     const inScope =
       window.start_ms >= dataset.first_capture_ms &&
       window.end_ms <= dataset.last_capture_ms &&
@@ -76,7 +127,7 @@ function windowFits(dataset: StrategyDataset, window: StrategyWindow): boolean {
   return (
     window.start_ms >= dataset.first_bar_ms &&
     window.end_ms < dataset.last_close_ms &&
-    window.end_ms - window.start_ms === window.samples * 3_600_000 &&
+    window.end_ms - window.start_ms === window.samples * hourMs &&
     (window.phase === 'walk_forward'
       ? window.train_start_ms !== null &&
         window.train_end_ms !== null &&
@@ -100,15 +151,24 @@ function validStudy(study: StrategyStudy, expected: readonly StrategyRef[], data
   const archive = study.dataset
   if ('kind' in archive) {
     const native = reference.at(-1)
-    const depthSamples = archive.kind === 'passive_tape' ? archive.depth_records : archive.samples - 1
+    const paired = archive.kind === 'paired_candles'
+    const first = paired ? archive.replay_start_ms : archive.first_capture_ms
+    const last = paired ? archive.last_close_ms - hourMs : archive.last_capture_ms
+    const samples = paired
+      ? (last - first) / hourMs
+      : archive.kind === 'passive_tape'
+        ? archive.depth_records
+        : archive.samples - 1
     if (
-      native?.start_ms !== archive.first_capture_ms ||
-      native.end_ms !== archive.last_capture_ms ||
-      native.samples !== depthSamples ||
+      native?.start_ms !== first ||
+      native.end_ms !== last ||
+      native.samples !== samples ||
       reference.slice(0, -1).reduce((sum, window) => sum + window.samples, 0) !== native.samples ||
       !expected.every((ref) => archive.strategy_ids.some((id) => id === ref.strategy_id))
     )
       return false
+  } else if (expected.some((ref) => ref.strategy_id === pairStrategy)) {
+    return false
   }
   return study.replays.every((replay, i) => {
     const ref = expected[i]
@@ -156,7 +216,11 @@ export function createStrategyApi(client: Client<paths>) {
               datasetPeriod(dataset) &&
               (!('kind' in dataset) ||
                 dataset.strategy_ids.every((id) =>
-                  data.strategies.some((ref) => ref.strategy_id === id && ref.timeframes.includes('1s')),
+                  data.strategies.some(
+                    (ref) =>
+                      ref.strategy_id === id &&
+                      ref.timeframes.includes(dataset.kind === 'paired_candles' ? '1h' : '1s'),
+                  ),
                 )),
           ) &&
           new Set(data.datasets.map((dataset) => dataset.dataset_version)).size === data.datasets.length &&
@@ -192,15 +256,7 @@ export function createStrategyApi(client: Client<paths>) {
       )
     },
     run(request: StrategyBacktestRequest, options: RequestOptions = {}): Promise<StrategyResult<StrategyStudy>> {
-      const refs = request.strategies
-      if (
-        !validStrategyDataset(request.dataset_version) ||
-        refs.length < 1 ||
-        refs.length > 4 ||
-        !refs.every(validStrategyRef) ||
-        new Set(refs.map(refKey)).size !== refs.length
-      )
-        return Promise.resolve(invalid)
+      if (!validBacktestRequest(request)) return Promise.resolve(invalid)
       return researchRequest(
         'StrategyStudy',
         () =>
@@ -208,7 +264,29 @@ export function createStrategyApi(client: Client<paths>) {
             body: request,
             ...(options.signal === undefined ? {} : { signal: options.signal }),
           }),
-        (data) => validStudy(data, refs, request.dataset_version),
+        (data) => validStudy(data, request.strategies, request.dataset_version),
+      )
+    },
+    recordBacktest(
+      request: StrategyBacktestRequest,
+      options: RequestOptions = {},
+    ): Promise<StrategyResult<StrategyBacktestReceipt>> {
+      if (!validBacktestRequest(request)) return Promise.resolve(invalid)
+      return researchRequest(
+        'StrategyBacktestReceipt',
+        () => client.POST('/api/v1/backtests', { body: request, ...signalOptions(options) }),
+        (data) => validStudy(data.study, request.strategies, request.dataset_version),
+      )
+    },
+    backtest(id: string, options: RequestOptions = {}): Promise<StrategyResult<StrategyBacktestReceipt>> {
+      if (!backtestId.test(id)) return Promise.resolve(invalid)
+      return researchRequest(
+        'StrategyBacktestReceipt',
+        () => client.GET('/api/v1/backtests/{id}', { params: { path: { id } }, ...signalOptions(options) }),
+        (data) =>
+          data.id === id &&
+          new Set(data.study.replays.map(refKey)).size === data.study.replays.length &&
+          validStudy(data.study, data.study.replays, data.study.dataset.dataset_version),
       )
     },
   }

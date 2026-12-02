@@ -8,6 +8,7 @@ for (const [contract, prefix, id] of [
   ['quant-testnet', 'testnet-', 'testnet'],
   ['quant-mainnet', 'mainnet-', 'mainnet'],
   ['quant-demo', 'demo-', 'demo'],
+  ['quant-dsh', 'dsh-', 'dsh'],
 ] as const) {
   const source = new URL(`../../../../contracts/openapi/${contract}.v1.json`, import.meta.url)
   const document = JSON.parse(await readFile(source, 'utf8')) as { components: { schemas: Record<string, unknown> } }

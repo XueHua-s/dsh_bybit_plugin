@@ -11,10 +11,13 @@ import type { ClientFailure, RequestOptions } from './index.js'
 export type ResearchResult<T> = { ok: true; status: 200; data: T } | ClientFailure
 type ResponseName =
   | 'StrategyCatalog'
+  | 'StrategyBacktestReceipt'
   | 'StrategyDetail'
   | 'StrategyStudy'
   | 'LabReport'
+  | 'ScheduledResearchReviews'
   | 'StrategyCandidateList'
+  | 'InstrumentCatalogPage'
   | 'InstrumentMetadataResponse'
 type ResponseFor<K extends ResponseName> = components['schemas'][K]
 type HttpResult = { response: Response; data?: unknown }

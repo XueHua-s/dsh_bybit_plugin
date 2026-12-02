@@ -53,7 +53,7 @@ export function boundedInteger(value: number, minimum: number, maximum: number):
 
 // Inspect decoded values and keys, rather than reserialized JSON: printable tokens may
 // contain quotes/backslashes which JSON serialization would escape differently.
-function containsCapability(value: unknown, capability: string, depth = 0): boolean {
+export function containsCapability(value: unknown, capability: string, depth = 0): boolean {
   if (depth > 12) return true
   if (typeof value === 'string') return value.includes(capability)
   if (Array.isArray(value)) return value.some((child: unknown) => containsCapability(child, capability, depth + 1))
@@ -62,6 +62,16 @@ function containsCapability(value: unknown, capability: string, depth = 0): bool
       ([key, child]) => key.includes(capability) || containsCapability(child, capability, depth + 1),
     )
   return false
+}
+
+export async function resolveServiceCapability(resolve: () => string | Promise<string>): Promise<string> {
+  try {
+    const capability = await resolve()
+    if (typeof capability === 'string' && /^[\x21-\x7e]{32,128}$/u.test(capability)) return capability
+  } catch {
+    // Credential providers can return sensitive diagnostics.
+  }
+  throw new TransportError('capability_unavailable')
 }
 
 /** Owns every in-flight request, including body reads; close is final and synchronous. */
@@ -97,13 +107,7 @@ export function createTransport(fetcher: typeof globalThis.fetch, timeoutMs: num
           if (authority) {
             if (localBaseUrl(new URL(request.url).origin) !== authority.origin)
               throw new TransportError('invalid_config')
-            try {
-              capability = await authority.capability()
-            } catch {
-              throw new TransportError('capability_unavailable')
-            }
-            if (typeof capability !== 'string' || !/^[\x21-\x7e]{32,128}$/u.test(capability))
-              throw new TransportError('capability_unavailable')
+            capability = await resolveServiceCapability(authority.capability)
             headers.set('authorization', `Bearer ${capability}`)
           }
           // The provider may ignore cancellation; never send after our bounded wait expired.

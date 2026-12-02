@@ -4,7 +4,9 @@ import {
   createTestnetReadClient,
   type TestnetEntryReceipt,
   type TestnetStatus,
+  type TestnetStrategyExecutionEvidence,
   type TestnetStrategyPlan,
+  type TestnetStrategyPerformance,
   type TestnetStrategyReceipt,
   type VenueHistoryView,
 } from '../src/index.js'
@@ -31,6 +33,125 @@ const options = {
   sessionId: 'fixture',
   serviceCapability: () => 'synthetic-testnet-observation-capability',
 }
+
+test('validates the signed strategy execution against the requested decision', async () => {
+  const leg: TestnetStrategyExecutionEvidence['legs'][number] = {
+    leg: 'initial',
+    action: 'reduce',
+    command_id: 'command',
+    command_state: 'cancelled',
+    symbol: 'BTCUSDT',
+    side: 'sell',
+    strategy: { strategy_id: 'sma_cross', version: '0.1.0' },
+    evaluation_ref: 'sha256:' + 'a'.repeat(64),
+    decision_at_ms: 1000,
+    regime: 'trend_down',
+    signal_funding_rate: 0.0001,
+    reference_mid_usdt: '100',
+    filled_quantity: '0.5',
+    fill_count: 2,
+    average_fill_price: '99',
+    fee_usdt: null,
+    slippage_bps: '100',
+    reconciliation_revision: 3,
+    reconciled_at_ms: 1100,
+    reconciliation_sha256: 'b'.repeat(64),
+  }
+  const valid = {
+    environment: 'testnet',
+    source: 'signed_reconciliation',
+    session_id: 'fixture',
+    request_id: 'decision',
+    legs: [leg],
+  } satisfies TestnetStrategyExecutionEvidence
+  let body: TestnetStrategyExecutionEvidence = valid
+  const client = createTestnetReadClient({
+    ...options,
+    fetch: async (input) => {
+      expect(new URL(new Request(input).url).searchParams.get('request_id')).toBe('decision')
+      return Response.json(body)
+    },
+  })
+  try {
+    expect(await client.strategyExecution('decision')).toEqual({ ok: true, status: 200, data: valid })
+    body = { ...valid, request_id: 'other' }
+    expect(await client.strategyExecution('decision')).toMatchObject({ ok: false, code: 'invalid_response' })
+    body = { ...valid, legs: [leg, leg] }
+    expect(await client.strategyExecution('decision')).toMatchObject({ ok: false, code: 'invalid_response' })
+  } finally {
+    client.close()
+  }
+})
+
+test('keeps the signed position report within the requested symbol, window and coverage', async () => {
+  const query = { symbol: 'BTCUSDT', start_ms: 1000, end_ms: 2000 }
+  const valid: TestnetStrategyPerformance = {
+    ...query,
+    session_id: 'fixture',
+    environment: 'testnet',
+    source: 'signed_position_ledger',
+    covered_ms: 950,
+    gap_count: 1,
+    read_limit_reached: false,
+    open_position_seen: false,
+    unattributed_closures: 0,
+    ambiguous_movements: 0,
+    closed_positions_omitted: 0,
+    closed_positions: [],
+  }
+  let body = valid
+  let expectedQuery = '?symbol=BTCUSDT&start_ms=1000&end_ms=2000'
+  const client = createTestnetReadClient({
+    ...options,
+    fetch: async (input) => {
+      const req = new Request(input)
+      expect(req.method).toBe('GET')
+      expect(new URL(req.url).search).toBe(expectedQuery)
+      expect(req.headers.get('authorization')).toBe('Bearer synthetic-testnet-observation-capability')
+      return Response.json(body)
+    },
+  })
+  try {
+    expect(await client.strategyPerformance(query)).toEqual({ ok: true, status: 200, data: valid })
+    body = { ...valid, symbol: 'ETHUSDT' }
+    expect(await client.strategyPerformance(query)).toMatchObject({ ok: false, code: 'invalid_response' })
+    body = { ...valid, covered_ms: 1001 }
+    expect(await client.strategyPerformance(query)).toMatchObject({ ok: false, code: 'invalid_response' })
+    expect(await client.strategyPerformance({ ...query, end_ms: 999 })).toMatchObject({
+      ok: false,
+      code: 'invalid_request',
+    })
+    const carry = { ...query, opened_since_ms: 500 }
+    expectedQuery += '&opened_since_ms=500'
+    const position: TestnetStrategyPerformance['closed_positions'][number] = {
+      strategy: { strategy_id: 'sma_cross', version: '0.1.0' },
+      evaluation_ref: 'sha256:' + 'a'.repeat(64),
+      opening_request_id: 'previous-window',
+      side: 'long',
+      opened_at_ms: 800,
+      closed_at_ms: 1600,
+      first_revision: 2,
+      confirmed_revision: 6,
+      gross_pnl_usdt: '2',
+      funding_usdt: '0.02',
+      fees_usdt: '0.12',
+      net_pnl_usdt: '1.9',
+      sampled_drawdown_usdt: '0.3',
+      mark_samples: 2,
+      opening_regime: 'trend_up',
+      entry_notional_usdt: '120',
+      entry_slippage_bps: '0.05',
+    }
+    body = { ...valid, opened_since_ms: 500, closed_positions: [position] }
+    expect(await client.strategyPerformance(carry)).toEqual({ ok: true, status: 200, data: body })
+    body = { ...body, opened_since_ms: 501 }
+    expect(await client.strategyPerformance(carry)).toMatchObject({ ok: false, code: 'invalid_response' })
+    body = { ...valid, opened_since_ms: 500, closed_positions: [{ ...position, closed_at_ms: 1000 }] }
+    expect(await client.strategyPerformance(carry)).toMatchObject({ ok: false, code: 'invalid_response' })
+  } finally {
+    client.close()
+  }
+})
 
 test('fences capability to the local origin and validates the scoped status', async () => {
   const client = createTestnetReadClient({
@@ -269,10 +390,41 @@ test('matches the complete unique strategy choice set to the requested symbols',
   })
   try {
     expect(await client.strategyPlan(['ETHUSDT', 'BTCUSDT'])).toMatchObject({ ok: true, data: plan })
+    const regimeEvidence: NonNullable<TestnetStrategyPlan['choices'][number]['regime_evidence']> = {
+      method: 'closed_bar_v2',
+      candle_sha256: choice.candle_sha256,
+      window_end_ms: choice.window_end_ms,
+      quote_observed_at_ms: plan.as_of_ms - 1,
+      mark_observed_at_ms: plan.as_of_ms - 1,
+      trend_score: 0.1,
+      volatility: 0.01,
+      sample_size: 21,
+      latest_log_return: 0.01,
+      median_prior_range: 0.009,
+      spread_bps: 31,
+      top_of_book_minimum_multiple: 50,
+      mark_mid_gap_bps: 2,
+    }
+    const abstention: TestnetStrategyPlan['choices'][number] = {
+      ...choice,
+      regime: 'abnormal_liquidity',
+      reason: 'regime_wide_spread',
+      regime_evidence: regimeEvidence,
+    }
+    payload = { ...plan, choices: [abstention, { ...choice, symbol: 'ETHUSDT' }] }
+    expect(await client.strategyPlan(['ETHUSDT', 'BTCUSDT'])).toMatchObject({ ok: true, data: payload })
+    payload = {
+      ...plan,
+      choices: [
+        { ...abstention, regime_evidence: { ...regimeEvidence, spread_bps: -1 } },
+        { ...choice, symbol: 'ETHUSDT' },
+      ],
+    }
+    expect(await client.strategyPlan(['ETHUSDT', 'BTCUSDT'])).toMatchObject({ ok: false, code: 'invalid_response' })
     payload = { ...plan, choices: [choice, choice] }
     expect(await client.strategyPlan(['ETHUSDT', 'BTCUSDT'])).toMatchObject({ ok: false, code: 'invalid_response' })
     expect(await client.strategyPlan(['ALTUSDT', 'ALTUSDT'])).toMatchObject({ ok: false, code: 'invalid_request' })
-    expect(calls).toBe(2)
+    expect(calls).toBe(4)
   } finally {
     client.close()
   }

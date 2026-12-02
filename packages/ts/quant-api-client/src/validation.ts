@@ -4,10 +4,12 @@ import { schema as paperSchema } from './generated/paper-schema.js'
 import { schema as testnetSchema } from './generated/testnet-schema.js'
 import { schema as mainnetSchema } from './generated/mainnet-schema.js'
 import { schema as demoSchema } from './generated/demo-schema.js'
+import { schema as dshSchema } from './generated/dsh-schema.js'
 import type { components as PaperComponents } from './generated/paper-paths.js'
 import type { components as TestnetComponents } from './generated/testnet-paths.js'
 import type { components as MainnetComponents } from './generated/mainnet-paths.js'
 import type { components as DemoComponents } from './generated/demo-paths.js'
+import type { components as DshComponents } from './generated/dsh-paths.js'
 import type { components } from './generated/paths.js'
 
 const ajv = new Ajv2020({ strict: false, allErrors: false, validateFormats: false })
@@ -16,12 +18,24 @@ ajv.addSchema(paperSchema)
 ajv.addSchema(testnetSchema)
 ajv.addSchema(mainnetSchema)
 ajv.addSchema(demoSchema)
+ajv.addSchema(dshSchema)
 const validators = {
+  DshConnectAction: ajv.compile({ $ref: `${dshSchema.$id}#/components/schemas/DshConnectAction` }),
+  DshOAuthAttempt: ajv.compile({ $ref: `${dshSchema.$id}#/components/schemas/DshOAuthAttempt` }),
+  DshOAuthStatus: ajv.compile({ $ref: `${dshSchema.$id}#/components/schemas/DshOAuthStatus` }),
+  DshAgentStatus: ajv.compile({ $ref: `${dshSchema.$id}#/components/schemas/DshAgentStatus` }),
+  DshDecisionResponse: ajv.compile({ $ref: `${dshSchema.$id}#/components/schemas/DshDecisionResponse` }),
   HealthResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/HealthResponse` }),
   SessionRequest: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/SessionRequest` }),
   SubmitRequest: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/SubmitRequest` }),
   PaperStatus: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/PaperStatus` }),
   TradingBook: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingBook` }),
+  TradingReadStatus: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingReadStatus` }),
+  TradingAccount: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingAccount` }),
+  TradingPositions: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingPositions` }),
+  TradingOrders: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingOrders` }),
+  TradingEvent: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingEvent` }),
+  TradingEventPage: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/TradingEventPage` }),
   PaperRiskObservation: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/PaperRiskObservation` }),
   CommandResponse: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/CommandResponse` }),
   FixtureSnapshot: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/FixtureSnapshot` }),
@@ -30,6 +44,7 @@ const validators = {
   PaperError: ajv.compile({ $ref: `${paperSchema.$id}#/components/schemas/PaperError` }),
   MarketResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/MarketResponse` }),
   InstrumentMetadataResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/InstrumentMetadataResponse` }),
+  InstrumentCatalogPage: ajv.compile({ $ref: `${schema.$id}#/components/schemas/InstrumentCatalogPage` }),
   OrderBookResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/OrderBookResponse` }),
   LiquidationsResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/LiquidationsResponse` }),
   RecentTradesResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/RecentTradesResponse` }),
@@ -39,17 +54,27 @@ const validators = {
   CandidateValidationRequest: ajv.compile({ $ref: `${schema.$id}#/components/schemas/CandidateValidationRequest` }),
   ModelEvaluationRequest: ajv.compile({ $ref: `${schema.$id}#/components/schemas/ModelEvaluationRequest` }),
   LabReport: ajv.compile({ $ref: `${schema.$id}#/components/schemas/LabReport` }),
+  ScheduledResearchReviews: ajv.compile({ $ref: `${schema.$id}#/components/schemas/ScheduledResearchReviews` }),
   StrategyCandidateList: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyCandidateList` }),
   StrategyCatalog: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyCatalog` }),
   StrategyDetail: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyDetail` }),
   StrategyStudy: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyStudy` }),
+  StrategyBacktestReceipt: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyBacktestReceipt` }),
   StrategyEvidenceResponse: ajv.compile({ $ref: `${schema.$id}#/components/schemas/StrategyEvidenceResponse` }),
   TestnetStatus: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetStatus` }),
   TestnetEntryReceipt: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetEntryReceipt` }),
   TestnetCommand: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetCommand` }),
   TestnetStrategyPlan: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetStrategyPlan` }),
+  TestnetActivationReceipt: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetActivationReceipt` }),
+  TestnetActivationSet: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetActivationSet` }),
   TestnetStrategyReceipt: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetStrategyReceipt` }),
   TestnetStrategyHistory: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/TestnetStrategyHistory` }),
+  TestnetStrategyExecutionEvidence: ajv.compile({
+    $ref: `${testnetSchema.$id}#/components/schemas/TestnetStrategyExecutionEvidence`,
+  }),
+  TestnetStrategyPerformance: ajv.compile({
+    $ref: `${testnetSchema.$id}#/components/schemas/TestnetStrategyPerformance`,
+  }),
   NativeRiskObservation: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/NativeRiskObservation` }),
   VenueHistoryView: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/VenueHistoryView` }),
   VenueHistoryError: ajv.compile({ $ref: `${testnetSchema.$id}#/components/schemas/VenueHistoryError` }),
@@ -118,7 +143,8 @@ export function validateResponse<T extends keyof typeof validators>(
   PaperComponents['schemas'] &
   TestnetComponents['schemas'] &
   MainnetComponents['schemas'] &
-  DemoComponents['schemas'])[T] {
+  DemoComponents['schemas'] &
+  DshComponents['schemas'])[T] {
   return bounded(value) && validators[name](value)
 }
 

@@ -4,6 +4,28 @@ export const schema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "components": {
     "schemas": {
+      "AdjustmentApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Evaluation Sha256",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "evaluation_sha256"
+        ],
+        "title": "AdjustmentApproval",
+        "type": "object"
+      },
       "AuthorizedStrategy": {
         "additionalProperties": false,
         "properties": {
@@ -31,6 +53,16 @@ export const schema = {
         ],
         "title": "AuthorizedStrategy",
         "type": "object"
+      },
+      "BookSource": {
+        "enum": [
+          "paper_native",
+          "paper_durable",
+          "demo_reconciliation",
+          "testnet_reconciliation",
+          "mainnet_reconciliation"
+        ],
+        "type": "string"
       },
       "BookState": {
         "enum": [
@@ -540,6 +572,16 @@ export const schema = {
       "RecordedTarget": {
         "additionalProperties": false,
         "properties": {
+          "adjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestnetStrategyAdjustment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "current_exposure": {
             "anyOf": [
               {
@@ -598,16 +640,180 @@ export const schema = {
         "type": "object"
       },
       "Regime": {
-        "description": "Small, explainable regime vocabulary used by the selector.",
         "enum": [
           "trend_up",
           "trend_down",
           "range",
           "volatile",
+          "low_volatility",
+          "breakout",
+          "market_stress",
+          "abnormal_liquidity",
           "unknown"
         ],
         "title": "Regime",
         "type": "string"
+      },
+      "Side": {
+        "enum": [
+          "buy",
+          "sell"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
+      "StrategyExecutionEvidenceLeg": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "increase",
+              "reduce"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "average_fill_price": {
+            "pattern": "^[0-9]{1,31}(\\.[0-9]{1,24})?$",
+            "title": "Average Fill Price",
+            "type": "string"
+          },
+          "command_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Command Id",
+            "type": "string"
+          },
+          "command_state": {
+            "$ref": "#/components/schemas/CommandState"
+          },
+          "decision_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Decision At Ms",
+            "type": "integer"
+          },
+          "evaluation_ref": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Evaluation Ref",
+            "type": "string"
+          },
+          "fee_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Usdt"
+          },
+          "fill_count": {
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Fill Count",
+            "type": "integer"
+          },
+          "filled_quantity": {
+            "pattern": "^[0-9]{1,31}(\\.[0-9]{1,24})?$",
+            "title": "Filled Quantity",
+            "type": "string"
+          },
+          "leg": {
+            "enum": [
+              "initial",
+              "reverse_entry"
+            ],
+            "title": "Leg",
+            "type": "string"
+          },
+          "reconciled_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Reconciled At Ms",
+            "type": "integer"
+          },
+          "reconciliation_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Reconciliation Revision",
+            "type": "integer"
+          },
+          "reconciliation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Reconciliation Sha256",
+            "type": "string"
+          },
+          "reference_mid_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Mid Usdt"
+          },
+          "regime": {
+            "$ref": "#/components/schemas/Regime"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "signal_funding_rate": {
+            "maximum": 0.1,
+            "minimum": -0.1,
+            "title": "Signal Funding Rate",
+            "type": "number"
+          },
+          "slippage_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slippage Bps"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leg",
+          "action",
+          "command_id",
+          "command_state",
+          "symbol",
+          "side",
+          "strategy",
+          "evaluation_ref",
+          "decision_at_ms",
+          "regime",
+          "signal_funding_rate",
+          "reference_mid_usdt",
+          "filled_quantity",
+          "fill_count",
+          "average_fill_price",
+          "fee_usdt",
+          "slippage_bps",
+          "reconciliation_revision",
+          "reconciled_at_ms",
+          "reconciliation_sha256"
+        ],
+        "title": "StrategyExecutionEvidenceLeg",
+        "type": "object"
       },
       "StrategyRef": {
         "additionalProperties": false,
@@ -671,6 +877,290 @@ export const schema = {
           "reversal"
         ],
         "title": "StrategyTransition",
+        "type": "object"
+      },
+      "TestnetActivatedStrategy": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Evaluation Sha256",
+            "type": "string"
+          },
+          "strategy_id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "version",
+          "evaluation_sha256"
+        ],
+        "title": "TestnetActivatedStrategy",
+        "type": "object"
+      },
+      "TestnetActivationReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Entry Revision",
+            "type": "integer"
+          },
+          "environment": {
+            "const": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "expires_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Expires At Ms",
+            "type": "integer"
+          },
+          "generation": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "recorded_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Recorded At Ms",
+            "type": "integer"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestnetActivatedStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "request_id",
+          "generation",
+          "entry_revision",
+          "symbol",
+          "strategy",
+          "recorded_at_ms",
+          "expires_at_ms"
+        ],
+        "title": "TestnetActivationReceipt",
+        "type": "object"
+      },
+      "TestnetActivationSet": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "items": {
+              "$ref": "#/components/schemas/TestnetActivationReceipt"
+            },
+            "maxItems": 32,
+            "title": "Active",
+            "type": "array"
+          },
+          "entry_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Entry Revision",
+            "type": "integer"
+          },
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "generation",
+          "entry_revision",
+          "active"
+        ],
+        "title": "TestnetActivationSet",
+        "type": "object"
+      },
+      "TestnetClosedPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "closed_at_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9222767236854,
+            "title": "Closed At Ms",
+            "type": "integer"
+          },
+          "confirmed_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Confirmed Revision",
+            "type": "integer"
+          },
+          "entry_notional_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,64}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Notional Usdt"
+          },
+          "entry_slippage_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Slippage Bps"
+          },
+          "evaluation_ref": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Evaluation Ref",
+            "type": "string"
+          },
+          "fees_usdt": {
+            "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,18})?$",
+            "title": "Fees Usdt",
+            "type": "string"
+          },
+          "first_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "First Revision",
+            "type": "integer"
+          },
+          "funding_usdt": {
+            "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,18})?$",
+            "title": "Funding Usdt",
+            "type": "string"
+          },
+          "gross_pnl_usdt": {
+            "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,18})?$",
+            "title": "Gross Pnl Usdt",
+            "type": "string"
+          },
+          "mark_samples": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Mark Samples",
+            "type": "integer"
+          },
+          "net_pnl_usdt": {
+            "pattern": "^-?[0-9]{1,64}(\\.[0-9]{1,18})?$",
+            "title": "Net Pnl Usdt",
+            "type": "string"
+          },
+          "opened_at_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9222767236854,
+            "title": "Opened At Ms",
+            "type": "integer"
+          },
+          "opening_regime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Regime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening_request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Opening Request Id",
+            "type": "string"
+          },
+          "sampled_drawdown_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,64}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampled Drawdown Usdt"
+          },
+          "side": {
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyRef"
+          }
+        },
+        "required": [
+          "strategy",
+          "evaluation_ref",
+          "opening_request_id",
+          "side",
+          "opened_at_ms",
+          "closed_at_ms",
+          "first_revision",
+          "confirmed_revision",
+          "gross_pnl_usdt",
+          "funding_usdt",
+          "fees_usdt",
+          "net_pnl_usdt",
+          "sampled_drawdown_usdt",
+          "mark_samples"
+        ],
+        "title": "TestnetClosedPosition",
         "type": "object"
       },
       "TestnetCommand": {
@@ -810,6 +1300,9 @@ export const schema = {
               "strategy_submission_disabled",
               "strategy_request_conflict",
               "strategy_request_unavailable",
+              "strategy_activation_disabled",
+              "strategy_activation_conflict",
+              "strategy_activation_unavailable",
               "entry_control_disabled",
               "entry_control_forbidden",
               "entry_control_conflict",
@@ -823,6 +1316,140 @@ export const schema = {
           "detail"
         ],
         "title": "TestnetReadError",
+        "type": "object"
+      },
+      "TestnetRegimeEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "candle_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candle Sha256",
+            "type": "string"
+          },
+          "latest_log_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Log Return"
+          },
+          "mark_mid_gap_bps": {
+            "maximum": 20000,
+            "minimum": 0,
+            "title": "Mark Mid Gap Bps",
+            "type": "number"
+          },
+          "mark_observed_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Mark Observed At Ms",
+            "type": "integer"
+          },
+          "median_prior_range": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Prior Range"
+          },
+          "method": {
+            "const": "closed_bar_v2",
+            "default": "closed_bar_v2",
+            "title": "Method",
+            "type": "string"
+          },
+          "quote_mid_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,31}(\\.[0-9]{1,24})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Mid Usdt"
+          },
+          "quote_observed_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Quote Observed At Ms",
+            "type": "integer"
+          },
+          "sample_size": {
+            "maximum": 21,
+            "minimum": 0,
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "spread_bps": {
+            "maximum": 20000,
+            "minimum": 0,
+            "title": "Spread Bps",
+            "type": "number"
+          },
+          "top_of_book_minimum_multiple": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Top Of Book Minimum Multiple",
+            "type": "number"
+          },
+          "trend_score": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend Score"
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility"
+          },
+          "window_end_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Window End Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "candle_sha256",
+          "window_end_ms",
+          "quote_observed_at_ms",
+          "mark_observed_at_ms",
+          "trend_score",
+          "volatility",
+          "sample_size",
+          "latest_log_return",
+          "median_prior_range",
+          "spread_bps",
+          "top_of_book_minimum_multiple",
+          "mark_mid_gap_bps"
+        ],
+        "title": "TestnetRegimeEvidence",
         "type": "object"
       },
       "TestnetStatus": {
@@ -989,9 +1616,128 @@ export const schema = {
         "title": "TestnetStatus",
         "type": "object"
       },
+      "TestnetStrategyAdjustment": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/AdjustmentApproval"
+          },
+          "baseline_target_exposure": {
+            "maximum": 1,
+            "minimum": -1,
+            "title": "Baseline Target Exposure",
+            "type": "number"
+          },
+          "change_bps": {
+            "anyOf": [
+              {
+                "pattern": "^-[0-9]{1,100}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Bps"
+          },
+          "feedback_end_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback End Ms"
+          },
+          "feedback_evidence_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Evidence Sha256"
+          },
+          "increase_scale_bps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Increase Scale Bps",
+            "type": "integer"
+          },
+          "parameter_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdjustmentApproval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prior_feedback_evidence_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Feedback Evidence Sha256"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/_Reason"
+          },
+          "schedule_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Schedule Sha256",
+            "type": "string"
+          },
+          "valid_until_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until Ms"
+          }
+        },
+        "required": [
+          "reason",
+          "baseline",
+          "baseline_target_exposure",
+          "increase_scale_bps",
+          "schedule_sha256"
+        ],
+        "title": "TestnetStrategyAdjustment",
+        "type": "object"
+      },
       "TestnetStrategyChoice": {
         "additionalProperties": false,
         "properties": {
+          "adjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestnetStrategyAdjustment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "candle_sha256": {
             "pattern": "^[0-9a-f]{64}$",
             "title": "Candle Sha256",
@@ -1021,11 +1767,35 @@ export const schema = {
             "type": "number"
           },
           "reason": {
+            "enum": [
+              "highest_validated_score",
+              "cooldown_or_hysteresis",
+              "insufficient_regime_evidence",
+              "stale_evaluation_evidence",
+              "no_validated_strategy",
+              "score_below_minimum",
+              "selection_clock_reversed",
+              "strategy_switch_cooldown",
+              "regime_wide_spread",
+              "regime_thin_book",
+              "regime_mark_dislocation",
+              "regime_close_shock"
+            ],
             "title": "Reason",
             "type": "string"
           },
           "regime": {
             "$ref": "#/components/schemas/Regime"
+          },
+          "regime_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestnetRegimeEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "signal_exposure": {
             "anyOf": [
@@ -1088,6 +1858,48 @@ export const schema = {
           "signal_exposure"
         ],
         "title": "TestnetStrategyChoice",
+        "type": "object"
+      },
+      "TestnetStrategyExecutionEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyExecutionEvidenceLeg"
+            },
+            "maxItems": 2,
+            "title": "Legs",
+            "type": "array"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "signed_reconciliation",
+            "default": "signed_reconciliation",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "legs"
+        ],
+        "title": "TestnetStrategyExecutionEvidence",
         "type": "object"
       },
       "TestnetStrategyHistory": {
@@ -1198,6 +2010,120 @@ export const schema = {
           "cumulative_filled"
         ],
         "title": "TestnetStrategyLeg",
+        "type": "object"
+      },
+      "TestnetStrategyPerformance": {
+        "additionalProperties": false,
+        "properties": {
+          "ambiguous_movements": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Ambiguous Movements",
+            "type": "integer"
+          },
+          "closed_positions": {
+            "items": {
+              "$ref": "#/components/schemas/TestnetClosedPosition"
+            },
+            "maxItems": 256,
+            "title": "Closed Positions",
+            "type": "array"
+          },
+          "closed_positions_omitted": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Closed Positions Omitted",
+            "type": "integer"
+          },
+          "covered_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Covered Ms",
+            "type": "integer"
+          },
+          "end_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9222767236854,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "const": "testnet",
+            "default": "testnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "gap_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Gap Count",
+            "type": "integer"
+          },
+          "open_position_seen": {
+            "title": "Open Position Seen",
+            "type": "boolean"
+          },
+          "opened_since_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9222767236854,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened Since Ms"
+          },
+          "read_limit_reached": {
+            "title": "Read Limit Reached",
+            "type": "boolean"
+          },
+          "session_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "signed_position_ledger",
+            "default": "signed_position_ledger",
+            "title": "Source",
+            "type": "string"
+          },
+          "start_ms": {
+            "exclusiveMinimum": 0,
+            "maximum": 9222767236854,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "symbol": {
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "unattributed_closures": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Unattributed Closures",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "symbol",
+          "start_ms",
+          "end_ms",
+          "covered_ms",
+          "gap_count",
+          "read_limit_reached",
+          "open_position_seen",
+          "unattributed_closures",
+          "ambiguous_movements",
+          "closed_positions_omitted",
+          "closed_positions"
+        ],
+        "title": "TestnetStrategyPerformance",
         "type": "object"
       },
       "TestnetStrategyPlan": {
@@ -1522,6 +2448,109 @@ export const schema = {
         "title": "TestnetTargetStep",
         "type": "object"
       },
+      "TradingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "balances": {
+            "$ref": "#/components/schemas/TradingBalances"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "balances"
+        ],
+        "title": "TradingAccount",
+        "type": "object"
+      },
+      "TradingBalances": {
+        "additionalProperties": false,
+        "properties": {
+          "account_equity_usd": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Equity Usd"
+          },
+          "available_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Usdt"
+          },
+          "equity_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Usdt"
+          },
+          "ledger_balance_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Balance Usdt"
+          },
+          "realized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usdt"
+          },
+          "unrealized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usdt"
+          }
+        },
+        "required": [
+          "equity_usdt",
+          "available_usdt",
+          "ledger_balance_usdt",
+          "realized_pnl_usdt",
+          "unrealized_pnl_usdt"
+        ],
+        "title": "TradingBalances",
+        "type": "object"
+      },
       "TradingBook": {
         "additionalProperties": false,
         "properties": {
@@ -1695,14 +2724,14 @@ export const schema = {
           }
         },
         "required": [
-          "session_id",
-          "generation",
-          "capture_time_ms",
           "equity_usdt",
           "available_usdt",
           "ledger_balance_usdt",
           "realized_pnl_usdt",
           "unrealized_pnl_usdt",
+          "session_id",
+          "generation",
+          "capture_time_ms",
           "positions",
           "orders",
           "environment",
@@ -1712,6 +2741,145 @@ export const schema = {
           "reconciliation_revision"
         ],
         "title": "TradingBook",
+        "type": "object"
+      },
+      "TradingEnvironment": {
+        "enum": [
+          "internal_paper",
+          "demo",
+          "testnet",
+          "mainnet"
+        ],
+        "type": "string"
+      },
+      "TradingEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "client_order_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Order Id"
+          },
+          "command_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command Id"
+          },
+          "cumulative_filled": {
+            "anyOf": [
+              {
+                "maxLength": 21,
+                "pattern": "^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,8})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cumulative Filled"
+          },
+          "cursor": {
+            "maxLength": 49,
+            "pattern": "^(?:0|[0-9a-f]{32}\\.[1-9][0-9]{0,15})$",
+            "title": "Cursor",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "command",
+              "order",
+              "execution"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Occurred At Ms",
+            "type": "integer"
+          },
+          "state": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "State",
+            "type": "string"
+          },
+          "venue_order_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Order Id"
+          }
+        },
+        "required": [
+          "cursor",
+          "kind",
+          "state",
+          "occurred_at_ms",
+          "command_id",
+          "client_order_id",
+          "venue_order_id",
+          "cumulative_filled"
+        ],
+        "title": "TradingEvent",
+        "type": "object"
+      },
+      "TradingEventPage": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TradingEvent"
+            },
+            "maxItems": 64,
+            "title": "Events",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "maxLength": 49,
+            "pattern": "^(?:0|[0-9a-f]{32}\\.[1-9][0-9]{0,15})$",
+            "title": "Next Cursor",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TradingReadStatus"
+          }
+        },
+        "required": [
+          "status",
+          "events",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "TradingEventPage",
         "type": "object"
       },
       "TradingFill": {
@@ -1898,6 +3066,28 @@ export const schema = {
         "title": "TradingOrder",
         "type": "object"
       },
+      "TradingOrders": {
+        "additionalProperties": false,
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/TradingOrder"
+            },
+            "maxItems": 128,
+            "title": "Orders",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "orders"
+        ],
+        "title": "TradingOrders",
+        "type": "object"
+      },
       "TradingPosition": {
         "additionalProperties": false,
         "properties": {
@@ -1989,6 +3179,200 @@ export const schema = {
           "position_index"
         ],
         "title": "TradingPosition",
+        "type": "object"
+      },
+      "TradingPositions": {
+        "additionalProperties": false,
+        "properties": {
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/TradingPosition"
+            },
+            "maxItems": 128,
+            "title": "Positions",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "positions"
+        ],
+        "title": "TradingPositions",
+        "type": "object"
+      },
+      "TradingReadError": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "TradingReadError",
+        "type": "object"
+      },
+      "TradingReadScope": {
+        "additionalProperties": false,
+        "properties": {
+          "capture_time_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Capture Time Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/TradingEnvironment"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "reconciliation_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Complete"
+          },
+          "reconciliation_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Revision"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/BookSource"
+          },
+          "valuation_time_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Time Ms"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "generation",
+          "source",
+          "capture_time_ms",
+          "valuation_time_ms",
+          "reconciliation_revision",
+          "reconciliation_complete",
+          "protected"
+        ],
+        "title": "TradingReadScope",
+        "type": "object"
+      },
+      "TradingReadStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/TradingEnvironment"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "private_stream_healthy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Stream Healthy"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reconciliation_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Complete"
+          },
+          "reconciliation_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Revision"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "generation",
+          "ready",
+          "protected",
+          "private_stream_healthy",
+          "reconciliation_revision",
+          "reconciliation_complete"
+        ],
+        "title": "TradingReadStatus",
         "type": "object"
       },
       "VenueEnvironment": {
@@ -2098,6 +3482,18 @@ export const schema = {
         "enum": [
           "buy",
           "sell"
+        ],
+        "type": "string"
+      },
+      "_Reason": {
+        "enum": [
+          "applied",
+          "operator_selection",
+          "no_baseline_increase",
+          "feedback_unavailable",
+          "feedback_stale",
+          "no_qualified_decline",
+          "parameter_variant_unavailable"
         ],
         "type": "string"
       }

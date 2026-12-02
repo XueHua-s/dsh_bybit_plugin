@@ -3,7 +3,7 @@ import type { ResearchLabApi } from './research-lab.js'
 import { researchRequest, signalOptions } from './research-contract.js'
 export { researchReportKinds } from './research-lab.js'
 export { researchSchema, tradingSchema, validLabRequest } from './research-contract.js'
-export type { ResearchLabApi, ResearchReportKind } from './research-lab.js'
+export type { ResearchLabApi, ResearchReportKind, ScheduledResearchReview } from './research-lab.js'
 import { createPaperApi } from './paper.js'
 import type { PaperApi } from './paper.js'
 export type {
@@ -26,6 +26,7 @@ export { strategyResponseShape, validStrategyDataset, validStrategyRef } from '.
 export type {
   StrategyApi,
   StrategyBacktestRequest,
+  StrategyBacktestReceipt,
   StrategyCatalog,
   StrategyDetail,
   StrategyRef,
@@ -33,8 +34,29 @@ export type {
 } from './strategy.js'
 import createClient from 'openapi-fetch'
 import type { paths, components } from './generated/paths.js'
-export { createTestnetReadClient } from './testnet.js'
+export { createTestnetReadClient, testnetSelectionShape } from './testnet.js'
 export { createDemoReadClient } from './demo.js'
+export { createDshApiClient, validateDshApiValue } from './dsh.js'
+export type {
+  DshAgentStatus,
+  DshConnectAction,
+  DshDecisionQuery,
+  DshDecisionResponse,
+  DshOAuthAttempt,
+  DshOAuthStatus,
+  DshPaths,
+} from './dsh.js'
+export { createTradingReadClient } from './trading-read.js'
+export type {
+  TradingAccount,
+  TradingEvent,
+  TradingEventPage,
+  TradingOrders,
+  TradingPositions,
+  TradingReadScope,
+  TradingReadStatus,
+} from './trading-read.js'
+export type { TradingStreamEvent } from './trading-event-stream.js'
 export type { DemoCommand, DemoOwnerStatus, DemoTradingBook } from './demo.js'
 export { createMainnetReadClient } from './mainnet.js'
 export type { MainnetObservation, MainnetOwnerStatus, MainnetTradingBook } from './mainnet.js'
@@ -52,11 +74,18 @@ export type {
   MainnetStopped,
 } from './mainnet-control.js'
 export type { TestnetEntryAction, TestnetEntryReceipt, TestnetEntryResult } from './testnet.js'
+export { TESTNET_PERFORMANCE_DAY_MS, testnetPerformanceParams } from './testnet-performance.js'
+export type { TestnetPerformanceQuery, TestnetStrategyPerformance } from './testnet-performance.js'
 export type {
   TestnetStatus,
+  TestnetActivationRequest,
+  TestnetActivationReceipt,
+  TestnetActivationResult,
+  TestnetActivationSet,
   TestnetCommand,
   TestnetResult,
   TestnetStrategyHistory,
+  TestnetStrategyExecutionEvidence,
   TestnetStrategyPlan,
   TestnetStrategyReceipt,
   TestnetStrategyRequest,
@@ -69,6 +98,8 @@ export type HealthResponse = components['schemas']['HealthResponse']
 export type MarketResponse = components['schemas']['MarketResponse']
 export type InstrumentCategory = components['schemas']['InstrumentCategory']
 export type InstrumentMetadataResponse = components['schemas']['InstrumentMetadataResponse']
+export type InstrumentCatalogPage = components['schemas']['InstrumentCatalogPage']
+export type InstrumentCatalogQuery = paths['/api/v1/instruments']['get']['parameters']['query']
 export type OrderBookResponse = components['schemas']['OrderBookResponse']
 export type LiquidationsResponse = components['schemas']['LiquidationsResponse']
 export type RecentTradesResponse = components['schemas']['RecentTradesResponse']
@@ -98,6 +129,7 @@ export interface ClientFailure {
 export type HealthResult = { ok: true; status: 200 | 503; data: HealthResponse } | ClientFailure
 export type MarketResult = { ok: true; status: 200; data: MarketResponse } | ClientFailure
 export type InstrumentMetadataResult = { ok: true; status: 200; data: InstrumentMetadataResponse } | ClientFailure
+export type InstrumentCatalogResult = { ok: true; status: 200; data: InstrumentCatalogPage } | ClientFailure
 export type OrderBookResult = { ok: true; status: 200; data: OrderBookResponse } | ClientFailure
 export type LiquidationsResult = { ok: true; status: 200; data: LiquidationsResponse } | ClientFailure
 export type RecentTradesResult = { ok: true; status: 200; data: RecentTradesResponse } | ClientFailure
@@ -116,6 +148,7 @@ export interface QuantApiClient {
     category: InstrumentCategory,
     options?: RequestOptions,
   ): Promise<InstrumentMetadataResult>
+  instruments(query: InstrumentCatalogQuery, options?: RequestOptions): Promise<InstrumentCatalogResult>
   orderBook(symbol: string, options?: RequestOptions): Promise<OrderBookResult>
   liquidations(symbol: string, options?: RequestOptions): Promise<LiquidationsResult>
   trades(symbol: string, options?: RequestOptions): Promise<RecentTradesResult>
@@ -211,6 +244,41 @@ export function createQuantApiClient(options: ClientOptions = {}): QuantApiClien
     strategies: createStrategyApi(client),
     researchLab: createLabApi(client),
     paper: createPaperApi(baseUrl, transport, options.serviceCapability),
+    instruments({ category, limit = 50, cursor }, options = {}) {
+      const pattern = /^[0-9a-f]{64}\.[A-Z0-9]{2,32}$/u
+      if (
+        (category !== 'spot' && category !== 'linear') ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1 ||
+        limit > 100 ||
+        (cursor != null && !pattern.test(cursor))
+      )
+        return Promise.resolve({ ok: false, code: 'invalid_request' })
+      return researchRequest(
+        'InstrumentCatalogPage',
+        () =>
+          client.GET('/api/v1/instruments', {
+            params: { query: { category, limit, ...(cursor == null ? {} : { cursor }) } },
+            ...signalOptions(options),
+          }),
+        (data) =>
+          data.environment === 'testnet' &&
+          data.source === 'bybit_v5_public_instruments' &&
+          data.execution_ready === false &&
+          data.category === category &&
+          data.instruments.length <= limit &&
+          data.instruments.every(
+            (row, index) =>
+              row.symbol === row.base_asset + row.quote_asset &&
+              (category !== 'linear' || row.quote_asset === 'USDT') &&
+              row.symbol > (data.instruments[index - 1]?.symbol ?? cursor?.slice(65) ?? ''),
+          ) &&
+          (data.next_cursor === null ||
+            (data.instruments.length === limit &&
+              data.next_cursor.slice(65) === data.instruments.at(-1)?.symbol &&
+              (cursor == null || data.next_cursor.slice(0, 65) === cursor.slice(0, 65)))),
+      )
+    },
     instrumentMetadata(symbol, category, options = {}) {
       if (!/^[A-Z0-9]{2,32}$/u.test(symbol)) return Promise.resolve({ ok: false, code: 'invalid_symbol' })
       if (category !== 'linear' && category !== 'spot') return Promise.resolve({ ok: false, code: 'invalid_request' })

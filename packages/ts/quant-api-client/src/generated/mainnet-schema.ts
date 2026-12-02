@@ -4,6 +4,16 @@ export const schema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "components": {
     "schemas": {
+      "BookSource": {
+        "enum": [
+          "paper_native",
+          "paper_durable",
+          "demo_reconciliation",
+          "testnet_reconciliation",
+          "mainnet_reconciliation"
+        ],
+        "type": "string"
+      },
       "BookState": {
         "enum": [
           "pending",
@@ -1552,14 +1562,14 @@ export const schema = {
           }
         },
         "required": [
-          "session_id",
-          "generation",
-          "capture_time_ms",
           "equity_usdt",
           "available_usdt",
           "ledger_balance_usdt",
           "realized_pnl_usdt",
           "unrealized_pnl_usdt",
+          "session_id",
+          "generation",
+          "capture_time_ms",
           "positions",
           "orders",
           "environment",
@@ -1849,6 +1859,248 @@ export const schema = {
         "title": "ObservedRiskLimits",
         "type": "object"
       },
+      "TradingAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "balances": {
+            "$ref": "#/components/schemas/TradingBalances"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "balances"
+        ],
+        "title": "TradingAccount",
+        "type": "object"
+      },
+      "TradingBalances": {
+        "additionalProperties": false,
+        "properties": {
+          "account_equity_usd": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Equity Usd"
+          },
+          "available_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Usdt"
+          },
+          "equity_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Usdt"
+          },
+          "ledger_balance_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Balance Usdt"
+          },
+          "realized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usdt"
+          },
+          "unrealized_pnl_usdt": {
+            "anyOf": [
+              {
+                "pattern": "^-?[0-9]{1,31}(?:\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usdt"
+          }
+        },
+        "required": [
+          "equity_usdt",
+          "available_usdt",
+          "ledger_balance_usdt",
+          "realized_pnl_usdt",
+          "unrealized_pnl_usdt"
+        ],
+        "title": "TradingBalances",
+        "type": "object"
+      },
+      "TradingEnvironment": {
+        "enum": [
+          "internal_paper",
+          "demo",
+          "testnet",
+          "mainnet"
+        ],
+        "type": "string"
+      },
+      "TradingEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "client_order_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Order Id"
+          },
+          "command_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command Id"
+          },
+          "cumulative_filled": {
+            "anyOf": [
+              {
+                "maxLength": 21,
+                "pattern": "^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,8})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cumulative Filled"
+          },
+          "cursor": {
+            "maxLength": 49,
+            "pattern": "^(?:0|[0-9a-f]{32}\\.[1-9][0-9]{0,15})$",
+            "title": "Cursor",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "command",
+              "order",
+              "execution"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Occurred At Ms",
+            "type": "integer"
+          },
+          "state": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "State",
+            "type": "string"
+          },
+          "venue_order_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Order Id"
+          }
+        },
+        "required": [
+          "cursor",
+          "kind",
+          "state",
+          "occurred_at_ms",
+          "command_id",
+          "client_order_id",
+          "venue_order_id",
+          "cumulative_filled"
+        ],
+        "title": "TradingEvent",
+        "type": "object"
+      },
+      "TradingEventPage": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TradingEvent"
+            },
+            "maxItems": 64,
+            "title": "Events",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "maxLength": 49,
+            "pattern": "^(?:0|[0-9a-f]{32}\\.[1-9][0-9]{0,15})$",
+            "title": "Next Cursor",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TradingReadStatus"
+          }
+        },
+        "required": [
+          "status",
+          "events",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "TradingEventPage",
+        "type": "object"
+      },
       "TradingFill": {
         "additionalProperties": false,
         "properties": {
@@ -2033,6 +2285,28 @@ export const schema = {
         "title": "TradingOrder",
         "type": "object"
       },
+      "TradingOrders": {
+        "additionalProperties": false,
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/TradingOrder"
+            },
+            "maxItems": 128,
+            "title": "Orders",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "orders"
+        ],
+        "title": "TradingOrders",
+        "type": "object"
+      },
       "TradingPosition": {
         "additionalProperties": false,
         "properties": {
@@ -2124,6 +2398,200 @@ export const schema = {
           "position_index"
         ],
         "title": "TradingPosition",
+        "type": "object"
+      },
+      "TradingPositions": {
+        "additionalProperties": false,
+        "properties": {
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/TradingPosition"
+            },
+            "maxItems": 128,
+            "title": "Positions",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/TradingReadScope"
+          }
+        },
+        "required": [
+          "scope",
+          "positions"
+        ],
+        "title": "TradingPositions",
+        "type": "object"
+      },
+      "TradingReadError": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "TradingReadError",
+        "type": "object"
+      },
+      "TradingReadScope": {
+        "additionalProperties": false,
+        "properties": {
+          "capture_time_ms": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Capture Time Ms",
+            "type": "integer"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/TradingEnvironment"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "reconciliation_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Complete"
+          },
+          "reconciliation_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Revision"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/BookSource"
+          },
+          "valuation_time_ms": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Time Ms"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "generation",
+          "source",
+          "capture_time_ms",
+          "valuation_time_ms",
+          "reconciliation_revision",
+          "reconciliation_complete",
+          "protected"
+        ],
+        "title": "TradingReadScope",
+        "type": "object"
+      },
+      "TradingReadStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/TradingEnvironment"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "private_stream_healthy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Stream Healthy"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reconciliation_complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Complete"
+          },
+          "reconciliation_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Revision"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "generation",
+          "ready",
+          "protected",
+          "private_stream_healthy",
+          "reconciliation_revision",
+          "reconciliation_complete"
+        ],
+        "title": "TradingReadStatus",
         "type": "object"
       },
       "VenueEnvironment": {

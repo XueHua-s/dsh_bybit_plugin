@@ -9,6 +9,8 @@ type CandidateRequest = components['schemas']['CandidateRequest']
 type CandidateValidationRequest = components['schemas']['CandidateValidationRequest']
 type ModelEvaluationRequest = components['schemas']['ModelEvaluationRequest']
 type LabReport = components['schemas']['LabReport']
+type ScheduledResearchReviews = components['schemas']['ScheduledResearchReviews']
+export type ScheduledResearchReview = components['schemas']['ScheduledResearchReview']
 type StrategyCandidateList = components['schemas']['StrategyCandidateList']
 export type ResearchReportKind = LabReport['summary']['kind']
 
@@ -87,12 +89,34 @@ export interface ResearchLabApi {
   candidate(request: CandidateRequest, options?: RequestOptions): Promise<ResearchResult<LabReport>>
   validateCandidate(request: CandidateValidationRequest, options?: RequestOptions): Promise<ResearchResult<LabReport>>
   candidates(options?: RequestOptions): Promise<ResearchResult<StrategyCandidateList>>
+  scheduledReviews(options?: RequestOptions): Promise<ResearchResult<ScheduledResearchReviews>>
   evaluate(request: ModelEvaluationRequest, options?: RequestOptions): Promise<ResearchResult<LabReport>>
   report(kind: ResearchReportKind, reportSha256: string, options?: RequestOptions): Promise<ResearchResult<LabReport>>
 }
 
 export function createLabApi(client: Client<paths>): ResearchLabApi {
   return {
+    scheduledReviews(options: RequestOptions = {}) {
+      return researchRequest(
+        'ScheduledResearchReviews',
+        () => client.GET('/api/v1/research/scheduled-reviews', signalOptions(options)),
+        ({ items }) =>
+          new Set(items.map((item) => item.symbol)).size === items.length &&
+          items.every((item) => {
+            const feedback = item.testnet_feedback
+            return (
+              item.window_end_ms < item.ready_at_ms &&
+              item.ready_at_ms <= item.recorded_at_ms &&
+              item.ready_at_ms < item.valid_until_ms &&
+              item.forecast.samples === item.training_mean_baseline.samples &&
+              (feedback === null ||
+                (feedback.start_ms < item.window_end_ms &&
+                  feedback.covered_ms <= item.window_end_ms - feedback.start_ms &&
+                  feedback.total_cohorts >= feedback.cohorts.length))
+            )
+          }),
+      )
+    },
     candidates(options: RequestOptions = {}) {
       return researchRequest(
         'StrategyCandidateList',
