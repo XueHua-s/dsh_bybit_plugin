@@ -57,6 +57,9 @@ def main(
     parser.add_argument("--status-port", type=int)
     parser.add_argument("--strategy-policy-fd", type=int, help="private launcher roster for advisory Testnet planning")
     parser.add_argument("--strategy-proposal-socket", type=Path)
+    feedback_store = parser.add_mutually_exclusive_group()
+    feedback_store.add_argument("--strategy-feedback-database", type=Path)
+    feedback_store.add_argument("--strategy-feedback-postgres-service", help="read-only scheduled research source")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--strategy-execution-fd", type=int, help="private launcher grant for bounded Testnet entries")
     action.add_argument("--approved-order-fd", type=int, help="private launcher authorization for one IOC limit order")
@@ -90,7 +93,16 @@ def main(
         ) as telemetry,
     ):
         try:
-            profile = TrustedBybitProfile(args.profile_ref, args.expected_uid, args.expected_parent_uid)
+            resolver = read_profile_credential(args.credentials_fd, args.profile_ref, environment="testnet")
+            oauth_uid = resolver.approved_oauth_uid
+            if oauth_uid is not None and (oauth_uid != args.expected_uid or args.strategy_execution_fd is not None):
+                raise ValueError("Testnet OAuth approval requires the selected UID and an operator action")
+            profile = TrustedBybitProfile(
+                args.profile_ref,
+                args.expected_uid,
+                args.expected_parent_uid,
+                accept_testnet_oauth_scopes=oauth_uid is not None,
+            )
             symbols = tuple(args.native_symbol)
             order = None
             cancel = None
@@ -138,7 +150,7 @@ def main(
                 if strategy_policy is None or args.strategy_execution_fd == args.credentials_fd:
                     raise ValueError("strategy execution requires a roster and its own pipe")
                 strategy_grant = StrategyGrant.parse(
-                    read_private_frame(args.strategy_execution_fd, _MAX_ORDER_BYTES),
+                    read_private_frame(args.strategy_execution_fd, _MAX_STRATEGY_POLICY_BYTES),
                     session_id=args.session,
                     account_ref=args.account_ref,
                     profile_ref=profile.profile_ref,
@@ -173,7 +185,6 @@ def main(
                     profile_ref=profile.profile_ref,
                     symbols=symbols,
                 )
-            resolver = read_profile_credential(args.credentials_fd, profile.profile_ref, environment="testnet")
             asyncio.run(
                 serve(
                     database_target,
@@ -192,12 +203,14 @@ def main(
                     status_binding=status_binding,
                     strategy_policy=strategy_policy,
                     strategy_grant=strategy_grant,
+                    strategy_feedback_database=args.strategy_feedback_postgres_service
+                    or args.strategy_feedback_database,
                     native_restart_limit=args.native_restart_limit,
                 )
             )
         except Exception:  # noqa: BLE001 - CLI failures must not disclose credentials, payloads or paths
             if telemetry is not None:
-                telemetry.observe_owner({"strategy_runtime": "failed"})
+                telemetry.observe_owner({"ready": False, "strategy_runtime": "failed"})
             print("Testnet reconciliation worker failed", file=errors, flush=True)
             raise SystemExit(1) from None
 

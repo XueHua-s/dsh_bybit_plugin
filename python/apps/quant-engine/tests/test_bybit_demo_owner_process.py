@@ -11,15 +11,20 @@ import sys
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, closing, contextmanager
+from email.message import Message
 from functools import partial
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
+from urllib.request import Request
 
 import httpx
 import pytest
 from quant_engine.bybit_demo_owner import main
 from quant_engine.market_data import WebSocketConnection
+from quant_execution.bybit_preflight import BybitRestEndpoint
+from quant_execution.bybit_read_transport import UrllibReadTransport
 from test_bybit_owner_process import (
     _COLD_START_TIMEOUT_SECONDS,
     _database,
@@ -28,7 +33,7 @@ from test_bybit_owner_process import (
     _Transport,
     _until,
 )
-from test_operator_telemetry import await_metrics, gauge, receiver
+from test_operator_telemetry import await_metrics, counts, gauge, receiver
 from test_paper_capability_process import fetch_capability, free_port
 
 _SESSION = "demo-owner-fixture"
@@ -116,6 +121,26 @@ class _DemoTransport(_Transport):
             order.update(triggerPrice="0.00", triggerBy="LastPrice", triggerDirection=0, stopOrderType="UNKNOWN")
             return json.dumps({"retCode": 0, "result": {"category": "linear", "list": [order, stop]}}).encode()
         return b'{"retCode":0,"result":{"category":"linear","list":[]}}'
+
+
+class _FixtureResponse(BytesIO):
+    def __init__(self, body: bytes) -> None:
+        super().__init__(body)
+        self.headers = Message()
+        if b'"retCode":10006' in body:
+            self.headers["X-Bapi-Limit-Reset-Timestamp"] = str(time.time_ns() // 1_000_000 + 2_000)
+
+
+class _DemoOpener:
+    def __init__(self, flags: Path) -> None:
+        self._transport = _DemoTransport(flags)
+
+    def open(self, request: Request, timeout: float) -> _FixtureResponse:
+        assert request.get_method() == "GET"
+        url = urlsplit(request.full_url)
+        headers = {name.upper(): value for name, value in request.header_items()}
+        result = self._transport.get(f"{url.scheme}://{url.netloc}{url.path}", url.query, headers, timeout)
+        return _FixtureResponse(result)
 
 
 class _DemoSocket:
@@ -273,6 +298,9 @@ def test_demo_owner_reconciles_fails_closed_reconnects_and_exports_metrics(tmp_p
                     assert conditional["trigger_basis"] == "MarkPrice"
                     assert conditional["trigger_direction"] == "fall"
                     assert conditional["stop_order_type"] == "StopLoss"
+                    assert client.get("/api/v1/orders").json()["orders"] == book["orders"]
+                    journal = client.get("/api/v1/events")
+                    assert journal.status_code == 200 and journal.json()["status"]["protected"]
                     if os.environ.get("BYBIT_QUANT_TESTNET_HOST_PROBE") == "1":
                         result = subprocess.run(
                             [
@@ -297,6 +325,13 @@ def test_demo_owner_reconciles_fails_closed_reconnects_and_exports_metrics(tmp_p
                     (tmp_path / _DENY).touch()
                     _wait_status(client, lambda row: row.get("reconciliation_failed") is True)
                     assert client.get("/api/v1/demo/book").status_code == 503
+                    assert client.get("/api/v1/account").status_code == 503
+                    metric = "bybit.read.throttles"
+                    throttled = await_metrics(
+                        batches,
+                        lambda data: metric in data and {"rate_limited", "cooldown"} <= counts(data, metric).keys(),
+                    )
+                    assert all(value > 0 for value in counts(throttled.metrics(), metric).values())
                     (tmp_path / _DROP).touch()
                     _wait_status(
                         client, lambda row: row.get("ready") is False and row.get("private_stream_healthy") is False
@@ -351,4 +386,7 @@ if __name__ == "__main__":
         opened += 1
         return _DemoSocket(flags, opened == 1)
 
-    main(transport=_DemoTransport(flags), connector=connect, lock_directory=flags / "account-locks")
+    transport = UrllibReadTransport(endpoint=BybitRestEndpoint.DEMO)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(transport, "_opener", _DemoOpener(flags))
+        main(transport=transport, connector=connect, lock_directory=flags / "account-locks")

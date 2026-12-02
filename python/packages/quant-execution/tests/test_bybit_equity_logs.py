@@ -141,6 +141,65 @@ def test_unchanged_previous_window_is_linked_to_next_receipt() -> None:
     new = collect_equity_flow(lambda _path, _params: {"list": restated}, EquityAnchor(_CURRENT, prior), latest)
     assert new.reverified_digest == prior.digest
     assert new.transfers == 0 and new.trading_change == 0
+    assert new.transactions == () and not new.transactions_reverified
+
+
+def test_detailed_prior_window_is_reverified_without_changing_aggregate_digest() -> None:
+    trade = {
+        **_trade(),
+        "side": "Buy",
+        "qty": "2",
+        "size": "2",
+        "tradePrice": "10000",
+        "orderId": "venue-order",
+        "orderLinkId": "owned-order",
+    }
+    prior = collect_equity_flow(lambda _path, _params: {"list": [trade, _transfer()]}, _ANCHOR, _CURRENT)
+    original = collect_equity_flow(lambda _path, _params: {"list": [_trade(), _transfer()]}, _ANCHOR, _CURRENT)
+    assert prior.digest == original.digest
+    assert prior.transactions is not None
+    assert [(row.kind, row.change) for row in sorted(prior.transactions, key=lambda row: row.kind)] == [
+        ("TRADE", Decimal(-2)),
+        ("TRANSFER_IN", Decimal(80)),
+    ]
+    fill = next(row for row in prior.transactions if row.kind == "TRADE")
+    assert (fill.client_order_id, fill.venue_order_id, fill.trade_id) == ("owned-order", "venue-order", "fill-1")
+    assert EquityFlow.parse(prior.fields()) == prior
+
+    settlement = {
+        "id": "settlement-private-id",
+        "tradeId": "settlement-trade-id",
+        "orderId": "settlement-order-id",
+        "transactionTime": str(NOW + 500),
+        "type": "SETTLEMENT",
+        "side": "Buy",
+        "currency": "USDT",
+        "category": "linear",
+        "symbol": "BTCUSDT",
+        "qty": "2",
+        "size": "2",
+        "tradePrice": "10000",
+        "cashFlow": "0",
+        "funding": "-1.25",
+        "fee": "0",
+        "change": "-1.25",
+        "cashBalance": "176.75",
+    }
+    end = EquitySample(NOW + 1000, Decimal("176.75"), Decimal(176))
+    changed = {**trade, "tradePrice": "10001"}
+    for rows, reverified in (
+        ([trade, _transfer(), settlement], True),
+        ([changed, _transfer(), settlement], False),
+        ([trade, changed, _transfer(), settlement], False),
+    ):
+        successor = collect_equity_flow(
+            lambda _path, _params, rows=rows: {"list": rows}, EquityAnchor(_CURRENT, prior), end
+        )
+        assert successor.transactions_reverified is reverified and successor.reverified_digest == prior.digest
+        assert successor.transactions is not None and len(successor.transactions) == 1
+        (funding,) = successor.transactions
+        assert funding.funding == Decimal("-1.25") and funding.trade_id is None and funding.venue_order_id is None
+        assert "settlement-private-id" not in str(successor.fields())
 
 
 @pytest.mark.parametrize(

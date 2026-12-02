@@ -33,6 +33,11 @@ _Vector = tuple[Decimal, Decimal, Decimal, Decimal, Decimal]
 _Tolerance = Annotated[int, Field(ge=1, le=10_000)]
 
 
+def model_review_ready_at_ms(end_ms: int, horizon_hours: int) -> int:
+    """Wait for the final label candle and public data publication."""
+    return end_ms + horizon_hours * HOUR_MS + 5_000
+
+
 class FrozenReviewSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
@@ -87,6 +92,16 @@ def original_model_review(
     return OriginalModelReview(prior, holdout, len(predictions), horizon, last_label)
 
 
+def review_runtime_matches(manifest: dict[str, object]) -> bool:
+    """A retained fit requires the feature, fitting and replay implementations it was reviewed with."""
+    expected = {
+        "feature_code_sha256": implementation_digest(),
+        "fit_code_sha256": fit_code_digest(),
+        "engine_version": version("nautilus_trader"),
+    }
+    return all(manifest.get(key) == value for key, value in expected.items())
+
+
 def review_model(
     job: HistoricalInput,
     spec: FrozenReviewSpec,
@@ -101,13 +116,14 @@ def review_model(
     market = market_input_digests(job)
     expected = {
         "symbol": job.symbol,
-        "feature_code_sha256": implementation_digest(),
-        "fit_code_sha256": fit_code_digest(),
         "cost_model_sha256": market["cost_model_sha256"],
-        "engine_version": version("nautilus_trader"),
         "fit_sha256": holdout["fit_sha256"],
     }
-    if any(manifest.get(key) != value for key, value in expected.items()) or job.source != prior["source"]:
+    if (
+        not review_runtime_matches(manifest)
+        or any(manifest.get(key) != value for key, value in expected.items())
+        or job.source != prior["source"]
+    ):
         raise ValueError("model_review_scope_mismatch")
 
     count, horizon, last_label = original.samples, original.horizon_hours, original.last_label_ms

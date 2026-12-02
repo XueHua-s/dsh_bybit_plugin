@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Protocol
@@ -42,6 +42,7 @@ class ProfileBinding:
     environment: str
     category: str
     endpoint: str
+    accept_testnet_oauth_scopes: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.profile_ref, str) or _PROFILE_REF.fullmatch(self.profile_ref) is None:
@@ -52,6 +53,10 @@ class ProfileBinding:
             not isinstance(self.expected_parent_uid, str) or not self.expected_parent_uid.isdigit()
         ):
             raise ValueError("invalid expected parent uid")
+        if type(self.accept_testnet_oauth_scopes) is not bool or (
+            self.accept_testnet_oauth_scopes and not BybitRestEndpoint.TESTNET.matches(self)
+        ):
+            raise ValueError("invalid Testnet OAuth scope approval")
 
 
 class ReadOnlyTestnetProvider(Protocol):
@@ -97,21 +102,25 @@ def run_testnet_preflight(
     profile: ProfileBinding,
     provider: ReadOnlyTestnetProvider,
     symbol: str,
-    now_ms: int,
+    now_ms: int | Callable[[], int],
 ) -> PreflightEvidence:
-    """Gather only fixed Testnet reads and return redacted eligibility evidence."""
+    """Gather fixed Testnet reads with a live clock or a fixed replay timestamp."""
     return _run_entry_preflight(BybitRestEndpoint.TESTNET, profile, provider, symbol, now_ms)
 
 
 def run_demo_preflight(
-    profile: ProfileBinding, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int
+    profile: ProfileBinding, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int | Callable[[], int]
 ) -> PreflightEvidence:
     """Check one independently matched Demo account and instrument."""
     return _run_entry_preflight(BybitRestEndpoint.DEMO, profile, provider, symbol, now_ms)
 
 
 def _run_entry_preflight(
-    endpoint: BybitRestEndpoint, profile: ProfileBinding, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int
+    endpoint: BybitRestEndpoint,
+    profile: ProfileBinding,
+    provider: ReadOnlyTestnetProvider,
+    symbol: str,
+    now_ms: int | Callable[[], int],
 ) -> PreflightEvidence:
     environment = endpoint.name.lower()
 
@@ -123,32 +132,34 @@ def _run_entry_preflight(
         or not profile.expected_uid.isdigit()
         or not isinstance(symbol, str)
         or not symbol.isalnum()
-        or not isinstance(now_ms, int)
-        or isinstance(now_ms, bool)
-        or now_ms <= 0
     ):
         return _result(profile, PreflightStatus.DENIED, "profile_or_request_invalid", environment)
 
     try:
+        started_ms = now_ms() if callable(now_ms) else now_ms
+        if type(started_ms) is not int or started_ms <= 0:
+            return _result(profile, PreflightStatus.DENIED, "profile_or_request_invalid", environment)
         account = AccountKeyEvidence.parse(provider.get_api_key_evidence(profile, _TIMEOUT_SECONDS))
         wallet = WalletEvidence.parse(provider.get_wallet_evidence(profile, "UNIFIED", _TIMEOUT_SECONDS))
         instrument = InstrumentEvidence.parse(
             provider.get_linear_instrument_evidence(profile, symbol, _TIMEOUT_SECONDS), symbol
         )
         reports = ReportCoverage.parse(provider.get_initial_report_coverage(profile, symbol, _TIMEOUT_SECONDS), symbol)
+        completed_ms = now_ms() if callable(now_ms) else now_ms
     except ProjectionError as error:
         return _result(profile, PreflightStatus.DENIED, error.code, environment)
     except Exception:  # noqa: BLE001 -- sanitize all untrusted transport/provider failures.
         # Do not leak provider exception text, request URLs, or payloads.
         return _result(profile, PreflightStatus.UNAVAILABLE, "provider_read_failed", environment)
 
-    reasons = trade_key_reasons(profile, account, now_ms, require_ip_binding=endpoint is BybitRestEndpoint.TESTNET)
-
-    for observed_at in (wallet.observed_at_ms, instrument.observed_at_ms, reports.observed_at_ms):
-        age = now_ms - observed_at
-        if age < -_FUTURE_SKEW_MS or age > _MAX_AGE_MS:
-            reasons.append("source_stale_or_future")
-            break
+    if type(completed_ms) is not int or completed_ms < started_ms:
+        return _result(profile, PreflightStatus.DENIED, "source_stale_or_future", environment)
+    reasons = trade_key_reasons(profile, account, completed_ms)
+    if completed_ms - started_ms > _MAX_AGE_MS or any(
+        not -_FUTURE_SKEW_MS <= completed_ms - observed_at <= _MAX_AGE_MS
+        for observed_at in (wallet.observed_at_ms, instrument.observed_at_ms, reports.observed_at_ms)
+    ):
+        reasons.append("source_stale_or_future")
     if (
         not all(
             (
@@ -209,9 +220,7 @@ def require_testnet_trade_key(profile: ProfileBinding, provider: ReadOnlyTestnet
         raise ProviderUnavailable("testnet_trade_key_denied")
 
 
-def trade_key_reasons(
-    profile: ProfileBinding, account: AccountKeyEvidence, now_ms: int, *, require_ip_binding: bool = True
-) -> list[str]:
+def trade_key_reasons(profile: ProfileBinding, account: AccountKeyEvidence, now_ms: int) -> list[str]:
     reasons: list[str] = []
     if account.user_id != profile.expected_uid or (
         profile.expected_parent_uid is not None and account.parent_uid != profile.expected_parent_uid
@@ -221,10 +230,18 @@ def trade_key_reasons(
         reasons.append("account_type_unsupported")
     if account.read_only:
         reasons.append("trading_permission_missing")
-    if account.permissions != _ALLOWED_PERMISSIONS:
+    oauth_scopes_accepted = (
+        profile.accept_testnet_oauth_scopes
+        and BybitRestEndpoint.TESTNET.matches(profile)
+        and account.fixed_oauth_scopes
+        and account.parent_uid is not None
+        and bool(account.parent_uid.strip("0"))
+        and account.parent_uid != account.user_id
+        and _ALLOWED_PERMISSIONS <= account.permissions
+        and "withdraw" not in account.permissions
+    )
+    if account.permissions != _ALLOWED_PERMISSIONS and not oauth_scopes_accepted:
         reasons.append("permissions_unknown_or_excessive")
-    if require_ip_binding and not account.ip_bindings:
-        reasons.append("ip_binding_missing")
     if account.expires_at_ms is not None and account.expires_at_ms <= now_ms:
         reasons.append("key_expired")
     return reasons

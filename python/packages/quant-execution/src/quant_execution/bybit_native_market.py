@@ -1,7 +1,10 @@
 """Project exact Testnet market evidence from one native cache read."""
 
+import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
+from time import time_ns
 
 from nautilus_trader.model.data import FundingRateUpdate, MarkPriceUpdate, QuoteTick, TradeTick
 from nautilus_trader.model.identifiers import InstrumentId
@@ -10,6 +13,16 @@ from quant_data.commands import Environment, OrderCommand, OrderType, Side
 
 _QUOTE_AGE_NS = 3_000_000_000
 _FUNDING_AGE_NS = 90_000_000_000
+_AWAITABLE_MARKET_ERRORS = frozenset(
+    {
+        "native_quote_unavailable",
+        "native_quote_stale_or_future",
+        "native_funding_unavailable",
+        "native_funding_stale_or_future",
+        "native_mark_unavailable",
+        "native_mark_stale_or_future",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -79,6 +92,25 @@ class NativeStressMarket:
             arithmetic.prec = 100
             if command.quantity * min(trigger, limit) < quote.min_notional:
                 raise ValueError("native_minimum_notional")
+
+
+async def wait_for_stress_market(
+    read: Callable[[int], NativeStressMarket], *, expires_at_ns: int, stopping: Callable[[], bool]
+) -> NativeStressMarket | None:
+    """Let a new stream update arrive while the account remains protected."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 6
+    while not stopping() and (now := time_ns()) < expires_at_ns:
+        try:
+            return read(now)
+        except ValueError as error:
+            if str(error) not in _AWAITABLE_MARKET_ERRORS:
+                raise
+            remaining = min(deadline - loop.time(), (expires_at_ns - time_ns()) / 1_000_000_000)
+            if remaining <= 0:
+                return None
+        await asyncio.sleep(min(0.125, remaining))
+    return None
 
 
 def project_stress_market(

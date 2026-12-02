@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Callable, Collection, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from decimal import Decimal
 from hashlib import sha256
@@ -10,6 +11,7 @@ from hashlib import sha256
 from quant_data.equity_history import EquitySample
 from quant_data.order_report import STOP_ORDER_KINDS, TRIGGER_BASES
 
+from .bybit_execution_fee import reported_execution_fee
 from .bybit_preflight import ProviderUnavailable
 from .bybit_wallet import wallet_amounts
 
@@ -69,6 +71,27 @@ def collect_account_reports(
         raise ProviderUnavailable("report_order_scope_invalid")
     expected = {_id(client) for client in expected_client_ids}
     scope = {"category": "linear", "settleCoin": "USDT"}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        wallet = pool.submit(_wallet, read, clock_ms)
+        positions = pool.submit(_positions, read, scope, clock_ms)
+        orders = [_reconciled_order(row) for row in report_rows(read, "/v5/order/realtime", {**scope, "openOnly": "0"})]
+        open_by_client = {row["client_order_id"]: row for row in orders if row["client_order_id"] in expected}
+        if len(open_by_client) != sum(row["client_order_id"] in expected for row in orders):
+            raise ProviderUnavailable("duplicate_open_order")
+        tracked = pool.map(lambda client: _tracked_order(read, client, open_by_client.get(client)), sorted(expected))
+        executions: list[dict[str, object]] = []
+        orders_complete = True
+        for report, fills in tracked:
+            if report is None:
+                orders_complete = False
+                continue
+            if report["client_order_id"] not in open_by_client:
+                orders.append(report)
+            executions.extend(fills)
+        return AccountReports(wallet.result(), positions.result(), tuple(orders), tuple(executions), orders_complete)
+
+
+def _wallet(read: ReadResult, clock_ms: Callable[[], int]) -> dict[str, object]:
     wallet_rows = tuple(report_rows(read, "/v5/account/wallet-balance", {"accountType": "UNIFIED"}))
     if len(wallet_rows) != 1:
         raise ProviderUnavailable("wallet_result_invalid")
@@ -87,33 +110,36 @@ def collect_account_reports(
         wallet["performance_sample"] = EquitySample(observed_at_ms, cash, equity).fields()
     if amounts.display_usdt:
         wallet["display_usdt"] = amounts.display_usdt
-    positions = tuple(
+    return wallet
+
+
+def _positions(
+    read: ReadResult, scope: Mapping[str, str], clock_ms: Callable[[], int]
+) -> tuple[dict[str, object], ...]:
+    return tuple(
         position
         for row in report_rows(read, "/v5/position/list", scope)
         if (position := _position(row, clock_ms() * 1_000_000)) is not None
     )
-    orders = [_reconciled_order(row) for row in report_rows(read, "/v5/order/realtime", {**scope, "openOnly": "0"})]
-    open_by_client = {row["client_order_id"]: row for row in orders if row["client_order_id"] in expected}
-    if len(open_by_client) != sum(row["client_order_id"] in expected for row in orders):
-        raise ProviderUnavailable("duplicate_open_order")
+
+
+def _tracked_order(
+    read: ReadResult, client: str, open_report: dict[str, object] | None
+) -> tuple[dict[str, object] | None, list[dict[str, object]]]:
+    report = open_report if open_report is not None else _lookup_order(read, client)
+    if report is None:
+        return None, []
+    venue = _id(report["venue_order_id"])
     executions: list[dict[str, object]] = []
-    orders_complete = True
-    for client in sorted(expected):
-        report = open_by_client.get(client)
-        if report is None:
-            report = _lookup_order(read, client)
-            if report is None:
-                orders_complete = False
-                continue
-            orders.append(report)
-        venue = _id(report["venue_order_id"])
-        for row in report_rows(
-            read, "/v5/execution/list", {"category": "linear", "orderId": venue, "execType": "Trade"}
-        ):
-            if row.get("execType") != "Trade" or _id(row.get("orderId")) != venue or row.get("orderLinkId") != client:
-                raise ProviderUnavailable("execution_order_scope_mismatch")
-            executions.append(execution_report(row))
-    return AccountReports(wallet, positions, tuple(orders), tuple(executions), orders_complete)
+    for row in report_rows(read, "/v5/execution/list", {"category": "linear", "orderId": venue, "execType": "Trade"}):
+        if row.get("execType") != "Trade" or _id(row.get("orderId")) != venue or row.get("orderLinkId") != client:
+            raise ProviderUnavailable("execution_order_scope_mismatch")
+        facts = execution_report(row)
+        fee = reported_execution_fee(row.get("execFee"), row.get("feeCurrency"))
+        if fee is not None:
+            facts["fee_amount"], facts["fee_currency"] = fee
+        executions.append(facts)
+    return report, executions
 
 
 def _lookup_order(read: ReadResult, client: str) -> dict[str, object] | None:

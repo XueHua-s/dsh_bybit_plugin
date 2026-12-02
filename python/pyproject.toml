@@ -7,6 +7,8 @@ dependencies = ["bybit-quant-data", "bybit-quant-engine", "bybit-quant-execution
 
 [project.optional-dependencies]
 postgres = ["bybit-quant-data[postgres]"]
+vectorbt = ["vectorbt==1.2.2"]
+qlib = ["pyqlib==0.9.7; python_version == '3.12' and (sys_platform == 'darwin' or (sys_platform == 'linux' and platform_machine == 'x86_64'))"]
 
 [tool.uv]
 package = false

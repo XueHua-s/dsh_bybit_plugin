@@ -1,15 +1,17 @@
 """Fixture-only preflight acceptance: named reads, fixed endpoint, sanitized status."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from inspect import signature
 
 import pytest
+from quant_execution.bybit_http_provider import BybitAccountReader
 from quant_execution.bybit_preflight import (
     PreflightEvidence,
     PreflightStatus,
     ProfileBinding,
     ProviderUnavailable,
+    require_testnet_trade_key,
     run_testnet_preflight,
 )
 
@@ -133,6 +135,34 @@ def test_identity_permission_staleness_and_report_gaps_deny() -> None:
     assert "reports_incomplete" in run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW).reason_codes
 
 
+@pytest.mark.parametrize(
+    ("elapsed", "wallet_offset", "report_offset", "expiry_offset", "reasons"),
+    [
+        (6_001, 1, 6_001, 60_000, ()),
+        (6_001, 1, 11_002, 60_000, ("source_stale_or_future",)),
+        (6_001, -24_000, 6_001, 60_000, ("source_stale_or_future",)),
+        (30_001, 30_000, 30_001, 60_000, ("source_stale_or_future",)),
+        (-1, 0, 0, 60_000, ("source_stale_or_future",)),
+        (6_001, 1, 6_001, 6_000, ("key_expired",)),
+    ],
+)
+def test_trusted_clock_validates_freshness_at_the_end_of_collection(
+    elapsed: int, wallet_offset: int, report_offset: int, expiry_offset: int, reasons: tuple[str, ...]
+) -> None:
+    provider = _provider()
+    assert provider.wallet is not None and provider.instrument is not None and provider.reports is not None
+    assert provider.account is not None
+    provider.wallet = {**provider.wallet, "observed_at_ms": NOW + wallet_offset}
+    provider.instrument = {**provider.instrument, "observed_at_ms": NOW + max(0, elapsed - 1)}
+    provider.reports = {**provider.reports, "observed_at_ms": NOW + report_offset}
+    provider.account = {**provider.account, "expires_at_ms": NOW + expiry_offset}
+    ticks = iter((NOW, NOW + elapsed))
+    receipt = run_testnet_preflight(PROFILE, provider, "BTCUSDT", lambda: next(ticks))
+    assert receipt.reason_codes == reasons
+    assert receipt.status is (PreflightStatus.DENIED if reasons else PreflightStatus.ELIGIBLE_FOR_RECONCILIATION)
+    assert receipt.order_submission_allowed is False
+
+
 def test_parent_identity_is_checked_when_a_trusted_binding_is_available() -> None:
     provider = _provider()
     selected_subaccount_only = ProfileBinding("test-profile", "81234567", None, "testnet", "linear", PROFILE.endpoint)
@@ -145,10 +175,9 @@ def test_parent_identity_is_checked_when_a_trusted_binding_is_available() -> Non
     assert run_testnet_preflight(wrong_parent, provider, "BTCUSDT", NOW).reason_codes == ("identity_mismatch",)
 
 
-def test_expired_read_only_or_unbound_keys_are_denied() -> None:
+def test_expired_or_read_only_keys_are_denied() -> None:
     for changes, expected_reason in (
         ({"read_only": True}, "trading_permission_missing"),
-        ({"ip_bindings": []}, "ip_binding_missing"),
         ({"expires_at_ms": NOW}, "key_expired"),
     ):
         provider = _provider()
@@ -157,6 +186,89 @@ def test_expired_read_only_or_unbound_keys_are_denied() -> None:
         result = run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW)
         assert result.status is PreflightStatus.DENIED
         assert expected_reason in result.reason_codes
+
+
+def test_unbound_key_requires_the_same_limited_permissions_for_preflight_and_protection() -> None:
+    provider = _provider()
+    assert provider.account is not None and provider.wallet is not None
+    unbound_account = {**provider.account, "ip_bindings": []}
+    provider.account = unbound_account
+    provider.wallet = {**provider.wallet, "total_equity_usdt": "20", "available_margin_usdt": "20"}
+    result = run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW)
+    assert result.status is PreflightStatus.ELIGIBLE_FOR_RECONCILIATION
+    assert result.funds_observed_positive is True
+    assert result.order_submission_allowed is False
+    require_testnet_trade_key(PROFILE, provider, NOW)
+
+    for permission in ("transfer", "withdraw", "unknown:spottrade"):
+        provider.account = {**unbound_account, "permissions": ["read", "linear_trade", permission]}
+        assert run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW).reason_codes == (
+            "permissions_unknown_or_excessive",
+        )
+        with pytest.raises(ProviderUnavailable, match="testnet_trade_key_denied"):
+            require_testnet_trade_key(PROFILE, provider, NOW)
+
+
+def _oauth_key() -> dict[str, object]:
+    return {
+        "userID": "81234567",
+        "parentUid": "81230000",
+        "isMaster": False,
+        "readOnly": 0,
+        "uta": 1,
+        "expiredAt": NOW + 86_400_000,
+        "ips": [],
+        "type": 1,
+        "permissions": {
+            "ContractTrade": ["Order", "Position"],
+            "Wallet": ["AccountTransfer", "SubMemberTransferList"],
+            "Spot": ["SpotTrade"],
+            "Options": ["OptionsTrade"],
+            "Derivatives": ["DerivativesTrade"],
+            "Exchange": ["ExchangeHistory"],
+            "Earn": ["Earn"],
+            "Compliance": [],
+        },
+    }
+
+
+def test_oauth_scope_requires_an_explicit_testnet_binding() -> None:
+    provider = _provider()
+    provider.account = BybitAccountReader.key_evidence(_oauth_key())
+    assert run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW).reason_codes == (
+        "permissions_unknown_or_excessive",
+    )
+    approved = replace(PROFILE, accept_testnet_oauth_scopes=True)
+    result = run_testnet_preflight(approved, provider, "BTCUSDT", NOW)
+    assert result.status == PreflightStatus.ELIGIBLE_FOR_RECONCILIATION
+    assert result.order_submission_allowed is False
+    require_testnet_trade_key(approved, provider, NOW)
+    for environment in ("demo", "mainnet"):
+        with pytest.raises(ValueError, match="invalid Testnet OAuth"):
+            replace(approved, environment=environment)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("permissions", {"ContractTrade": ["Order", "Position"], "Wallet": ["Withdraw"]}),
+        ("permissions", {"ContractTrade": ["Order", "Position"], "Wallet": ["NewTransfer"]}),
+        ("permissions", {"ContractTrade": ["Order", "Position"], "NewProduct": ["NewTrade"]}),
+        ("permissions", {"ContractTrade": ["Order"], "Wallet": ["AccountTransfer"]}),
+        ("isMaster", True),
+        ("parentUid", "0"),
+        ("userID", "81234568"),
+        ("readOnly", 1),
+        ("expiredAt", NOW - 1),
+    ],
+)
+def test_oauth_scope_keeps_permissions_and_identity_fail_closed(field: str, value: object) -> None:
+    provider = _provider()
+    provider.account = BybitAccountReader.key_evidence(_oauth_key() | {field: value})
+    approved = replace(PROFILE, accept_testnet_oauth_scopes=True)
+    assert run_testnet_preflight(approved, provider, "BTCUSDT", NOW).status == PreflightStatus.DENIED
+    with pytest.raises(ProviderUnavailable, match="testnet_trade_key_denied"):
+        require_testnet_trade_key(approved, provider, NOW)
 
 
 def test_order_submission_is_not_a_caller_selectable_result() -> None:

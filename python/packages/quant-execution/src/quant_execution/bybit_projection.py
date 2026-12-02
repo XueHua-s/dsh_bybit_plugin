@@ -65,13 +65,14 @@ class AccountKeyEvidence:
     expires_at_ms: int | None
     ip_bindings: tuple[str, ...]
     permissions: frozenset[str]
+    fixed_oauth_scopes: bool = False
 
     @classmethod
     def parse(cls, raw: object) -> AccountKeyEvidence:
         row = _mapping(
             raw,
             frozenset({"user_id", "is_master", "read_only", "unified", "expires_at_ms", "ip_bindings", "permissions"}),
-            frozenset({"parent_uid"}),
+            frozenset({"parent_uid", "fixed_oauth_scopes"}),
         )
         parent = row.get("parent_uid")
         if parent is not None and (not isinstance(parent, str) or not parent.isdigit()):
@@ -107,6 +108,7 @@ class AccountKeyEvidence:
             None if expiry is None else _integer(expiry, minimum=1),
             tuple(bindings),
             normalized_permissions,
+            _boolean(row.get("fixed_oauth_scopes", False)),
         )
 
 

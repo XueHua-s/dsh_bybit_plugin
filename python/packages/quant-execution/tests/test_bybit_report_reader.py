@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 from collections.abc import Mapping
+from threading import Barrier
 from urllib.parse import parse_qs
 
 import pytest
@@ -32,9 +33,17 @@ def _account_report_fixture(path: str) -> dict[str, object]:
 
 
 def test_reconciliation_reads_bounded_signed_scope_and_projects_only_known_fields() -> None:
+    initial_reports = Barrier(3, timeout=3)
+
     def respond(path: str, query: str) -> Mapping[str, object]:
         result = _account_report_fixture(path)
         params = parse_qs(query)
+        if (
+            path == "/v5/account/wallet-balance"
+            or (path == "/v5/position/list" and "cursor" not in params)
+            or (path == "/v5/order/realtime" and "orderLinkId" not in params)
+        ):
+            initial_reports.wait()
         if path == "/v5/account/wallet-balance":
             result["list"] = [
                 {

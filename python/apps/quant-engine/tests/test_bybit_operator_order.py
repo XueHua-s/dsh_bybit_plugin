@@ -156,6 +156,8 @@ class _OrderStrategy(NativeTestnetStrategy):
                 "execTime": timestamp,
                 "execQty": str(event.last_qty),
                 "execPrice": str(event.last_px),
+                "execFee": str(event.commission.as_decimal()),
+                "feeCurrency": event.commission.currency.code,
             },
         )
 

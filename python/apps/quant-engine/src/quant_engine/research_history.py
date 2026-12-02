@@ -390,6 +390,9 @@ class HistoricalReplay:
     def measure_partitions(self) -> Iterator[tuple[WindowEvidence, HistoricalResult]]:
         return (self.measure(window) for window in _split_windows(self._job))
 
+    def targets(self, window: ReplayWindow) -> tuple[Decimal | None, ...]:
+        return tuple(self._steps[index].target for index in range(window.first, window.end))
+
     def assumptions(self) -> dict[str, object]:
         return {
             "model": "hourly_open_ioc_v1",

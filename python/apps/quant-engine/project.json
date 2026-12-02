@@ -30,7 +30,8 @@
           "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json",
           "uv run --project python --locked quant-engine-openapi --demo --output contracts/openapi/quant-demo.v1.json",
           "uv run --project python --locked quant-engine-openapi --testnet --output contracts/openapi/quant-testnet.v1.json",
-          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json"
+          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json",
+          "uv run --project python --locked quant-engine-openapi --dsh --output contracts/openapi/quant-dsh.v1.json"
         ],
         "parallel": false
       },
@@ -44,7 +45,8 @@
           "uv run --project python --locked quant-engine-openapi --paper --output contracts/openapi/quant-paper.v1.json --check",
           "uv run --project python --locked quant-engine-openapi --demo --output contracts/openapi/quant-demo.v1.json --check",
           "uv run --project python --locked quant-engine-openapi --testnet --output contracts/openapi/quant-testnet.v1.json --check",
-          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json --check"
+          "uv run --project python --locked quant-engine-openapi --mainnet --output contracts/openapi/quant-mainnet.v1.json --check",
+          "uv run --project python --locked quant-engine-openapi --dsh --output contracts/openapi/quant-dsh.v1.json --check"
         ],
         "parallel": false
       }

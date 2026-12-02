@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal, Protocol
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPBearer
@@ -37,12 +37,14 @@ Symbol = Annotated[str, Field(pattern=r"^[A-Z0-9]{1,24}USDT$", max_length=28)]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$", max_length=64)]
 _MAX_CONTROL_REQUEST_BYTES = 4096
 _ACTIVATION = "/api/v1/mainnet/activation"
+_AUTHORIZE_LIVE = "/api/v1/trading/authorize-live"
 _ORDERS = "/api/v1/mainnet/orders"
 _ORDER_LOOKUP = f"{_ORDERS}/by-request"
 _POSITION_EXIT = "/api/v1/mainnet/position-exit"
 _SCOPES = {
     ("POST", f"{_ACTIVATION}/prepare"): "control",
     ("POST", f"{_ACTIVATION}/confirm"): "control",
+    ("POST", _AUTHORIZE_LIVE): "control",
     ("POST", f"{_ACTIVATION}/stop"): "control",
     ("POST", f"{_ACTIVATION}/emergency-stop"): "control",
     ("POST", f"{_POSITION_EXIT}/prepare"): "control",
@@ -324,6 +326,7 @@ def register_mainnet_control(
             raise HTTPException(422, "invalid_request") from None
 
     @app.post(f"{_ACTIVATION}/confirm", responses=errors)
+    @app.post(_AUTHORIZE_LIVE, dependencies=[Depends(bearer)], responses=errors)
     async def confirm(body: MainnetConfirmRequest) -> MainnetGranted:
         try:
             receipt = owner(body.session_id).confirm(body.request_id, body.preview_digest, body.approval_ref)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass
 from typing import Protocol
@@ -21,6 +23,7 @@ class TrustedBybitProfile:
     environment: str = "testnet"
     category: str = "linear"
     endpoint: str = TESTNET_ENDPOINT
+    accept_testnet_oauth_scopes: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.profile_ref, str) or _PROFILE_REF.fullmatch(self.profile_ref) is None:
@@ -39,6 +42,20 @@ class TrustedBybitProfile:
             raise ValueError("invalid expected subaccount uid")
         if self.environment != "testnet" or self.category != "linear" or self.endpoint != TESTNET_ENDPOINT:
             raise ValueError("profile must be explicit Testnet Linear")
+        if type(self.accept_testnet_oauth_scopes) is not bool:
+            raise ValueError("invalid Testnet OAuth scope approval")
+
+    def ledger_fingerprint(self) -> str:
+        """Preserve the durable identity across launches with different approvals."""
+        identity = {
+            "profile_ref": self.profile_ref,
+            "expected_uid": self.expected_uid,
+            "expected_parent_uid": self.expected_parent_uid,
+            "environment": self.environment,
+            "category": self.category,
+            "endpoint": self.endpoint,
+        }
+        return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
 class TrustedProfileStore(Protocol):

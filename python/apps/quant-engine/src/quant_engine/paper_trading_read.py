@@ -4,6 +4,7 @@ import asyncio
 from time import time_ns
 
 from quant_data.commands import CommandState
+from quant_data.trading_event_read import TradingJournalPage
 
 from .paper_admission import PaperAdmission, PaperUnavailable
 from .trading_observation import TradingBook, paper_book
@@ -53,3 +54,14 @@ async def capture_paper_book(admission: PaperAdmission) -> TradingBook:
                 raise PaperUnavailable("paper_book_unavailable") from None
 
     return await asyncio.to_thread(capture)
+
+
+async def read_paper_events(admission: PaperAdmission, after: int | None) -> TradingJournalPage:
+    def read() -> TradingJournalPage:
+        with admission._lock:
+            store = admission._store
+            if store is None:
+                raise PaperUnavailable("paper_journal_unavailable")
+            return store.trading_events(admission.config.session_id, admission._owner, after)
+
+    return await asyncio.to_thread(read)

@@ -20,6 +20,8 @@ from .native_risk_observation import NativeRiskObservation
 from .paper_api_models import Opaque
 from .paper_config import Capability
 from .trading_observation import MainnetTradingBook
+from .trading_read_api import TradingEventRead, register_trading_reads
+from .trading_read_models import TradingReadStatus
 from .venue_history import HistoryRead, register_venue_history
 
 _Counter = Annotated[int, Field(ge=0, le=2**53 - 1)]
@@ -94,6 +96,7 @@ def create_mainnet_status_app(
     order: Capability | None = None,
     operations: MainnetControlOperations | None = None,
     read_risk: Callable[[], NativeRiskObservation] | None = None,
+    read_events: TradingEventRead | None = None,
     read_venue_history: HistoryRead | None = None,
     account_ref: str = "schema-account",
 ) -> FastAPI:
@@ -124,6 +127,7 @@ def create_mainnet_status_app(
             raise HTTPException(503, "unavailable") from None
 
     @app.get("/api/v1/mainnet/risk", dependencies=[Depends(observe)], responses=errors)
+    @app.get("/api/v1/risk", dependencies=[Depends(observe)], responses=errors)
     async def risk() -> NativeRiskObservation:
         try:
             if read_risk is None:
@@ -132,6 +136,20 @@ def create_mainnet_status_app(
         except Exception:  # noqa: BLE001 - the caller only receives fixed availability states
             raise HTTPException(503, "unavailable") from None
 
+    async def trading_status() -> TradingReadStatus:
+        current = await status()
+        return TradingReadStatus(
+            environment=current.environment,
+            session_id=current.session_id,
+            generation=current.generation,
+            ready=current.reconciliation_fresh,
+            protected=current.protected,
+            private_stream_healthy=current.private_stream_healthy,
+            reconciliation_revision=current.reconciliation_revision,
+            reconciliation_complete=current.reconciliation_complete,
+        )
+
+    register_trading_reads(app, "mainnet", capability.session_id, observe, book, trading_status, read_events)
     register_venue_history(app, "mainnet", observe, read_venue_history)
     register_mainnet_control(app, authority, capability.session_id, account_ref, control, order, operations)
     return app
@@ -161,6 +179,7 @@ class MainnetStatusServer(LoopbackCapabilityServer):
         account_ref: str,
         operations: MainnetControlOperations | None = None,
         read_risk: Callable[[], NativeRiskObservation] | None = None,
+        read_events: TradingEventRead | None = None,
         read_venue_history: HistoryRead | None = None,
     ) -> None:
         authority = f"{LOOPBACK_HOST}:{binding.port}"
@@ -183,6 +202,7 @@ class MainnetStatusServer(LoopbackCapabilityServer):
             order=order,
             operations=operations,
             read_risk=read_risk,
+            read_events=read_events,
             read_venue_history=read_venue_history,
             account_ref=account_ref,
         )

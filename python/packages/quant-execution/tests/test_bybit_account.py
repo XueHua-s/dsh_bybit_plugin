@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from typing import cast
 
@@ -15,6 +16,7 @@ from quant_execution.bybit_account import (
     build_testnet_linear_configs,
     resolve_testnet_credentials,
 )
+from quant_execution.bybit_native_node import NativeTestnetRuntime, build_testnet_node
 
 
 def test_builds_explicit_testnet_linear_configs_without_live_io() -> None:
@@ -30,8 +32,9 @@ def test_builds_explicit_testnet_linear_configs_without_live_io() -> None:
     for config in (configs.data, configs.execution):
         assert config.environment is BybitEnvironment.TESTNET
         assert config.product_types == (BybitProductType.LINEAR,)
-        assert config.api_key == "fixture-key"
-        assert config.api_secret == "fixture-secret"
+    assert configs.data.api_key == configs.data.api_secret == ""
+    assert configs.execution.api_key == "fixture-key"
+    assert configs.execution.api_secret == "fixture-secret"
 
 
 @pytest.mark.parametrize(
@@ -81,3 +84,49 @@ def test_resolution_is_opaque_and_fail_closed() -> None:
         resolve_testnet_credentials(cast(BybitAccountBinding, object()), _Resolver(material))
     with pytest.raises(TypeError, match="resolver"):
         resolve_testnet_credentials(binding, cast(BybitCredentialResolver, object()))
+
+
+def test_native_node_limits_signed_sdk_operations(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BYBIT_TESTNET_API_KEY", "fixture-ambient-testnet-key")
+    monkeypatch.setenv("BYBIT_TESTNET_API_SECRET", "fixture-ambient-testnet-secret")
+
+    async def exercise() -> None:
+        node, strategy = build_testnet_node(
+            BybitAccountBinding("fixture", "12345"),
+            BybitCredentialMaterial("fixture-testnet-key", "fixture-testnet-secret"),
+            ("BTCUSDT",),
+            loop=asyncio.get_running_loop(),
+        )
+        runtime = NativeTestnetRuntime(node, strategy)
+        try:
+            data, execution = runtime._bybit_clients()
+            assert data is not None and execution is not None
+            assert data._http_client.api_key == ""
+            assert execution.bybit_instrument_provider._client.api_key == ""
+            signed = object.__getattribute__(execution._http_client, "_AllowedOperations__client")
+            assert signed.base_url == "https://api-testnet.bybit.com"
+            assert execution._http_client.api_key_masked is None
+            assert callable(execution._http_client.request_account_state)
+            assert callable(execution._ws_private_client.subscribe_wallet)
+            assert callable(execution._ws_trade_client.submit_order)
+            assert callable(execution._ws_trade_client.cancel_order)
+            assert all(sock.is_closed() for sock in runtime._bybit_sockets())
+            for transport, operation in (
+                (execution._http_client, "api_key"),
+                (execution._http_client, "transfer"),
+                (execution._http_client, "withdraw"),
+                (execution._http_client, "borrow_spot"),
+                (execution._http_client, "repay_spot_borrow"),
+                (execution._http_client, "set_leverage"),
+                (execution._http_client, "set_margin_mode"),
+                (execution._http_client, "switch_mode"),
+                (execution._ws_private_client, "submit_order"),
+                (execution._ws_private_client, "subscribe"),
+                (execution._ws_trade_client, "subscribe_wallet"),
+            ):
+                with pytest.raises(AttributeError, match="testnet_venue_operation_denied"):
+                    getattr(transport, operation)
+        finally:
+            await runtime.close()
+
+    asyncio.run(exercise())

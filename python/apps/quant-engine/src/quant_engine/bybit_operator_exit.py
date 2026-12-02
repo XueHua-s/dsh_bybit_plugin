@@ -15,7 +15,7 @@ from quant_data.native_entry_control import EntryControlState
 from quant_data.native_position_exit import require_position_exit
 from quant_data.reconciliation_store import ReconciliationRecord
 from quant_execution.bybit_http_provider import BybitDemoReconciliationReader, BybitReadOnlyProvider
-from quant_execution.bybit_native_market import NativeStressMarket
+from quant_execution.bybit_native_market import NativeStressMarket, wait_for_stress_market
 from quant_execution.bybit_preflight import ProfileBinding, require_testnet_trade_key
 from quant_execution.bybit_projection import InstrumentEvidence
 from quant_risk.position_exit import PositionExitLimits, evaluate_position_exit
@@ -172,8 +172,22 @@ class OperatorExitExecution:
             return None
         generation = stream.health().generation
         try:
-            inputs = await asyncio.to_thread(_venue_inputs, self._session.binding(), provider, action)
-            current = await stream.reconcile()
+            inputs, current = await asyncio.gather(
+                asyncio.to_thread(_venue_inputs, self._session.binding(), provider, action),
+                stream.reconcile(),
+                return_exceptions=True,
+            )
+            if isinstance(inputs, BaseException):
+                raise inputs
+            if isinstance(current, BaseException):
+                raise current
+            market = await wait_for_stress_market(
+                lambda now: native.stress_market(command.symbol, now),
+                expires_at_ns=action.expires_at_ns,
+                stopping=stopping,
+            )
+            if market is None:
+                return None
             if (
                 generation != current.generation
                 or not _ready(current, stream, native)
@@ -196,7 +210,11 @@ class OperatorExitExecution:
             return OperatorReceipt("refused", ("operator_exit_evidence_unavailable",))
 
     def _dispatch(
-        self, current: ReconciliationRecord, native: ExitRuntime, inputs: ExitVenueInputs, window: EntryWindow | None
+        self,
+        current: ReconciliationRecord,
+        native: ExitRuntime,
+        inputs: ExitVenueInputs,
+        window: EntryWindow | None,
     ) -> OperatorReceipt:
         action = self._action
         command = action.command
@@ -256,15 +274,18 @@ class OperatorExitExecution:
 def _venue_inputs(
     binding: ProfileBinding, provider: BybitReadOnlyProvider | BybitDemoReconciliationReader, action: OperatorExit
 ) -> ExitVenueInputs:
-    now = time_ns()
     symbol = action.command.symbol
     demo = isinstance(provider, BybitDemoReconciliationReader)
     if demo:
         provider.verified_trade_credential(binding)
-        fee = provider.position_exit_fee(binding, symbol, taker_fee_ceiling=action.demo_fee_ceiling)
     else:
-        require_testnet_trade_key(binding, provider, now // _MS)
-        fee = provider.position_exit_fee(binding, symbol)
+        require_testnet_trade_key(binding, provider, time_ns() // _MS)
+    now = time_ns()
+    fee = (
+        provider.position_exit_fee(binding, symbol, taker_fee_ceiling=action.demo_fee_ceiling)
+        if demo
+        else provider.position_exit_fee(binding, symbol)
+    )
     instrument = InstrumentEvidence.parse(
         provider.get_linear_instrument_evidence(binding, symbol, 5, require_active=demo), symbol
     )

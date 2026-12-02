@@ -27,6 +27,12 @@ from .research_lab_models import (
     StrategyCandidateList,
 )
 from .research_model_review import review_model
+from .research_scheduled_review import (
+    MAX_REVIEW_SCHEDULES,
+    ScheduledResearchPin,
+    ScheduledResearchReviews,
+    read_scheduled_research,
+)
 from .research_strategy_api import StrategyResearch, StrategyResearchError
 
 FACTOR_PATH = "/api/v1/research/factors"
@@ -54,11 +60,22 @@ def _report(record: ArtifactRecord) -> LabReport:
 
 class ResearchLab:
     def __init__(
-        self, archives: StrategyResearch, artifacts: ResearchArtifactStore | None, models: ResearchModelLedger | None
+        self,
+        archives: StrategyResearch,
+        artifacts: ResearchArtifactStore | None,
+        models: ResearchModelLedger | None,
+        review_schedules: tuple[ScheduledResearchPin, ...] = (),
     ) -> None:
         self._archives = archives
         self._artifacts = artifacts
         self._models = models
+        if (
+            len(review_schedules) > MAX_REVIEW_SCHEDULES
+            or len({pin.symbol for pin in review_schedules}) != len(review_schedules)
+            or (review_schedules and models is None)
+        ):
+            raise ValueError("research_review_schedules_invalid")
+        self._review_schedules = review_schedules
 
     def close(self) -> None:
         if self._artifacts is not None:
@@ -102,6 +119,14 @@ class ResearchLab:
             return _report(store.retain("factor", {"summary": summary.model_dump(mode="json"), "samples": evidence}))
         except (SQLAlchemyError, KeyError, ValueError, TypeError, DecimalException) as error:
             raise HTTPException(503, "research_factor_unavailable") from error
+
+    def scheduled_reviews(self) -> ScheduledResearchReviews:
+        if self._models is None or not self._review_schedules:
+            return ScheduledResearchReviews(items=[])
+        try:
+            return read_scheduled_research(self._models.records, self._review_schedules)
+        except (SQLAlchemyError, KeyError, ValueError, TypeError, AttributeError, DecimalException):
+            raise HTTPException(503, "research_scheduled_review_unavailable") from None
 
     def candidate(self, request: CandidateRequest) -> LabReport:
         store = self._store()
@@ -217,5 +242,9 @@ def research_lab_router(lab: ResearchLab) -> APIRouter:
     @router.get("/api/v1/research/reports/{kind}/{report_sha256}", responses=errors)
     def report(kind: ReportKind, report_sha256: Annotated[Digest, Field()]) -> LabReport:
         return lab.report(kind, report_sha256)
+
+    @router.get("/api/v1/research/scheduled-reviews", responses={503: {"model": StrategyResearchError}})
+    def scheduled_reviews() -> ScheduledResearchReviews:
+        return lab.scheduled_reviews()
 
     return router

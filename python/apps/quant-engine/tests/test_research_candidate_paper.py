@@ -97,7 +97,9 @@ class _PublicCandidateMarket:
         return json.dumps({"retCode": 0, "result": result}).encode()
 
 
-def _candidate_fixture(tmp_path: Path, location: Path | str) -> tuple[Path, Path, LabReport, LabReport]:
+def _candidate_fixture(
+    tmp_path: Path, location: Path | str, *, fast: int = 12
+) -> tuple[Path, Path, LabReport, LabReport]:
     discovery = _future_archive(tmp_path)
     independent = _independent_archive(discovery)
     archives = load_strategy_datasets([discovery, independent])
@@ -113,7 +115,7 @@ def _candidate_fixture(tmp_path: Path, location: Path | str) -> tuple[Path, Path
                     "factor_report_sha256": factor.report_sha256,
                     "strategy": {"strategy_id": "sma_cross", "version": "0.1.0"},
                     "expected_relationship": "negative",
-                    "parameters": [{"name": "fast", "value": 12}],
+                    "parameters": [{"name": "fast", "value": fast}],
                 }
             )
         )

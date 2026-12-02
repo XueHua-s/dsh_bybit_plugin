@@ -104,7 +104,9 @@ def test_review_schedule_waits_retries_recovers_and_exports_its_exact_input(
 ) -> None:
     database = _database(tmp_path)
     policy, config, template, market = _schedule_fixture(database, tmp_path)
-    assert policy.digest() == artifact_digest(policy.model_dump(exclude={"run_candidate_experiments"}))
+    assert policy.digest() == artifact_digest(
+        policy.model_dump(exclude={"run_candidate_experiments", "testnet_feedback"})
+    )
     template_bytes = template.read_bytes()
     first_end = policy.first_end_ms
     due = first_end + 4 * HOUR_MS + 5_000

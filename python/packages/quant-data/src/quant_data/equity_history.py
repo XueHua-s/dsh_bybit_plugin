@@ -9,6 +9,7 @@ from decimal import Context, Decimal, localcontext
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .cash_movements import CashMovement, parse_cash_movements
 from .models import ReconciliationSnapshot
 
 _NUMBER = re.compile(r"-?[0-9]{1,30}(?:\.[0-9]{1,18})?\Z")
@@ -60,11 +61,17 @@ class EquityFlow:
     trading_change: Decimal
     digest: str
     reverified_digest: str | None = None
+    transactions: tuple[CashMovement, ...] | None = None
+    transactions_reverified: bool = False
 
     @classmethod
     def parse(cls, raw: object) -> "EquityFlow":
         keys = {"from_ms", "through_ms", "transfers_usdt", "trading_change_usdt", "digest"}
-        if not isinstance(raw, Mapping) or set(raw) not in (keys, keys | {"reverified_digest"}):
+        if not isinstance(raw, Mapping) or not keys <= set(raw) <= keys | {
+            "reverified_digest",
+            "transactions",
+            "transactions_reverified",
+        }:
             raise ValueError("equity_flow_invalid")
         start, end, digest = _time(raw["from_ms"]), _time(raw["through_ms"]), raw["digest"]
         if start >= end or not isinstance(digest, str) or _DIGEST.fullmatch(digest) is None:
@@ -72,17 +79,26 @@ class EquityFlow:
         reverified = raw.get("reverified_digest")
         if "reverified_digest" in raw and (not isinstance(reverified, str) or _DIGEST.fullmatch(reverified) is None):
             raise ValueError("equity_flow_invalid")
+        transfers, trading = equity_amount(raw["transfers_usdt"]), equity_amount(raw["trading_change_usdt"])
+        transactions = None
+        if "transactions" in raw:
+            try:
+                transactions = parse_cash_movements(raw["transactions"], equity_amount, start, end, transfers, trading)
+            except ValueError:
+                pass  # Attribution coverage is optional. Preserve the independently checked account flow.
         return cls(
             start,
             end,
-            equity_amount(raw["transfers_usdt"]),
-            equity_amount(raw["trading_change_usdt"]),
+            transfers,
+            trading,
             digest,
             reverified,
+            transactions,
+            reverified is not None and raw.get("transactions_reverified") is True,
         )
 
-    def fields(self) -> dict[str, str | int]:
-        fields: dict[str, str | int] = {
+    def fields(self) -> dict[str, object]:
+        fields: dict[str, object] = {
             "from_ms": self.from_ms,
             "through_ms": self.through_ms,
             "transfers_usdt": format(self.transfers, "f"),
@@ -91,6 +107,10 @@ class EquityFlow:
         }
         if self.reverified_digest is not None:
             fields["reverified_digest"] = self.reverified_digest
+        if self.transactions is not None:
+            fields["transactions"] = [row.fields() for row in self.transactions]
+        if self.transactions_reverified:
+            fields["transactions_reverified"] = True
         return fields
 
 

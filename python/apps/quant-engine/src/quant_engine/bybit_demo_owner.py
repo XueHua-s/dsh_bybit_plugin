@@ -265,6 +265,7 @@ async def _observe(
             session.session_id, session.account_ref, request_id, environment=Environment.DEMO
         ),
         cancels.receipt,
+        read_events=session.trading_events,
     )
     if telemetry is not None:
         app.add_middleware(MeasureHttp, telemetry=telemetry)

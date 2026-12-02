@@ -99,7 +99,7 @@ class SyntheticSelectionEvidence:
             or type(self.ready_signal) is not bool
             or type(self.supported_regimes) is not tuple
             or not self.supported_regimes
-            or any(type(item) is not Regime or item is Regime.UNKNOWN for item in self.supported_regimes)
+            or any(type(item) is not Regime or not item.allows_strategy for item in self.supported_regimes)
             or len(set(self.supported_regimes)) != len(self.supported_regimes)
         ):
             raise ValueError("invalid_fixture_evidence_window")

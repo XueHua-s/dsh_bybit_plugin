@@ -155,6 +155,84 @@ def test_order_book_fails_closed_until_snapshot_and_after_gap() -> None:
     asyncio.run(scenario())
 
 
+def test_health_requires_fresh_current_order_book() -> None:
+    async def scenario() -> None:
+        first, second = Socket(), Socket()
+        engine = _engine(first, second)
+        app = create_test_app(("BTCUSDT",), service=engine)
+        health = "/api/v1/health"
+        async with app.router.lifespan_context(app), async_market_client(app) as client:
+            ts = int(datetime.now(UTC).timestamp() * 1000)
+            first.ticker("snapshot", ts, 10, lastPrice="100", bid1Price="99", ask1Price="101")
+            await _eventually(lambda: engine.latest("BTCUSDT") is not None)
+            assert (await client.get(health)).status_code == 503
+            assert (await client.get(_MARKET)).status_code == 200
+
+            first.depth("snapshot", ts - 60_000, 1, 1, b=[["99", "1"]], a=[["101", "1"]])
+            await _eventually(lambda: (book := engine.order_book("BTCUSDT")) is not None and book.update_id == 1)
+            assert (await client.get(health)).status_code == 503
+            assert (await client.get(_DEPTH)).status_code == 503
+
+            first.depth("snapshot", ts, 2, 2, b=[["99", "1"]], a=[["101", "1"]])
+            await _eventually(lambda: (book := engine.order_book("BTCUSDT")) is not None and book.update_id == 2)
+            assert (await client.get(health)).status_code == 200
+            assert (await client.get(_DEPTH)).status_code == 200
+
+            first.depth("delta", ts + 1, 3, 3, b=[], a=[["101", "0"]])
+            await _eventually(lambda: (book := engine.order_book("BTCUSDT")) is not None and book.update_id == 3)
+            assert (await client.get(health)).status_code == 503
+            assert (await client.get(_DEPTH)).status_code == 503
+            assert (await client.get(_MARKET)).status_code == 200
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("outage", ["depth_silent", "depth_replayed", "ticker_replayed"])
+def test_stale_topics_do_not_keep_connection_alive(outage: str) -> None:
+    async def scenario() -> None:
+        first, second = Socket(), Socket()
+        sockets = iter((first, second))
+
+        async def connect(_: str) -> WebSocketConnection:
+            return next(sockets)
+
+        async def no_backoff(_delay: float) -> None:
+            return
+
+        adapter = BybitMarketDataAdapter(
+            connector=connect,
+            subscribe_order_book=True,
+            heartbeat_interval=0.05,
+            idle_timeout=0.2,
+            sleeper=no_backoff,
+        )
+        await adapter.start(["BTCUSDT"])
+        try:
+            started = int(datetime.now(UTC).timestamp() * 1000)
+            first.ticker("snapshot", started, 1, bid1Price="99")
+            first.depth("snapshot", started, 1, 1, b=[["99", "1"]], a=[["101", "1"]])
+            await _eventually(lambda: adapter.order_book("BTCUSDT") is not None and adapter.health().parsed == 1)
+            seq = 2
+            async with asyncio.timeout(1.5):
+                while not second.sent:
+                    ts = int(datetime.now(UTC).timestamp() * 1000)
+                    first.ticker("delta", started if outage == "ticker_replayed" else ts, seq, bid1Price="99")
+                    if outage != "depth_silent":
+                        first.depth(
+                            "delta", started if outage == "depth_replayed" else ts, seq, seq, b=[["99", "2"]], a=[]
+                        )
+                    seq += 1
+                    await asyncio.sleep(0.012)
+            assert first.closed
+            assert adapter.health().parsed > 1
+            assert adapter.health().reconnects == 1
+            assert adapter.order_book("BTCUSDT") is None
+        finally:
+            await adapter.close()
+
+    asyncio.run(scenario())
+
+
 def _trade_row(trade_id: str, matched_ms: int) -> dict[str, object]:
     return {
         "i": trade_id,

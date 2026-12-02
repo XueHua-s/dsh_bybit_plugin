@@ -7,14 +7,19 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import BigInteger, case, cast, func, select, text
+from sqlalchemy import BigInteger, case, cast, func, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from .commands import LedgerConflict, fingerprint, identifier
-from .models import NativeStrategyRequest, NativeStrategyReversal
+from .models import AccountSession, ExecutionCommand, NativeStrategyRequest, NativeStrategyReversal
+from .native_entry_control import read_entry_control
+from .native_execution_evidence import SignedOrderExecution, terminal_signed_execution
+from .native_recovery import session_commands
+from .native_strategy_selection import StoredStrategySelection, from_retained_plan, read_selections, write_selections
+from .position_outcome_source import PositionEvidence, read_position_evidence
 
 ACTIVE_STRATEGY_PHASES = ("queued", "evaluating", "awaiting_close", "evaluating_reverse")
 _RECENT_PLAN_COUNT = 12
@@ -57,6 +62,23 @@ class StrategyQueueUnavailable(ValueError):
     pass
 
 
+def lock_testnet_generation(session: Session, session_id: str, generation: int) -> bool:
+    """Serialize durable strategy writes with native ownership and entry control."""
+    return (
+        session.scalar(
+            update(AccountSession)
+            .where(
+                AccountSession.id == session_id,
+                AccountSession.environment == "testnet",
+                AccountSession.generation == generation,
+            )
+            .values(generation=AccountSession.generation)
+            .returning(AccountSession.id)
+        )
+        is not None
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class StrategyRequest:
     request_id: str
@@ -84,18 +106,95 @@ class RecordedStrategyPlan:
     reverse_json: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class RecordedStrategyExecutions:
+    plan: RecordedStrategyPlan | None
+    initial: SignedOrderExecution | None
+    reversal: SignedOrderExecution | None
+
+
 class NativeStrategyStore:
     """Called by the exclusive native owner. Admission is inside its entry lock."""
 
-    def __init__(self, sessions: sessionmaker[Session], session_id: str, *, reversals: bool = False) -> None:
+    def __init__(
+        self,
+        sessions: sessionmaker[Session],
+        session_id: str,
+        *,
+        reversals: bool = False,
+        selection_history: bool = False,
+    ) -> None:
         self._sessions = sessions
         self._session_id = identifier(session_id, "session_id")
         self._reversals = reversals
+        self._selection_history = selection_history
+
+    def selections(self, symbols: tuple[str, ...]) -> dict[str, StoredStrategySelection]:
+        if not self._selection_history:
+            return {}
+        try:
+            with self._sessions() as session:
+                return read_selections(session, self._session_id, symbols)
+        except SQLAlchemyError:
+            raise StrategyQueueUnavailable("strategy_selection_unavailable") from None
 
     def get(self, request_id: str) -> StrategyRequest | None:
         with self._sessions() as session:
             row = session.get(NativeStrategyRequest, (self._session_id, request_id))
             return None if row is None else _record(row)
+
+    def executed_plan(self, request_id: str) -> RecordedStrategyExecutions | None:
+        """Read only the signed executions attributable to this strategy request."""
+        with self._sessions() as session:
+            account = session.get(AccountSession, self._session_id)
+            row = session.get(NativeStrategyRequest, (self._session_id, request_id))
+            if account is None or account.environment != "testnet" or row is None:
+                return None
+            return self._read_executed_plan(session, account, row)
+
+    def executed_plan_for_order(self, client_order_id: str) -> RecordedStrategyExecutions | None:
+        """Resolve one signed client ID in this account's native admission namespace."""
+        with self._sessions() as session:
+            account = session.get(AccountSession, self._session_id)
+            if account is None or account.environment != "testnet":
+                return None
+            command = session.scalar(
+                session_commands(account).where(ExecutionCommand.native_client_order_id == client_order_id)
+            )
+            if command is None:
+                return None
+            request = NativeStrategyRequest
+            row = session.scalar(
+                select(request).where(request.session_id == account.id, request.native_request_id == command.request_id)
+            )
+            if row is None and self._reversals:
+                reverse = NativeStrategyReversal
+                row = session.scalar(
+                    select(request)
+                    .join(
+                        reverse, (request.session_id == reverse.session_id) & (request.request_id == reverse.request_id)
+                    )
+                    .where(reverse.session_id == account.id, reverse.entry_request_id == command.request_id)
+                )
+            return None if row is None else self._read_executed_plan(session, account, row)
+
+    def position_evidence(self, symbol: str, start_ms: int, end_ms: int) -> PositionEvidence:
+        with self._sessions() as session:
+            return read_position_evidence(session, self._session_id, symbol, start_ms, end_ms)
+
+    def _read_executed_plan(
+        self, session: Session, account: AccountSession, row: NativeStrategyRequest
+    ) -> RecordedStrategyExecutions:
+        if row.plan_json is None:
+            return RecordedStrategyExecutions(None, None, None)
+        reverse = session.get(NativeStrategyReversal, (account.id, row.request_id)) if self._reversals else None
+        return RecordedStrategyExecutions(
+            RecordedStrategyPlan(_record(row), row.plan_json, None if reverse is None else reverse.entry_plan_json),
+            terminal_signed_execution(session, account, row.native_request_id),
+            None
+            if reverse is None or reverse.entry_plan_json is None
+            else terminal_signed_execution(session, account, reverse.entry_request_id),
+        )
 
     def recent_plans(self) -> tuple[RecordedStrategyPlan, ...]:
         request, reversal = NativeStrategyRequest, NativeStrategyReversal
@@ -210,6 +309,7 @@ class NativeStrategyStore:
             row = self._owned(session, request_id, "evaluating")
             if row.plan_json is not None:
                 raise LedgerConflict("strategy_plan_already_recorded")
+            self._remember_selection(session, row, _record(row).symbols, plan)
             row.plan_json = plan
 
     def stage_reversal(self, request_id: str, symbol: str, target: Decimal) -> None:
@@ -259,6 +359,7 @@ class NativeStrategyStore:
             row = session.get(NativeStrategyReversal, (self._session_id, request_id))
             if row is None or row.entry_plan_json is not None:
                 raise LedgerConflict("strategy_reversal_not_owned")
+            self._remember_selection(session, request, (row.symbol,), plan)
             row.entry_plan_json = plan
             request.outcome = "evaluating_reverse"
 
@@ -272,6 +373,20 @@ class NativeStrategyStore:
         if row is None or row.outcome != expected:
             raise LedgerConflict("strategy_request_not_owned")
         return row
+
+    def _remember_selection(
+        self, session: Session, request: NativeStrategyRequest, symbols: tuple[str, ...], plan: str
+    ) -> None:
+        if not self._selection_history:
+            return
+        if not lock_testnet_generation(session, self._session_id, request.generation):
+            raise StrategyQueueUnavailable("strategy_selection_scope_changed")
+        state = read_entry_control(session, self._session_id)
+        if state.frozen or state.revision != request.entry_revision:
+            raise StrategyQueueUnavailable("strategy_selection_scope_changed")
+        selections = from_retained_plan(plan, self._session_id, request.generation, symbols)
+        if selections:
+            write_selections(session, self._session_id, selections)
 
 
 def _record(row: NativeStrategyRequest) -> StrategyRequest:

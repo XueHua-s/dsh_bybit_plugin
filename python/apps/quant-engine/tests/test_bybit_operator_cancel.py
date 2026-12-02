@@ -1,12 +1,10 @@
 """Operator cancellation from the CLI through the pinned Nautilus sandbox."""
 
 import asyncio
-import hashlib
 import json
 import signal
 import time
 from collections.abc import Mapping
-from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -132,13 +130,12 @@ def _runtime(
 
 
 def _account(sessions: sessionmaker[Session]) -> BybitSession:
-    profile_fingerprint = hashlib.sha256(json.dumps(asdict(_FIXTURE_PROFILE), sort_keys=True).encode()).hexdigest()
     return BybitSession(
         sessions,
         session_id=_SESSION,
         account_ref=_ACCOUNT,
         profile=_FIXTURE_PROFILE,
-        config_fingerprint=profile_fingerprint,
+        config_fingerprint=_FIXTURE_PROFILE.ledger_fingerprint(),
     )
 
 

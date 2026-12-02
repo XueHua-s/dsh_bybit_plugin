@@ -5,36 +5,30 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Literal
 
 from quant_strategies import MarketSnapshot, Signal, evaluate
 from quant_strategies.metadata import LifecycleStatus, ValidationStatus
 
+from .strategy_regime import MarketQuality, Regime, RegimeEvidence, RegimeTrigger, detect_regime
 from .strategy_registry import RegistryErrorCode, RegistryValidationError, StrategyRecord, StrategyRegistry
+
+__all__ = [
+    "MAX_EVALUATION_AGE_MS",
+    "MIN_OOS_SAMPLE_COUNT",
+    "Regime",
+    "RegimeEvidence",
+    "SelectionCandidate",
+    "SelectionDecision",
+    "SelectionKind",
+    "SelectionReason",
+    "SelectionState",
+    "detect_regime",
+    "select_strategy",
+]
 
 MAX_EVALUATION_AGE_MS = 30 * 24 * 60 * 60 * 1000
 MIN_OOS_SAMPLE_COUNT = 30
-
-
-class Regime(StrEnum):
-    """Small, explainable regime vocabulary used by the selector."""
-
-    TREND_UP = "trend_up"
-    TREND_DOWN = "trend_down"
-    RANGE = "range"
-    VOLATILE = "volatile"
-    UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True, slots=True)
-class RegimeEvidence:
-    """Bounded evidence; values are descriptive and never account state."""
-
-    regime: Regime
-    trend_score: float | None
-    volatility: float | None
-    sample_size: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +85,7 @@ class SelectionCandidate:
         if (
             type(self.supported_regimes) is not tuple
             or not self.supported_regimes
-            or any(type(item) is not Regime or item is Regime.UNKNOWN for item in self.supported_regimes)
+            or any(type(item) is not Regime or not item.allows_strategy for item in self.supported_regimes)
             or len(set(self.supported_regimes)) != len(self.supported_regimes)
         ):
             raise ValueError("invalid_supported_regimes")
@@ -104,16 +98,24 @@ class SelectionState:
     strategy_id: str
     version: str
     selected_at_ms: int
-    score: float
 
     def __post_init__(self) -> None:
         if not self.strategy_id or not self.version or type(self.selected_at_ms) is not int or self.selected_at_ms <= 0:
             raise ValueError("invalid_selection_state")
-        if type(self.score) not in {int, float} or not math.isfinite(self.score) or not -100.0 <= self.score <= 100.0:
-            raise ValueError("invalid_selection_state")
 
 
 SelectionKind = Literal["selected", "retained", "abstain"]
+SelectionReason = Literal[
+    "highest_validated_score",
+    "cooldown_or_hysteresis",
+    "insufficient_regime_evidence",
+    "stale_evaluation_evidence",
+    "no_validated_strategy",
+    "score_below_minimum",
+    "selection_clock_reversed",
+    "strategy_switch_cooldown",
+    RegimeTrigger,
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,37 +130,8 @@ class SelectionDecision:
     score: float | None
     evaluation_ref: str | None
     evaluated_at_ms: int | None
-    reason: str
+    reason: SelectionReason
     confidence: float | None = None
-
-
-def detect_regime(snapshot: MarketSnapshot, *, trend_window: int = 20, volatility_window: int = 20) -> RegimeEvidence:
-    """Classify a close series without looking at account or dashboard state."""
-
-    if type(trend_window) is not int or type(volatility_window) is not int or trend_window < 2 or volatility_window < 2:
-        raise ValueError("invalid_regime_window")
-    closes = tuple(bar.close for bar in snapshot.bars)
-    required = max(trend_window, volatility_window) + 1
-    if len(closes) < required:
-        return RegimeEvidence(Regime.UNKNOWN, None, None, len(closes) - 1)
-    returns = tuple(closes[index] / closes[index - 1] - 1.0 for index in range(1, len(closes)))
-    trend = returns[-trend_window:]
-    volatility_sample = returns[-volatility_window:]
-    total_movement = sum(abs(item) for item in trend)
-    trend_score = sum(trend) / (total_movement + 1e-12)
-    average = sum(volatility_sample) / len(volatility_sample)
-    volatility = math.sqrt(sum((item - average) ** 2 for item in volatility_sample) / len(volatility_sample))
-    if not all(math.isfinite(item) for item in (trend_score, volatility)):
-        return RegimeEvidence(Regime.UNKNOWN, None, None, len(returns))
-    if volatility >= 0.03:
-        regime = Regime.VOLATILE
-    elif trend_score >= 0.25:
-        regime = Regime.TREND_UP
-    elif trend_score <= -0.25:
-        regime = Regime.TREND_DOWN
-    else:
-        regime = Regime.RANGE
-    return RegimeEvidence(regime, trend_score, volatility, len(returns))
 
 
 def select_strategy(
@@ -169,6 +142,7 @@ def select_strategy(
     *,
     previous: SelectionState | None = None,
     market_for: Callable[[SelectionCandidate], MarketSnapshot] | None = None,
+    market_quality: MarketQuality | None = None,
     cooldown_ms: int = 15 * 60_000,
     hysteresis: float = 0.05,
 ) -> SelectionDecision:
@@ -180,9 +154,11 @@ def select_strategy(
         raise ValueError("invalid_selection_inputs")
     if type(hysteresis) not in {int, float} or not math.isfinite(hysteresis) or hysteresis < 0.0:
         raise ValueError("invalid_hysteresis")
-    evidence = detect_regime(snapshot)
-    if evidence.regime is Regime.UNKNOWN:
-        return _abstain(evidence, "insufficient_regime_evidence")
+    evidence = detect_regime(snapshot, market_quality=market_quality)
+    if not evidence.regime.allows_strategy:
+        return _abstain(evidence, evidence.trigger or "insufficient_regime_evidence")
+    if previous is not None and now_ms < previous.selected_at_ms:
+        return _abstain(evidence, "selection_clock_reversed")
     scored: list[tuple[float, StrategyRecord, Signal, SelectionCandidate]] = []
     stale_evidence = False
     for candidate in candidates:
@@ -235,11 +211,11 @@ def select_strategy(
         if previous is not None
         else None
     )
-    if prior is not None and previous is not None:
+    if previous is not None:
         elapsed = now_ms - previous.selected_at_ms
-        if elapsed < 0:
-            return _abstain(evidence, "selection_clock_reversed")
-        if elapsed < cooldown_ms or winner_score <= prior[0] + hysteresis:
+        if prior is None and elapsed < cooldown_ms:
+            return _abstain(evidence, "strategy_switch_cooldown")
+        if prior is not None and (elapsed < cooldown_ms or winner_score <= prior[0] + hysteresis):
             prior_candidate = prior[3]
             return SelectionDecision(
                 "retained",
@@ -267,5 +243,5 @@ def select_strategy(
     )
 
 
-def _abstain(evidence: RegimeEvidence, reason: str) -> SelectionDecision:
+def _abstain(evidence: RegimeEvidence, reason: SelectionReason) -> SelectionDecision:
     return SelectionDecision("abstain", evidence, None, None, None, None, None, None, reason)

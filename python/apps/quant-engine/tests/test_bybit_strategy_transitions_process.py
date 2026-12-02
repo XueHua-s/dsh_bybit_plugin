@@ -255,13 +255,21 @@ def test_strategy_position_transition_and_durable_leg_receipts(tmp_path: Path, m
             history_item = response.json()["transitions"][0]
             assert history_item["receipt"] == value
             assert history_item["initial"]["targets"][0]["current_exposure"] > 0
+            evidence = client.get("/api/v1/testnet/strategy-executions", params=req, headers=_headers(observe, origin))
+            assert evidence.status_code == 200
+            legs = evidence.json()["legs"]
+            assert legs[0]["command_id"] == value["command_id"] and legs[0]["action"] == "reduce"
+            assert legs[0]["fee_usdt"] is None and legs[0]["side"] == "sell"
             if mode == "reverse":
                 assert value["reverse_entry"]["command_state"] == "filled"
                 reversal = history_item["reversal"]
                 assert reversal["as_of_ms"] >= history_item["initial"]["as_of_ms"]
                 assert reversal["targets"][0]["target_exposure"] < 0
+                assert legs[1]["command_id"] == value["reverse_entry"]["command_id"]
+                assert legs[1]["leg"] == "reverse_entry" and legs[1]["decision_at_ms"] == reversal["as_of_ms"]
             else:
                 assert history_item["reversal"] is None
+                assert len(legs) == 1
             if mode == "restart":
                 assert value["outcome"] == "interrupted" and value["reason"] == "owner_generation_changed"
                 assert value["reverse_entry"]["command_id"] is None

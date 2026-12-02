@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .strategy_regime import Regime
+
 _OPAQUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
 _DIGEST = re.compile(r"^[a-f0-9]{64}$")
 _SYMBOL = re.compile(r"^[A-Z0-9]+(?:[-._][A-Z0-9]+)*$")
@@ -131,7 +133,8 @@ class SelectorEvidence(StrictModel):
             raise ValueError("invalid_evidence_score")
         if len(set(self.supported_regimes)) != len(self.supported_regimes):
             raise ValueError("duplicate_evidence_regime")
-        if any(regime not in {"trend_up", "trend_down", "range", "volatile"} for regime in self.supported_regimes):
+        allowed = {item.value for item in Regime if item.allows_strategy}
+        if any(regime not in allowed for regime in self.supported_regimes):
             raise ValueError("invalid_evidence_regime")
         payload = self.model_dump(mode="json", exclude={"evidence_digest"})
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")

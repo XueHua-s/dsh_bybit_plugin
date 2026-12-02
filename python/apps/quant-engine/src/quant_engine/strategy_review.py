@@ -7,13 +7,18 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from quant_data.research_ledger import StrategyApproval
 
 from .research_candidate_validation import frozen_candidate_settings
-from .research_evaluation import Digest, EvaluationReport, ReviewedStrategy, TestnetSymbol, defaults_digest
+from .research_evaluation import (
+    Digest,
+    EvaluationReport,
+    ReviewedStrategy,
+    ReviewRegimes,
+    TestnetSymbol,
+    defaults_digest,
+)
 from .research_lab_models import CandidateSummary, CandidateValidationSummary
 from .strategy_selector import MAX_EVALUATION_AGE_MS, MIN_OOS_SAMPLE_COUNT
 
-ReviewRegime = Literal["trend_up", "trend_down", "range", "volatile"]
 Confidence = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
-ReviewRegimes = Annotated[list[ReviewRegime], Field(min_length=1, max_length=4)]
 _Time = Annotated[int, Field(gt=0, le=2**53 - 1)]
 
 

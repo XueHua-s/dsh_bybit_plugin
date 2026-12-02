@@ -3,20 +3,20 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import resource
 import sys
 from collections.abc import Callable
-from dataclasses import asdict
 from pathlib import Path
 from time import monotonic, process_time, time_ns
 from typing import Protocol
 
 from quant_data.ledger import CommandLedger
 from quant_data.migrations import revision_is_at_least
+from quant_data.model_evidence_store import ModelEvidenceStore
 from quant_data.native_cancel import NativeCancelStore
 from quant_data.native_entry_control import NativeEntryControl
+from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION, StrategyActivationStore
+from quant_data.native_strategy_selection import STRATEGY_SELECTION_REVISION
 from quant_data.native_strategy_store import NativeStrategyStore
 from quant_data.postgres_owner import OwnerUnavailable
 from quant_data.research_ledger import RESEARCH_REVISION, ResearchLedger, ResearchScope
@@ -26,7 +26,7 @@ from quant_execution.bybit_native_node import create_native_runtime
 from quant_execution.bybit_preflight import ProviderUnavailable
 from sqlalchemy.orm import sessionmaker
 
-from .bybit_database import POSTGRES_TESTNET_REVISION, open_bybit_database
+from .bybit_database import POSTGRES_TESTNET_REVISION, open_bybit_database, open_read_only_research
 from .bybit_entry_gate import BybitEntryGate
 from .bybit_operator_cancel import CancelRuntime, OperatorCancel, OperatorCancelExecution
 from .bybit_operator_exit import OperatorExit, OperatorExitExecution
@@ -44,6 +44,7 @@ from .bybit_profiles import TrustedBybitProfile
 from .bybit_session import BybitSession, BybitSessionUnavailable
 from .bybit_status_server import TestnetStatusBinding, TestnetStatusServer
 from .bybit_stop_drain import BybitStopDrain
+from .bybit_strategy_activation import TestnetStrategyActivation
 from .bybit_strategy_execution import StrategyRuntime, TestnetStrategyExecution, TestnetStrategyRequests
 from .bybit_strategy_grant import StrategyGrant
 from .bybit_strategy_plan import TestnetStrategyPlanner
@@ -82,6 +83,7 @@ async def serve(
     status_binding: TestnetStatusBinding | None = None,
     strategy_policy: TestnetStrategyPolicy | None = None,
     strategy_grant: StrategyGrant | None = None,
+    strategy_feedback_database: Path | str | None = None,
     native_restart_limit: int = DEFAULT_NATIVE_RESTARTS,
 ) -> None:
     """Run until a process signal; database access requires exclusive native ownership."""
@@ -121,7 +123,13 @@ async def serve(
         or operator_order.command.reduce_only
     ):
         raise ValueError("operator order scope invalid")
-    with open_bybit_database(database, exclusive="testnet") as storage:
+    use_feedback = strategy_grant is not None and bool(strategy_grant.adjustments)
+    if strategy_feedback_database is not None and not use_feedback:
+        raise ValueError("strategy feedback requires an adjustment grant")
+    with (
+        open_bybit_database(database, exclusive="testnet") as storage,
+        open_read_only_research((strategy_feedback_database or database) if use_feedback else None) as feedback,
+    ):
         engine = storage.engine
         with engine.connect() as connection:
             if storage.ownership is not None and not revision_is_at_least(connection, POSTGRES_TESTNET_REVISION):
@@ -129,28 +137,43 @@ async def serve(
             if not revision_is_at_least(connection, "0007_native_execution_state"):
                 raise ValueError("native Testnet schema required")
             strategy_schema = revision_is_at_least(connection, "0008_native_strategy_requests")
-            if strategy_grant is not None and not strategy_schema:
-                raise ValueError("native strategy requests schema required")
+            activation_schema = revision_is_at_least(connection, STRATEGY_ACTIVATION_REVISION)
+            selection_schema = revision_is_at_least(connection, STRATEGY_SELECTION_REVISION)
+            if strategy_grant is not None and not selection_schema:
+                raise ValueError("native Testnet strategy selection migration required")
             reversal_schema = revision_is_at_least(connection, "0009_strategy_reversals")
             if strategy_grant is not None and strategy_grant.position_actions == "reverse" and not reversal_schema:
                 raise ValueError("native strategy reversals schema required")
             if strategy_grant is not None and not revision_is_at_least(connection, RESEARCH_REVISION):
                 raise ValueError("native strategy approval schema required")
-        fingerprint = hashlib.sha256(json.dumps(asdict(profile), sort_keys=True).encode()).hexdigest()
         sessions = sessionmaker(engine)
+        research_scope = ResearchScope(session_id, account_ref, profile.profile_ref)
+        research_ledger = ResearchLedger(sessions)
+        policy_at_ms = time_ns() // 1_000_000
         if strategy_policy is not None and (strategy_grant is not None or strategy_policy.has_candidates):
             strategy_policy.require_execution_approvals(
-                ResearchLedger(sessions),
-                ResearchScope(session_id, account_ref, profile.profile_ref),
+                research_ledger,
+                research_scope,
                 () if strategy_grant is None else strategy_grant.symbols,
-                time_ns() // 1_000_000,
+                policy_at_ms,
             )
+        adjustments = (
+            strategy_policy.bind_adjustments(
+                strategy_grant.adjustments,
+                research_ledger,
+                research_scope,
+                ModelEvidenceStore(sessionmaker(feedback)),
+                policy_at_ms,
+            )
+            if feedback is not None and strategy_policy is not None and strategy_grant is not None
+            else None
+        )
         session = BybitSession(
             sessions,
             session_id=session_id,
             account_ref=account_ref,
             profile=profile,
-            config_fingerprint=fingerprint,
+            config_fingerprint=profile.ledger_fingerprint(),
             ownership=storage.ownership,
         )
         session.open()
@@ -171,7 +194,11 @@ async def serve(
             execution = OperatorExitExecution(operator_exit, session, ledger)
         requests = (
             TestnetStrategyRequests(
-                session, ledger, NativeStrategyStore(sessions, session_id, reversals=reversal_schema)
+                session,
+                ledger,
+                NativeStrategyStore(
+                    sessions, session_id, reversals=reversal_schema, selection_history=selection_schema
+                ),
             )
             if status_binding is not None and strategy_schema
             else None
@@ -185,22 +212,46 @@ async def serve(
                 binding = status_binding
 
                 def observe(native: NativeRuntime | None) -> TestnetStatusServer:
+                    active_grant = strategy_grant if restarts == 0 else None
+                    activation = (
+                        TestnetStrategyActivation(
+                            session,
+                            entry_gate,
+                            strategy_policy,
+                            active_grant,
+                            StrategyActivationStore(sessions, session_id),
+                            research_ledger,
+                            research_scope,
+                        )
+                        if activation_schema
+                        and binding.control_socket_path is not None
+                        and active_grant is not None
+                        and strategy_policy is not None
+                        and native is not None
+                        else None
+                    )
                     planner = (
                         None
                         if native is None or strategy_policy is None
-                        else TestnetStrategyPlanner(strategy_policy, provider, native)
+                        else TestnetStrategyPlanner(
+                            strategy_policy,
+                            provider,
+                            native,
+                            focus=None if activation is None else activation.focus,
+                            selected=None if requests is None else requests.store.selections,
+                            adjustments=adjustments if active_grant is not None else None,
+                        )
                     )
                     strategy = None
                     if (
-                        restarts == 0
-                        and strategy_grant is not None
+                        active_grant is not None
                         and strategy_policy is not None
                         and planner is not None
                         and requests is not None
                         and native is not None
                     ):
                         strategy = TestnetStrategyExecution(
-                            strategy_grant,
+                            active_grant,
                             strategy_policy,
                             planner,
                             session,
@@ -223,6 +274,7 @@ async def serve(
                         planner,
                         requests,
                         strategy,
+                        activation=activation,
                         native_restart_count=restarts,
                         read_venue_history=None if history is None else history.read,
                         risk_policy=(
@@ -344,19 +396,17 @@ async def _run_owner(
                 result = session.latest_reconciliation()
             entry = drain.facts(native_symbols, result)
             node = None if native is None else native.health()
+            ready = current_private_stream(health, account.generation) and fresh_reconciliation(
+                result, account.generation
+            )
             strategy_state = (
                 "disabled"
                 if status_server is None
-                else status_server.strategy_readiness(
-                    entry,
-                    node is not None
-                    and node.state == "connected"
-                    and current_private_stream(health, account.generation)
-                    and fresh_reconciliation(result, account.generation),
-                )
+                else status_server.strategy_readiness(entry, node is not None and node.state == "connected" and ready)
             )
             facts: dict[str, object] = {
                 "environment": "testnet",
+                "ready": ready,
                 "protected": account.protected,
                 "entry_control": entry,
                 "strategy_runtime": strategy_state,

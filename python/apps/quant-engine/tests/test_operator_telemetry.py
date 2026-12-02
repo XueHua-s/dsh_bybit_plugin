@@ -131,6 +131,7 @@ def test_market_collects_real_websocket_health_and_http_duration(monkeypatch: py
                 assert (
                     await client.get("/telemetry-input-canary", headers={"X-Canary": "telemetry-header-canary"})
                 ).status_code == 404
+                socket.depth()
                 socket.ticker()
                 await eventually(lambda: engine.latest("BTCUSDT") is not None)
                 assert (await client.get("/api/v1/health")).status_code == 200
@@ -215,17 +216,23 @@ def test_brokered_paper_process_exports_actual_native_order_observation(paper_te
 def test_native_owners_export_real_reconciliation_without_identity(tmp_path: Path) -> None:
     database = _database(tmp_path)
     with receiver() as (port, messages), _process(database, "--telemetry-port", str(port)) as process:
-        _until_recovered(process)
+        assert _until_recovered(process)[-1]["ready"] is True
         with _drain_until_shutdown(process):
-            receipt = await_metrics(messages, lambda facts: gauge(facts, "websocket.reconnects") == 1)
+            receipt = await_metrics(
+                messages,
+                lambda facts: (
+                    gauge(facts, "websocket.reconnects") == 1 and gauge(facts, "reconciliation.complete") == 1
+                ),
+            )
             metrics = receipt.metrics()
-            assert gauge(metrics, "reconciliation.complete") == 1
+            assert gauge(metrics, "runtime.ready") == 1
             assert gauge(metrics, "runtime.protected") == 1
             assert counts(metrics, "orders.responses") == {"not_rejected": 0, "rejected": 0}
             assert "orders.rejection.rate" not in metrics
             if b"owner-fixture-session" in receipt.body:
                 raise AssertionError("Testnet session was exported")
         assert process.returncode == 0
+        await_metrics(messages, lambda facts: gauge(facts, "runtime.ready") == 0 and "websocket.healthy" not in facts)
 
     mainnet_path = tmp_path / "mainnet-telemetry.sqlite"
     _mainnet_database(mainnet_path)
@@ -234,6 +241,7 @@ def test_native_owners_export_real_reconciliation_without_identity(tmp_path: Pat
         with _drain_until_shutdown(process):
             receipt = await_metrics(messages, lambda facts: gauge(facts, "reconciliation.complete") == 1)
             metrics = receipt.metrics()
+            assert gauge(metrics, "runtime.ready") == 1
             assert gauge(metrics, "runtime.protected") == 1
             assert metrics["bybit.read.duration"].histogram.data_points[0].count > 0
             if b"fixture-mainnet-session" in receipt.body:

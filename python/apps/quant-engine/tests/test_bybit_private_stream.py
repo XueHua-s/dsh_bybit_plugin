@@ -7,6 +7,8 @@ import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
+from http import HTTPStatus
+from itertools import pairwise
 from pathlib import Path
 from threading import Event
 from time import time_ns
@@ -17,6 +19,7 @@ from alembic.config import Config
 from quant_data.commands import CommandState, Environment, OrderCommand, OrderType, RiskCode, Side
 from quant_data.ledger import CommandLedger
 from quant_data.reconciliation_store import ReconciliationEvidence
+from quant_engine import bybit_private_stream
 from quant_engine.bybit_private_stream import BybitPrivateStream
 from quant_engine.bybit_profiles import TrustedBybitProfile
 from quant_engine.bybit_session import BybitSession, BybitSessionUnavailable
@@ -24,6 +27,8 @@ from quant_engine.market_data import WebSocketConnection
 from quant_execution.bybit_http_provider import BybitCredential, BybitReadOnlyProvider
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
+from websockets.asyncio.server import ServerConnection, serve
+from websockets.http11 import Request, Response
 
 _ROOT = Path(__file__).resolve().parents[3] / "packages" / "quant-data"
 _SECRET = b"fixture-private-stream-signing-data"
@@ -292,6 +297,95 @@ def test_private_stream_faults_revoke_health_and_preserve_protection(tmp_path: P
                 assert sockets[0].subscribed == []
             else:
                 assert stream.health().generation == 2
+        finally:
+            await stream.close()
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("status", [HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.FORBIDDEN])
+def test_private_websocket_upgrade_honors_rate_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: HTTPStatus
+) -> None:
+    session, _, engine = _session(tmp_path)
+
+    async def scenario() -> None:
+        attempts: list[float] = []
+        clock = asyncio.get_running_loop().time
+
+        def reject_first(socket: ServerConnection, request: Request) -> Response | None:
+            assert request.path == "/v5/private"
+            attempts.append(clock())
+            if len(attempts) != 1:
+                return None
+            body = "Access too frequent" if status == HTTPStatus.FORBIDDEN else "Limited"
+            reply = socket.respond(status, body)
+            reply.headers["Retry-After"] = "1"
+            return reply
+
+        async def authenticate(socket: ServerConnection) -> None:
+            assert json.loads(await socket.recv())["op"] == "auth"
+            await socket.send(json.dumps({"op": "auth", "success": True}))
+            assert json.loads(await socket.recv())["op"] == "subscribe"
+            await socket.send(json.dumps({"op": "subscribe", "success": True}))
+            await socket.wait_closed()
+
+        async with serve(authenticate, "127.0.0.1", 0, process_request=reject_first) as server:
+            port = next(iter(server.sockets)).getsockname()[1]
+            monkeypatch.setitem(bybit_private_stream._ENDPOINTS, "testnet", f"ws://127.0.0.1:{port}/v5/private")
+            stream = BybitPrivateStream(session, _provider(), retry_seconds=0.02)
+            await stream.start()
+            try:
+                await _until(lambda: stream.health().reconnects == 1)
+                assert stream.health().reason == "private_stream_rate_limited"
+                assert not stream.health().healthy
+                assert session.status().protected
+                if status == HTTPStatus.FORBIDDEN:
+                    await asyncio.sleep(0.1)
+                    assert len(attempts) == 1
+                else:
+                    await _until(lambda: stream.health().healthy)
+                    assert len(attempts) == 2
+                    assert attempts[1] - attempts[0] >= 1
+                    assert stream.health().reason is None
+                    assert session.status().protected
+            finally:
+                await asyncio.wait_for(stream.close(), 1)
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        engine.dispose()
+
+
+def test_private_websocket_flaps_keep_exponential_backoff(tmp_path: Path) -> None:
+    session, _, engine = _session(tmp_path)
+
+    class FlappingSocket(_Socket):
+        async def send(self, data: str) -> None:
+            await super().send(data)
+            if json.loads(data)["op"] == "subscribe":
+                await self.close()
+
+    async def scenario() -> None:
+        started: list[float] = []
+
+        async def connect(_: str) -> WebSocketConnection:
+            started.append(asyncio.get_running_loop().time())
+            return FlappingSocket()
+
+        stream = BybitPrivateStream(session, _provider(), connector=connect, retry_seconds=0.05)
+        await stream.start()
+        try:
+            await _until(lambda: len(started) >= 4)
+            gaps = [second - first for first, second in pairwise(started)]
+            assert gaps[0] >= 0.05
+            assert gaps[1] >= 0.1
+            assert gaps[2] >= 0.2
+            assert session.status().protected
         finally:
             await stream.close()
 

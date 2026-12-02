@@ -111,6 +111,50 @@ def test_native_reports_survive_restart_and_scope_changed_costs(
         assert connection.scalar(text(f"SELECT COUNT(*) FROM {_TABLE}")) == 4
 
 
+def test_recorded_comparison_replays_by_id_without_the_original_configuration(
+    venue_storage: tuple[Path | str, Engine], tmp_path: Path
+) -> None:
+    target, _ = venue_storage
+    candles = tmp_path / "comparison.json"
+    candles.write_text(json.dumps(candle_input()))
+    datasets = load_strategy_datasets([candles])
+    version = datasets[0][1].dataset_version
+    request = _request(version, "sma_cross", "ts_momentum")
+    path = "/api/v1/backtests"
+    with closing(market_client(create_test_app(("BTCUSDT",), strategy_datasets=datasets))) as no_store:
+        assert no_store.post(path, json=request).status_code == 503
+
+    original = ResearchArtifactStore(target)
+    try:
+        app = create_test_app(("BTCUSDT",), strategy_datasets=datasets, research_artifacts=original)
+        with closing(market_client(app)) as client:
+            assert client.post(path, json=request, headers={"Authorization": ""}).status_code == 401
+            assert client.post(path, content=b"x" * 8193).status_code == 413
+            first = client.post(path, json=request)
+            assert first.status_code == 200
+            receipt = first.json()
+            lookup = f"{path}/{receipt['id']}"
+            assert client.post(path, json=request).json() == receipt
+            assert client.get(lookup).json() == receipt
+            assert client.get(f"{path}/" + "a" * 64).status_code == 404
+            assert client.get(f"{path}/untrusted-input").json() == {"detail": "invalid_request"}
+            performance = client.get(
+                "/api/v1/performance",
+                params={"dataset_version": version, "strategy_id": "sma_cross", "version": "0.1.0"},
+            )
+            assert performance.status_code == 200
+            assert performance.json()["replays"] == receipt["study"]["replays"][:1]
+    finally:
+        original.close()
+
+    restarted = ResearchArtifactStore(target)
+    try:
+        with closing(market_client(create_test_app(("BTCUSDT",), research_artifacts=restarted))) as client:
+            assert client.get(lookup).json() == receipt
+    finally:
+        restarted.close()
+
+
 def test_result_store_fences_duplicate_and_conflicting_comparisons(venue_storage: tuple[Path | str, Engine]) -> None:
     target, engine = venue_storage
     first, second = ResearchArtifactStore(target), ResearchArtifactStore(target)

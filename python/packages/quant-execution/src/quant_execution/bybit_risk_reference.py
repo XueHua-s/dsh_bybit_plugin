@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import pairwise
@@ -18,6 +19,12 @@ MARK_HOUR_MS = 3_600_000
 MARK_CANDLE_COUNT = 49
 _SYMBOL = re.compile(r"[A-Z0-9]{1,24}USDT\Z")
 _NUMBER = re.compile(r"[0-9]{1,24}(?:\.[0-9]{1,18})?\Z")
+_OUTSIDE_SCOPES = (
+    {"category": "linear", "settleCoin": "USDC"},
+    {"category": "inverse"},
+    {"category": "option"},
+    {"category": "spot"},
+)
 
 
 @dataclass(frozen=True)
@@ -100,10 +107,8 @@ def collect_risk_reference(
     ):
         raise ProviderUnavailable("demo_fee_ceiling_invalid")
     require_cross_account(read)
-    verify_other_exposure(read)
 
-    references = []
-    for symbol in sorted(symbols):
+    def reference(symbol: str) -> SymbolRiskReference:
         scope = {"category": "linear", "symbol": symbol}
         leverage = tuple(report_rows(read, "/v5/position/list", scope))
         if (
@@ -119,8 +124,15 @@ def collect_risk_reference(
         taker_fee = _taker_fee(read, scope) if demo_fee_ceiling is None else demo_fee_ceiling
         tiers = _tiers(read, scope)
         closes = _mark_closes(read, scope, observed_at_ms) if len(symbols) > 1 else ()
-        references.append(SymbolRiskReference(symbol, venue_leverage, taker_fee, tiers, closes))
-    return CrossRiskReference(profile, observed_at_ms, tuple(references))
+        return SymbolRiskReference(symbol, venue_leverage, taker_fee, tiers, closes)
+
+    # Disjoint scopes share the signed reader's deadline and rate limits.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        exposure_checks = [pool.submit(_verify_exposure_scope, read, scope) for scope in _OUTSIDE_SCOPES]
+        references = pool.map(reference, sorted(symbols))
+        for check in exposure_checks:
+            check.result()
+        return CrossRiskReference(profile, observed_at_ms, tuple(references))
 
 
 def collect_position_exit_fee(read: ReadResult, symbol: str) -> Decimal:
@@ -152,14 +164,17 @@ def _taker_fee(read: ReadResult, scope: dict[str, str]) -> Decimal:
 
 
 def verify_other_exposure(read: ReadResult) -> None:
-    outside_linear = {"category": "linear", "settleCoin": "USDC"}
-    derivative_scopes = (outside_linear, {"category": "inverse"}, {"category": "option"})
-    for scope in derivative_scopes:
-        if any(_amount(row.get("size")) != 0 for row in report_rows(read, "/v5/position/list", scope)):
-            raise ProviderUnavailable("risk_reference_unsupported_position")
-    for scope in (*derivative_scopes, {"category": "spot"}):
-        if next(report_rows(read, "/v5/order/realtime", {**scope, "openOnly": "0"}), None) is not None:
-            raise ProviderUnavailable("risk_reference_unsupported_open_order")
+    for scope in _OUTSIDE_SCOPES:
+        _verify_exposure_scope(read, scope)
+
+
+def _verify_exposure_scope(read: ReadResult, scope: Mapping[str, str]) -> None:
+    if scope["category"] != "spot" and any(
+        _amount(row.get("size")) != 0 for row in report_rows(read, "/v5/position/list", scope)
+    ):
+        raise ProviderUnavailable("risk_reference_unsupported_position")
+    if next(report_rows(read, "/v5/order/realtime", {**scope, "openOnly": "0"}), None) is not None:
+        raise ProviderUnavailable("risk_reference_unsupported_open_order")
 
 
 def _tiers(read: ReadResult, scope: dict[str, str]) -> tuple[RiskTier, ...]:

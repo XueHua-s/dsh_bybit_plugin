@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import hmac
 import json
-import logging
 from dataclasses import dataclass
 from time import time_ns
 from typing import cast
@@ -15,9 +14,11 @@ from quant_data.reconciliation_events import NativeEventEvidence
 from quant_data.reconciliation_store import ReconciliationRecord
 from quant_execution.bybit_http_provider import BybitReconciliationReader
 from quant_execution.bybit_report_reader import execution_report, order_report
-from websockets.asyncio.client import connect
 
 from .bybit_session import BybitAccountSession, BybitSessionUnavailable
+from .bybit_websocket import PRIVATE_MESSAGE_LIMIT as _MAX_FRAME
+from .bybit_websocket import BybitWebSocketRateLimited as _PrivateHandshakeLimited
+from .bybit_websocket import connect_bybit_websocket
 from .market_data import Connector, WebSocketConnection
 
 _ENDPOINTS = {
@@ -25,31 +26,11 @@ _ENDPOINTS = {
     "testnet": "wss://stream-testnet.bybit.com/v5/private",
     "mainnet": "wss://stream.bybit.com/v5/private",
 }
-_MAX_FRAME = 256 * 1024
 _TOPICS = ("order.linear", "execution.linear")
 
 
-class _DirectConnect(connect):
-    def process_redirect(self, exc: Exception) -> Exception:
-        return ConnectionError("private_redirect_denied")
-
-
 async def _connect(url: str) -> WebSocketConnection:
-    if url not in _ENDPOINTS.values():
-        raise ConnectionError("private_endpoint_denied")
-    # The WebSocket client's wire logger can include authentication frames.
-    silent = logging.Logger("bybit.private.wire")  # noqa: LOG001 - keep auth frames outside application logging
-    silent.disabled = True
-    return await _DirectConnect(
-        url,
-        proxy=None,
-        open_timeout=5,
-        close_timeout=2,
-        max_size=_MAX_FRAME,
-        max_queue=16,
-        ping_interval=None,
-        logger=silent,
-    )
+    return await connect_bybit_websocket(url, _ENDPOINTS.values(), mode="private")
 
 
 @dataclass(frozen=True)
@@ -93,14 +74,14 @@ class BybitPrivateStream:
         self._operation = asyncio.Lock()
         self._events: list[NativeEventEvidence] = []
         self._generation: int | None = None
-        self._healthy = False
+        self._healthy_since: float | None = None
         self._reconnects = 0
         self._reason: str | None = None
 
     def health(self) -> PrivateStreamHealth:
         return PrivateStreamHealth(
             self._generation,
-            self._healthy and not self._stop.is_set(),
+            self._healthy_since is not None and not self._stop.is_set(),
             len(self._events),
             self._reconnects,
             self._reason,
@@ -125,7 +106,7 @@ class BybitPrivateStream:
         """Forward one coherent private buffer and use the existing signed REST join."""
         async with self._operation:
             generation = self._generation
-            if not self._healthy or self._stop.is_set() or generation is None:
+            if self._healthy_since is None or self._stop.is_set() or generation is None:
                 raise BybitSessionUnavailable("private_stream_unavailable")
             events = tuple(self._events)
             try:
@@ -148,24 +129,31 @@ class BybitPrivateStream:
 
     def _current(self, generation: int, events: tuple[NativeEventEvidence, ...]) -> bool:
         return (
-            self._healthy
+            self._healthy_since is not None
             and not self._stop.is_set()
             and generation == self._generation
             and tuple(self._events) == events
         )
 
     async def _run(self) -> None:
+        clock = asyncio.get_running_loop().time
         delay = self._retry
         while not self._stop.is_set():
+            cooldown = 0.0
             try:
                 await self._connection()
+            except _PrivateHandshakeLimited as exc:
+                self._reason = "private_stream_rate_limited"
+                cooldown = exc.delay_seconds
             except Exception:  # noqa: BLE001 - never surface raw socket or auth errors
                 self._reason = "private_stream_interrupted"
             finally:
-                was_healthy = self._healthy
-                self._healthy = False
+                healthy_since = self._healthy_since
+                self._healthy_since = None
                 self._events.clear()
-                if was_healthy:
+                if healthy_since is not None:
+                    if clock() - healthy_since >= self._heartbeat:
+                        delay = self._retry
                     try:
                         restarted = await asyncio.to_thread(self._session.begin_generation)
                         self._generation = restarted.generation
@@ -178,10 +166,8 @@ class BybitPrivateStream:
             if self._stop.is_set():
                 return
             self._reconnects += 1
-            if was_healthy:
-                delay = self._retry
             try:
-                await asyncio.wait_for(self._stop.wait(), delay)
+                await asyncio.wait_for(self._stop.wait(), max(delay, cooldown))
             except TimeoutError:
                 delay = min(delay * 2, 30)
 
@@ -200,7 +186,7 @@ class BybitPrivateStream:
         await self._ack(socket, "auth")
         await self._send(socket, {"op": "subscribe", "args": list(_TOPICS)})
         await self._ack(socket, "subscribe")
-        self._healthy = True
+        self._healthy_since = asyncio.get_running_loop().time()
         self._reason = None
         await self._listen(socket)
 

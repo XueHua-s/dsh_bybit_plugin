@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from time import monotonic
 from typing import TYPE_CHECKING
 
+from quant_execution.bybit_read_limits import BybitReadRateLimited
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 if TYPE_CHECKING:
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from quant_execution.bybit_read_transport import ReadTransport
 
     from .monitoring import HealthMonitor
-    from .operator_telemetry import RuntimeTelemetry
+    from .operator_telemetry import RuntimeTelemetry, VenueReadOutcome
 
 
 class MeasureHttp:
@@ -50,13 +51,16 @@ class MeasureVenueReads:
 
     def get(self, url: str, query: str, headers: Mapping[str, str], timeout_seconds: float) -> bytes:
         started = monotonic()
-        completed = False
+        outcome: VenueReadOutcome = "transport_failed"
         try:
             body = self._transport.get(url, query, headers, timeout_seconds)
-            completed = True
+            outcome = "transport_completed"
             return body
+        except BybitReadRateLimited as error:
+            outcome = error.outcome
+            raise
         finally:
-            self._telemetry.observe_venue_read(monotonic() - started, completed)
+            self._telemetry.observe_venue_read(monotonic() - started, outcome)
 
 
 async def sample_market_health(telemetry: RuntimeTelemetry, monitor: HealthMonitor) -> None:

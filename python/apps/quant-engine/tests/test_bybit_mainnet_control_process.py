@@ -155,8 +155,16 @@ def test_mainnet_control_activation_order_revoke_and_restart(
                 "approval_ref": hashlib.sha256((str(prepare["request_id"]) + digest).encode()).hexdigest(),
             }
             assert post("activation/confirm", {**confirm, "preview_digest": "0" * 64}, control).status_code == 409
-            grant = post("activation/confirm", confirm, control)
+            authorize_live = "/api/v1/trading/authorize-live"
+            assert client.post(authorize_live, json=confirm).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers=observe).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers=dispatch).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers={**control, "Origin": origin}).status_code == 403
+            unprepared = {**confirm, "request_id": "unprepared-approval"}
+            assert client.post(authorize_live, json=unprepared, headers=control).status_code == 409
+            grant = client.post(authorize_live, json=confirm, headers=control)
             assert grant.status_code == 200
+            assert post("activation/confirm", confirm, control).json() == grant.json()
             _eventually(lambda: status()["order_submission_allowed"] is True)
             book = client.get(f"{_BASE}/book", headers=observe).json()
             assert book["protected"] is False and book["reconciliation_complete"] is True
@@ -183,6 +191,7 @@ def test_mainnet_control_activation_order_revoke_and_restart(
             assert risk["protected"] is True
             assert post("orders", {**order, "request_id": "blocked-after-stop"}, dispatch).status_code == 409
             assert post("activation/confirm", confirm, control).status_code == 409
+            assert client.post(authorize_live, json=confirm, headers=control).status_code == 409
             assert status()["order_submission_allowed"] is False
             replay = post("orders", order, dispatch).json()
             assert replay["outcome"] == "existing" and replay["client_order_id"] == order_id

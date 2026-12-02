@@ -18,6 +18,7 @@ from pydantic import Field, field_validator, model_validator
 from quant_data.research_artifacts import ResearchArtifactStore
 from quant_strategies import Bar, Market, MarketSnapshot
 
+from .instrument_catalog import InstrumentCatalog, instrument_catalog_router
 from .local_capability import LocalCapabilityBroker
 from .local_http_auth import authorize_local_capability
 from .market_instrument_api import InstrumentMetadata, instrument_metadata_router
@@ -29,7 +30,15 @@ from .research_backtest_results import BacktestResults
 from .research_history import HistoricalInput
 from .research_lab_api import LAB_POST_PATHS, ResearchLab, research_lab_router
 from .research_lab_model import ResearchModelLedger
-from .research_strategy_api import STRATEGY_BACKTEST_PATH, EventDataset, StrategyResearch, strategy_research_router
+from .research_pair_datasets import PairDataset
+from .research_scheduled_review import ScheduledResearchPin
+from .research_strategy_api import (
+    RECORDED_BACKTEST_PATH,
+    STRATEGY_BACKTEST_PATH,
+    EventDataset,
+    StrategyResearch,
+    strategy_research_router,
+)
 from .research_strategy_models import StrategyDataset
 from .service import EngineService
 from .strategy_evidence import evaluate_strategy_families
@@ -189,9 +198,12 @@ def create_app(
     stale_after: float = 30.0,
     strategy_datasets: tuple[tuple[HistoricalInput, StrategyDataset], ...] = (),
     venue_datasets: tuple[EventDataset, ...] = (),
+    pair_datasets: tuple[PairDataset, ...] = (),
     instrument_metadata: InstrumentMetadata | None = None,
+    instrument_catalog: InstrumentCatalog | None = None,
     research_artifacts: ResearchArtifactStore | None = None,
     model_ledger: ResearchModelLedger | None = None,
+    review_schedules: tuple[ScheduledResearchPin, ...] = (),
     telemetry: RuntimeTelemetry | None = None,
 ) -> FastAPI:
     """Create a local observation API whose lifespan owns exactly one service."""
@@ -202,8 +214,12 @@ def create_app(
     if engine.symbols != symbols:
         raise ValueError("service symbols must match configured symbols")
     monitor = HealthMonitor(engine, stale_after)
-    strategies = StrategyResearch(strategy_datasets, venue_datasets, BacktestResults(research_artifacts))
-    lab = ResearchLab(strategies, research_artifacts, model_ledger)
+    strategies = StrategyResearch(
+        strategy_datasets, venue_datasets, BacktestResults(research_artifacts), pair_datasets=pair_datasets
+    )
+    if any(pin.symbol not in symbols for pin in review_schedules):
+        raise ValueError("research_review_symbol_not_configured")
+    lab = ResearchLab(strategies, research_artifacts, model_ledger, review_schedules)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -249,9 +265,10 @@ def create_app(
 
     app.include_router(market_stream_router(engine, monitor))
     app.include_router(instrument_metadata_router(symbols, instrument_metadata))
+    app.include_router(instrument_catalog_router(instrument_catalog))
     app.include_router(strategy_research_router(strategies))
     app.include_router(research_lab_router(lab))
-    body_limits: dict[str, int] = dict.fromkeys((STRATEGY_BACKTEST_PATH, *LAB_POST_PATHS), 8192)
+    body_limits: dict[str, int] = dict.fromkeys((STRATEGY_BACKTEST_PATH, RECORDED_BACKTEST_PATH, *LAB_POST_PATHS), 8192)
     body_limits["/api/v1/research/strategy-evidence"] = MAX_RESEARCH_BODY_BYTES
 
     # Bound the actual ASGI bytes, including chunked requests, before Pydantic

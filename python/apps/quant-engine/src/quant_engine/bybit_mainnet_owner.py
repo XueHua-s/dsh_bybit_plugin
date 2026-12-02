@@ -257,6 +257,7 @@ async def _observe(
             operations=controller,
             read_risk=read_risk,
             read_venue_history=read_venue_history,
+            read_events=session.trading_events,
         )
     )
     try:

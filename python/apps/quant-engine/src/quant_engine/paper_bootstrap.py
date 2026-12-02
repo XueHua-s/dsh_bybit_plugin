@@ -38,11 +38,12 @@ def main() -> None:
         # The deployed paper process owns one immutable, credential-free bundle.
         # No fixture file, network feed, or model input is accepted at startup.
         fixture_registry = BuiltinPaperMarket(config)
+        host = str(ipaddress.ip_address(args.host))
+        origin_host = f"[{host}]" if ":" in host else host
+        authority = f"{origin_host}:{args.port}"
         if args.capability_socket is not None:
-            host = str(ipaddress.ip_address(args.host))
-            origin_host = f"[{host}]" if ":" in host else host
             capability = Capability(secrets.token_urlsafe(48).encode("ascii"), args.session)
-            broker = PaperCapabilityBroker(args.capability_socket, capability, f"http://{origin_host}:{args.port}")
+            broker = PaperCapabilityBroker(args.capability_socket, capability, f"http://{authority}")
             # Reserve the endpoint before admission/broker publication; never probe then rebind.
             with (
                 socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_STREAM) as listener,
@@ -52,7 +53,12 @@ def main() -> None:
                 listener.listen(128)
                 listener.setblocking(False)
                 app = create_paper_app(
-                    config, capability, broker=broker, fixture_registry=fixture_registry, telemetry=telemetry
+                    config,
+                    capability,
+                    broker=broker,
+                    fixture_registry=fixture_registry,
+                    telemetry=telemetry,
+                    authority=authority,
                 )
                 server = uvicorn.Server(
                     uvicorn.Config(app, access_log=False, log_level="critical", timeout_graceful_shutdown=10)
@@ -65,7 +71,9 @@ def main() -> None:
     except (ValueError, OSError):
         parser.error("private_capability_or_paper_configuration_unavailable")
     with runtime_telemetry(args.telemetry_port, "internal_paper", order_scope=order_scope) as telemetry:
-        app = create_paper_app(config, capability, fixture_registry=fixture_registry, telemetry=telemetry)
+        app = create_paper_app(
+            config, capability, fixture_registry=fixture_registry, telemetry=telemetry, authority=authority
+        )
         uvicorn.run(
             app, host=args.host, port=args.port, access_log=False, log_level="critical", timeout_graceful_shutdown=10
         )

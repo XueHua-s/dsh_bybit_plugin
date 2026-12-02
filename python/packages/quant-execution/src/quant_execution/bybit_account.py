@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from msgspec.structs import replace
 from nautilus_trader.adapters.bybit.config import (
     BybitDataClientConfig,
     BybitExecClientConfig,
@@ -92,7 +93,8 @@ def build_testnet_linear_configs(
 
     if not isinstance(binding, BybitAccountBinding) or not isinstance(credentials, BybitCredentialMaterial):
         raise TypeError("trusted account binding and credential material are required")
-    return _linear_configs(BybitEnvironment.TESTNET, credentials)
+    configs = _linear_configs(BybitEnvironment.TESTNET, credentials)
+    return NativeBybitConfigs(replace(configs.data, api_key="", api_secret=""), configs.execution)
 
 
 def build_mainnet_linear_configs(binding: ProfileBinding, credentials: BybitCredentialMaterial) -> NativeBybitConfigs:

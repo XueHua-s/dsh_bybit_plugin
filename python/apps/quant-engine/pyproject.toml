@@ -16,6 +16,7 @@ dependencies = [
   "psutil>=6,<8",
   "duckdb==2.0.1",
   "pyarrow>=26.0.1,<27",
+  "pandas>=3.0.3,<4",
   "opentelemetry-api==1.45.2",
   "opentelemetry-sdk==1.45.2",
   "opentelemetry-exporter-otlp-proto-common==1.45.2",
@@ -32,6 +33,8 @@ quant-engine-bybit-owner = "quant_engine.bybit_operator_launcher:main"
 quant-engine-mainnet-preflight = "quant_engine.bybit_mainnet_bootstrap:main"
 quant-engine-mainnet-owner = "quant_engine.bybit_mainnet_owner:main"
 quant-engine-research = "quant_engine.research_cli:main"
+quant-engine-margin-replay = "quant_engine.research_margin_cli:main"
+quant-engine-rl-study = "quant_engine.research_rl_cli:main"
 quant-engine-openapi = "quant_engine.bootstrap:export_openapi"
 
 [build-system]

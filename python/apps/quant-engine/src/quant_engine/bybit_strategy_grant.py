@@ -3,15 +3,18 @@
 import json
 from dataclasses import asdict, dataclass
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
+from pydantic import Field, TypeAdapter
 from quant_data.commands import fingerprint, identifier
 from quant_risk.models import RiskPolicy
 
 from .bybit_operator_frame import parse_operator_frame
 from .bybit_operator_order import parse_entry_risk_policy
+from .bybit_strategy_adjustment import StrategyAdjustmentRule
 
 type PositionActions = Literal["increase_only", "rebalance", "reverse"]
+_ADJUSTMENTS = TypeAdapter(Annotated[list[StrategyAdjustmentRule], Field(max_length=32)])
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +26,7 @@ class StrategyGrant:
     max_attempts: int
     risk_policy: RiskPolicy
     position_actions: PositionActions = "increase_only"
+    adjustments: tuple[StrategyAdjustmentRule, ...] = ()
 
     @classmethod
     def parse(
@@ -34,7 +38,7 @@ class StrategyGrant:
             session_id=session_id,
             account_ref=account_ref,
             profile_ref=profile_ref,
-            optional=frozenset({"position_actions"}),
+            optional=frozenset({"position_actions", "adjustments"}),
         )
         grant_id, symbols, revision, attempts = (
             data["grant_id"],
@@ -60,10 +64,31 @@ class StrategyGrant:
             raise ValueError("strategy_grant_position_actions")
         if policy.max_order_notional * attempts * (2 if mode == "reverse" else 1) > Decimal(24):
             raise ValueError("strategy_grant_budget_exceeded")
-        return cls(identifier(grant_id, "grant_id"), tuple(sorted(symbols)), revision, expires, attempts, policy, mode)
+        adjustments = sorted(
+            _ADJUSTMENTS.validate_python(data.get("adjustments", []), strict=True),
+            key=lambda row: (row.symbol, row.strategy_id),
+        )
+        if any(rule.symbol not in symbols for rule in adjustments) or len(
+            {(rule.symbol, rule.strategy_id) for rule in adjustments}
+        ) != len(adjustments):
+            raise ValueError("strategy_grant_adjustment_scope_invalid")
+        return cls(
+            identifier(grant_id, "grant_id"),
+            tuple(sorted(symbols)),
+            revision,
+            expires,
+            attempts,
+            policy,
+            mode,
+            tuple(adjustments),
+        )
 
     def digest(self) -> str:
         fields = asdict(self)
         if self.position_actions == "increase_only":
             del fields["position_actions"]
+        if self.adjustments:
+            fields["adjustments"] = [rule.model_dump(mode="json", exclude_none=True) for rule in self.adjustments]
+        else:
+            del fields["adjustments"]
         return fingerprint(json.dumps(fields, default=str, sort_keys=True, separators=(",", ":")))

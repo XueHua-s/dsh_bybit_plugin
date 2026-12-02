@@ -12,6 +12,7 @@ from quant_execution.bybit_klines import HOUR_MS, LINEAR_USDT, WINDOW
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 from quant_strategies.metadata import Market
 
+from .strategy_regime import ReviewRegime
 from .strategy_selector import MAX_EVALUATION_AGE_MS, MIN_OOS_SAMPLE_COUNT
 
 TestnetSymbol = Annotated[str, Field(pattern=LINEAR_USDT)]
@@ -22,7 +23,7 @@ _Fraction = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 _Score = Annotated[float, Field(ge=-100, le=100, allow_inf_nan=False)]
 _BasisPoints = Annotated[float, Field(ge=0, le=10_000, allow_inf_nan=False)]
 _Observations = Annotated[int, Field(ge=1, le=1_000_000)]
-_Regime = Literal["trend_up", "trend_down", "range", "volatile"]
+ReviewRegimes = Annotated[list[ReviewRegime], Field(min_length=1, max_length=6)]
 
 
 class _Evidence(BaseModel):
@@ -43,7 +44,7 @@ class ReviewedStrategy(_Evidence):
     confidence: _Fraction
     expected_cost_bps: _BasisPoints
     out_of_sample_samples: Annotated[int, Field(ge=MIN_OOS_SAMPLE_COUNT, le=1_000_000)]
-    regimes: Annotated[list[_Regime], Field(min_length=1, max_length=4)]
+    regimes: ReviewRegimes
     candidate_sha256: Digest | None = None
 
 
@@ -78,7 +79,7 @@ class _OosReceipt(_WindowReceipt):
     score: _Score
     confidence: _Fraction
     expected_cost_bps: _BasisPoints
-    regimes: Annotated[list[_Regime], Field(min_length=1, max_length=4)]
+    regimes: ReviewRegimes
 
 
 class _FoldReceipt(_WindowReceipt):

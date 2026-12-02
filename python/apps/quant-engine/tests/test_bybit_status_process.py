@@ -80,6 +80,8 @@ def _check_observer(database: Path, endpoint: Path, origin: str, session: str, c
     assert snapshot["capture_time_ms"] >= snapshot["valuation_time_ms"] > 0
     assert snapshot["account_equity_usd"] == snapshot["ledger_balance_usdt"] == "100"
     assert snapshot["realized_pnl_usdt"] == "-0.125" and snapshot["unrealized_pnl_usdt"] == "0"
+    assert client.get("/api/v1/account", headers=headers).json()["balances"]["account_equity_usd"] == "100"
+    assert client.get("/api/v1/events", headers=headers).json()["status"]["ready"] is True
     assert len(snapshot["recent_fills"]) == 1
     fill = snapshot["recent_fills"][0]
     assert fill["symbol"] == "BTCUSDT" and fill["quantity"] == "0.001" and fill["side"] == "buy"
@@ -171,6 +173,7 @@ def _check_control(
     payload = {"environment": "testnet", "session_id": session, "action": "freeze", "request_id": "http-freeze"}
     assert client.post(action_path, json=payload, headers=observing).status_code == 401
     assert client.get("/api/v1/testnet/status", headers=controlling).status_code == 401
+    assert client.get("/api/v1/events", headers=controlling).status_code == 401
     assert client.post(action_path, json=payload, headers={**controlling, "Origin": origin}).status_code == 403
     assert client.post(action_path, json={**payload, "session_id": "elsewhere"}, headers=controlling).status_code == 403
     assert client.post(action_path, json={**payload, "action": "open"}, headers=controlling).status_code == 422

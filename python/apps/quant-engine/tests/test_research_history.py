@@ -185,10 +185,11 @@ def test_strategy_tool_api_replays_same_archive_for_each_exact_version(tmp_path:
     archive.write_text(json.dumps(_input()), encoding="utf-8")
     client = market_client(create_test_app(("BTCUSDT",), strategy_datasets=load_strategy_datasets([archive])))
     catalog = client.get("/api/v1/research/strategies")
+    assert client.get("/api/v1/strategies").json() == catalog.json()
     assert catalog.status_code == 200
     data = catalog.json()["datasets"][0]
     assert data["source"] == "offline_fixture"
-    assert len(catalog.json()["strategies"]) == 26
+    assert len(catalog.json()["strategies"]) == 27
     details = client.get("/api/v1/research/strategies/sma_cross/0.1.0")
     assert details.status_code == 200
     detail = details.json()

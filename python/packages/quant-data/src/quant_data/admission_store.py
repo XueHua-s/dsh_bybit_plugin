@@ -41,6 +41,7 @@ from quant_data.commands import (
 from quant_data.ledger import _event, _record, _required, _same_command, _transition_in_session
 from quant_data.models import ExecutionCommand
 from quant_data.paper_equity import PaperEquityReference, equity_reference, record_equity, seed_equity
+from quant_data.trading_event_read import TradingJournalPage, paper_event_page
 from quant_data.write_transaction import serialized_write
 
 if TYPE_CHECKING:
@@ -160,6 +161,11 @@ class AdmissionStore:
     def snapshot(self, session_id: str, owner_id: str) -> SessionSnapshot:
         with self._sessions() as session:
             return snapshot_row(session, owned(session, session_id, owner_id))
+
+    def trading_events(self, session_id: str, owner_id: str, after: int | None) -> TradingJournalPage:
+        with self._sessions() as session:
+            owned(session, session_id, owner_id)
+            return paper_event_page(session, session_id, after)
 
     def risk_evidence(
         self, snapshot: SessionSnapshot

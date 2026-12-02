@@ -4,6 +4,7 @@ import hashlib
 import hmac
 from collections.abc import Mapping
 from decimal import Decimal
+from threading import Barrier
 from urllib.parse import parse_qs
 
 import pytest
@@ -96,6 +97,21 @@ def test_signed_reference_bounds_tiers_account_scope_and_closed_hours() -> None:
     signature = hmac.new(API_SECRET, f"{NOW}{API_KEY}5000".encode(), hashlib.sha256).hexdigest()
     assert margin.headers["X-BAPI-SIGN"] == signature
     assert all(call.url.startswith(PROFILE.endpoint) for call in transport.calls)
+
+
+def test_risk_reference_reads_four_independent_exposure_scopes_concurrently() -> None:
+    scopes = Barrier(4, timeout=3)
+
+    def response(path: str, query: str) -> Mapping[str, object]:
+        args = parse_qs(query)
+        if (path == "/v5/position/list" and "symbol" not in args) or (
+            path == "/v5/order/realtime" and args["category"] == ["spot"]
+        ):
+            scopes.wait()
+        return _response(path, query)
+
+    provider, _, _ = make_provider(response)
+    assert provider.cross_risk_reference(PROFILE, ("BTCUSDT",)).symbols[0].symbol == "BTCUSDT"
 
 
 @pytest.mark.parametrize(

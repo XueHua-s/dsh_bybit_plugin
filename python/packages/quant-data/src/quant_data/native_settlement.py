@@ -34,7 +34,16 @@ _STATES = {
 }
 _CONDITIONAL_STATES = {"UNTRIGGERED": S.ACCEPTED, "TRIGGERED": S.ACCEPTED, "DEACTIVATED": S.CANCELLED}
 _TERMINAL = {S.FILLED, S.CANCELLED, S.REJECTED}
-_PREFIX = "internal:venue-report:"
+SIGNED_SETTLEMENT_PREFIX = "internal:venue-report:"
+
+
+def signed_settlement_id(venue_order_id: str, state: S, filled: Decimal) -> str:
+    binding = _venue_binding(venue_order_id)
+    return binding + fingerprint(f"{state.value}:{decimal_text(filled)}")[:24]
+
+
+def _venue_binding(venue_order_id: str) -> str:
+    return SIGNED_SETTLEMENT_PREFIX + fingerprint(venue_order_id) + ":"
 
 
 def settle_native_reports(session: Session, account: AccountSession, orders: object, executions: object) -> None:
@@ -104,16 +113,16 @@ def _settle_order(session: Session, row: ExecutionCommand, report: dict[str, obj
     ):
         raise InvalidTransition("order report contradicts native command")
     identifier(venue, "venue order ID")
-    binding = _PREFIX + fingerprint(venue) + ":"
+    binding = _venue_binding(venue)
     prior = session.scalar(
         select(CommandEvent.event_id)
-        .where(CommandEvent.command_id == row.id, CommandEvent.event_id.startswith(_PREFIX))
+        .where(CommandEvent.command_id == row.id, CommandEvent.event_id.startswith(SIGNED_SETTLEMENT_PREFIX))
         .limit(1)
     )
     if prior is not None and not prior.startswith(binding):
         raise InvalidTransition("native venue identity changed")
 
-    event_id = binding + fingerprint(f"{state.value}:{decimal_text(filled)}")[:24]
+    event_id = signed_settlement_id(venue, state, filled)
     same = state is order.state and filled == order.cumulative_filled
     outcome = _transition_in_session(session, row.id, event_id, state, filled, None, {state} if same else None)
     if outcome.state is not state or outcome.cumulative_filled != filled:

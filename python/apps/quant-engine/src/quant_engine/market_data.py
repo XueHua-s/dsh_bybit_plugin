@@ -16,12 +16,13 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, Protocol, cast
 
-import websockets.asyncio.client
 from quant_strategies.venue_observation import PerpetualTick
+from websockets.exceptions import WebSocketException
 
 from .bybit_liquidations import BybitLiquidations, LiquidationWindow
 from .bybit_order_book import ORDER_BOOK_DEPTH, BybitOrderBook, OrderBookSnapshot
 from .bybit_public_trades import BybitPublicTrades, PublicTradeWindow
+from .bybit_websocket import BybitWebSocketRateLimited, connect_bybit_websocket
 from .market_derivatives import DerivativeFields, InterestHistory
 from .market_wire import decode_frame, market_number, plausible_event_time, sequence, timestamp_ms
 
@@ -66,7 +67,7 @@ class MarketDataHealth:
 
 
 async def _connect(url: str) -> WebSocketConnection:
-    return await websockets.asyncio.client.connect(url, proxy=None)
+    return await connect_bybit_websocket(url, (BybitMarketDataAdapter.TESTNET_URL,), mode="public")
 
 
 class BybitMarketDataAdapter:
@@ -191,12 +192,15 @@ class BybitMarketDataAdapter:
         return self._interest.reference(event.symbol, event.event_time_ms) if self.is_current(event) else None
 
     async def _run(self, symbols: tuple[str, ...]) -> None:
+        clock = asyncio.get_running_loop().time
         latest: dict[str, TickerEvent] = {}
         backoff = 0.5
         try:
             while not self._closed:
                 socket: WebSocketConnection | None = None
                 parsed_before = self._parsed
+                connected_at = None
+                cooldown = 0.0
                 try:
                     self._state = "connecting"
                     self._generation += 1
@@ -219,13 +223,22 @@ class BybitMarketDataAdapter:
                     async with asyncio.timeout(self._heartbeat_interval):
                         await socket.send(json.dumps({"op": "subscribe", "args": topics}))
                     self._state = "connected"
+                    connected_at = clock()
                     await self._pump(socket, symbols, latest)
-                except (ConnectionError, OSError, RuntimeError, websockets.exceptions.WebSocketException):
+                except (OSError, RuntimeError, WebSocketException) as error:
                     if self._closed:
                         break
-                    self._state = "reconnecting"
+                    if isinstance(error, BybitWebSocketRateLimited):
+                        self._state = "rate_limited"
+                        cooldown = error.delay_seconds
+                    else:
+                        self._state = "reconnecting"
                     self._reconnects += 1
-                    if self._parsed > parsed_before:
+                    if (
+                        self._parsed > parsed_before
+                        and connected_at is not None
+                        and clock() - connected_at >= self._heartbeat_interval
+                    ):
                         backoff = 0.5
                 finally:
                     # Only this worker owns sockets, including during cancellation.
@@ -242,8 +255,8 @@ class BybitMarketDataAdapter:
                         if cancelled:
                             raise asyncio.CancelledError
                 if not self._closed:
-                    delay = min(backoff, self._max_backoff) * (0.5 + self._jitter())
-                    await self._sleep(delay)
+                    delay = min(self._max_backoff, backoff * (0.5 + self._jitter()))
+                    await self._sleep(max(cooldown, delay))
                     backoff = min(backoff * 2, self._max_backoff)
         except asyncio.CancelledError:
             self._state = "closed" if self._closed else "stopped"
@@ -261,14 +274,13 @@ class BybitMarketDataAdapter:
         started_at = loop.time()
         next_ping = started_at + self._heartbeat_interval
         bootstrap_deadline = started_at + self._idle_timeout
-        deadlines = dict.fromkeys(symbols, bootstrap_deadline)
-        pending_books = set(self._books)
         feeds = tuple(feed for feed in (self._liquidations, self._trades) if feed is not None)
         ticker_topics = {f"tickers.{symbol}": symbol for symbol in symbols}
+        deadlines = dict.fromkeys((*ticker_topics, *self._books), bootstrap_deadline)
         while not self._closed:
             now = loop.time()
             idle_deadline = min(deadlines.values())
-            if pending_books or any(not feed.ready for feed in feeds):
+            if any(not feed.ready for feed in feeds):
                 idle_deadline = min(idle_deadline, bootstrap_deadline)
             if now >= idle_deadline:
                 raise ConnectionError("public market stream timed out")
@@ -296,9 +308,11 @@ class BybitMarketDataAdapter:
                 continue
             if isinstance(topic, str) and topic in self._books:
                 book = self._books[topic]
+                base = book.snapshot
                 book.apply(frame)
-                if book.snapshot is not None:
-                    pending_books.discard(topic)
+                snapshot = book.snapshot
+                if snapshot is not None and snapshot is not base and snapshot.bids and snapshot.asks:
+                    self._renew_deadline(deadlines, topic, snapshot.event_time_ms)
                 continue
             self._received += 1
             symbol = ticker_topics.get(topic) if isinstance(topic, str) else None
@@ -323,7 +337,13 @@ class BybitMarketDataAdapter:
             latest[event.symbol] = event
             self._parsed += 1
             self._last_event_at = event.received_at
-            deadlines[event.symbol] = loop.time() + self._idle_timeout
+            self._renew_deadline(deadlines, f"tickers.{event.symbol}", event.event_time_ms)
+
+    def _renew_deadline(self, deadlines: dict[str, float], topic: str, event_time_ms: int) -> None:
+        # The venue timestamp limits each observation's lifetime even when old frames keep arriving.
+        age = max(0.0, datetime.now(UTC).timestamp() - event_time_ms / 1_000)
+        if age < self._idle_timeout:
+            deadlines[topic] = asyncio.get_running_loop().time() + (self._idle_timeout - age)
 
     def _advance_ticker(self, previous: TickerEvent | None, event: TickerEvent) -> TickerEvent | None:
         base = previous if previous is not None and previous.generation == self._generation else None

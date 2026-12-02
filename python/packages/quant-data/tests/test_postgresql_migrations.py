@@ -1,5 +1,6 @@
 """Exercise the complete migration chain on an opt-in, isolated PostgreSQL schema."""
 
+import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -33,13 +34,16 @@ from quant_data.migrations import (
     revision_is_at_least,
     upgrade_postgres,
 )
-from quant_data.native_strategy_store import NativeStrategyStore, read_postgres_strategy_phase
+from quant_data.native_entry_control import NativeEntryControl
+from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION
+from quant_data.native_strategy_selection import STRATEGY_SELECTION_REVISION, StoredStrategySelection
+from quant_data.native_strategy_store import NativeStrategyStore, StrategyQueueUnavailable, read_postgres_strategy_phase
 from quant_data.postgres_approval_fence import APPROVAL_CLAIMS
 from quant_data.reconciliation_contracts import ReconciliationEnvironment
 from quant_data.reconciliation_store import ReconciliationStore
 from quant_data.research_ledger import ResearchLedger
 
-_HEAD = "0028_market_instrument_metadata"
+_HEAD = STRATEGY_SELECTION_REVISION
 _EPOCH_NS = 1_800_000_000_000_000_000
 
 
@@ -214,6 +218,83 @@ def test_clean_upgrade_downgrade_and_reupgrade(postgres_engine: Engine) -> None:
     _migrate(postgres_engine)
     with postgres_engine.connect() as db:
         assert revision_is_at_least(db, _HEAD)
+
+
+def test_postgres_selection_projection_rebuilds_initial_and_reversal_plans(postgres_engine: Engine) -> None:
+    _migrate(postgres_engine, STRATEGY_ACTIVATION_REVISION)
+    sessions = sessionmaker(postgres_engine)
+    reconciliation = ReconciliationStore(sessions, environment=ReconciliationEnvironment.TESTNET)
+    account = reconciliation.open_session("selection-session", "fixture-scope", "e" * 64, expected_uid="751986")
+    session_id, generation = account.session_id, account.generation
+    store = NativeStrategyStore(sessions, session_id, reversals=True)
+    symbol = "BTCUSDT"
+
+    def plan(at_ms: int, strategy: str | None) -> str:
+        return json.dumps(
+            {
+                "environment": "testnet",
+                "session_id": session_id,
+                "generation": generation,
+                "as_of_ms": at_ms,
+                "choices": [
+                    {
+                        "symbol": symbol,
+                        "strategy_id": strategy,
+                        "strategy_version": None if strategy is None else "0.1.0",
+                    }
+                ],
+            }
+        )
+
+    def stage(request_id: str) -> None:
+        store.enqueue(
+            request_id,
+            (symbol,),
+            grant_id=request_id,
+            grant_digest="a" * 64,
+            generation=generation,
+            entry_revision=0,
+            expires_at_ns=_EPOCH_NS,
+            max_attempts=1,
+        )
+        assert store.claim(generation) is not None
+
+    def record(request_id: str, document: str) -> None:
+        stage(request_id)
+        store.record_plan(request_id, document)
+
+    record("before-reversal", plan(100, "sma_cross"))
+    store.stage_reversal("before-reversal", symbol, Decimal("-0.1"))
+    store.finish("before-reversal", "awaiting_close", None)
+    store.record_reverse_plan("before-reversal", plan(200, "ema_cross"))
+    store.finish("before-reversal", "refused", "fixture_no_entry", expected="evaluating_reverse")
+    record("same-version", plan(300, "ema_cross"))
+    store.finish("same-version", "refused", "fixture_no_entry")
+    record("abstention", plan(400, None))
+    store.finish("abstention", "refused", "fixture_no_entry")
+
+    _migrate(postgres_engine)
+    store = NativeStrategyStore(sessions, session_id, reversals=True, selection_history=True)
+    assert store.selections((symbol, "ETHUSDT")) == {symbol: StoredStrategySelection("ema_cross", "0.1.0", 200)}
+    record("new-switch", plan(500, "sma_cross"))
+    store.finish("new-switch", "refused", "fixture_no_entry")
+    record("repeat-after-upgrade", plan(600, "sma_cross"))
+    store.finish("repeat-after-upgrade", "refused", "fixture_no_entry")
+    expected = {symbol: StoredStrategySelection("sma_cross", "0.1.0", 500)}
+    assert store.selections((symbol,)) == expected
+    _migrate(postgres_engine, STRATEGY_ACTIVATION_REVISION, downgrade=True)
+    _migrate(postgres_engine)
+    assert store.selections((symbol,)) == expected and len(store.recent_plans()) == 5
+    stage("previous-owner")
+    successor = reconciliation.begin_generation(session_id, generation)
+    with pytest.raises(StrategyQueueUnavailable, match="strategy_selection_scope_changed"):
+        store.record_plan("previous-owner", plan(700, "ema_cross"))
+    generation = successor.generation
+    stage("before-freeze")
+    NativeEntryControl(sessions, session_id, account.account_ref).change("freeze", "fixture-freeze", _EPOCH_NS)
+    with pytest.raises(StrategyQueueUnavailable, match="strategy_selection_scope_changed"):
+        store.record_plan("before-freeze", plan(800, "ema_cross"))
+    assert store.selections((symbol,)) == expected and len(store.recent_plans()) == 5
 
 
 def test_postgres_testnet_uid_migration_keeps_legacy_rows_on_conflict(

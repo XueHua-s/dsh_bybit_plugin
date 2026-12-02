@@ -17,7 +17,8 @@ from .models import (
     ReconciliationSnapshot,
 )
 from .reconciliation_contracts import ReconciliationEnvironment
-from .reconciliation_store import ReconciliationRecord, _record
+from .reconciliation_projection import snapshot_record
+from .reconciliation_store import ReconciliationRecord
 
 _PENDING = (
     CommandState.READY.value,
@@ -147,4 +148,6 @@ def read_risk_book(
             ensure_ascii=True,
         )
     )
-    return NativeRiskBook(_record(snapshot, environment), tuple(reservations), last_approval, version, last_private)
+    return NativeRiskBook(
+        snapshot_record(snapshot, environment), tuple(reservations), last_approval, version, last_private
+    )

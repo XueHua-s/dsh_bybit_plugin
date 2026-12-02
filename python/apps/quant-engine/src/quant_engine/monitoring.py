@@ -78,22 +78,30 @@ class HealthMonitor:
             and -MAX_CLOCK_SKEW_SECONDS <= self.exchange_lag(event.event_time_ms) <= self._stale_after
         )
 
+    def current_order_book(self, symbol: str) -> OrderBookSnapshot | None:
+        """Return the same usable depth observation for readiness and the API."""
+        book = self._service.order_book(symbol)
+        return book if book is not None and book.bids and book.asks and self.is_fresh(book) else None
+
     def snapshot(self) -> HealthResponse:
         supervisor = self._service.supervisor.snapshot()
         market = supervisor.market_data
+        tickers = {symbol: self._service.latest(symbol) for symbol in self._service.symbols}
         freshness = {
-            symbol: self.age(event.received_at) if (event := self._service.latest(symbol)) is not None else None
-            for symbol in self._service.symbols
+            symbol: self.age(event.received_at) if event is not None else None for symbol, event in tickers.items()
         }
         exchange_lags = {
-            symbol: self.exchange_lag(event.event_time_ms) if (event := self._service.latest(symbol)) else None
-            for symbol in self._service.symbols
+            symbol: self.exchange_lag(event.event_time_ms) if event is not None else None
+            for symbol, event in tickers.items()
         }
         ready = (
             supervisor.state == "running"
             and market is not None
             and market.state == "connected"
-            and all(self.is_fresh(self._service.latest(symbol)) for symbol in self._service.symbols)
+            and all(
+                self.is_fresh(event) and self.current_order_book(symbol) is not None
+                for symbol, event in tickers.items()
+            )
         )
         cpu = self._process.cpu_times()
         return HealthResponse(

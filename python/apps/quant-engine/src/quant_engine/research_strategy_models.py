@@ -113,9 +113,32 @@ class StrategyPassiveDataset(_Contract):
     strategy_ids: Annotated[tuple[PassiveStrategyId, ...], Field(min_length=2, max_length=2)]
 
 
+class StrategyPairDataset(_Contract):
+    kind: Literal["paired_candles"]
+    dataset_version: OpaqueRef
+    symbol: TestnetSymbol
+    hedge_symbol: TestnetSymbol
+    source: Literal["bybit_testnet_public", "bybit_demo_archive", "offline_fixture"]
+    candles: Annotated[int, Field(ge=250, le=4096)]
+    first_bar_ms: _Count
+    last_close_ms: _Count
+    replay_start_ms: _Count
+    delay_hours: Annotated[int, Field(ge=1, le=24)]
+    calibration_bars: Annotated[int, Field(ge=64, le=128)]
+    archive_bytes_sha256: Digest
+    dependent_data_sha256: Digest
+    hedge_data_sha256: Digest
+    assumptions_sha256: Digest
+    statsmodels_version: str
+    strategy_ids: Annotated[tuple[Literal["statistical_arbitrage"], ...], Field(min_length=1, max_length=1)]
+
+
+type ReplayDataset = StrategyDataset | StrategyVenueDataset | StrategyPassiveDataset | StrategyPairDataset
+
+
 class StrategyCatalog(_Contract):
     strategies: tuple[StrategyEntry, ...]
-    datasets: tuple[StrategyDataset | StrategyVenueDataset | StrategyPassiveDataset, ...]
+    datasets: tuple[ReplayDataset, ...]
 
 
 class StrategyBacktestRequest(_Contract):
@@ -127,6 +150,10 @@ class StrategyBacktestRequest(_Contract):
         if len({(ref.strategy_id, ref.version) for ref in self.strategies}) != len(self.strategies):
             raise ValueError("duplicate_strategy")
         return self
+
+
+class StrategyPerformanceQuery(StrategyRef):
+    dataset_version: OpaqueRef
 
 
 class StrategyWindow(_Contract):
@@ -152,7 +179,12 @@ class StrategyReplay(StrategyRef):
 
 
 class StrategyStudy(_Contract):
-    dataset: StrategyDataset | StrategyVenueDataset | StrategyPassiveDataset
+    dataset: ReplayDataset
     replays: Annotated[tuple[StrategyReplay, ...], Field(min_length=1, max_length=4)]
     research_only: Literal[True]
     deployment_eligible: Literal[False]
+
+
+class StrategyBacktestReceipt(_Contract):
+    id: Digest
+    study: StrategyStudy

@@ -71,16 +71,19 @@ class TradingFill(_Contract):
     filled_at_ms: _Counter
 
 
-class _BookFacts(_Contract):
-    session_id: Opaque
-    generation: _Counter
-    capture_time_ms: _Counter
+class TradingBalances(_Contract):
     equity_usdt: _Value | None
     available_usdt: _Value | None
     ledger_balance_usdt: _Value | None
     realized_pnl_usdt: _Value | None
     unrealized_pnl_usdt: _Value | None
     account_equity_usd: _Value | None = None
+
+
+class _BookFacts(TradingBalances):
+    session_id: Opaque
+    generation: _Counter
+    capture_time_ms: _Counter
     positions: Annotated[list[TradingPosition], Field(max_length=_MAX_ROWS)]
     orders: Annotated[list[TradingOrder], Field(max_length=_MAX_ROWS)]
     recent_fills: Annotated[list[TradingFill], Field(max_length=FILL_HISTORY_LIMIT)] | None = None

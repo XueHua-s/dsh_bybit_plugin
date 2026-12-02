@@ -7,7 +7,8 @@ host adapter may feed validated evidence into this boundary.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import asyncio
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -24,6 +25,7 @@ from quant_data.reconciliation_store import (
     ReconciliationStore,
 )
 from quant_data.risk_observation import ObservedRiskEvent
+from quant_data.trading_event_read import TradingJournalPage, native_event_page
 from quant_execution.bybit_http_provider import BybitReadOnlyProvider, BybitReconciliationReader
 from quant_execution.bybit_preflight import (
     BybitRestEndpoint,
@@ -80,6 +82,7 @@ class BybitAccountSession:
         self.session_id = session_id
         self.account_ref = account_ref
         self._binding = binding
+        self._sessions = sessions
         self._store = ReconciliationStore(sessions, environment=environment)
         self._environment = environment
         self._ownership = ownership
@@ -183,6 +186,13 @@ class BybitAccountSession:
         """Read the account together with the evidence for its current generation."""
         return self._store.account_observation(self.session_id)
 
+    async def trading_events(self, after: int | None) -> TradingJournalPage:
+        def read() -> TradingJournalPage:
+            with self.execution_window():
+                return native_event_page(self._sessions, self._environment, self.session_id, after)
+
+        return await asyncio.to_thread(read)
+
     def recent_fills(self, snapshot: ReconciliationRecord) -> tuple[object, ...]:
         if snapshot.session_id != self.session_id:
             raise ValueError("fill history is outside the account session")
@@ -251,7 +261,9 @@ class BybitEntrySession(BybitAccountSession):
         self._preflight = None
         return super().begin_generation()
 
-    def preflight(self, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int) -> PreflightEvidence:
+    def preflight(
+        self, provider: ReadOnlyTestnetProvider, symbol: str, now_ms: int | Callable[[], int]
+    ) -> PreflightEvidence:
         """Run fixed GET-only evidence checks; never returns order authority."""
         generation = self._require_account().generation
         evidence = self._run_preflight(self.binding(), provider, symbol, now_ms)
@@ -338,6 +350,7 @@ class BybitSession(BybitEntrySession):
             profile.environment,
             profile.category,
             profile.endpoint,
+            accept_testnet_oauth_scopes=profile.accept_testnet_oauth_scopes,
         )
         super().__init__(
             sessions,

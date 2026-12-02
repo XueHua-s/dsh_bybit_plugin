@@ -11,6 +11,8 @@ from alembic import context
 from quant_data import (
     admission_models,  # noqa: F401 -- registers separated admission metadata
     mainnet_authorization_models,  # noqa: F401 -- registers Mainnet audit metadata
+    native_strategy_activation,  # noqa: F401 -- registers strategy activation metadata
+    native_strategy_selection,  # noqa: F401 -- registers the strategy selection projection
     runtime_order_metrics,  # noqa: F401 -- registers durable metrics metadata
 )
 from quant_data.models import Base

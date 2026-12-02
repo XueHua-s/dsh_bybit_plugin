@@ -2,41 +2,41 @@
 
 import argparse
 import asyncio
-import fcntl
 import hashlib
 import json
 import signal
 import sys
 from collections.abc import Awaitable, Callable
-from contextlib import ExitStack, nullcontext
+from contextlib import nullcontext, redirect_stdout
 from dataclasses import asdict
+from math import ceil
 from pathlib import Path
-from threading import Event
 from time import time_ns
 
 from pydantic import TypeAdapter
 from quant_data.migrations import revision_is_at_least
 from quant_data.model_evidence_store import MODEL_EVIDENCE_REVISION, MODEL_SCHEDULE_REVISION, ModelEvidenceStore
 from quant_data.paper_trial_store import MODEL_PAPER_REVISION, PAPER_TRIAL_REVISION, PaperTrialStore
-from quant_data.postgres_owner import PostgresOwner
 from quant_data.research_ledger import RESEARCH_REVISION, ResearchLedger, ResearchScope, StrategyApproval
 from quant_execution.bybit_paper_market import BybitPaperMarket
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 from .bybit_database import POSTGRES_TESTNET_REVISION, open_bybit_database
 from .bybit_operator_frame import parse_json_object, require_object
-from .local_database_lock import open_database_lock
+from .bybit_websocket import BybitWebSocketRateLimited
 from .paper_config import PostgresPaperTarget
 from .research_archive_cli import ARCHIVE_ACTIONS, add_archive_commands, archive_command
 from .research_candidate_paper import run_candidate_paper_trial
 from .research_candidate_review import candidate_review, replay_candidate, review_json
+from .research_cohort import CohortEvidenceError
+from .research_cohort_cli import COHORT_ACTIONS, add_cohort_commands, cohort_command
 from .research_cpcv import CpcvSpec, run_cpcv
 from .research_evaluation import (
     Digest,
     EvaluationReport,
     OpaqueRef,
+    ReviewRegimes,
     TestnetSymbol,
     defaults_digest,
     implementation_digest,
@@ -46,14 +46,15 @@ from .research_history import HistoricalInput, ResearchDraft, run_historical_exp
 from .research_model_artifacts import ExperimentFiles, prepare_model_attachment, prepare_model_record
 from .research_model_paper import FrozenPaperModel, run_model_paper_trial
 from .research_model_review import FrozenReviewSpec, review_model
-from .research_model_schedule import ModelReviewSchedule, ModelScheduleSpec
+from .research_model_schedule import ModelScheduleSpec
+from .research_model_schedule_cli import add_model_schedule_commands, model_schedule_command
 from .research_model_study import ModelStudySpec, run_model_study
 from .research_pair_cli import PAIR_ACTIONS, add_pair_commands, pair_command
 from .research_paper_trial import PaperTrialSpec, run_paper_trial
 from .research_parameter_sensitivity import ParameterGrid, run_parameter_sensitivity
 from .research_parquet import historical_bytes
 from .research_venue_cli import VENUE_ACTIONS, add_venue_commands, venue_command
-from .strategy_review import ReviewRegimes, read_strategy_review
+from .strategy_review import read_strategy_review
 
 _MAX_REPORT_BYTES = 65_536
 _MAX_MODEL_REPORT_BYTES = 16_777_216
@@ -105,43 +106,6 @@ def _model_command(args: argparse.Namespace, store: ModelEvidenceStore) -> dict[
     manifest = require_object(store.version(key)["manifest"])
     evidence = prepare_model_attachment(documents, manifest)
     return store.attach(key, evidence, time_ns() // 1_000_000)
-
-
-def _schedule_command(
-    args: argparse.Namespace, database: Path | Engine, store: ModelEvidenceStore
-) -> dict[str, object] | bytes:
-    spec = ModelScheduleSpec.model_validate(_read_json(args.spec, _MAX_REPORT_BYTES))
-    if args.input_at is not None:
-        return store.scheduled_input(spec.digest(), args.input_at)
-    if args.review_at is not None:
-        return asdict(store.scheduled_review(spec.digest(), args.review_at))
-    if args.status:
-        return ModelReviewSchedule(spec, store).status()
-    if args.template is None:
-        raise ValueError("scheduled_model_template_required")
-    template = historical_bytes(args.template)
-    stop = Event()
-
-    def halt(_signal: int, _frame: object) -> None:
-        stop.set()
-
-    with ExitStack() as resources:
-        owner = None
-        key = spec.digest()
-        if isinstance(database, Path):
-            lock = resources.enter_context(open_database_lock(database, f"model-review-{key}"))
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        else:
-            # Reserve a lock namespace for model schedules and keep 56 bits of policy identity.
-            owner = PostgresOwner.acquire(database, (0x60000000 | int(key[:7], 16), int(key[7:14], 16)))
-            resources.callback(owner.close)
-        schedule = ModelReviewSchedule(spec, store, ownership=owner)
-        signals = {signum: signal.signal(signum, halt) for signum in (signal.SIGINT, signal.SIGTERM)}
-        try:
-            return schedule.execute(template, watch=args.watch, stop=stop, emit=_print_json)
-        finally:
-            for signum, handler in signals.items():
-                signal.signal(signum, handler)
 
 
 def _status(ledger: ResearchLedger, current: StrategyApproval | None) -> dict[str, object]:
@@ -229,6 +193,8 @@ def _command(args: argparse.Namespace) -> dict[str, object] | bytes:
         return venue_command(args)
     if args.action in ARCHIVE_ACTIONS:
         return archive_command(args)
+    if args.action in COHORT_ACTIONS:
+        return cohort_command(args)
     if args.action == "candidate-replay":
         return replay_candidate(args.candidate, args.archive)
     if args.action == "schema":
@@ -249,14 +215,19 @@ def _command(args: argparse.Namespace) -> dict[str, object] | bytes:
         job = HistoricalInput.model_validate(parse_json_object(historical_bytes(args.input)))
         spec = CpcvSpec.model_validate(_read_json(args.spec, _MAX_REPORT_BYTES))
         return run_cpcv(job, spec)
-    if args.action == "model-study":
+    if args.action in {"model-study", "qlib-study"}:
         job = HistoricalInput.model_validate(parse_json_object(historical_bytes(args.input)))
         spec = ModelStudySpec.model_validate(_read_json(args.spec, _MAX_REPORT_BYTES))
+        if args.action == "qlib-study":
+            from .research_qlib_study import run_qlib_study
+
+            with redirect_stdout(sys.stderr):
+                return run_qlib_study(job, spec)
         return run_model_study(job, spec)
     if args.action == "sensitivity":
         job = HistoricalInput.model_validate(parse_json_object(historical_bytes(args.input)))
         grid = ParameterGrid.model_validate(_read_json(args.grid, _MAX_REPORT_BYTES))
-        return run_parameter_sensitivity(job, args.strategy_id, grid)
+        return run_parameter_sensitivity(job, args.strategy_id, grid, vectorbt_shortlist=args.vectorbt_shortlist)
     if args.action == "replay":
         draft_requested = (args.isolation_receipt, args.hypothesis, args.confidence, args.regime)
         if any(value is not None for value in draft_requested) and any(value is None for value in draft_requested):
@@ -313,7 +284,7 @@ def _command(args: argparse.Namespace) -> dict[str, object] | bytes:
         if model_action:
             return _model_command(args, ModelEvidenceStore(sessions))
         if schedule_action:
-            return _schedule_command(args, database, ModelEvidenceStore(sessions))
+            return model_schedule_command(args, database, ModelEvidenceStore(sessions), _print_json)
         ledger = ResearchLedger(sessions)
         if args.action == "evaluation":
             digest = TypeAdapter(Digest).validate_python(args.evaluation)
@@ -371,6 +342,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     add_archive_commands(commands.add_parser)
+    add_cohort_commands(commands.add_parser)
     add_pair_commands(commands.add_parser)
     add_venue_commands(commands.add_parser)
     commands.add_parser("schema", help="print the evaluation report JSON Schema")
@@ -379,16 +351,7 @@ def main() -> None:
     commands.add_parser("model-study-schema", help="print the purged model study JSON Schema")
     commands.add_parser("model-cpcv-schema", help="print the combinatorial validation JSON Schema")
     commands.add_parser("model-review-schema", help="print the frozen model review JSON Schema")
-    commands.add_parser("model-schedule-schema", help="print the periodic model review JSON Schema")
-    schedule = commands.add_parser("model-schedule", help="run or inspect a scheduled public Testnet model review")
-    _research_storage_argument(schedule)
-    schedule.add_argument("--spec", type=Path, required=True)
-    schedule.add_argument("--template", type=Path, help="exact training archive for the registered model")
-    mode = schedule.add_mutually_exclusive_group()
-    mode.add_argument("--watch", action="store_true", help="process due windows until interrupted")
-    mode.add_argument("--status", action="store_true", help="read the next due window without contacting Bybit")
-    mode.add_argument("--input-at", type=int, help="export the exact archived input at this UTC end in milliseconds")
-    mode.add_argument("--review-at", type=int, help="read the recorded review receipt at this UTC end in milliseconds")
+    add_model_schedule_commands(commands.add_parser, _research_storage_argument)
     cpcv = commands.add_parser("model-cpcv", help="replay combinatorial purged development paths")
     cpcv.add_argument("--input", type=Path, required=True)
     cpcv.add_argument("--spec", type=Path, required=True)
@@ -412,13 +375,20 @@ def main() -> None:
         else:
             registry.add_argument("--symbol")
             registry.add_argument("--limit", type=int, default=30)
-    model = commands.add_parser("model-study", help="fit and validate a model with purged historical labels")
-    model.add_argument("--input", type=Path, required=True)
-    model.add_argument("--spec", type=Path, required=True)
+    for action, description in (
+        ("model-study", "fit and validate a model with purged historical labels"),
+        ("qlib-study", "run an offline Qlib factor and model study (CPython 3.12 and the qlib extra)"),
+    ):
+        model = commands.add_parser(action, help=description)
+        model.add_argument("--input", type=Path, required=True)
+        model.add_argument("--spec", type=Path, required=True)
     sensitivity = commands.add_parser("sensitivity", help="validate a parameter grid on rolling historical windows")
     sensitivity.add_argument("--input", type=Path, required=True)
     sensitivity.add_argument("--strategy-id", required=True)
     sensitivity.add_argument("--grid", type=Path, required=True)
+    sensitivity.add_argument(
+        "--vectorbt-shortlist", type=int, help="screen with VectorBT and retain this many finalists"
+    )
     replay = commands.add_parser("replay", help="run an installed strategy on bounded offline history")
     replay.add_argument("--input", type=Path, required=True)
     replay.add_argument("--strategy-id", required=True)
@@ -487,6 +457,17 @@ def main() -> None:
         _print_json(result)
         if args.action in _PAPER_TRIAL_ACTIONS and result.get("state") != "complete":
             raise SystemExit(1)
+    except CohortEvidenceError as error:
+        print(f"Strategy research command refused ({error})", file=sys.stderr, flush=True)
+        raise SystemExit(1) from None
+    except BybitWebSocketRateLimited as error:
+        seconds = ceil(error.delay_seconds)
+        print(
+            f"Strategy research command refused (bybit_websocket_rate_limited, retry in {seconds} seconds)",
+            file=sys.stderr,
+            flush=True,
+        )
+        raise SystemExit(1) from None
     except Exception:  # noqa: BLE001 - evaluation contents and local paths never belong in the CLI failure response
         print("Strategy research command refused", file=sys.stderr, flush=True)
         raise SystemExit(1) from None

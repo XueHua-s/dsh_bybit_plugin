@@ -21,7 +21,7 @@ def add_pair_commands(add_parser: Callable[..., argparse.ArgumentParser]) -> Non
 
 
 def pair_command(args: argparse.Namespace) -> dict[str, object]:
-    from .research_pair import PairReplayInput, run_pair_study
+    from .research_pair import PairReplayInput, read_pair_archive, run_pair_study
 
     if args.action in {"pair-capture", "pair-capture-schema"}:
         from .research_pair_capture import PairCaptureSpec, capture_pair
@@ -33,6 +33,5 @@ def pair_command(args: argparse.Namespace) -> dict[str, object]:
         return capture_pair(PairCaptureSpec.model_validate_json(spec), args.output)
     if args.action == "pair-replay-schema":
         return PairReplayInput.model_json_schema()
-    encoded = read_file(args.input, 8_388_608)
-    parse_json_object(encoded)
-    return run_pair_study(PairReplayInput.model_validate_json(encoded))
+    job, _ = read_pair_archive(args.input)
+    return run_pair_study(job)

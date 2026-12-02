@@ -11,6 +11,8 @@ from alembic import command
 from alembic.config import Config
 from quant_data.commands import CommandRecord, CommandState, Environment, OrderCommand, OrderType, RiskCode, Side
 from quant_data.ledger import CommandLedger
+from quant_data.models import AccountSession
+from quant_data.native_execution_evidence import terminal_signed_execution
 from quant_data.reconciliation_events import NativeEventEvidence
 from quant_data.reconciliation_store import ReconciliationStore
 from quant_execution.bybit_reconciliation import (
@@ -273,6 +275,9 @@ def test_joined_testnet_reports_resolve_and_settle_original_order(
         assert ledger.get(record.id).state is CommandState.PARTIALLY_FILLED
         assert _reservation(engine, record.id) == ("0.5", "50")
         assert not store.activate("session", 1, 2, 1_000_000_002).protected
+        with sessionmaker(engine)() as db:
+            account = db.get(AccountSession, "session")
+            assert account is not None and terminal_signed_execution(db, account, "request") is None
 
         finished = batch(
             generation=1,
@@ -280,7 +285,7 @@ def test_joined_testnet_reports_resolve_and_settle_original_order(
             expected_client_order_ids=(client,),
             orders=[order(status=terminal, client_order_id=client, filled_quantity=fill)],
             executions=[
-                {**execution("0.5"), "client_order_id": client},
+                {**execution("0.5"), "client_order_id": client, "fee_amount": "-0.020000", "fee_currency": "USDT"},
                 *(
                     [{**execution("0.5"), "client_order_id": client, "trade_id": "trade-2", "event_id": "fill-2"}]
                     if fill == "1"
@@ -288,19 +293,48 @@ def test_joined_testnet_reports_resolve_and_settle_original_order(
                 ),
             ],
         )
-        assert projector.project(finished, now_ns=1_000_000_003).complete
+        assert not projector.project(replace(finished, private_stream_healthy=False), now_ns=1_000_000_003).complete
+        assert ledger.get(record.id).state is CommandState.PARTIALLY_FILLED
+        finished = replace(finished, revision=4)
+        verified = projector.project(finished, now_ns=1_000_000_004)
+        assert verified.complete
         outcome = ledger.get(record.id)
         assert outcome.native_client_order_id == client
         assert outcome.state is state
         assert outcome.cumulative_filled == Decimal(fill)
         assert _reservation(engine, record.id) is None
-        assert projector.project(replace(finished, revision=4), now_ns=1_000_000_004).complete
+        assert projector.project(replace(finished, revision=5), now_ns=1_000_000_005).complete
         assert ledger.get(record.id).version == outcome.version
-        assert not ledger.claim_native_dispatch(record.id, "session", 1, 4, 1_000_000_005)[0]
+        assert not ledger.claim_native_dispatch(record.id, "session", 1, 5, 1_000_000_006)[0]
+        store.open_session("other-session", "other-account", "a" * 64, expected_uid="other-uid")
+        with sessionmaker(engine)() as db:
+            account, other = db.get(AccountSession, "session"), db.get(AccountSession, "other-session")
+            assert account is not None and other is not None
+            signed = terminal_signed_execution(db, account, "request")
+            assert signed is not None and signed.revision == 4 and signed.evidence_digest == verified.evidence_digest
+            assert tuple(item.fee_usdt for item in signed.fills) == (
+                (Decimal("-0.02"), None) if fill == "1" else (Decimal("-0.02"),)
+            )
+            assert terminal_signed_execution(db, other, "request") is None
         with engine.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM native_execution_events")).scalar_one() == 0
     finally:
         engine.dispose()
+
+
+def test_ambiguous_fees_leave_the_signed_quantity_available() -> None:
+    base = execution("1") | {"fee_amount": "0.02", "fee_currency": "USDT"}
+    snapshot = BybitReconciliationProjector.normalize(
+        batch(
+            expected_client_order_ids=("client-1",),
+            orders=[order(status="Filled", filled_quantity="1")],
+            executions=[base, base | {"fee_amount": "0.03"}],
+        ),
+        now_ns=1_000_000_000,
+    )
+    assert snapshot.complete
+    assert isinstance(snapshot.executions, list) and len(snapshot.executions) == 1
+    assert "fee_amount" not in snapshot.executions[0] and snapshot.executions[0]["quantity"] == "1"
 
 
 @pytest.mark.parametrize("change", ["symbol", "venue", "duplicate_trade"])

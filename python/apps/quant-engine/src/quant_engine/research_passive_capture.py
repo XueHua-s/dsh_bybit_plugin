@@ -10,9 +10,10 @@ from pathlib import Path
 from time import time_ns
 
 from pydantic import TypeAdapter
-from websockets.asyncio.client import ClientConnection, connect
+from websockets.asyncio.client import ClientConnection
 
 from .bybit_public_trades import parse_public_trade_batch
+from .bybit_websocket import connect_bybit_websocket
 from .market_data import BybitMarketDataAdapter
 from .market_wire import decode_frame
 from .research_evaluation import OpaqueRef, TestnetSymbol
@@ -134,10 +135,12 @@ async def _receive(socket: ClientConnection, symbol: str, seconds: int) -> tuple
 
 
 async def _record(symbol: str, seconds: int) -> tuple[tuple[TapeRecord, ...], int]:
-    async with connect(
-        BybitMarketDataAdapter.TESTNET_URL, proxy=None, open_timeout=8, close_timeout=3, max_size=2 * 1024**2
-    ) as socket:
+    url = BybitMarketDataAdapter.TESTNET_URL
+    socket = await connect_bybit_websocket(url, (url,), mode="capture")
+    try:
         return await _receive(socket, symbol, seconds)
+    finally:
+        await socket.close()
 
 
 def capture_passive_tape(symbol: str, label: str, seconds: int, output: Path) -> dict[str, object]:
@@ -155,6 +158,7 @@ def capture_passive_tape(symbol: str, label: str, seconds: int, output: Path) ->
             for name in (
                 "bybit_order_book.py",
                 "bybit_public_trades.py",
+                "bybit_websocket.py",
                 "market_wire.py",
                 "research_passive_archive.py",
                 "research_passive_capture.py",

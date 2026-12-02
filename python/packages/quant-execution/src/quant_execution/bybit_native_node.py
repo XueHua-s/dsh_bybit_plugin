@@ -45,6 +45,7 @@ from .bybit_demo_execution import DemoExecutionClientFactory
 from .bybit_native_market import NativeMarketEvidence, NativeStressMarket, project_market, project_stress_market
 from .bybit_order_mapper import NativeOrder, map_bybit_order
 from .bybit_preflight import ProfileBinding
+from .bybit_testnet_execution import TestnetExecutionClientFactory
 
 _BYBIT = ClientId("BYBIT")
 
@@ -299,7 +300,11 @@ def _build_node(
     )
     node.trader.add_strategy(strategy)
     node.add_data_client_factory("BYBIT", BybitLiveDataClientFactory)
-    factory = DemoExecutionClientFactory if strategy.environment is Environment.DEMO else BybitLiveExecClientFactory
+    factory = {
+        Environment.DEMO: DemoExecutionClientFactory,
+        Environment.MAINNET: BybitLiveExecClientFactory,
+        Environment.TESTNET: TestnetExecutionClientFactory,
+    }[strategy.environment]
     node.add_exec_client_factory("BYBIT", factory)
     node.build()
     return node

@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from quant_data.native_strategy_store import StrategyRequest
 
+from .bybit_strategy_adjustment import TestnetStrategyAdjustment
 from .bybit_strategy_execution import TestnetStrategyReceipt, TestnetStrategyRequests
 from .bybit_strategy_plan import TestnetStrategyPlan
 from .research_evaluation import OpaqueRef, TestnetSymbol
@@ -28,6 +29,7 @@ class RecordedTarget(_Contract):
     selection_reason: OpaqueRef
     current_exposure: _Exposure | None
     target_exposure: _Exposure | None
+    adjustment: TestnetStrategyAdjustment | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ObservedStrategyPlan(_Contract):
@@ -53,7 +55,9 @@ class TestnetStrategyHistory(_Contract):
     transitions: Annotated[list[StrategyTransition], Field(max_length=12)]
 
 
-def _project(text: str, row: StrategyRequest, session_id: str, *, reversing: bool = False) -> ObservedStrategyPlan:
+def parse_retained_plan(
+    text: str, row: StrategyRequest, session_id: str, *, reversing: bool = False
+) -> TestnetStrategyPlan:
     plan = TestnetStrategyPlan.model_validate_json(text)
     symbols = {choice.symbol for choice in plan.choices}
     requested = set(row.symbols)
@@ -64,6 +68,11 @@ def _project(text: str, row: StrategyRequest, session_id: str, *, reversing: boo
         or (symbols != requested if not reversing else (len(symbols) != 1 or not symbols <= requested))
     ):
         raise ValueError("strategy_history_scope_mismatch")
+    return plan
+
+
+def _project(text: str, row: StrategyRequest, session_id: str, *, reversing: bool = False) -> ObservedStrategyPlan:
+    plan = parse_retained_plan(text, row, session_id, reversing=reversing)
     changes = {change.symbol: change for change in plan.changes}
     targets = []
     for choice in plan.choices:
@@ -80,6 +89,7 @@ def _project(text: str, row: StrategyRequest, session_id: str, *, reversing: boo
                 selection_reason=choice.reason,
                 current_exposure=None if change is None else change.current_exposure,
                 target_exposure=None if change is None else change.target_exposure,
+                adjustment=choice.adjustment,
             )
         )
     return ObservedStrategyPlan(as_of_ms=plan.as_of_ms, targets=targets)

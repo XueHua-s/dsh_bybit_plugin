@@ -17,12 +17,15 @@ from quant_data.research_artifacts import ResearchArtifactStore
 
 from .api import create_app, validate_symbols
 from .bybit_public_instrument import BybitPublicInstrumentReader
+from .instrument_catalog import InstrumentCatalog
 from .local_capability import MARKET_CAPABILITY_SESSION, LocalCapabilityBroker
 from .market_instrument_api import InstrumentMetadata
 from .operator_telemetry import add_telemetry_argument, runtime_telemetry
 from .paper_config import Capability
 from .research_lab_model import ResearchModelLedger
+from .research_pair_datasets import load_pair_datasets
 from .research_passive_datasets import load_passive_datasets
+from .research_scheduled_review import ScheduledResearchPin
 from .research_strategy_api import load_strategy_datasets
 from .research_venue_datasets import load_venue_datasets
 from .service import EngineService
@@ -69,12 +72,23 @@ def main() -> None:
         default=[],
         help="load a sealed order-book and trade archive with research window settings",
     )
+    parser.add_argument(
+        "--pair-dataset", type=Path, action="append", default=[], help="load a sealed two-contract research archive"
+    )
     artifacts = parser.add_mutually_exclusive_group()
     artifacts.add_argument("--research-artifacts", type=Path, help="existing migrated research SQLite destination")
     artifacts.add_argument("--research-artifacts-postgres-service", help="separate migrated research libpq destination")
     model = parser.add_mutually_exclusive_group()
     model.add_argument("--research-model-ledger", type=Path, help="existing model SQLite source opened read-only")
     model.add_argument("--research-model-postgres-service", help="existing libpq model ledger source opened read-only")
+    parser.add_argument(
+        "--review-schedule",
+        nargs=2,
+        action="append",
+        default=[],
+        metavar=("SYMBOL", "SHA256"),
+        help="expose one verified scheduled research report per configured symbol",
+    )
     add_telemetry_argument(parser)
     args = parser.parse_args()
     market_target = args.database if args.postgres_service is None else args.postgres_service
@@ -92,6 +106,9 @@ def main() -> None:
         parser.error("an explicit non-default HTTP port is required")
     try:
         symbols = validate_symbols(tuple(args.symbols))
+        review_schedules = tuple(
+            ScheduledResearchPin(symbol=symbol, schedule_sha256=digest) for symbol, digest in args.review_schedule
+        )
         store = (
             MarketSnapshotStore.postgres(args.postgres_service)
             if args.postgres_service is not None
@@ -125,6 +142,8 @@ def main() -> None:
                 stale_after=args.stale_after,
                 strategy_datasets=load_strategy_datasets(args.strategy_dataset),
                 venue_datasets=(*load_venue_datasets(args.venue_dataset), *load_passive_datasets(args.passive_dataset)),
+                pair_datasets=load_pair_datasets(args.pair_dataset),
+                instrument_catalog=InstrumentCatalog(),
                 instrument_metadata=(
                     None
                     if store.instruments is None
@@ -132,6 +151,7 @@ def main() -> None:
                 ),
                 research_artifacts=artifact_store,
                 model_ledger=model_ledger,
+                review_schedules=review_schedules,
                 telemetry=telemetry,
             )
             listener = resources.enter_context(socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET))
@@ -160,7 +180,22 @@ def export_openapi() -> None:
     kind.add_argument("--demo", action="store_true", help="Export Demo observation without opening its listener")
     kind.add_argument("--testnet", action="store_true", help="Export Testnet observation without opening its listener")
     kind.add_argument("--mainnet", action="store_true", help="Export Mainnet observation without opening its listener")
+    kind.add_argument("--dsh", action="store_true", help="Export the authenticated DSH Host routes")
     args = parser.parse_args()
+    serialized = json.dumps(_openapi_document(args), indent=2, sort_keys=True) + "\n"
+    if args.check:
+        if not args.output.exists() or args.output.read_text() != serialized:
+            parser.exit(1, "OpenAPI schema is out of date\n")
+    else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(serialized)
+
+
+def _openapi_document(args: argparse.Namespace) -> dict[str, object]:
+    if args.dsh:
+        from .dsh_gateway_contract import dsh_gateway_schema
+
+        return dsh_gateway_schema()
     if args.paper:
         from .paper_api import create_paper_app
         from .paper_config import synthetic_config
@@ -205,13 +240,7 @@ def export_openapi() -> None:
         app = create_app(
             ("BTCUSDT",), capability=Capability(b"x" * 32, MARKET_CAPABILITY_SESSION), authority="127.0.0.1:8765"
         )
-    serialized = json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
-    if args.check:
-        if not args.output.exists() or args.output.read_text() != serialized:
-            parser.exit(1, "OpenAPI schema is out of date\n")
-    else:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(serialized)
+    return app.openapi()
 
 
 if __name__ == "__main__":

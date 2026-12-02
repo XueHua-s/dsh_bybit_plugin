@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
 type Role = Literal["market", "demo_owner", "testnet_owner", "mainnet_owner", "internal_paper"]
 type Value = int | float
+type VenueReadOutcome = Literal["transport_completed", "transport_failed", "rate_limited", "cooldown"]
 
 _LOGGER = logging.getLogger(__name__)
 _ENVIRONMENT: dict[Role, str] = {
@@ -82,6 +83,7 @@ class RuntimeTelemetry:
         meter.create_observable_gauge("bybit_quant.runtime.sample.age", [self._age], unit="s")
         self._http = meter.create_histogram("bybit_quant.http.server.duration", unit="s")
         self._venue = meter.create_histogram("bybit_quant.bybit.read.duration", unit="s")
+        self._venue_throttles = meter.create_counter("bybit_quant.bybit.read.throttles", unit="{event}")
 
     def _observe(self, field: str) -> Callable[[CallbackOptions], tuple[Observation, ...]]:
         def observe(_options: CallbackOptions) -> tuple[Observation, ...]:
@@ -140,9 +142,10 @@ class RuntimeTelemetry:
         if self._strategy is not None:
             self._strategy.observe(status)
         native = status.get("native_state", status.get("native_node_state"))
+        inactive = status.get("state") in ("ownership_lost", "native_recovering", "stopped")
         self._record(
             {
-                "runtime.ready": status.get("ready"),
+                "runtime.ready": False if inactive else status.get("ready", status.get("reconciliation_fresh")),
                 "runtime.protected": status.get("protected"),
                 "runtime.native_running": native in ("running", "connected") if isinstance(native, str) else None,
                 "market.queue.depth": status.get("native_market_queue"),
@@ -175,8 +178,11 @@ class RuntimeTelemetry:
         outcome = "server_error" if status >= 500 else "client_error" if status >= 400 else "success"
         self._http.record(elapsed, {"outcome": outcome})
 
-    def observe_venue_read(self, elapsed: float, completed: bool) -> None:
-        self._venue.record(elapsed, {"outcome": "transport_completed" if completed else "transport_failed"})
+    def observe_venue_read(self, elapsed: float, outcome: VenueReadOutcome) -> None:
+        if outcome != "cooldown":
+            self._venue.record(elapsed, {"outcome": outcome})
+        if outcome in ("rate_limited", "cooldown"):
+            self._venue_throttles.add(1, {"outcome": outcome})
 
     def close(self) -> None:
         """Flush once during service shutdown, before a runner re-raises its stop signal."""

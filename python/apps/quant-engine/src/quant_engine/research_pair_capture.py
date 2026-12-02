@@ -1,7 +1,6 @@
 """Fetch and seal an aligned, credential-free pair of public Testnet series."""
 
 from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 from time import time_ns
@@ -14,6 +13,7 @@ from quant_execution.bybit_paper_market import BybitPaperMarket
 from .research_evaluation import OpaqueRef, TestnetSymbol
 from .research_files import publish_file_once
 from .research_history import _Costs, _Split, _Time, artifact_json
+from .research_history_capture import history_document
 from .research_pair import PairParameters, PairReplayInput
 from .research_venue_archive import ArchiveModel
 
@@ -45,30 +45,7 @@ class PairCaptureSpec(ArchiveModel):
 
 
 def _series(symbol: str, first: int, end: int, costs: _Costs, splits: _Split) -> dict[str, object]:
-    history = BybitPaperMarket(symbol).history(first, end)
-    rules = history.instrument
-    return {
-        "format_version": 1,
-        "symbol": symbol,
-        "dataset_version": f"{symbol.lower()}-{end}",
-        "source": "bybit_testnet_public",
-        "funding_interval_hours": history.funding_interval_hours,
-        "funding": [{"timestamp_ms": stamp, "rate": format(rate, "f")} for stamp, rate in history.funding],
-        "candles": [
-            {"start_ms": candle.start_ms}
-            | {name: format(getattr(candle, name), "f") for name in ("open", "high", "low", "close", "volume")}
-            for candle in history.candles
-        ],
-        "instrument": {
-            name: format(getattr(rules, name), "f")
-            for name in ("price_increment", "size_increment", "min_quantity", "max_quantity", "min_notional")
-        },
-        "costs": {
-            key: format(value, "f") if isinstance(value, Decimal) else value
-            for key, value in costs.model_dump().items()
-        },
-        "splits": splits.model_dump(mode="json"),
-    }
+    return history_document(BybitPaperMarket(symbol).history(first, end), symbol, end, costs, splits)
 
 
 def capture_pair(spec: PairCaptureSpec, destination: Path) -> dict[str, object]:

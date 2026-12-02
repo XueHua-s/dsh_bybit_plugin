@@ -1,5 +1,6 @@
 """Scope persisted reports to an exact configured replay and validate recovered evidence."""
 
+from collections.abc import Callable
 from hashlib import sha256
 from importlib.metadata import version
 from importlib.resources import files
@@ -8,20 +9,25 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, JsonValue
 from quant_data.research_artifacts import ResearchArtifactStore
+from quant_data.strategy_backtest_store import StrategyBacktestStore
 
 from .research_evaluation import Digest, defaults_digest, implementation_digest
 from .research_history import artifact_digest, artifact_json
+from .research_pair import pair_implementation_digest
+from .research_pair_datasets import PAIR_DEFAULTS_SHA256, pair_metrics_code_digest
 from .research_passive_replay import passive_implementation_digest
 from .research_strategy_models import (
+    ReplayDataset,
+    StrategyBacktestReceipt,
     StrategyDataset,
+    StrategyPairDataset,
     StrategyPassiveDataset,
     StrategyRef,
     StrategyReplay,
-    StrategyVenueDataset,
+    StrategyStudy,
 )
 from .research_strategy_reports import StrategyMeasurement
 
-type ReplayDataset = StrategyDataset | StrategyVenueDataset | StrategyPassiveDataset
 _REPLAY_SOURCES = {
     "quant_engine": (
         "research_dca.py",
@@ -48,10 +54,20 @@ class _StoredReplay(BaseModel):
     native_trace: dict[str, JsonValue]
 
 
+class _StoredStudy(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+
+    format_version: Literal[1]
+    kind: Literal["strategy_backtest_study"]
+    study: StrategyStudy
+
+
 class _ReplayRecipe:
     def __init__(self) -> None:
         self.implementation = implementation_digest()
         self.passive_implementation = passive_implementation_digest()
+        self.pair_implementation = pair_implementation_digest()
+        self.pair_metrics_code = pair_metrics_code_digest()
         self.engine_version = version("nautilus_trader")
         self.digest = artifact_digest(
             {
@@ -73,9 +89,15 @@ class _ReplayRecipe:
     def _scope(self, dataset: ReplayDataset, ref: StrategyRef) -> str:
         if isinstance(dataset, StrategyPassiveDataset):
             return artifact_digest([self.passive_implementation, self.engine_version, defaults_digest(ref.strategy_id)])
+        if isinstance(dataset, StrategyPairDataset):
+            return artifact_digest(
+                [self.pair_implementation, self.pair_metrics_code, self.engine_version, PAIR_DEFAULTS_SHA256]
+            )
         return self.digest
 
     def _implementation_for(self, dataset: ReplayDataset) -> str:
+        if isinstance(dataset, StrategyPairDataset):
+            return self.pair_implementation
         return self.passive_implementation if isinstance(dataset, StrategyPassiveDataset) else self.implementation
 
     def read(self, document: str, dataset: ReplayDataset, ref: StrategyRef) -> StrategyReplay:
@@ -89,7 +111,9 @@ class _ReplayRecipe:
             or saved.dataset != dataset
             or (replay.strategy_id, replay.version) != (ref.strategy_id, ref.version)
             or replay.implementation_sha256 != self._implementation_for(dataset)
-            or replay.defaults_sha256 != defaults_digest(ref.strategy_id)
+            or replay.defaults_sha256
+            != (PAIR_DEFAULTS_SHA256 if isinstance(dataset, StrategyPairDataset) else defaults_digest(ref.strategy_id))
+            or (isinstance(dataset, StrategyPairDataset) and replay.metrics_code_sha256 != self.pair_metrics_code)
             or replay.engine_version != self.engine_version
             or artifact_digest(assumptions) != dataset.assumptions_sha256
             or artifact_digest(saved.native_trace) != replay.windows[-1].trace_sha256
@@ -147,3 +171,36 @@ class BacktestResults:
             for ref, measurement in measurements.items()
         }
         self._durable.retain(documents)
+
+    def _study_store(self) -> StrategyBacktestStore:
+        if self._durable is None:
+            error = (
+                "strategy_backtest_store_requires_migration"
+                if self._needs_migration
+                else "strategy_backtest_store_unconfigured"
+            )
+            raise HTTPException(503, error)
+        return self._durable
+
+    def save_study(self, run: Callable[[], StrategyStudy]) -> StrategyBacktestReceipt:
+        durable = self._study_store()
+        study = run()
+        record = _StoredStudy(format_version=1, kind="strategy_backtest_study", study=study)
+        try:
+            document = artifact_json(record.model_dump(mode="json"))
+            identity = sha256(document.encode("ascii")).hexdigest()
+            durable.retain({identity: document})
+        except (ValueError, RuntimeError):
+            raise HTTPException(503, "strategy_backtest_store_unavailable") from None
+        return StrategyBacktestReceipt(id=identity, study=study)
+
+    def read_study(self, identity: str) -> StrategyBacktestReceipt:
+        durable = self._study_store()
+        try:
+            document = durable.find((identity,)).get(identity)
+            if document is None or sha256(document.encode("ascii")).hexdigest() != identity:
+                raise HTTPException(404, "strategy_backtest_unknown")
+            record = _StoredStudy.model_validate_json(document)
+        except (ValueError, RuntimeError):
+            raise HTTPException(503, "strategy_backtest_store_unavailable") from None
+        return StrategyBacktestReceipt(id=identity, study=record.study)

@@ -31,10 +31,12 @@ from .paper_capability import PaperCapabilityBroker
 from .paper_config import Capability, PaperConfig, config_for_bundle
 from .paper_cycle_service import PaperCycleService
 from .paper_risk_read import PaperRiskObservation, capture_paper_risk
-from .paper_trading_read import capture_paper_book
+from .paper_trading_read import capture_paper_book, read_paper_events
 from .synthetic_fixture_registry import PAPER_FIXTURE_TTL_NS
 from .telemetry_adapters import MeasureHttp
 from .trading_observation import TradingBook
+from .trading_read_api import register_trading_reads
+from .trading_read_models import TradingReadStatus
 
 AiCycleHandler = Callable[[AiPaperCycleRequest], Awaitable[AiPaperCycleReceipt]]
 
@@ -50,6 +52,7 @@ def create_paper_app(
     ai_cycle_handler: AiCycleHandler | None = None,
     ai_cycle_lookup: Callable[[str], Awaitable[AiPaperCycleReceipt]] | None = None,
     telemetry: RuntimeTelemetry | None = None,
+    authority: str | None = None,
 ) -> FastAPI:
     """Construct offline; lifespan owns a single explicit paper service and no market network."""
     if capability.session_id != config.session_id:
@@ -92,8 +95,14 @@ def create_paper_app(
     ) -> None:
         if request.headers.get("origin") is not None:
             raise HTTPException(403, "origin_forbidden")
+        if authority is not None and request.headers.getlist("host") != [authority]:
+            raise HTTPException(403, "observation_forbidden")
         supplied = b"" if credentials is None else credentials.credentials.encode("utf-8")
-        if len(supplied) > 128 or not hmac.compare_digest(supplied, capability.token):
+        if (
+            len(request.headers.getlist("authorization")) != 1
+            or len(supplied) > 128
+            or not hmac.compare_digest(supplied, capability.token)
+        ):
             raise HTTPException(401, "authentication_required")
         if "observe" not in capability.scopes:
             raise HTTPException(403, "scope_forbidden")
@@ -167,8 +176,32 @@ def create_paper_app(
         return await capture_paper_book(engine)
 
     @app.get("/api/v1/trading/risk", dependencies=[Depends(observe)], responses=errors)
+    @app.get("/api/v1/risk", dependencies=[Depends(observe)], responses=errors)
     async def risk() -> PaperRiskObservation:
         return await capture_paper_risk(engine)
+
+    async def trading_status() -> TradingReadStatus:
+        current = await status()
+        return TradingReadStatus(
+            environment=current.environment,
+            session_id=current.session_id,
+            generation=current.generation,
+            ready=current.ready,
+            protected=current.state == "protected",
+            private_stream_healthy=None,
+            reconciliation_revision=None,
+            reconciliation_complete=None,
+        )
+
+    register_trading_reads(
+        app,
+        "internal_paper",
+        capability.session_id,
+        observe,
+        book,
+        trading_status,
+        lambda after: read_paper_events(engine, after),
+    )
 
     @app.post("/api/v1/trading/start", response_model=PaperStatus, dependencies=[Depends(control)], responses=errors)
     async def start(request: SessionRequest) -> PaperStatus:

@@ -7,10 +7,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from quant_strategies import ConfigField
+from quant_strategies.advanced import DCA
 from quant_strategies.families import DEFAULT_CONFIGS, STRATEGY_METADATA
 
 from .research_evaluation import OpaqueRef, implementation_digest
 from .research_history import HistoricalInput, HistoricalReplay, ReplayWindow, WindowEvidence, artifact_digest
+from .research_vectorbt import VectorScreen, screen_candidates
 from .strategy_selector import MIN_OOS_SAMPLE_COUNT
 
 _MAX_CANDIDATES = 16
@@ -117,7 +119,7 @@ def _measure(prepared: dict[str, HistoricalReplay], window: ReplayWindow) -> lis
 
 
 def _selection(
-    prepared: dict[str, HistoricalReplay], calibration: ReplayWindow
+    prepared: dict[str, HistoricalReplay], calibration: ReplayWindow, screening: VectorScreen | None
 ) -> tuple[str | None, dict[str, object]]:
     measured = _measure(prepared, calibration)
     eligible = [(score, row.candidate_sha256) for row in measured if (score := row.eligible_score()) is not None]
@@ -128,12 +130,22 @@ def _selection(
         "hourly_sharpe_annualized": winner[0] if winner else None,
         "calibration": [row.document() for row in measured],
     }
+    if screening is not None:
+        document["vectorbt"] = screening.evidence
     return chosen, document | {"selection_sha256": artifact_digest([_METHOD, document])}
 
 
-def run_parameter_sensitivity(job: HistoricalInput, strategy_id: str, grid: ParameterGrid) -> dict[str, object]:
+def run_parameter_sensitivity(
+    job: HistoricalInput, strategy_id: str, grid: ParameterGrid, *, vectorbt_shortlist: int | None = None
+) -> dict[str, object]:
     """Measure sensitivity without exposing the final holdout to the selector."""
+    if vectorbt_shortlist is not None:
+        if type(vectorbt_shortlist) is not int or not 1 <= vectorbt_shortlist <= _MAX_CANDIDATES:
+            raise ValueError("research_vectorbt_shortlist_limit")
+        if strategy_id == DCA:
+            raise ValueError("research_vectorbt_requires_exposure_targets")
     candidates, axes = _candidates(strategy_id, grid)
+    baseline_id = next(candidate.candidate_sha256 for candidate in candidates if candidate.is_default)
     development, holdout, gap = _blocks(job)
     prepared = {
         candidate.candidate_sha256: HistoricalReplay(
@@ -141,20 +153,34 @@ def run_parameter_sensitivity(job: HistoricalInput, strategy_id: str, grid: Para
         )
         for candidate in candidates
     }
+
+    def calibrate(calibration: ReplayWindow) -> tuple[str | None, dict[str, object], dict[str, HistoricalReplay]]:
+        screening = (
+            None
+            if vectorbt_shortlist is None
+            else screen_candidates(job, prepared, calibration, count=vectorbt_shortlist, baseline_id=baseline_id)
+        )
+        finalists = (
+            prepared
+            if screening is None
+            else {candidate: replay for candidate, replay in prepared.items() if candidate in screening.selected}
+        )
+        chosen, selection = _selection(finalists, calibration, screening)
+        return chosen, selection, finalists
+
     folds = []
     for window in development:
         calibration = ReplayWindow("calibration", job.first_replay_index, window.first - gap)
-        _, selection = _selection(prepared, calibration)
-        folds.append({"selection": selection, "validation": [row.document() for row in _measure(prepared, window)]})
+        _, selection, finalists = calibrate(calibration)
+        folds.append({"selection": selection, "validation": [row.document() for row in _measure(finalists, window)]})
 
     calibration = ReplayWindow("calibration", job.first_replay_index, holdout.first - gap)
-    chosen, selection = _selection(prepared, calibration)
+    chosen, selection, _ = calibrate(calibration)
     holdout_replays = {
         candidate.candidate_sha256: HistoricalReplay(job, strategy_id, candidate.configuration)
         for candidate in candidates
         if candidate.is_default or candidate.candidate_sha256 == chosen
     }
-    baseline_id = next(candidate.candidate_sha256 for candidate in candidates if candidate.is_default)
     baseline = prepared[baseline_id]
     report: dict[str, object] = {
         **baseline.identity,
@@ -174,4 +200,6 @@ def run_parameter_sensitivity(job: HistoricalInput, strategy_id: str, grid: Para
             "validation": [row.document() for row in _measure(holdout_replays, holdout)],
         },
     }
+    if vectorbt_shortlist is not None:
+        report["vectorbt_shortlist"] = vectorbt_shortlist
     return report | {"artifact_sha256": artifact_digest(report)}

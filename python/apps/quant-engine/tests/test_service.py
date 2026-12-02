@@ -41,6 +41,18 @@ class Socket:
             )
         )
 
+    def depth(self) -> None:
+        self.frames.put_nowait(
+            json.dumps(
+                {
+                    "topic": "orderbook.50.BTCUSDT",
+                    "type": "snapshot",
+                    "ts": int(datetime.now(UTC).timestamp() * 1_000),
+                    "data": {"s": "BTCUSDT", "u": 1, "seq": 1, "b": [["49999", "1"]], "a": [["50001", "1"]]},
+                }
+            )
+        )
+
 
 async def eventually(condition: Callable[[], bool]) -> None:
     async with asyncio.timeout(2):
@@ -67,6 +79,7 @@ def test_lifespan_drains_real_adapter_and_reports_status() -> None:
             assert empty.json()["status"] == "degraded"
             assert (await client.get("/api/v1/market/BTCUSDT")).status_code == 503
             assert (await client.get("/api/v1/market/ETHUSDT")).status_code == 404
+            socket.depth()
             for _ in range(600):
                 socket.ticker()
             await eventually(
@@ -187,7 +200,12 @@ def test_offline_schema_and_config_guard() -> None:
     app = create_test_app(("BTCUSDT",))
     schema = app.openapi()
     assert set(schema["paths"]) == {
+        "/api/v1/backtests",
+        "/api/v1/backtests/{id}",
+        "/api/v1/performance",
         "/api/v1/health",
+        "/api/v1/instruments",
+        "/api/v1/strategies",
         "/api/v1/market/{symbol}",
         "/api/v1/market/{symbol}/instrument",
         "/api/v1/market/{symbol}/orderbook",
@@ -204,10 +222,12 @@ def test_offline_schema_and_config_guard() -> None:
         "/api/v1/research/candidates",
         "/api/v1/research/candidate-validations",
         "/api/v1/research/model-evaluations",
+        "/api/v1/research/scheduled-reviews",
         "/api/v1/research/reports/{kind}/{report_sha256}",
     }
     assert set(schema["paths"]["/api/v1/research/strategy-backtests"]) == {"post"}
     assert set(schema["paths"]["/api/v1/research/candidate-validations"]) == {"post"}
+    assert set(schema["paths"]["/api/v1/research/scheduled-reviews"]) == {"get"}
     assert schema["components"]["securitySchemes"]["HTTPBearer"]["scheme"] == "bearer"
     for methods in schema["paths"].values():
         for route in methods.values():

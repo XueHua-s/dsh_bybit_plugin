@@ -27,6 +27,7 @@ from quant_data.reconciliation_store import (
     ReconciliationStore,
 )
 
+from .bybit_execution_fee import reported_execution_fee
 from .bybit_reconciliation_contract import BybitReconciliationBatch, ReconciliationError
 from .bybit_wallet import normalize_wallet
 
@@ -78,6 +79,8 @@ _EXECUTION_KEYS: Final = frozenset(
         "quantity",
         "price",
         "timestamp_ns",
+        "fee_amount",
+        "fee_currency",
     }
 )
 _POSITION_RISK_AMOUNTS = ("mark_price", "liquidation_price", "leverage")
@@ -303,11 +306,17 @@ def _executions(
     raw: Sequence[Mapping[str, object]], observed_at_ns: int
 ) -> tuple[list[dict[str, str | int | None]], set[str]]:
     result: list[dict[str, str | int | None]] = []
+    fees: dict[str, set[tuple[str, str | None]]] = {}
     for item in raw:
         row = _mapping(item, _EXECUTION_KEYS)
+        event_id = _text(row.get("event_id"))
+        assert event_id is not None
+        fee = reported_execution_fee(row.get("fee_amount"), row.get("fee_currency"))
+        if fee is not None:
+            fees.setdefault(event_id, set()).add(fee)
         result.append(
             {
-                "event_id": _text(row.get("event_id")),
+                "event_id": event_id,
                 "trade_id": _text(row.get("trade_id"), allow_none=True),
                 "client_order_id": _text(row.get("client_order_id"), allow_none=True),
                 "venue_order_id": _text(row.get("venue_order_id"), allow_none=True),
@@ -319,6 +328,12 @@ def _executions(
             }
         )
     unique, reasons = _deduplicate(result, "event_id")
+    for report in unique:
+        event_id = report["event_id"]
+        assert isinstance(event_id, str)
+        observed = fees.get(event_id)
+        if observed is not None and len(observed) == 1:
+            report["fee_amount"], report["fee_currency"] = next(iter(observed))
     return sorted(unique, key=_order_sort_key), reasons
 
 

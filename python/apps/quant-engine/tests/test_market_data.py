@@ -63,11 +63,11 @@ def _invalid_frame(**updates: object) -> str:
 def test_public_connector_uses_a_direct_websocket(monkeypatch: pytest.MonkeyPatch) -> None:
     socket = FakeSocket([])
 
-    async def connect(url: str, *, proxy: None) -> WebSocketConnection:
+    async def connect(url: str, *, proxy: None, **_options: object) -> WebSocketConnection:
         assert url == BybitMarketDataAdapter.TESTNET_URL and proxy is None
         return socket
 
-    monkeypatch.setattr("quant_engine.market_data.websockets.asyncio.client.connect", connect)
+    monkeypatch.setattr("quant_engine.bybit_websocket._DirectConnect", connect)
     assert asyncio.run(_connect(BybitMarketDataAdapter.TESTNET_URL)) is socket
 
 

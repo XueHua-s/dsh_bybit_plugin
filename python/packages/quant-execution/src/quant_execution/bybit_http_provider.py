@@ -12,6 +12,7 @@ from quant_data.reconciliation_contracts import ReconciliationEnvironment
 from quant_data.reconciliation_events import NativeEventEvidence
 
 from .bybit_klines import KLINE_PATH, ClosedKlines, closed_window_query, parse_closed_klines
+from .bybit_oauth_scope import matches_reviewed_oauth_scopes
 from .bybit_preflight import (
     BybitRestEndpoint,
     ProfileBinding,
@@ -133,7 +134,7 @@ class BybitAccountReader(ReadOnlyTestnetProvider):
         expiry = result.get("expiredAt")
         # The V5 IP-bound key example uses an epoch sentinel instead of a scheduled expiry.
         never_expires = bool(bindings) and expiry in ("1970-01-01T00:00:00Z", "1970-01-01T00:00:00.000Z")
-        return {
+        evidence: dict[str, object] = {
             "user_id": cls._digits(result.get("userID")),
             "parent_uid": cls._optional_digits(result.get("parentUID", result.get("parentUid"))),
             "is_master": _flag(result.get("isMaster", result.get("is_master", False))),
@@ -143,6 +144,9 @@ class BybitAccountReader(ReadOnlyTestnetProvider):
             "ip_bindings": bindings,
             "permissions": cls._permissions(result.get("permissions")),
         }
+        if matches_reviewed_oauth_scopes(result):
+            evidence["fixed_oauth_scopes"] = True
+        return evidence
 
     def get_wallet_evidence(
         self, profile: ProfileBinding, account_type: str, timeout_seconds: float
@@ -466,7 +470,7 @@ class BybitDemoReconciliationReader(BybitReconciliationReader):
             key = AccountKeyEvidence.parse(self.key_evidence(identity))
         except ProjectionError:
             raise ProviderUnavailable("demo_trade_key_evidence_invalid") from None
-        if trade_key_reasons(profile, key, self._signed.now(), require_ip_binding=False):
+        if trade_key_reasons(profile, key, self._signed.now()):
             raise ProviderUnavailable("demo_trade_key_denied")
         return credential
 

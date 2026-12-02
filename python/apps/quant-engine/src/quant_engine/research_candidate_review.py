@@ -13,7 +13,8 @@ from .research_candidate_validation import validate_candidate
 from .research_files import read_file
 from .research_lab_models import CandidateRecord, CandidateValidationSummary
 from .research_strategy_api import load_strategy_datasets
-from .strategy_review import CandidateIsolation, CandidatePaperProof, CandidateReview, CandidateTiming, ReviewRegime
+from .strategy_regime import ReviewRegime
+from .strategy_review import CandidateIsolation, CandidatePaperProof, CandidateReview, CandidateTiming
 
 
 def review_json(value: object) -> str:

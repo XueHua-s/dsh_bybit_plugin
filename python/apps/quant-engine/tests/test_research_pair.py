@@ -2,15 +2,20 @@
 
 from copy import deepcopy
 from decimal import Decimal
+from hashlib import sha256
 from math import exp
+from pathlib import Path
 from random import Random
 from typing import cast
 
 import pytest
 from pydantic import ValidationError
 from quant_engine.bybit_operator_frame import require_object
+from quant_engine.research_history import _replay_instrument
 from quant_engine.research_pair import PairReplayInput, run_pair_study
-from quant_execution.bybit_klines import HOUR_MS
+from quant_engine.research_pair_capture import PairCaptureSpec, capture_pair
+from quant_execution.bybit_klines import HOUR_MS, ClosedCandle
+from quant_execution.bybit_paper_market import PublicResearchHistory
 from quant_strategies.statistical_pair import fit_pair
 from test_research_history import _input
 
@@ -128,3 +133,52 @@ def test_rejects_whole_market_grid_shift_and_cost_basis_mismatch() -> None:
     require_object(require_object(mismatched["hedge"])["costs"])["initial_cash"] = "1500"
     with pytest.raises(ValidationError, match="pair_research_contracts_unaligned"):
         PairReplayInput.model_validate(mismatched)
+
+
+def test_capture_publishes_both_validated_markets_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = _pair()
+    example = PairReplayInput.model_validate(raw)
+    markets = {leg.symbol: leg for leg in (example.dependent, example.hedge)}
+    first = example.dependent.candles[0].start_ms
+    end = example.dependent.candles[-1].start_ms + HOUR_MS
+
+    class Tape:
+        def __init__(self, symbol: str) -> None:
+            self._market = markets[symbol]
+
+        def history(self, first_ms: int, end_ms: int) -> PublicResearchHistory:
+            assert (first_ms, end_ms) == (first, end)
+            leg = self._market
+            return PublicResearchHistory(
+                _replay_instrument(leg),
+                leg.funding_interval_hours,
+                tuple(
+                    ClosedCandle(row.start_ms, row.open, row.high, row.low, row.close, row.volume)
+                    for row in leg.candles
+                ),
+                tuple((row.timestamp_ms, row.rate) for row in leg.funding),
+            )
+
+    monkeypatch.setattr("quant_engine.research_pair_capture.BybitPaperMarket", Tape)
+    dependent, hedge = require_object(raw["dependent"]), require_object(raw["hedge"])
+    spec = PairCaptureSpec.model_validate(
+        {
+            "dataset_version": "public-simulation",
+            "dependent_symbol": "BTCUSDT",
+            "hedge_symbol": "ETHUSDT",
+            "end_ms": end,
+            "dependent_costs": dependent["costs"],
+            "hedge_costs": hedge["costs"],
+            "splits": dependent["splits"],
+            "parameters": raw["parameters"],
+        }
+    )
+    destination = tmp_path / "study.json"
+    receipt = capture_pair(spec, destination)
+    before = destination.read_bytes()
+    assert receipt["archive_bytes_sha256"] == sha256(before).hexdigest()
+    data = PairReplayInput.model_validate_json(before)
+    assert data.dependent.candles == example.dependent.candles and data.hedge.funding == example.hedge.funding
+    with pytest.raises(FileExistsError):
+        capture_pair(spec, destination)
+    assert destination.read_bytes() == before

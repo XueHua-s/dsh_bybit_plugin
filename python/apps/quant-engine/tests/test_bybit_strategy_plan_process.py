@@ -13,18 +13,26 @@ from urllib.parse import parse_qs
 
 import httpx
 import pytest
+from alembic import command
+from quant_data.migrations import migration_config, upgrade_sqlite
+from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION, StrategyFocus
+from quant_data.native_strategy_store import NativeStrategyStore
 from quant_data.reconciliation_store import ReconciliationRecord
 from quant_engine.bybit_owner_bootstrap import main
-from quant_engine.bybit_strategy_plan import StrategyPlanUnavailable
+from quant_engine.bybit_strategy_plan import StrategyPlanUnavailable, closed_candle_snapshot
+from quant_engine.bybit_strategy_plan import TestnetStrategyPlan as StrategyPlan
 from quant_engine.bybit_strategy_plan import TestnetStrategyPlanner as StrategyPlanner
 from quant_engine.bybit_strategy_policy import TestnetStrategyPolicy as StrategyPolicy
+from quant_engine.research_evaluation import defaults_digest
 from quant_execution.bybit_http_provider import BybitReadOnlyProvider, CredentialResolver
 from quant_execution.bybit_klines import HOUR_MS, KLINE_PATH, WINDOW, parse_closed_klines
 from quant_execution.bybit_native_market import NativeStressMarket
 from quant_execution.bybit_preflight import ProviderUnavailable
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 from test_bybit_emergency_control import _control, _state
 from test_bybit_operator_order import _create_runtime, _create_stream, _OrderTransport
-from test_bybit_owner_process import _database, _process, _until
+from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _database, _drain_until_shutdown, _process, _until
 from test_paper_capability_process import fetch_capability, free_port
 
 _SESSION = "owner-fixture-session"
@@ -136,30 +144,49 @@ def test_strategy_plan_binds_operator_roster_public_closes_reconciliation_and_en
             _until(
                 worker,
                 lambda row: row.get("equity_history_ready") is True and row.get("native_node_state") == "connected",
+                timeout=_COLD_START_TIMEOUT_SECONDS,
             )
             capability = fetch_capability(endpoint, _SESSION, origin, environment="testnet")
             headers = {"Authorization": "Bearer " + capability}
-            assert client.get(_PLAN, params={"symbol": "BTCUSDT"}).status_code == 401
-            assert (
-                client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers={**headers, "Origin": origin}).status_code
-                == 403
-            )
-            assert client.get(_PLAN, params={"symbol": "ETHUSDT"}, headers=headers).status_code == 503
-            response = client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers)
-            assert response.status_code == 200
-            plan = response.json()
-            assert plan["session_id"] == _SESSION and plan["entry_revision"] == 0
-            assert plan["gross_exposure"] == 0.1 and plan["turnover"] == 0.1
-            assert plan["choices"][0]["strategy_id"] == "sma_cross"
-            assert plan["choices"][0]["regime"] == "trend_up"
-            assert plan["choices"][0]["evaluation_ref"] == "sha256:" + "a" * 64
-            assert plan["changes"][0]["steps"] == [{"target_exposure": 0.1, "delta_exposure": 0.1, "phase": "increase"}]
-            _host_read(origin, endpoint, "strategy")
-            _state(_control(database, "freeze", "--request-id", "strategy-fixture-freeze"), "freeze")
-            assert client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers).status_code == 503
-            _host_read(origin, endpoint, "strategy-frozen")
-            worker.send_signal(signal.SIGTERM)
-            output, errors = worker.communicate(timeout=8)
+            with _drain_until_shutdown(worker) as captured:
+                assert client.get(_PLAN, params={"symbol": "BTCUSDT"}).status_code == 401
+                assert (
+                    client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers={**headers, "Origin": origin}).status_code
+                    == 403
+                )
+                assert client.get(_PLAN, params={"symbol": "ETHUSDT"}, headers=headers).status_code == 503
+                response = client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers)
+                assert response.status_code == 200
+                plan = response.json()
+                assert plan["session_id"] == _SESSION and plan["entry_revision"] == 0
+                assert plan["gross_exposure"] == 0.1 and plan["turnover"] == 0.1
+                assert plan["choices"][0]["strategy_id"] == "sma_cross"
+                assert plan["choices"][0]["regime"] == "trend_up"
+                assert plan["choices"][0]["evaluation_ref"] == "sha256:" + "a" * 64
+                assert "adjustment" not in plan["choices"][0]
+                regime = plan["choices"][0]["regime_evidence"]
+                assert regime["candle_sha256"] == plan["choices"][0]["candle_sha256"]
+                assert regime["window_end_ms"] == plan["choices"][0]["window_end_ms"]
+                assert 0 <= plan["as_of_ms"] - regime["quote_observed_at_ms"] <= 3_000
+                assert 0 <= regime["spread_bps"] < 1 and regime["top_of_book_minimum_multiple"] > 1
+                assert plan["changes"][0]["steps"] == [
+                    {"target_exposure": 0.1, "delta_exposure": 0.1, "phase": "increase"}
+                ]
+                selection = "/api/v1/strategies/select"
+                body = {"symbols": ["BTCUSDT"]}
+                assert client.post(selection, json=body).status_code == 401
+                assert (
+                    client.post(selection, json={"symbols": ["BTCUSDT", "BTCUSDT"]}, headers=headers).status_code == 422
+                )
+                selected = client.post(selection, json=body, headers=headers)
+                assert selected.status_code == 200
+                assert selected.json()["choices"][0]["evaluation_ref"] == plan["choices"][0]["evaluation_ref"]
+                _host_read(origin, endpoint, "strategy")
+                _state(_control(database, "freeze", "--request-id", "strategy-fixture-freeze"), "freeze")
+                assert client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers).status_code == 503
+                assert client.post(selection, json=body, headers=headers).status_code == 503
+                _host_read(origin, endpoint, "strategy-frozen")
+            output, errors = captured.result()
             assert worker.returncode == 0 and not errors and capability.encode() not in output
         assert not endpoint.exists()
 
@@ -176,6 +203,96 @@ def _host_read(origin: str, endpoint: Path, mode: str) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr.decode()
+
+
+def test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence(tmp_path: Path) -> None:
+    database = _database(tmp_path)
+    engine = create_engine(f"sqlite:///{database}")
+    with engine.connect() as connection:
+        config = migration_config()
+        config.attributes["connection"] = connection
+        command.downgrade(config, STRATEGY_ACTIVATION_REVISION)
+    sessions = sessionmaker(engine)
+    port = free_port()
+    origin = f"http://127.0.0.1:{port}"
+    initial_plan: StrategyPlan | None = None
+    with tempfile.TemporaryDirectory(prefix="bqsr-", dir=Path("/tmp").resolve()) as directory:
+        endpoint = Path(directory) / "private" / "testnet.sock"
+        for confidence in (0.7, 0.95):
+            roster = _policy()
+            strategies = roster["strategies"]
+            assert isinstance(strategies, list)
+            challenger = _policy(
+                strategy_id="ema_cross",
+                defaults_sha256=defaults_digest("ema_cross"),
+                evaluation_sha256="b" * 64,
+                oos_score=0.9,
+                confidence=confidence,
+            )["strategies"]
+            assert isinstance(challenger, list)
+            strategies.extend(challenger)
+            with (
+                _process(
+                    database,
+                    "--native-symbol",
+                    "BTCUSDT",
+                    "--status-capability-socket",
+                    str(endpoint),
+                    "--status-port",
+                    str(port),
+                    order=roster,
+                    action_flag="--strategy-policy-fd",
+                    script=__file__,
+                ) as worker,
+                httpx.Client(base_url=origin, trust_env=False, timeout=2) as client,
+            ):
+                _until(
+                    worker,
+                    lambda row: row.get("equity_history_ready") is True and row.get("native_node_state") == "connected",
+                )
+                capability = fetch_capability(endpoint, _SESSION, origin, environment="testnet")
+                response = client.post(
+                    "/api/v1/strategies/select",
+                    json={"symbols": ["BTCUSDT"]},
+                    headers={"Authorization": "Bearer " + capability},
+                )
+                assert response.status_code == 200
+                plan = StrategyPlan.model_validate_json(response.content)
+                assert plan.choices[0].strategy_id == "sma_cross"
+                worker.send_signal(signal.SIGTERM)
+                _, errors = worker.communicate(timeout=8)
+                assert worker.returncode == 0 and not errors
+            if initial_plan is None:
+                native = NativeStrategyStore(sessions, _SESSION)
+                native.enqueue(
+                    "retained-plan",
+                    ("BTCUSDT",),
+                    grant_id="previous-sandbox-grant",
+                    grant_digest="a" * 64,
+                    generation=plan.generation,
+                    entry_revision=plan.entry_revision,
+                    expires_at_ns=time.time_ns() + 1_000_000_000,
+                    max_attempts=1,
+                )
+                assert native.claim(plan.generation) is not None
+                legacy = plan.model_dump_json(exclude={"choices": {"__all__": {"regime_evidence"}}})
+                assert StrategyPlan.model_validate_json(legacy).choices[0].regime_evidence is None
+                native.record_plan("retained-plan", legacy)
+                native.finish("retained-plan", "refused", "strategy_no_eligible_transition")
+                initial_plan = plan
+                engine.dispose()
+                upgrade_sqlite(database)
+            else:
+                assert plan.generation > initial_plan.generation
+                assert plan.choices[0].reason == "cooldown_or_hysteresis"
+    assert initial_plan is not None
+    with engine.connect() as db:
+        assert db.execute(text("SELECT strategy_id, selected_at_ms FROM native_strategy_selections")).one() == (
+            "sma_cross",
+            initial_plan.as_of_ms,
+        )
+        assert db.scalar(text("SELECT count(*) FROM execution_commands")) == 0
+    engine.dispose()
 
 
 def test_candle_digest_is_canonical_and_shifted_open_window_is_rejected() -> None:
@@ -210,6 +327,25 @@ def test_planner_cannot_complete_after_freeze_and_resume_during_market_read() ->
     revisions = iter((0, 2))
     with pytest.raises(StrategyPlanUnavailable, match="fence_changed"):
         asyncio.run(planner.plan(("BTCUSDT",), lambda: (next(revisions), snapshot)))
+
+
+def test_explicit_activation_filters_exact_evaluation_without_falling_back() -> None:
+    policy = StrategyPolicy.from_launcher(
+        json.dumps(_policy()).encode(),
+        session_id=_SESSION,
+        account_ref="fixture-account",
+        profile_ref="fixture-profile",
+        native_symbols=("BTCUSDT",),
+    )
+    now_ms = time.time_ns() // 1_000_000
+    end = now_ms // HOUR_MS * HOUR_MS
+    window = parse_closed_klines({"category": "linear", "symbol": "BTCUSDT", "list": _window(end)}, "BTCUSDT", end)
+    market = closed_candle_snapshot(window, 0.0)
+    approved = StrategyFocus("sma_cross", "0.1.0", "a" * 64)
+    assert policy.select("BTCUSDT", market, now_ms, focus=approved).strategy_id == "sma_cross"
+    expired_evidence = StrategyFocus("sma_cross", "0.1.0", "f" * 64)
+    result = policy.select("BTCUSDT", market, now_ms, focus=expired_evidence)
+    assert result.strategy_id is None and result.signal is None
 
 
 if __name__ == "__main__":

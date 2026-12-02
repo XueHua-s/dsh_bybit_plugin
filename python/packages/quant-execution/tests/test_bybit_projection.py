@@ -15,7 +15,7 @@ from quant_execution.bybit_projection import (
 def test_projects_only_allowlisted_account_evidence() -> None:
     evidence = AccountKeyEvidence.parse(
         {
-            "user_id": "107209442",
+            "user_id": "81234567",
             "parent_uid": "100000001",
             "is_master": False,
             "read_only": False,
@@ -25,7 +25,7 @@ def test_projects_only_allowlisted_account_evidence() -> None:
             "permissions": ["read", "linear_trade"],
         }
     )
-    assert evidence.user_id == "107209442"
+    assert evidence.user_id == "81234567"
     assert evidence.parent_uid == "100000001"
     assert evidence.permissions == frozenset({"read", "linear_trade"})
 
@@ -42,7 +42,7 @@ def test_projects_only_allowlisted_account_evidence() -> None:
 )
 def test_rejects_unknown_or_wrongly_typed_account_fields(change: dict[str, object]) -> None:
     raw: dict[str, object] = {
-        "user_id": "107209442",
+        "user_id": "81234567",
         "is_master": False,
         "read_only": False,
         "unified": True,

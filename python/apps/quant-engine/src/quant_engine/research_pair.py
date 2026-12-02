@@ -1,19 +1,23 @@
 """Run a frozen or rolling two-contract statistical arbitrage study."""
 
+from __future__ import annotations
+
 from dataclasses import asdict, dataclass
 from decimal import Decimal
 from hashlib import sha256
 from importlib.metadata import version
 from importlib.resources import files
 from itertools import pairwise
-from typing import Annotated, Literal, Self
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 from quant_execution.bybit_klines import HOUR_MS, WINDOW
 from quant_execution.pair_replay import PairLeg, PairLimits, PairReplay, PairStep, replay_pair
-from quant_strategies.statistical_pair import PAIR_TEST_LAGS, PairFit, fit_pair
 
+from .bybit_operator_frame import parse_json_object
 from .research_evaluation import OpaqueRef
+from .research_files import read_file
 from .research_history import (
     HistoricalInput,
     ReplayWindow,
@@ -24,6 +28,16 @@ from .research_history import (
 )
 from .research_venue_archive import ArchiveModel
 
+if TYPE_CHECKING:
+    from quant_strategies.statistical_pair import PairFit
+
+PAIR_STRATEGY_ID = "statistical_arbitrage"
+PAIR_STRATEGY_VERSION = "0.1.0"
+PAIR_SOURCE_FILES = {
+    "quant_engine": ("research_history.py", "research_pair.py"),
+    "quant_execution": ("pair_replay.py", "fixtures.py"),
+    "quant_strategies": ("statistical_pair.py",),
+}
 _NS_PER_MS = 1_000_000
 _ZERO = Decimal(0)
 
@@ -68,6 +82,12 @@ class PairReplayInput(ArchiveModel):
         return self
 
 
+def read_pair_archive(path: Path) -> tuple[PairReplayInput, str]:
+    encoded = read_file(path, 8_388_608)
+    parse_json_object(encoded)
+    return PairReplayInput.model_validate_json(encoded), sha256(encoded).hexdigest()
+
+
 @dataclass(frozen=True, slots=True)
 class _Calibration:
     first: int
@@ -76,6 +96,8 @@ class _Calibration:
 
 
 def _calibrate(job: PairReplayInput, replay_start: int) -> _Calibration:
+    from quant_strategies.statistical_pair import fit_pair
+
     one, two = job.dependent, job.hedge
     stop = replay_start - one.costs.delay_hours
     first = stop - job.parameters.calibration_bars
@@ -171,6 +193,45 @@ def _measure(
     return summary, trace
 
 
+def pair_implementation_digest() -> str:
+    return artifact_digest(
+        {
+            f"{package}/{name}": sha256(files(package).joinpath(name).read_bytes()).hexdigest()
+            for package, names in PAIR_SOURCE_FILES.items()
+            for name in names
+        }
+    )
+
+
+def pair_legs(job: PairReplayInput) -> list[dict[str, object]]:
+    return [
+        {
+            "role": role,
+            "symbol": series.symbol,
+            "dataset_version": series.dataset_version,
+            "archive_sha256": artifact_digest(series.model_dump(mode="json")),
+            "instrument": series.instrument.model_dump(mode="json"),
+            "costs": series.costs.model_dump(mode="json"),
+            "funding_interval_hours": series.funding_interval_hours,
+        }
+        for role, series in (("dependent", job.dependent), ("hedge", job.hedge))
+    ]
+
+
+def pair_estimator(job: PairReplayInput) -> dict[str, object]:
+    from quant_strategies.statistical_pair import PAIR_TEST_LAGS
+
+    return {
+        "name": "augmented_engle_granger",
+        "statsmodels_version": version("statsmodels"),
+        "fixed_lags": PAIR_TEST_LAGS,
+        "unit_root_lag_selection": "BIC",
+        "unit_root_max_lags": PAIR_TEST_LAGS,
+        "trend": "constant",
+        "parameters": job.parameters.model_dump(mode="json"),
+    }
+
+
 def run_pair_study(job: PairReplayInput) -> dict[str, object]:
     one, two = job.dependent, job.hedge
     legs = _legs(one), _legs(two)
@@ -180,47 +241,17 @@ def run_pair_study(job: PairReplayInput) -> dict[str, object]:
         calibration = _calibrate(job, window.first) if window.phase == "walk_forward" else frozen
         summary, trace = _measure(job, window, calibration, legs)
         summaries.append(summary)
-    implementation = {
-        "quant_engine": ("research_history.py", "research_pair.py"),
-        "quant_execution": ("pair_replay.py", "fixtures.py"),
-        "quant_strategies": ("statistical_pair.py",),
-    }
     return {
-        "strategy_id": "statistical_arbitrage",
-        "version": "0.1.0",
+        "strategy_id": PAIR_STRATEGY_ID,
+        "version": PAIR_STRATEGY_VERSION,
         "dataset_version": job.dataset_version,
         "source": one.source,
-        "legs": [
-            {
-                "role": role,
-                "symbol": series.symbol,
-                "dataset_version": series.dataset_version,
-                "archive_sha256": artifact_digest(series.model_dump(mode="json")),
-                "instrument": series.instrument.model_dump(mode="json"),
-                "costs": series.costs.model_dump(mode="json"),
-                "funding_interval_hours": series.funding_interval_hours,
-            }
-            for role, series in (("dependent", one), ("hedge", two))
-        ],
+        "legs": pair_legs(job),
         "pair_input_sha256": artifact_digest(job.model_dump(mode="json")),
-        "implementation_sha256": artifact_digest(
-            {
-                f"{package}/{name}": sha256(files(package).joinpath(name).read_bytes()).hexdigest()
-                for package, names in implementation.items()
-                for name in names
-            }
-        ),
+        "implementation_sha256": pair_implementation_digest(),
         "engine": "nautilus_trader",
         "engine_version": version("nautilus_trader"),
-        "estimator": {
-            "name": "augmented_engle_granger",
-            "statsmodels_version": version("statsmodels"),
-            "fixed_lags": PAIR_TEST_LAGS,
-            "unit_root_lag_selection": "BIC",
-            "unit_root_max_lags": PAIR_TEST_LAGS,
-            "trend": "constant",
-            "parameters": job.parameters.model_dump(mode="json"),
-        },
+        "estimator": pair_estimator(job),
         "research_only": True,
         "deployment_eligible": False,
         "windows": summaries,

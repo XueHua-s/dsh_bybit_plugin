@@ -145,6 +145,8 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         "native_admission_decisions",
         "native_strategy_requests",
         "native_strategy_reversals",
+        "native_strategy_activations",
+        "native_strategy_selections",
         "strategy_evaluations",
         "testnet_strategy_approvals",
         "research_paper_events",
@@ -281,7 +283,7 @@ def test_migration_preserves_special_characters_in_database_path(tmp_path: Path)
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0028_market_instrument_metadata"
+            == "0030_strategy_selection"
         )
     engine.dispose()
 

@@ -8,12 +8,12 @@ from time import time_ns
 from typing import Literal, Protocol
 
 from pydantic import TypeAdapter
-from quant_data.commands import CommandRecord, Environment, LedgerConflict, OrderCommand, OrderType, Side
+from quant_data.commands import Environment, LedgerConflict, OrderCommand, OrderType, Side
 from quant_data.ledger import CommandLedger
 from quant_data.native_entry_control import EntryControlState
 from quant_data.reconciliation_store import ReconciliationRecord
 from quant_execution.bybit_http_provider import BybitReconciliationReader
-from quant_execution.bybit_native_market import NativeStressMarket
+from quant_execution.bybit_native_market import NativeStressMarket, wait_for_stress_market
 from quant_execution.bybit_native_node import NativeNodeHealth
 from quant_execution.bybit_preflight import PreflightStatus
 from quant_risk.models import RiskPolicy
@@ -142,8 +142,13 @@ class OperatorOrderExecution:
             return None
         generation = stream.health().generation
         symbol = order.command.symbol
+        refusal_reason = "operator_order_risk_reference_unavailable"
         try:
-            evidence = await asyncio.to_thread(self._session.preflight, provider, symbol, time_ns() // _MS)
+            risk = await BybitRiskEstimates.acquire(self._session, provider, symbols, native)
+            if self._entry_gate.control.state() != self._authorized:
+                return _ENTRY_REVOKED
+            refusal_reason = "operator_order_preflight_unavailable"
+            evidence = await asyncio.to_thread(self._session.preflight, provider, symbol, lambda: time_ns() // _MS)
             if self._entry_gate.control.state() != self._authorized:
                 return _ENTRY_REVOKED
             instrument = evidence.instrument
@@ -153,20 +158,26 @@ class OperatorOrderExecution:
                 or instrument is None
             ):
                 return OperatorReceipt("refused", evidence.reason_codes or ("operator_order_preflight_denied",))
-            risk = await BybitRiskEstimates.acquire(self._session, provider, symbols, native)
-            if self._entry_gate.control.state() != self._authorized:
-                return _ENTRY_REVOKED
+            refusal_reason = "operator_order_reconciliation_unavailable"
             current = await stream.reconcile()
+            refusal_reason = "operator_order_market_unavailable"
+            market = await wait_for_stress_market(
+                lambda now: native.stress_market(symbol, now),
+                expires_at_ns=order.expires_at_ns,
+                stopping=lambda: stopping() or self._entry_gate.control.state() != self._authorized,
+            )
+            if market is None:
+                return None
             if (
                 generation != current.generation
                 or not _can_prepare(current, stream, native)
                 or stopping()
                 or time_ns() >= order.expires_at_ns
-                or time_ns() // _MS - instrument.observed_at_ms > 30_000
             ):
                 return OperatorReceipt("refused", ("operator_order_evidence_changed",))
             now_ns = time_ns()
-            market = native.stress_market(symbol, now_ns)
+            if now_ns // _MS - instrument.observed_at_ms > 30_000:
+                return OperatorReceipt("refused", ("operator_order_instrument_evidence_stale",))
             quote = market.quote
             if (quote.price_tick, quote.quantity_step, quote.min_quantity, quote.min_notional) != (
                 instrument.tick_size,
@@ -175,6 +186,7 @@ class OperatorOrderExecution:
                 instrument.minimum_notional_usdt,
             ):
                 return OperatorReceipt("refused", ("operator_order_instrument_rules_changed",))
+            refusal_reason = "operator_order_evidence_unavailable"
             with self._entry_gate.opening_window(self._authorized) as window:
                 if self._validate_target is not None:
                     self._validate_target(current, market, now_ns)
@@ -183,7 +195,9 @@ class OperatorOrderExecution:
             record = self._ledger.find(order.command)
             if record is None and self._entry_gate.control.state() != self._authorized:
                 return _ENTRY_REVOKED
-            return _dispatch_failure(record)
+            if record is None:
+                return OperatorReceipt("refused", (refusal_reason,))
+            return OperatorReceipt("reconciliation_pending", ("operator_order_dispatch_unconfirmed",), record.id)
 
     def _dispatch(
         self, current: ReconciliationRecord, risk: BybitRiskEstimates, native: OrderRuntime, window: EntryWindow
@@ -220,12 +234,6 @@ def _can_prepare(snapshot: ReconciliationRecord | None, stream: BybitPrivateStre
         and node.market_queue == 0
         and node.execution_event_queue == 0
     )
-
-
-def _dispatch_failure(record: CommandRecord | None) -> OperatorReceipt:
-    if record is None:
-        return OperatorReceipt("refused", ("operator_order_evidence_unavailable",))
-    return OperatorReceipt("reconciliation_pending", ("operator_order_dispatch_unconfirmed",), record.id)
 
 
 def parse_entry_risk_policy(

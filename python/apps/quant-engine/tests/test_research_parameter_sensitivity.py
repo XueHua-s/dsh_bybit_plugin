@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -81,6 +82,41 @@ def test_parameter_study_requires_thirty_samples_after_embargo() -> None:
     job = HistoricalInput.model_validate(_input())
     with pytest.raises(ValueError, match="research_grid_insufficient_embargoed_samples"):
         run_parameter_sensitivity(job, "sma_cross", ParameterGrid.model_validate(_GRID))
+
+
+@pytest.mark.skipif(find_spec("vectorbt") is None, reason="VectorBT research extra is opt-in")
+def test_vectorbt_shortlist_only_uses_calibration_and_keeps_native_holdout() -> None:
+    data = _data()
+    job = HistoricalInput.model_validate(data)
+    grid = ParameterGrid.model_validate(_GRID)
+    report = run_parameter_sensitivity(job, "sma_cross", grid, vectorbt_shortlist=2)
+    assert report["engine"] == "nautilus_trader" and report["vectorbt_shortlist"] == 2
+    development, holdout = report["development"], report["holdout"]
+    assert isinstance(development, list) and isinstance(holdout, dict)
+    baseline = report["default_candidate_sha256"]
+    for fold in [*development, holdout]:
+        selection = fold["selection"]
+        screening = selection["vectorbt"]
+        assert screening["engine"] == "vectorbt"
+        assert len(screening["candidates"]) == 6
+        assert 1 <= len(screening["ranked_candidate_sha256s"]) <= 2
+        candidates = {baseline, *screening["ranked_candidate_sha256s"]}
+        assert {row["candidate_sha256"] for row in selection["calibration"]} == candidates
+        assert screening["end_ms"] == fold["validation"][0]["start_ms"] - (job.costs.delay_hours + 1) * HOUR_MS
+    selected = holdout["selection"]["candidate_sha256"]
+    assert {row["candidate_sha256"] for row in holdout["validation"]} == {v for v in (baseline, selected) if v}
+
+    candles = data["candles"]
+    assert isinstance(candles, list)
+    for candle in candles[-(job.splits.holdout_bars + 1) :]:
+        candle.update(open="210", high="211", low="209", close="210")
+    changed = run_parameter_sensitivity(HistoricalInput.model_validate(data), "sma_cross", grid, vectorbt_shortlist=2)
+    changed_holdout = changed["holdout"]
+    assert isinstance(changed_holdout, dict)
+    assert changed["development"] == development and changed_holdout["selection"] == holdout["selection"]
+    assert changed_holdout["validation"] != holdout["validation"]
+    with pytest.raises(ValidationError):
+        EvaluationReport.model_validate(report)
 
 
 def test_parameter_sensitivity_cli_matches_native_study(tmp_path: Path) -> None:

@@ -231,12 +231,28 @@ class TestnetStrategyExecution:
             snapshot.revision,
         ) or revision != row.entry_revision:
             return OperatorReceipt("refused", ("strategy_plan_superseded",))
-        self._requests.store.record_plan(row.request_id, plan.model_dump_json())
+        try:
+            self._requests.store.record_plan(row.request_id, plan.model_dump_json())
+        except StrategyQueueUnavailable:
+            return OperatorReceipt("refused", ("strategy_plan_superseded",))
         expires = _plan_expiry(row, plan)
         entry = self._gate.control.state()
         if entry.frozen or entry.revision != row.entry_revision or time_ns() >= expires or stopping():
             return OperatorReceipt("refused", ("strategy_plan_superseded",))
-        changes = sorted(plan.changes, key=lambda item: (-abs(item.steps[0].delta_exposure), item.symbol))
+        baseline = {
+            choice.symbol: choice.adjustment.baseline_target_exposure
+            for choice in plan.choices
+            if choice.adjustment is not None and choice.adjustment.reason == "applied"
+        }
+        changes = sorted(
+            plan.changes,
+            key=lambda item: (
+                -abs(baseline[item.symbol] - item.current_exposure)
+                if item.symbol in baseline
+                else -abs(item.steps[0].delta_exposure),
+                item.symbol,
+            ),
+        )
         if self.position_actions != "increase_only":
             for change in changes:
                 if change.steps[0].phase != "reduce" or (len(change.steps) == 2 and self.position_actions != "reverse"):
@@ -346,7 +362,10 @@ class TestnetStrategyExecution:
         if change is None:
             store.finish(row.request_id, "refused", "strategy_reversal_signal_changed", expected="awaiting_close")
             return
-        store.record_reverse_plan(row.request_id, plan.model_dump_json())
+        try:
+            store.record_reverse_plan(row.request_id, plan.model_dump_json())
+        except StrategyQueueUnavailable:
+            return  # Recheck the entry grant or owner generation on the next turn.
         try:
             receipt = await self._enter(
                 reversal.entry_request_id,
@@ -415,7 +434,12 @@ class TestnetStrategyExecution:
 
 def _plan_expiry(row: StrategyRequest, plan: TestnetStrategyPlan) -> int:
     next_hour = (plan.as_of_ms // HOUR_MS + 1) * HOUR_MS
-    return min(row.expires_at_ns, (plan.as_of_ms + _PLAN_LIFETIME_MS) * _MS, next_hour * _MS)
+    feedback_until = [
+        choice.adjustment.valid_until_ms * _MS
+        for choice in plan.choices
+        if choice.adjustment is not None and choice.adjustment.valid_until_ms is not None
+    ]
+    return min(row.expires_at_ns, (plan.as_of_ms + _PLAN_LIFETIME_MS) * _MS, next_hour * _MS, *feedback_until)
 
 
 def _confirmed_reversal_target(plan: TestnetStrategyPlan, reversal: StrategyReversal) -> TestnetTargetChange | None:

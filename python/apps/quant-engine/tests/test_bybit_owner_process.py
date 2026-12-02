@@ -414,7 +414,8 @@ def test_native_owner_denies_wrong_uid_before_constructing_node(tmp_path: Path) 
 def test_native_startup_timeout_exits_protected(tmp_path: Path) -> None:
     database = _database(tmp_path)
     with _process(database, "--native-symbol", "SOLUSDT", "--native-restart-limit", "0") as owner:
-        output, errors = owner.communicate(timeout=8)
+        # The subprocess imports Nautilus before its two-second startup deadline begins.
+        output, errors = owner.communicate(timeout=15)
         assert owner.returncode == 1 and errors == b"Testnet reconciliation worker failed\n"
         facts = [json.loads(line) for line in output.splitlines()]
         assert {row["native_node_state"] for row in facts} == {"connecting", "failed"}

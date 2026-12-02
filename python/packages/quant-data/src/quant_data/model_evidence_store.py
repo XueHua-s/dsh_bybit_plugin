@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, defer, sessionmaker
 
 from .admission_contracts import digest
 from .commands import LedgerConflict, fingerprint
@@ -33,6 +33,17 @@ class ScheduledReviewRun:
     evidence_sha256: str
     dataset_sha256: str
     recorded_at_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class ScheduledReviewEvidence:
+    run: ScheduledReviewRun
+    report_text: str
+    schedule_json: str
+
+
+def _scheduled_run(row: ResearchModelReviewRun) -> ScheduledReviewRun:
+    return ScheduledReviewRun(row.end_ms, row.evidence_digest, row.dataset_digest, row.recorded_at_ms)
 
 
 def _canonical(value: object) -> str:
@@ -157,6 +168,26 @@ class ModelEvidenceStore:
             )
             return None if latest is None else self._scheduled_receipt(session, latest)
 
+    def latest_scheduled_evidence(
+        self, schedule: str, *, limit: Literal[1, 2] = 2
+    ) -> tuple[ScheduledReviewEvidence, ...]:
+        """Read recent committed receipts and their verified immutable reports."""
+        digest(schedule)
+        with self._sessions() as session:
+            rows = session.scalars(
+                select(ResearchModelReviewRun)
+                .options(defer(ResearchModelReviewRun.dataset))
+                .where(ResearchModelReviewRun.schedule_digest == schedule)
+                .order_by(ResearchModelReviewRun.end_ms.desc())
+                .limit(limit)
+            )
+            return tuple(
+                ScheduledReviewEvidence(
+                    _scheduled_run(row), self._check_scheduled_evidence(session, row).report_text, row.schedule_json
+                )
+                for row in rows
+            )
+
     def scheduled_input(self, schedule: str, end_ms: int) -> bytes:
         with self._sessions() as session:
             row = self._scheduled_row(session, schedule, end_ms)
@@ -178,6 +209,10 @@ class ModelEvidenceStore:
         return row
 
     def _scheduled_receipt(self, session: Session, row: ResearchModelReviewRun) -> ScheduledReviewRun:
+        self._check_scheduled_evidence(session, row)
+        return _scheduled_run(row)
+
+    def _check_scheduled_evidence(self, session: Session, row: ResearchModelReviewRun) -> ResearchModelEvidence:
         if fingerprint(row.schedule_json) != row.schedule_digest:
             raise LedgerConflict("scheduled_review_policy_digest_conflict")
         evidence = session.get(ResearchModelEvidence, row.evidence_digest)
@@ -185,7 +220,7 @@ class ModelEvidenceStore:
             raise LedgerConflict("scheduled_review_evidence_missing")
         verify_model_evidence(evidence)
         self._require_review_scope(json.loads(row.schedule_json), row.end_ms, row.dataset_digest, evidence.report_text)
-        return ScheduledReviewRun(row.end_ms, row.evidence_digest, row.dataset_digest, row.recorded_at_ms)
+        return evidence
 
     @staticmethod
     def _require_review_scope(schedule: dict[str, object], end_ms: int, dataset_digest: str, report_text: str) -> None:
@@ -197,6 +232,24 @@ class ModelEvidenceStore:
             or report.get("spec", {}).get("end_ms") != end_ms
         ):
             raise ValueError("scheduled_review_report_mismatch")
+        policy, feedback = schedule.get("testnet_feedback"), report.get("testnet_feedback")
+        if policy is None and feedback is None:
+            return
+        cadence = schedule.get("cadence_hours")
+        if (
+            not isinstance(policy, dict)
+            or not isinstance(feedback, dict)
+            or type(cadence) is not int
+            or feedback.get("policy") != policy
+            or feedback.get("session_id") != policy.get("session_id")
+            or feedback.get("symbol") != report.get("symbol")
+            or feedback.get("end_ms") != end_ms
+            or feedback.get("start_ms") != end_ms - cadence * 3_600_000
+            or feedback.get("source") != "signed_position_ledger"
+            or not isinstance(feedback.get("windows"), list)
+            or feedback.get("observations_sha256") != fingerprint(_canonical(feedback["windows"]))
+        ):
+            raise ValueError("scheduled_testnet_feedback_mismatch")
 
     def version(self, version: str) -> dict[str, object]:
         with self._sessions() as session:

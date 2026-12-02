@@ -4,14 +4,17 @@ import hashlib
 import hmac
 import time
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from email.message import Message
 from typing import Protocol
+from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .bybit_klines import KLINE_PATH
 from .bybit_preflight import BybitRestEndpoint, ProfileBinding, ProviderUnavailable
+from .bybit_read_limits import BybitReadLimits
 from .bybit_report_reader import parse_v5_result
 from .bybit_risk_reference import (
     ACCOUNT_INFO_PATH,
@@ -103,6 +106,7 @@ class UrllibReadTransport:
             raise TypeError("invalid Bybit REST endpoint")
         self._origin = urlsplit(endpoint.value).netloc
         self._max_response_bytes = max_response_bytes
+        self._limits = BybitReadLimits(endpoint)
         self._opener = (
             build_opener(ProxyHandler({}), _NoRedirect)
             if endpoint is BybitRestEndpoint.DEMO
@@ -121,17 +125,30 @@ class UrllibReadTransport:
             raise ProviderUnavailable("endpoint_denied")
         if parsed.path not in _READ_PATHS and parsed.path not in _PUBLIC_PATHS:
             raise ProviderUnavailable("path_denied")
+        self._limits.check(parsed.path)
         target = f"{url}?{query}" if query else url
         request = Request(target, method="GET", headers=dict(headers))
         try:
             with self._opener.open(request, timeout=timeout_seconds) as response:
                 payload = response.read(self._max_response_bytes + 1)
+                if len(payload) > self._max_response_bytes:
+                    raise ProviderUnavailable("response_too_large")
+                self._limits.observe_v5(parsed.path, payload, getattr(response, "headers", None))
+        except HTTPError as failure:
+            try:
+                self._limits.observe_http_error(failure)
+            except ProviderUnavailable as limited:
+                raise limited from None
+            except Exception:  # noqa: BLE001 - HTTP error contents are untrusted
+                raise ProviderUnavailable("transport_failed") from None
+            finally:
+                with suppress(OSError, ValueError):
+                    failure.close()
+            raise ProviderUnavailable("transport_failed") from None
         except ProviderUnavailable:
             raise
         except Exception:  # noqa: BLE001 - transport is a secret-bearing boundary; sanitize all failures
             raise ProviderUnavailable("transport_failed") from None
-        if len(payload) > self._max_response_bytes:
-            raise ProviderUnavailable("response_too_large")
         return payload
 
 

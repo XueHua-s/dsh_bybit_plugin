@@ -12,6 +12,8 @@ from .bybit_status_api import Counter, Opaque
 from .local_http_auth import authorize_local_capability
 from .paper_config import Capability
 from .trading_observation import DemoTradingBook
+from .trading_read_api import TradingEventRead, register_trading_reads
+from .trading_read_models import TradingReadStatus
 
 
 class DemoOwnerStatus(BaseModel):
@@ -54,6 +56,8 @@ def create_demo_status_app(
     read_book: Callable[[], DemoTradingBook],
     read_command: Callable[[str], CommandRecord | None],
     read_cancellation: Callable[[str], CommandRecord | None],
+    *,
+    read_events: TradingEventRead | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Bybit Quant Demo Observation", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None
@@ -80,6 +84,21 @@ def create_demo_status_app(
             return read_book()
         except Exception:  # noqa: BLE001 - no account, transport or database details leave this boundary
             raise HTTPException(503, "unavailable") from None
+
+    async def trading_status() -> TradingReadStatus:
+        current = await status()
+        return TradingReadStatus(
+            environment=current.environment,
+            session_id=current.session_id,
+            generation=current.generation,
+            ready=current.ready,
+            protected=current.protected,
+            private_stream_healthy=current.private_stream_healthy,
+            reconciliation_revision=current.reconciliation_revision,
+            reconciliation_complete=current.reconciliation_complete,
+        )
+
+    register_trading_reads(app, "demo", capability.session_id, observe, book, trading_status, read_events)
 
     def receipt_for(read: Callable[[str], CommandRecord | None], request_id: str) -> DemoCommand:
         try:

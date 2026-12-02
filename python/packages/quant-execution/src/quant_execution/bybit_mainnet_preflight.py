@@ -59,7 +59,7 @@ def _key_review(
     ):
         return None, ("permission_evidence_invalid",)
     account = AccountKeyEvidence.parse(BybitAccountReader.key_evidence(raw_key))
-    return bool(account.ip_bindings), tuple(trade_key_reasons(profile, account, now_ms, require_ip_binding=False))
+    return bool(account.ip_bindings), tuple(trade_key_reasons(profile, account, now_ms))
 
 
 class BybitMainnetReconciliationReader(BybitReconciliationReader):

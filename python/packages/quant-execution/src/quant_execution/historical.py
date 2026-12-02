@@ -16,6 +16,7 @@ from nautilus_trader.model.orders import Order
 from nautilus_trader.trading.strategy import Strategy
 
 from .fixtures import initial_book, make_instrument, make_quotes
+from .historical_margin import HistoricalLiquidation, HistoricalMargin
 from .models import InstrumentSpec, Quote
 
 _ZERO = Decimal(0)
@@ -29,6 +30,11 @@ class HistoricalStep:
     funding_rate: Decimal = _ZERO
     funding_mark: Decimal | None = None
     buy_budget: Decimal | None = None
+    risk_mark: Decimal | None = None
+
+    @property
+    def valuation(self) -> Decimal:
+        return self.mark if self.risk_mark is None else self.risk_mark
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,16 +70,26 @@ class HistoricalResult:
     fills: tuple[HistoricalFill, ...]
     orders: tuple[HistoricalOrder, ...]
     marks: tuple[HistoricalMark, ...]
+    liquidation: HistoricalLiquidation | None = None
+    margin_limit_rejections: int = 0
 
 
 class _ReplayStrategy(Strategy):
     def __init__(
-        self, instrument: CryptoPerpetual, steps: tuple[HistoricalStep, ...], initial_cash: Decimal, fraction: Decimal
+        self,
+        instrument: CryptoPerpetual,
+        steps: tuple[HistoricalStep, ...],
+        initial_cash: Decimal,
+        fraction: Decimal,
+        margin: HistoricalMargin | None,
     ) -> None:
         super().__init__()
         self.instrument = instrument
         self.steps = {step.quote.timestamp_ns: step for step in steps}
         self.fraction = fraction
+        self.margin = margin
+        self.liquidation: HistoricalLiquidation | None = None
+        self.margin_limit_rejections = 0
         self.cash = initial_cash
         self.position = _ZERO
         self.funding_cost = _ZERO
@@ -90,12 +106,22 @@ class _ReplayStrategy(Strategy):
             self._mark(self.current)
         step = self.steps.pop(tick.ts_event)
         self.current = step
-        settlement_mark = step.mark if step.funding_mark is None else step.funding_mark
+        settlement_mark = step.valuation if step.funding_mark is None else step.funding_mark
         self.funding_cost = self.position * settlement_mark * step.funding_rate
         self.cash -= self.funding_cost
+        equity = self.cash + self.position * step.valuation
+        if self.margin is not None and self.position and self.liquidation is None:
+            requirement = self.margin.requirement(abs(self.position) * step.valuation, self.instrument.taker_fee)
+            if equity <= requirement:
+                self.liquidation = HistoricalLiquidation(
+                    tick.ts_event, step.valuation, self.position, equity, requirement
+                )
+        if self.liquidation is not None:
+            if self.position and step.quote.size:
+                self._submit(step, -self.position, reduce_only=True)
+            return
         if (step.target is None and step.buy_budget is None) or step.quote.size == 0:
             return
-        equity = self.cash + self.position * step.mark
         if equity <= 0:
             return  # Evidence retains impaired equity without opening further exposure.
         lot = self.instrument.size_increment.as_decimal()
@@ -108,9 +134,14 @@ class _ReplayStrategy(Strategy):
             change = (quantity / lot).to_integral_value(rounding=ROUND_DOWN) * lot
         else:
             assert step.target is not None
-            target = self.fraction * equity * step.target / step.quote.ask
+            leverage = Decimal(1) if self.margin is None else self.margin.leverage
+            price = step.quote.ask if self.margin is None else max(step.valuation, step.quote.ask)
+            target = self.fraction * leverage * equity * step.target / price
             target = (target / lot).to_integral_value(rounding=ROUND_DOWN) * lot
             change = target - self.position
+        self._submit(step, change)
+
+    def _submit(self, step: HistoricalStep, change: Decimal, *, reduce_only: bool = False) -> None:
         side = OrderSide.BUY if change > 0 else OrderSide.SELL
         limit = step.quote.ask if change > 0 else step.quote.bid
         maximum = self.instrument.max_quantity
@@ -123,14 +154,21 @@ class _ReplayStrategy(Strategy):
             or (notional is not None and quantity * limit < notional.as_decimal())
         ):
             return
+        if self.margin is not None and not reduce_only:
+            projected = self.position + (quantity if side is OrderSide.BUY else -quantity)
+            increases = abs(projected) > abs(self.position) or projected * self.position < 0
+            if increases and not self.margin.allows_opening(abs(projected) * max(step.valuation, step.quote.ask)):
+                self.margin_limit_rejections += 1
+                return
         order = self.order_factory.limit(
             self.instrument.id,
             side,
             Quantity(quantity, self.instrument.size_precision),
             Price(limit, self.instrument.price_precision),
             time_in_force=TimeInForce.IOC,
+            reduce_only=reduce_only,
         )
-        self.orders.append((tick.ts_event, order))
+        self.orders.append((step.quote.timestamp_ns, order))
         self.submit_order(order)
 
     def on_order_filled(self, event: OrderFilled) -> None:
@@ -153,16 +191,21 @@ class _ReplayStrategy(Strategy):
         self.marks.append(
             HistoricalMark(
                 step.quote.timestamp_ns,
-                self.cash + self.position * step.mark,
+                self.cash + self.position * step.valuation,
                 self.position,
-                abs(self.position) * step.mark,
+                abs(self.position) * step.valuation,
                 self.funding_cost,
             )
         )
 
 
 def replay_history(
-    spec: InstrumentSpec, steps: tuple[HistoricalStep, ...], *, initial_cash: Decimal, exposure_fraction: Decimal
+    spec: InstrumentSpec,
+    steps: tuple[HistoricalStep, ...],
+    *,
+    initial_cash: Decimal,
+    exposure_fraction: Decimal,
+    margin: HistoricalMargin | None = None,
 ) -> HistoricalResult:
     """Execute a bounded, single-instrument, offline replay and return deterministic evidence."""
     if (
@@ -188,10 +231,16 @@ def replay_history(
     budgets = tuple(step.buy_budget for step in steps if step.buy_budget is not None)
     if budgets and (any(step.target is not None for step in steps) or sum(budgets) > initial_cash * exposure_fraction):
         raise ValueError("historical_replay_budget_invalid")
+    if (margin is not None and budgets) or any(
+        (step.risk_mark is None) != (margin is None)
+        or (step.risk_mark is not None and (not step.risk_mark.is_finite() or step.risk_mark <= 0))
+        for step in steps
+    ):
+        raise ValueError("historical_margin_marks_invalid")
     instrument = make_instrument(spec)
     quotes = tuple(step.quote for step in steps)
     ticks = make_quotes(instrument, quotes, allow_empty_book=True)
-    strategy = _ReplayStrategy(instrument, steps, initial_cash, exposure_fraction)
+    strategy = _ReplayStrategy(instrument, steps, initial_cash, exposure_fraction, margin)
     engine = BacktestEngine(
         BacktestEngineConfig(
             trader_id=TraderId("HISTORICAL-001"),
@@ -206,7 +255,7 @@ def replay_history(
             account_type=AccountType.MARGIN,
             base_currency=USDT,
             starting_balances=[Money(initial_cash, USDT)],
-            default_leverage=Decimal(1),
+            default_leverage=Decimal(1) if margin is None else margin.leverage,
             book_type=BookType.L2_MBP,
             liquidity_consumption=True,
         )
@@ -227,6 +276,8 @@ def replay_history(
             )
             for timestamp, order in strategy.orders
         )
-        return HistoricalResult(tuple(strategy.fills), orders, tuple(strategy.marks))
+        return HistoricalResult(
+            tuple(strategy.fills), orders, tuple(strategy.marks), strategy.liquidation, strategy.margin_limit_rejections
+        )
     finally:
         engine.dispose()

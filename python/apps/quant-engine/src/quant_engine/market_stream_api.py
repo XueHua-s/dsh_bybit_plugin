@@ -103,8 +103,8 @@ def market_stream_router(engine: EngineService, monitor: HealthMonitor) -> APIRo
         normalized = symbol.upper()
         if normalized not in engine.symbols:
             raise HTTPException(404, "symbol is not configured")
-        book = engine.order_book(normalized)
-        if book is None or not book.bids or not book.asks or not connected() or not monitor.is_fresh(book):
+        book = monitor.current_order_book(normalized)
+        if book is None or not connected():
             raise HTTPException(503, "order book is unavailable")
         return OrderBookResponse(
             environment="testnet",

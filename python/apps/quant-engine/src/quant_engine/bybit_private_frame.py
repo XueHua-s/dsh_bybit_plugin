@@ -20,6 +20,7 @@ class ProfileCredential:
 
     profile_ref: str
     _credential: BybitCredential
+    approved_oauth_uid: str | None = None
 
     def resolve(self, profile_ref: str) -> BybitCredential | None:
         return self._credential if profile_ref == self.profile_ref else None
@@ -73,7 +74,15 @@ def parse_profile_credential(
             raise ValueError
         document = parse_private_object(frame)
         fields = {"api_key", "api_secret"}
-        if environment in ("demo", "mainnet"):
+        oauth_approval = environment == "testnet" and "approved_oauth_uid" in document
+        approved_uid: str | None = None
+        if oauth_approval:
+            fields.add("approved_oauth_uid")
+            uid = document["approved_oauth_uid"]
+            if not isinstance(uid, str) or not uid.isascii() or not uid.isdigit() or not 1 <= len(uid) <= 32:
+                raise ValueError
+            approved_uid = uid
+        if environment in ("demo", "mainnet") or oauth_approval:
             fields |= {"environment", "profile_ref"}
             if document.get("environment") != environment or document.get("profile_ref") != profile_ref:
                 raise ValueError
@@ -87,7 +96,7 @@ def parse_profile_credential(
         ):
             raise ValueError
         credential = BybitCredential(document["api_key"], document["api_secret"].encode("ascii"))
-        return ProfileCredential(profile_ref, credential)
+        return ProfileCredential(profile_ref, credential, approved_uid)
     except (TypeError, ValueError, OSError, RecursionError):
         raise ValueError("invalid private credential frame") from None
 

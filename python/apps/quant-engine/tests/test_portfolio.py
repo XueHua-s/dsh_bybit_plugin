@@ -71,7 +71,7 @@ def test_selected_strategy_becomes_provenanced_target_proposal() -> None:
 
 
 def test_retained_strategy_remains_eligible_for_portfolio_planning() -> None:
-    previous = SelectionState("sma_cross", "0.1.0", 99_999, 0.7)
+    previous = SelectionState("sma_cross", "0.1.0", 99_999)
     decision = _decision(previous=previous)
     assert decision.kind == "retained"
     assert selection_to_proposal("BTCUSDT", decision) is not None

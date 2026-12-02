@@ -18,19 +18,29 @@ from .bybit_private_stream import BybitPrivateStream
 from .bybit_session import BybitSession
 from .bybit_status_api import TestnetEntryReceipt, TestnetEntryRequest, TestnetStatus, create_testnet_status_app
 from .bybit_stop_drain import StopDrainFacts
+from .bybit_strategy_activation import (
+    TestnetActivationReceipt,
+    TestnetActivationRequest,
+    TestnetActivationSet,
+    TestnetStrategyActivation,
+)
 from .bybit_strategy_execution import (
     TestnetStrategyExecution,
     TestnetStrategyReceipt,
     TestnetStrategyRequestInput,
     TestnetStrategyRequests,
 )
+from .bybit_strategy_execution_evidence import TestnetStrategyExecutionEvidence, strategy_execution_evidence
 from .bybit_strategy_history import TestnetStrategyHistory, observe_strategy_history
+from .bybit_strategy_performance import strategy_performance
 from .bybit_strategy_plan import StrategyPlanUnavailable, TestnetStrategyPlan, TestnetStrategyPlanner
 from .bybit_strategy_status import current_private_stream, fresh_reconciliation
 from .local_capability import LocalCapabilityBroker
 from .local_http_server import LOOPBACK_HOST, LoopbackCapabilityServer
 from .native_risk_observation import NativeRiskObservation, native_risk_view
 from .paper_config import Capability
+from .research_evaluation import TestnetSymbol
+from .testnet_position_contract import TestnetStrategyPerformance
 from .trading_observation import TradingBook, testnet_book
 from .venue_history import HistoryRead
 
@@ -68,6 +78,7 @@ class TestnetStatusServer(LoopbackCapabilityServer):
         requests: TestnetStrategyRequests | None = None,
         execution: TestnetStrategyExecution | None = None,
         *,
+        activation: TestnetStrategyActivation | None = None,
         native_restart_count: int = 0,
         risk_policy: RiskPolicy | None = None,
         read_venue_history: HistoryRead | None = None,
@@ -150,6 +161,18 @@ class TestnetStatusServer(LoopbackCapabilityServer):
                 versions,
             )
 
+        def observation_of_execution(request_id: str) -> TestnetStrategyExecutionEvidence | None:
+            assert requests is not None
+            return strategy_execution_evidence(requests.store, session.session_id, request_id)
+
+        def performance(
+            symbol: TestnetSymbol, start_ms: int, end_ms: int, opened_since_ms: int | None
+        ) -> TestnetStrategyPerformance:
+            assert requests is not None
+            return strategy_performance(
+                requests.store, session.session_id, symbol, start_ms, end_ms, opened_since_ms=opened_since_ms
+            )
+
         def capture() -> tuple[int, ReconciliationRecord]:
             status, _, snapshot = observe()
             if not status.scheduling_allowed or status.managed_pending or snapshot is None:
@@ -171,6 +194,20 @@ class TestnetStatusServer(LoopbackCapabilityServer):
         def submit(request: TestnetStrategyRequestInput) -> TestnetStrategyReceipt:
             assert execution is not None
             return execution.enqueue(request, capture)
+
+        def change_activation(request: TestnetActivationRequest) -> TestnetActivationReceipt:
+            assert activation is not None
+            return activation.change(request, capture)
+
+        def active_strategies() -> TestnetActivationSet:
+            status = read()
+            active = [] if activation is None else activation.active(status.generation, status.entry_revision)
+            return TestnetActivationSet(
+                session_id=session.session_id,
+                generation=status.generation,
+                entry_revision=status.entry_revision,
+                active=active,
+            )
 
         async def advance() -> None:
             if execution is not None:
@@ -204,10 +241,15 @@ class TestnetStatusServer(LoopbackCapabilityServer):
             submit_capability,
             read_book=read_book,
             read_risk=risk,
+            read_events=session.trading_events,
             read_venue_history=read_venue_history,
             read_strategy_history=history,
+            read_strategy_execution=None if requests is None else observation_of_execution,
+            read_strategy_performance=None if requests is None else performance,
             control_capability=control_capability,
             change_entry=change_entry,
+            change_activation=None if activation is None else change_activation,
+            read_activations=active_strategies,
         )
         super().__init__(app, binding.port, brokers, label="testnet_status")
 

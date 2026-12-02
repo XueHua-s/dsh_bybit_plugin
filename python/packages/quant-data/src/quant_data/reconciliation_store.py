@@ -39,6 +39,7 @@ from quant_data.reconciliation_events import (
     resolve_native_events,
 )
 from quant_data.reconciliation_history import reconciled_fills
+from quant_data.reconciliation_projection import account_record, snapshot_record
 from quant_data.risk_observation import ObservedRiskEvent, read_risk_activity
 
 __all__ = ["AccountSessionRecord", "ReconciliationEvidence", "ReconciliationRecord", "ReconciliationStore"]
@@ -121,7 +122,7 @@ class ReconciliationStore:
                 or row.category != category
             ):
                 raise LedgerConflict("account session configuration mismatch")
-            return _session_record(row)
+            return account_record(row)
 
     def begin_generation(self, session_id: str, expected_generation: int) -> AccountSessionRecord:
         """Fence stale owners before restart and require fresh account reconciliation."""
@@ -148,12 +149,12 @@ class ReconciliationStore:
             if updated is None:
                 raise LedgerConflict("stale account generation")
             fence_inflight(session, row)
-            return _session_record(row)
+            return account_record(row)
 
     def account_session(self, session_id: str) -> AccountSessionRecord:
         identifier(session_id, "session_id")
         with self._sessions() as session:
-            return _session_record(self._account(session, session_id))
+            return account_record(self._account(session, session_id))
 
     def account_observation(self, session_id: str) -> tuple[AccountSessionRecord, ReconciliationRecord | None]:
         """Read one coherent account and revision without substituting a previous generation."""
@@ -172,7 +173,7 @@ class ReconciliationStore:
             if pair is None:
                 raise KeyError("unknown account session")
             account, evidence = pair
-            return _session_record(account), None if evidence is None else _record(evidence, self._environment)
+            return account_record(account), None if evidence is None else snapshot_record(evidence, self._environment)
 
     def recent_fills(self, snapshot: ReconciliationRecord) -> tuple[object, ...]:
         if snapshot.environment is not self._environment or not snapshot.complete:
@@ -224,7 +225,7 @@ class ReconciliationStore:
                 )
                 if prior is None or prior.evidence_digest != digest:
                     raise LedgerConflict("reconciliation revision already has different evidence")
-                return _record(prior, self._environment)
+                return snapshot_record(prior, self._environment)
             if evidence.revision != account.reconciliation_revision + 1:
                 raise ValueError("reconciliation revisions must be contiguous")
             if effective.complete:
@@ -278,7 +279,7 @@ class ReconciliationStore:
                     emergency.reason = account.protection_reason
                     emergency.updated_at_ns = evidence.observed_at_ns
             session.flush()
-            return _record(row, self._environment)
+            return snapshot_record(row, self._environment)
 
     def _record_mainnet_facts(self, session: Session, account: AccountSession, row: ReconciliationSnapshot) -> None:
         previous = session.scalar(
@@ -371,7 +372,7 @@ class ReconciliationStore:
             )
             if row is None:
                 raise KeyError("no reconciliation evidence")
-            return _record(row, self._environment)
+            return snapshot_record(row, self._environment)
 
     def activate(
         self,
@@ -437,7 +438,7 @@ class ReconciliationStore:
                 )
             )
             session.flush()
-            return _session_record(account)
+            return account_record(account)
 
     def protect(self, session_id: str, reason: str, *, expected_generation: int | None = None) -> None:
         identifier(session_id, "session_id")
@@ -473,41 +474,3 @@ class ReconciliationStore:
                 emergency.state = EmergencyState.PROTECTED.value
                 emergency.generation = row.generation
                 emergency.reason = reason
-
-
-def _record(
-    row: ReconciliationSnapshot,
-    environment: ReconciliationEnvironment = ReconciliationEnvironment.TESTNET,
-) -> ReconciliationRecord:
-    return ReconciliationRecord(
-        row.session_id,
-        row.generation,
-        row.revision,
-        row.evidence_digest,
-        json.loads(row.wallet_json),
-        json.loads(row.positions_json),
-        json.loads(row.orders_json),
-        json.loads(row.executions_json),
-        bool(row.complete),
-        row.protected_reason,
-        row.observed_at_ns,
-        environment,
-    )
-
-
-def _session_record(row: AccountSession) -> AccountSessionRecord:
-    if row.expected_uid is None:
-        raise ValueError("account session is missing its expected UID")
-    return AccountSessionRecord(
-        row.id,
-        row.environment,
-        row.account_ref,
-        row.expected_uid,
-        row.category,
-        row.generation,
-        row.status,
-        bool(row.protected),
-        row.protection_reason,
-        row.reconciliation_revision,
-        row.config_fingerprint,
-    )

@@ -8,7 +8,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from quant_execution.bybit_klines import HOUR_MS
 from quant_strategies.metadata import StrategyRecord
@@ -16,11 +16,14 @@ from quant_strategies.metadata import StrategyRecord
 from .builtin_strategies import register_builtin_strategies
 from .bybit_operator_frame import parse_json_object
 from .research_backtest_results import BacktestResults
-from .research_evaluation import OpaqueRef
+from .research_evaluation import Digest, OpaqueRef
 from .research_history import HistoricalInput, artifact_digest, market_input_digests, run_historical_experiment
+from .research_pair import PAIR_STRATEGY_ID
+from .research_pair_datasets import PairDataset, register_pair_strategy
 from .research_parquet import historical_bytes
 from .research_passive_datasets import PassiveDataset
 from .research_strategy_models import (
+    StrategyBacktestReceipt,
     StrategyBacktestRequest,
     StrategyCatalog,
     StrategyDataset,
@@ -28,6 +31,7 @@ from .research_strategy_models import (
     StrategyEntry,
     StrategyField,
     StrategyMetric,
+    StrategyPerformanceQuery,
     StrategyRef,
     StrategySetting,
     StrategyStudy,
@@ -37,7 +41,9 @@ from .research_venue_datasets import VenueDataset
 from .strategy_registry import RegistryValidationError, StrategyRegistry
 
 STRATEGY_BACKTEST_PATH = "/api/v1/research/strategy-backtests"
+RECORDED_BACKTEST_PATH = "/api/v1/backtests"
 type EventDataset = VenueDataset | PassiveDataset
+type _ConfiguredDataset = EventDataset | PairDataset
 
 
 class StrategyResearchError(BaseModel):
@@ -92,15 +98,18 @@ class StrategyResearch:
         datasets: tuple[tuple[HistoricalInput, StrategyDataset], ...],
         venue_datasets: tuple[EventDataset, ...] = (),
         results: BacktestResults | None = None,
+        *,
+        pair_datasets: tuple[PairDataset, ...] = (),
     ) -> None:
         self._registry = StrategyRegistry()
-        self._entries = register_builtin_strategies(self._registry)
+        self._entries = (*register_builtin_strategies(self._registry), register_pair_strategy(self._registry))
         self._datasets = {manifest.dataset_version: (data, manifest) for data, manifest in datasets}
-        self._venue = {dataset.manifest.dataset_version: dataset for dataset in venue_datasets}
+        configured: tuple[_ConfiguredDataset, ...] = (*venue_datasets, *pair_datasets)
+        self._configured = {dataset.manifest.dataset_version: dataset for dataset in configured}
         if (
             len(self._datasets) != len(datasets)
-            or len(self._venue) != len(venue_datasets)
-            or self._datasets.keys() & self._venue.keys()
+            or len(self._configured) != len(configured)
+            or self._datasets.keys() & self._configured.keys()
         ):
             raise ValueError("duplicate_strategy_dataset_version")
         self._running = Lock()
@@ -113,7 +122,7 @@ class StrategyResearch:
             ),
             datasets=(
                 *(manifest for _, manifest in self._datasets.values()),
-                *(dataset.manifest for dataset in self._venue.values()),
+                *(dataset.manifest for dataset in self._configured.values()),
             ),
         )
 
@@ -143,9 +152,10 @@ class StrategyResearch:
         return dataset
 
     def performance(self, dataset_version: str, ref: StrategyRef) -> StrategyStudy:
-        venue = self._venue.get(dataset_version)
-        manifest = self.dataset(dataset_version)[1] if venue is None else venue.manifest
-        self._record(ref)
+        configured = self._configured.get(dataset_version)
+        manifest = self.dataset(dataset_version)[1] if configured is None else configured.manifest
+        if not self._compatible(ref, configured):
+            raise HTTPException(404, "strategy_performance_not_measured")
         try:
             replay = self._results.find(manifest, (ref,)).get(ref)
         except (ValueError, RuntimeError) as error:
@@ -156,21 +166,17 @@ class StrategyResearch:
 
     def run(self, request: StrategyBacktestRequest) -> StrategyStudy:
         version = request.dataset_version
-        venue = self._venue.get(version)
-        manifest = self.dataset(version)[1] if venue is None else venue.manifest
+        configured = self._configured.get(version)
+        manifest = self.dataset(version)[1] if configured is None else configured.manifest
         for ref in request.strategies:
-            record = self._record(ref)
-            compatible = (
-                "1h" in record.metadata.timeframes if venue is None else ref.strategy_id in venue.manifest.strategy_ids
-            )
-            if not compatible:
+            if not self._compatible(ref, configured):
                 raise HTTPException(422, "strategy_dataset_incompatible")
         with self.native_run():
             try:
                 refs = tuple(request.strategies)
                 existing = self._results.find(manifest, refs)
                 pending = tuple(ref for ref in refs if ref not in existing)
-                measured = self._compare(version, venue, pending) if pending else ()
+                measured = self._compare(version, configured, pending) if pending else ()
                 new = dict(zip(pending, measured, strict=True))
                 completed = existing | {ref: result.replay for ref, result in new.items()}
                 study = StrategyStudy(
@@ -184,11 +190,23 @@ class StrategyResearch:
             except (ValueError, KeyError, RuntimeError, TypeError, ArithmeticError) as error:
                 raise HTTPException(503, "strategy_replay_unavailable") from error
 
+    def record_backtest(self, request: StrategyBacktestRequest) -> StrategyBacktestReceipt:
+        return self._results.save_study(lambda: self.run(request))
+
+    def backtest(self, identity: str) -> StrategyBacktestReceipt:
+        return self._results.read_study(identity)
+
+    def _compatible(self, ref: StrategyRef, configured: _ConfiguredDataset | None) -> bool:
+        record = self._record(ref)
+        if configured is not None:
+            return ref.strategy_id in configured.manifest.strategy_ids
+        return ref.strategy_id != PAIR_STRATEGY_ID and "1h" in record.metadata.timeframes
+
     def _compare(
-        self, version: str, venue: EventDataset | None, refs: tuple[StrategyRef, ...]
+        self, version: str, configured: _ConfiguredDataset | None, refs: tuple[StrategyRef, ...]
     ) -> tuple[StrategyMeasurement, ...]:
-        if venue is not None:
-            return venue.compare(refs)
+        if configured is not None:
+            return configured.compare(refs)
         data, manifest = self.dataset(version)
         return tuple(_measure(data, manifest, ref) for ref in refs)
 
@@ -205,8 +223,10 @@ class StrategyResearch:
 def strategy_research_router(research: StrategyResearch) -> APIRouter:
     routes = APIRouter()
     missing: dict[int | str, dict[str, object]] = {404: {"model": StrategyResearchError}}
+    replay_errors = {**missing, **{code: {"model": StrategyResearchError} for code in (409, 413, 422, 503)}}
 
     @routes.get("/api/v1/research/strategies")
+    @routes.get("/api/v1/strategies")
     def strategies() -> StrategyCatalog:
         return research.catalog()
 
@@ -223,11 +243,25 @@ def strategy_research_router(research: StrategyResearch) -> APIRouter:
     def strategy_performance(dataset_version: OpaqueRef, strategy_id: str, version: str) -> StrategyStudy:
         return research.performance(dataset_version, StrategyRef(strategy_id=strategy_id, version=version))
 
+    @routes.get("/api/v1/performance", responses={**missing, 503: {"model": StrategyResearchError}})
+    def performance(query: Annotated[StrategyPerformanceQuery, Query()]) -> StrategyStudy:
+        return research.performance(
+            query.dataset_version, StrategyRef(strategy_id=query.strategy_id, version=query.version)
+        )
+
     @routes.post(
         STRATEGY_BACKTEST_PATH,
-        responses={**missing, **{code: {"model": StrategyResearchError} for code in (409, 413, 422, 503)}},
+        responses=replay_errors,
     )
     def strategy_backtests(request: StrategyBacktestRequest) -> StrategyStudy:
         return research.run(request)
+
+    @routes.post(RECORDED_BACKTEST_PATH, responses=replay_errors)
+    def record_backtest(request: StrategyBacktestRequest) -> StrategyBacktestReceipt:
+        return research.record_backtest(request)
+
+    @routes.get(RECORDED_BACKTEST_PATH + "/{id}", responses={**missing, 503: {"model": StrategyResearchError}})
+    def backtest(id: Digest) -> StrategyBacktestReceipt:
+        return research.backtest(id)
 
     return routes

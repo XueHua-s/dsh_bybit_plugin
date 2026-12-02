@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from threading import Lock
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -11,8 +12,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from quant_data.commands import CommandRecord, CommandState, InvalidTransition, LedgerConflict, decimal_text
 from quant_data.native_strategy_store import StrategyQueueUnavailable
+from quant_data.position_outcome_source import MAX_POSITION_QUERY_MS
 
+from .bybit_strategy_activation import TestnetActivationReceipt, TestnetActivationRequest, TestnetActivationSet
 from .bybit_strategy_execution import TestnetStrategyReceipt, TestnetStrategyRequestInput
+from .bybit_strategy_execution_evidence import TestnetStrategyExecutionEvidence
 from .bybit_strategy_grant import PositionActions
 from .bybit_strategy_history import TestnetStrategyHistory
 from .bybit_strategy_plan import MAX_PLAN_SYMBOLS, StrategyPlanUnavailable, TestnetStrategyPlan
@@ -20,7 +24,14 @@ from .local_http_auth import authorize_local_capability
 from .native_risk_observation import NativeRiskObservation
 from .paper_config import Capability
 from .research_evaluation import TestnetSymbol
+from .testnet_position_contract import (
+    POSITION_OPENING_LOOKBACK_MS,
+    POSITION_QUERY_WINDOW_MS,
+    TestnetStrategyPerformance,
+)
 from .trading_observation import TradingBook
+from .trading_read_api import TradingEventRead, register_trading_reads
+from .trading_read_models import TradingReadStatus
 from .venue_history import HistoryRead, register_venue_history
 
 type NativeConnection = Literal["disabled", "connecting", "connected", "failed"]
@@ -80,6 +91,9 @@ class TestnetReadError(BaseModel):
         "strategy_submission_disabled",
         "strategy_request_conflict",
         "strategy_request_unavailable",
+        "strategy_activation_disabled",
+        "strategy_activation_conflict",
+        "strategy_activation_unavailable",
         "entry_control_disabled",
         "entry_control_forbidden",
         "entry_control_conflict",
@@ -108,6 +122,12 @@ class TestnetEntryReceipt(BaseModel):
     entry_revision: Counter
 
 
+class TestnetStrategySelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    symbols: Annotated[list[TestnetSymbol], Field(min_length=1, max_length=MAX_PLAN_SYMBOLS)]
+
+
 def create_testnet_status_app(
     capability: Capability,
     authority: str,
@@ -120,16 +140,23 @@ def create_testnet_status_app(
     *,
     read_book: Callable[[], TradingBook] | None = None,
     read_risk: Callable[[], NativeRiskObservation] | None = None,
+    read_events: TradingEventRead | None = None,
     read_venue_history: HistoryRead | None = None,
     read_strategy_history: Callable[[], TestnetStrategyHistory] | None = None,
+    read_strategy_execution: Callable[[str], TestnetStrategyExecutionEvidence | None] | None = None,
+    read_strategy_performance: Callable[[TestnetSymbol, int, int, int | None], TestnetStrategyPerformance]
+    | None = None,
     control_capability: Capability | None = None,
     change_entry: Callable[[TestnetEntryRequest], TestnetEntryReceipt] | None = None,
+    change_activation: Callable[[TestnetActivationRequest], TestnetActivationReceipt] | None = None,
+    read_activations: Callable[[], TestnetActivationSet] | None = None,
 ) -> FastAPI:
     """Serve observation and independently authorized native strategy intake."""
     app = FastAPI(
         title="Bybit Quant Testnet Observation", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     bearer = HTTPBearer(auto_error=False)
+    performance_read_lock = Lock()
 
     async def observe(
         request: Request, principal: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
@@ -173,6 +200,7 @@ def create_testnet_status_app(
             raise HTTPException(503, "unavailable") from None
 
     @app.get("/api/v1/testnet/risk", dependencies=[Depends(observe)], responses=errors)
+    @app.get("/api/v1/risk", dependencies=[Depends(observe)], responses=errors)
     async def risk() -> NativeRiskObservation:
         try:
             if read_risk is None:
@@ -181,7 +209,24 @@ def create_testnet_status_app(
         except Exception:  # noqa: BLE001 - keep owner storage and policy diagnostics private
             raise HTTPException(503, "unavailable") from None
 
+    async def trading_status() -> TradingReadStatus:
+        current = await status()
+        ready = current.reconciliation_fresh and current.private_stream_healthy
+        return TradingReadStatus(
+            environment=current.environment,
+            session_id=current.session_id,
+            generation=current.generation,
+            ready=ready,
+            protected=current.protected or current.entry_mode != "open",
+            private_stream_healthy=current.private_stream_healthy,
+            reconciliation_revision=current.reconciliation_revision,
+            reconciliation_complete=True if ready else None,
+        )
+
+    register_trading_reads(app, "testnet", capability.session_id, observe, book, trading_status, read_events)
+
     @app.get("/api/v1/testnet/strategy-history", dependencies=[Depends(observe)], responses=errors)
+    @app.get("/api/v1/decisions", dependencies=[Depends(observe)], responses=errors)
     async def strategy_history() -> TestnetStrategyHistory:
         try:
             if read_strategy_history is None:
@@ -189,6 +234,44 @@ def create_testnet_status_app(
             return read_strategy_history()
         except Exception:  # noqa: BLE001 - no database or capability details cross the boundary
             raise HTTPException(503, "unavailable") from None
+
+    @app.get(
+        "/api/v1/testnet/strategy-executions",
+        dependencies=[Depends(observe)],
+        responses={**errors, 404: {"model": TestnetReadError}},
+    )
+    def strategy_execution(
+        request_id: Annotated[str, Query(pattern=r"^[A-Za-z0-9_.:-]{1,128}$")],
+    ) -> TestnetStrategyExecutionEvidence:
+        if read_strategy_execution is None:
+            raise HTTPException(503, "unavailable")
+        try:
+            evidence = read_strategy_execution(request_id)
+        except Exception:  # noqa: BLE001 - keep ledger and private report details inside the owner
+            raise HTTPException(503, "unavailable") from None
+        if evidence is None:
+            raise HTTPException(404, "strategy_request_unknown")
+        return evidence
+
+    @app.get("/api/v1/testnet/strategy-performance", dependencies=[Depends(observe)], responses=errors)
+    def strategy_performance(
+        symbol: TestnetSymbol,
+        start_ms: Annotated[int, Query(gt=0, le=MAX_POSITION_QUERY_MS)],
+        end_ms: Annotated[int, Query(gt=0, le=MAX_POSITION_QUERY_MS)],
+        opened_since_ms: Annotated[int | None, Query(gt=0, le=MAX_POSITION_QUERY_MS)] = None,
+    ) -> TestnetStrategyPerformance:
+        if not 0 < end_ms - start_ms <= POSITION_QUERY_WINDOW_MS or (
+            opened_since_ms is not None and not 0 <= start_ms - opened_since_ms <= POSITION_OPENING_LOOKBACK_MS
+        ):
+            raise HTTPException(422, "invalid_request")
+        if read_strategy_performance is None or not performance_read_lock.acquire(blocking=False):
+            raise HTTPException(503, "unavailable")
+        try:
+            return read_strategy_performance(symbol, start_ms, end_ms, opened_since_ms)
+        except Exception:  # noqa: BLE001 - keep private venue and ledger diagnostics inside the owner
+            raise HTTPException(503, "unavailable") from None
+        finally:
+            performance_read_lock.release()
 
     register_venue_history(app, "testnet", observe, read_venue_history)
 
@@ -213,20 +296,77 @@ def create_testnet_status_app(
             cumulative_filled=decimal_text(record.cumulative_filled),
         )
 
-    @app.get(
-        "/api/v1/testnet/strategy-plan",
-        dependencies=[Depends(observe)],
-        responses={**errors, 404: {"model": TestnetReadError}},
-    )
-    async def strategy_plan(
-        symbol: Annotated[list[TestnetSymbol], Query(min_length=1, max_length=MAX_PLAN_SYMBOLS)],
-    ) -> TestnetStrategyPlan:
+    async def build_strategy_plan(symbols: list[str]) -> TestnetStrategyPlan:
         if read_strategy_plan is None:
             raise HTTPException(404, "strategy_plan_disabled")
         try:
-            return await read_strategy_plan(tuple(symbol))
+            return await read_strategy_plan(tuple(symbols))
         except Exception:  # noqa: BLE001 - don't echo venue, policy or request payloads
             raise HTTPException(503, "strategy_plan_unavailable") from None
+
+    plan_errors = {**errors, 404: {"model": TestnetReadError}}
+
+    @app.get("/api/v1/testnet/strategy-plan", dependencies=[Depends(observe)], responses=plan_errors)
+    async def strategy_plan(
+        symbol: Annotated[list[TestnetSymbol], Query(min_length=1, max_length=MAX_PLAN_SYMBOLS)],
+    ) -> TestnetStrategyPlan:
+        return await build_strategy_plan(symbol)
+
+    @app.post(
+        "/api/v1/strategies/select",
+        dependencies=[Depends(observe)],
+        responses=plan_errors,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": TestnetStrategySelection.model_json_schema()}},
+            }
+        },
+    )
+    async def select_strategies(request: Request) -> TestnetStrategyPlan:
+        try:
+            payload = TestnetStrategySelection.model_validate_json(await _bounded_json(request))
+            if len(set(payload.symbols)) != len(payload.symbols):
+                raise ValueError("duplicate_strategy_selection_symbol")
+        except (TimeoutError, ValueError):
+            raise HTTPException(422, "invalid_request") from None
+        return await build_strategy_plan(payload.symbols)
+
+    @app.get("/api/v1/strategies/activations", dependencies=[Depends(observe)], responses=plan_errors)
+    async def activations() -> TestnetActivationSet:
+        try:
+            if read_activations is not None:
+                return read_activations()
+        except Exception:  # noqa: BLE001 - only publish redacted status when the ledger is unavailable
+            raise HTTPException(503, "strategy_activation_unavailable") from None
+        raise HTTPException(404, "strategy_activation_disabled")
+
+    activation_schema = TestnetActivationRequest.model_json_schema(ref_template="#/components/schemas/{model}")
+    activation_schema.pop("$defs", None)
+
+    @app.post(
+        "/api/v1/strategies/activate",
+        dependencies=[Depends(control_principal)],
+        responses={**plan_errors, 409: {"model": TestnetReadError}},
+        openapi_extra={
+            "requestBody": {"required": True, "content": {"application/json": {"schema": activation_schema}}}
+        },
+    )
+    async def activate_strategy(request: Request) -> TestnetActivationReceipt:
+        if change_activation is None:
+            raise HTTPException(404, "strategy_activation_disabled")
+        try:
+            payload = TestnetActivationRequest.model_validate_json(await _bounded_json(request))
+        except (ValidationError, TimeoutError):
+            raise HTTPException(422, "invalid_request") from None
+        try:
+            return change_activation(payload)
+        except LedgerConflict:
+            raise HTTPException(409, "strategy_activation_conflict") from None
+        except (ValueError, InvalidTransition):
+            raise HTTPException(409, "strategy_activation_unavailable") from None
+        except Exception:  # noqa: BLE001 - policy and persistence errors may contain private input
+            raise HTTPException(503, "strategy_activation_unavailable") from None
 
     request_path = "/api/v1/testnet/strategy-requests"
 

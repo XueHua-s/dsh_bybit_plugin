@@ -15,6 +15,8 @@ from pathlib import Path
 import httpx
 import pytest
 from nautilus_trader.model.events import OrderEvent, OrderFilled
+from quant_data.migrations import upgrade_sqlite
+from quant_data.sqlite_recovery import restore_sqlite
 from quant_engine.bybit_owner_bootstrap import main
 from quant_execution.bybit_account import BybitAccountBinding, BybitCredentialMaterial
 from quant_execution.bybit_http_provider import BybitReadOnlyProvider, CredentialResolver
@@ -25,7 +27,14 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from test_bybit_emergency_control import _control, _state
 from test_bybit_operator_order import _approval, _create_stream, _instrument, _OrderStrategy
-from test_bybit_owner_process import _database, _drain_until_shutdown, _native, _process, _until
+from test_bybit_owner_process import (
+    _COLD_START_TIMEOUT_SECONDS,
+    _database,
+    _drain_until_shutdown,
+    _native,
+    _process,
+    _until,
+)
 from test_bybit_strategy_plan_process import __file__ as _owner_fixture
 from test_bybit_strategy_plan_process import _host_read, _policy, _StrategyTransport
 from test_operator_telemetry import active_label, await_metrics, receiver
@@ -33,6 +42,9 @@ from test_paper_capability_process import fetch_capability, free_port
 from test_research_approval_process import _approve, _approved_policy
 
 _STRATEGY = "/api/v1/testnet/strategy-requests"
+_EXECUTION_EVIDENCE = "/api/v1/testnet/strategy-executions"
+_ACTIVATE = "/api/v1/strategies/activate"
+_ACTIVATIONS = "/api/v1/strategies/activations"
 _STATUS = "/api/v1/testnet/status"
 _SESSION = "owner-fixture-session"
 _FAULT_MARKER = "stop-first-native-transport"
@@ -66,6 +78,7 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
     with tempfile.TemporaryDirectory(prefix="bqse-", dir=Path("/tmp").resolve()) as directory:
         observe = Path(directory) / "private" / "observe.sock"
         proposal = observe.with_name("proposal.sock")
+        control = observe.with_name("control.sock")
         base_args = (
             "--native-symbol",
             "BTCUSDT",
@@ -73,6 +86,8 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
             str(observe),
             "--status-port",
             str(port),
+            "--entry-control-socket",
+            str(control),
         )
         with _process(
             database,
@@ -82,7 +97,7 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
             script=str(_owner_fixture),
             extra_frames=(("--strategy-policy-fd", _policy()), ("--strategy-execution-fd", _grant())),
         ) as unapproved:
-            output, errors = unapproved.communicate(timeout=5)
+            output, errors = unapproved.communicate(timeout=_COLD_START_TIMEOUT_SECONDS)
             assert unapproved.returncode == 1 and not output and errors == b"Testnet reconciliation worker failed\n"
         assert not observe.exists() and not proposal.exists()
         with engine.connect() as db:
@@ -102,6 +117,7 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
             _until(
                 owner,
                 lambda row: row.get("equity_history_ready") is True and row.get("native_node_state") == "connected",
+                timeout=_COLD_START_TIMEOUT_SECONDS,
             )
             with _drain_until_shutdown(owner) as captured:
                 with engine.connect() as db:
@@ -110,6 +126,11 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
                 assert _approve(database, digest, 1).returncode == 1  # The running owner retains its approval view.
                 read_headers = _headers(observe, origin)
                 submit_headers = _headers(proposal, origin)
+                control_headers = _headers(control, origin)
+                activation = _exercise_activation(client, read_headers, submit_headers, control_headers, digest)
+                _verify_activation_sdk(origin, observe, control)
+                with engine.connect() as db:
+                    assert db.scalar(text("SELECT count(*) FROM execution_commands")) == 0
                 request_id = "sandbox-strategy-request"
                 payload = {"request_id": request_id, "symbols": ["BTCUSDT"], "entry_revision": 0}
                 assert client.post(_STRATEGY, json=payload, headers=read_headers).status_code == 401
@@ -135,12 +156,27 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
                 history = client.get("/api/v1/testnet/strategy-history", headers=read_headers)
                 assert history.status_code == 200
                 observed = history.json()
+                assert client.get("/api/v1/decisions", headers=read_headers).json() == observed
+                assert client.get(_EXECUTION_EVIDENCE, params=params, headers=submit_headers).status_code == 401
+                assert (
+                    client.get(_EXECUTION_EVIDENCE, params={"request_id": "absent"}, headers=read_headers).status_code
+                    == 404
+                )
+                evidence = client.get(_EXECUTION_EVIDENCE, params=params, headers=read_headers)
+                assert evidence.status_code == 200
+                evidence_data = evidence.json()
+                (leg,) = evidence_data["legs"]
+                assert evidence_data["source"] == "signed_reconciliation"
+                assert leg["command_id"] == settled["command_id"] and leg["evaluation_ref"] == "sha256:" + digest
+                assert leg["filled_quantity"] == "0.001" and leg["average_fill_price"] == "10000"
+                assert leg["fee_usdt"] == "0.006" and leg["slippage_bps"] == "0.05000025"
                 assert observed["strategy_grant_active"] and observed["authorized"] == [
                     {"symbol": "BTCUSDT", "strategy_id": "sma_cross", "version": "0.1.0"}
                 ]
                 transition = observed["transitions"][0]
                 assert transition["receipt"] == settled
                 target = transition["initial"]["targets"][0]
+                assert "adjustment" not in target
                 assert target["symbol"] == "BTCUSDT" and target["strategy"] == {
                     "strategy_id": "sma_cross",
                     "version": "0.1.0",
@@ -158,11 +194,23 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
                 )
                 _state(_control(database, "freeze", "--request-id", "strategy-workflow-freeze"), "freeze")
                 assert not client.get("/api/v1/testnet/status", headers=read_headers).json()["strategy_grant_active"]
+                assert client.get(_ACTIVATIONS, headers=read_headers).json()["active"] == []
+                assert (
+                    client.post(
+                        _ACTIVATE,
+                        json={**activation, "request_id": "after-freeze"},
+                        headers=control_headers,
+                    ).status_code
+                    == 409
+                )
             _, diagnostics = captured.result()
             assert owner.returncode == 0 and not diagnostics
-        assert not observe.exists() and not proposal.exists()
+        assert not observe.exists() and not proposal.exists() and not control.exists()
         with engine.begin() as db:
             assert db.scalar(text("SELECT count(*) FROM execution_commands")) == 1
+            assert db.scalar(text("SELECT count(*) FROM native_strategy_activations")) == 3
+            with pytest.raises(IntegrityError, match="strategy activation history is append-only"), db.begin_nested():
+                db.execute(text("DELETE FROM native_strategy_activations"))
             stored_plan = db.scalar(text("SELECT plan_json FROM native_strategy_requests"))
             assert isinstance(stored_plan, str)
             assert json.loads(stored_plan)["choices"][0]["strategy_id"] == "sma_cross"
@@ -170,8 +218,23 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
                 db.execute(text("UPDATE native_strategy_requests SET plan_json='{}'"))
             # Recreate the commit gap between NativeHandoff and finish().
             db.execute(text("UPDATE native_strategy_requests SET outcome='evaluating'"))
+        restart_database = database
+        if isinstance(database, Path):
+            engine.dispose()
+            backup = upgrade_sqlite(database)
+            recovered_copy = database.with_name("recovered-strategy.sqlite")
+            restore_sqlite(backup.backup, recovered_copy, backup.backup_sha256)
+            restart_database = recovered_copy
+            with closing(sqlite3.connect(recovered_copy)) as recovered_db:
+                assert recovered_db.execute(
+                    "SELECT request_id, strategy_id FROM native_strategy_activations ORDER BY id"
+                ).fetchall() == [
+                    ("activate-approved-sma", "sma_cross"),
+                    ("restore-automatic", None),
+                    ("activate-again", "sma_cross"),
+                ]
         with (
-            _process(database, *base_args, script=str(_owner_fixture)) as owner,
+            _process(restart_database, *base_args, script=str(_owner_fixture)) as owner,
             httpx.Client(base_url=origin, trust_env=False, timeout=3) as client,
         ):
             _until(owner, lambda row: row.get("private_stream_healthy") is True)
@@ -182,8 +245,63 @@ def test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant(
             assert not history["strategy_grant_active"] and history["authorized"] == []
             assert history["transitions"][0]["initial"] == transition["initial"]
             assert history["transitions"][0]["receipt"] == recovered
+            assert (
+                client.get(_EXECUTION_EVIDENCE, params=params, headers=_headers(observe, origin)).json()
+                == evidence_data
+            )
+            assert client.get(_ACTIVATIONS, headers=_headers(observe, origin)).json()["active"] == []
             assert client.post(_STRATEGY, json=payload, headers=_headers(observe, origin)).status_code == 404
             _stop(owner)
+
+
+def _exercise_activation(
+    client: httpx.Client, observe: dict[str, str], propose: dict[str, str], control: dict[str, str], digest: str
+) -> dict[str, object]:
+    status = client.get(_STATUS, headers=observe).json()
+    strategy = {"strategy_id": "sma_cross", "version": "0.1.0", "evaluation_sha256": digest}
+    payload: dict[str, object] = {
+        "environment": "testnet",
+        "session_id": _SESSION,
+        "generation": status["generation"],
+        "entry_revision": status["entry_revision"],
+        "request_id": "activate-approved-sma",
+        "symbol": "BTCUSDT",
+        "strategy": strategy,
+    }
+    for principal in ({}, observe, propose):
+        assert client.post(_ACTIVATE, json=payload, headers=principal).status_code == 401
+    wrong = payload | {"strategy": {**strategy, "evaluation_sha256": "f" * 64}}
+    assert client.post(_ACTIVATE, json=wrong, headers=control).status_code == 409
+    activated = client.post(_ACTIVATE, json=payload, headers=control)
+    assert activated.status_code == 200
+    assert activated.json()["strategy"] == strategy
+    assert client.post(_ACTIVATE, json=payload, headers=control).json() == activated.json()
+    assert client.get(_ACTIVATIONS, headers=observe).json()["active"] == [activated.json()]
+    assert client.post(_ACTIVATE, json=payload | {"strategy": None}, headers=control).status_code == 409
+    restored = client.post(
+        _ACTIVATE,
+        json=payload | {"request_id": "restore-automatic", "strategy": None},
+        headers=control,
+    )
+    assert restored.status_code == 200 and restored.json()["strategy"] is None
+    assert client.get(_ACTIVATIONS, headers=observe).json()["active"] == []
+    final: dict[str, object] = payload | {"request_id": "activate-again"}
+    assert client.post(_ACTIVATE, json=final, headers=control).status_code == 200
+    return final
+
+
+def _verify_activation_sdk(origin: str, observe: Path, control: Path) -> None:
+    if os.environ.get("BYBIT_QUANT_TESTNET_HOST_PROBE") != "1":
+        return
+    result = subprocess.run(
+        ["node", "apps/dsh-plugin/test/testnet-activation-process.ts", origin, str(observe), str(control), _SESSION],
+        cwd=Path(__file__).resolve().parents[4],
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert result.returncode == 0 and result.stdout == b"testnet_activation_sdk_ok\n", result.returncode
 
 
 def test_native_restart_reconciles_original_fill_without_rearming_execution(tmp_path: Path) -> None:

@@ -352,6 +352,10 @@ def _check_observation(client: httpx.Client, origin: str, socket_path: Path) -> 
     assert snapshot["account_equity_usd"] == snapshot["ledger_balance_usdt"] == "25"
     assert snapshot["realized_pnl_usdt"] == "0.125" and snapshot["unrealized_pnl_usdt"] == "0"
     assert snapshot["reconciliation_complete"] is True
+    account = client.get("/api/v1/account", headers=headers).json()
+    assert account["scope"]["protected"] and account["scope"]["reconciliation_complete"]
+    assert account["balances"]["equity_usdt"] == "25"
+    assert client.get("/api/v1/events", headers=headers).json()["status"]["environment"] == "mainnet"
     assert snapshot["positions"] == snapshot["orders"] == snapshot["recent_fills"] == []
     assert snapshot["reconciliation_revision"] >= owner["reconciliation_revision"]
     risk = "/api/v1/mainnet/risk"
