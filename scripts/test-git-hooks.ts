@@ -10,6 +10,14 @@ const hook = resolve(dirname(fileURLToPath(import.meta.url)), 'git-hooks.ts')
 const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
 const realScanner = execFileSync('which', ['gitleaks'], { encoding: 'utf8' }).trim()
 const root = mkdtempSync(join(tmpdir(), 'bybit-hook-fixture-'))
+// Hooks inherit repository-local GIT_* bindings. Fixtures must never reuse that
+// index, object store, worktree or configuration, including through child hooks.
+const fixtureEnv: NodeJS.ProcessEnv = { ...process.env }
+for (const name of Object.keys(fixtureEnv)) {
+  if (name.startsWith('GIT_')) delete fixtureEnv[name]
+}
+fixtureEnv.GIT_CONFIG_NOSYSTEM = '1'
+fixtureEnv.GIT_CONFIG_GLOBAL = '/dev/null'
 let passed = 0
 
 function fixture(name: string): { cwd: string; bin: string; log: string } {
@@ -17,7 +25,7 @@ function fixture(name: string): { cwd: string; bin: string; log: string } {
   const bin = join(cwd, 'bin')
   const log = join(cwd, 'commands.jsonl')
   mkdirSync(bin, { recursive: true })
-  execFileSync(realGit, ['init', '-q', cwd])
+  execFileSync(realGit, ['init', '-q'], { cwd, env: fixtureEnv })
   writeFileSync(log, '')
   for (const command of ['git', 'pnpm', 'uv', 'gitleaks']) {
     const script = `#!${process.execPath}
@@ -26,7 +34,7 @@ const cp = require('node:child_process');
 fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify([${JSON.stringify(command)}, ...process.argv.slice(2)]) + '\\n');
 ${
   command === 'git'
-    ? `const result = cp.spawnSync(${JSON.stringify(realGit)}, process.argv.slice(2), {stdio:'inherit'}); process.exit(result.status ?? 1);`
+    ? `const result = cp.spawnSync(${JSON.stringify(realGit)}, process.argv.slice(2), {cwd:${JSON.stringify(cwd)}, env:process.env, stdio:'inherit'}); process.exit(result.status ?? 1);`
     : 'process.exit(0);'
 }
 `
@@ -50,14 +58,14 @@ function useRealScanner(bin: string): void {
 function stage(cwd: string, path: string, content = 'export const fixture = true\n'): void {
   mkdirSync(dirname(join(cwd, path)), { recursive: true })
   writeFileSync(join(cwd, path), content)
-  execFileSync(realGit, ['add', '--', path], { cwd })
+  execFileSync(realGit, ['add', '--', path], { cwd, env: fixtureEnv })
 }
 
 function run(cwd: string, bin: string, mode = 'pre-commit') {
   return spawnSync(process.execPath, [hook, mode], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, PATH: bin },
+    env: { ...fixtureEnv, PATH: bin },
   })
 }
 
@@ -89,7 +97,7 @@ try {
   const pythonPath = 'python/apps/example/space name.py'
   const filenames = [...typescriptPaths, pythonPath]
   for (const path of filenames) stage(safe.cwd, path)
-  const indexBefore = execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, encoding: 'utf8' })
+  const indexBefore = execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, env: fixtureEnv, encoding: 'utf8' })
   assert.equal(run(safe.cwd, safe.bin).status, 0)
   const logged = commands(safe.log)
   const lint = logged.find((args) => args[0] === 'pnpm' && args[2] === 'oxlint')
@@ -97,7 +105,7 @@ try {
   const format = logged.find((args) => args[0] === 'pnpm' && args[2] === 'oxfmt')
   assert.deepEqual(format?.slice(3), ['--check', '--no-error-on-unmatched-pattern', '--', ...typescriptPaths])
   assert(logged.some((args) => args[0] === 'uv' && args.at(-1) === pythonPath))
-  assert.equal(execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, encoding: 'utf8' }), indexBefore)
+  assert.equal(execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, env: fixtureEnv, encoding: 'utf8' }), indexBefore)
   passed++
 
   for (const command of ['pnpm', 'uv']) {
@@ -114,7 +122,7 @@ try {
   const partial = run(safe.cwd, safe.bin)
   assert.equal(partial.status, 1)
   assert.match(partial.stderr, /unstaged edits/)
-  assert.equal(execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, encoding: 'utf8' }), indexBefore)
+  assert.equal(execFileSync(realGit, ['write-tree'], { cwd: safe.cwd, env: fixtureEnv, encoding: 'utf8' }), indexBefore)
   writeFileSync(join(safe.cwd, filenames[0]!), 'export const fixture = true\n')
   passed++
 
@@ -158,7 +166,7 @@ try {
       '-qm',
       'Fixture baseline',
     ],
-    { cwd: workspace.cwd },
+    { cwd: workspace.cwd, env: fixtureEnv },
   )
   useRealScanner(workspace.bin)
   const secretText = `const api_key = "${synthetic}"\n`
@@ -170,7 +178,7 @@ try {
   assert(!`${untracked.stdout}${untracked.stderr}`.includes(synthetic))
   passed++
 
-  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd })
+  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd, env: fixtureEnv })
   writeFileSync(input, 'export const safe = true\n')
   const staged = run(workspace.cwd, workspace.bin, 'check-secrets')
   assert.equal(staged.status, 1)
@@ -178,7 +186,7 @@ try {
   assert(!`${staged.stdout}${staged.stderr}`.includes(synthetic))
   passed++
 
-  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd })
+  execFileSync(realGit, ['add', 'untracked.ts'], { cwd: workspace.cwd, env: fixtureEnv })
   const ignored = join(workspace.cwd, '.env')
   const outside = join(root, 'external-fixture.ts')
   writeFileSync(join(workspace.cwd, '.gitignore'), '.env\n')
