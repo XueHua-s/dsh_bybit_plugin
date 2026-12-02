@@ -1,5 +1,6 @@
 """Read bounded operator-visible facts from existing scoped audit ledgers."""
 
+import re
 from dataclasses import dataclass
 from decimal import Context, Decimal, localcontext
 from typing import Literal
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from .commands import InvalidTransition, LedgerConflict
 from .mainnet_authorization_models import MainnetAuthorizationEvent
 from .models import AccountSession, EmergencyEvent, ExecutionCommand, NativeAdmissionDecision, ReconciliationSnapshot
+from .native_protection import NativeProtectionEvent
 from .reconciliation_contracts import ReconciliationEnvironment, ReconciliationRecord
 
 RISK_EVENT_LIMIT = 20
@@ -51,6 +53,20 @@ def read_risk_events(session: Session, account: AccountSession) -> tuple[Observe
         .limit(RISK_EVENT_LIMIT)
     )
     events.extend(ObservedRiskEvent(at, "emergency", state) for at, state in emergency)
+    protection = session.execute(
+        select(NativeProtectionEvent.occurred_at_ns, NativeProtectionEvent.reason)
+        .where(NativeProtectionEvent.session_id == account.id)
+        .order_by(NativeProtectionEvent.occurred_at_ns.desc(), NativeProtectionEvent.id.desc())
+        .limit(RISK_EVENT_LIMIT)
+    )
+    events.extend(
+        ObservedRiskEvent(
+            at,
+            "emergency",
+            reason if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}", reason) else "native_protection",
+        )
+        for at, reason in protection
+    )
     if account.environment == "mainnet":
         authorization = session.execute(
             select(MainnetAuthorizationEvent.occurred_at_ns, MainnetAuthorizationEvent.kind)

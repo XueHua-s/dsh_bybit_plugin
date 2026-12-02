@@ -124,6 +124,9 @@ jobs:
         run: >-
           uv run --project python --locked --extra postgres pytest -q
           python/packages/quant-data/tests/test_postgresql_migrations.py
+          python/packages/quant-data/tests/test_native_protection.py
+          python/packages/quant-data/tests/test_native_protection_migration.py
+          python/apps/quant-engine/tests/test_native_protection_session.py
           python/apps/quant-engine/tests/test_paper_process.py::test_postgres_ownership_loss_fences_running_process_and_preserves_receipt
           'python/apps/quant-engine/tests/test_operator_telemetry.py::test_brokered_paper_process_exports_actual_native_order_observation[postgres]'
           python/apps/quant-engine/tests/test_bybit_operator_order.py::test_postgres_testnet_owner_freezes_and_recovers_original_native_fill

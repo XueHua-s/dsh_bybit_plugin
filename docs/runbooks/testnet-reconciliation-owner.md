@@ -7,7 +7,7 @@ and keeps the account protected during observation.
 
 ## Launch
 
-Prepare the Testnet ledger and migrate it during the maintenance window.
+Stop the owner, verify a recovery backup of the intended Testnet ledger and migrate it through `0031_native_protection_history` or later before starting engine 0.2.1.
 The example below uses a dedicated SQLite file. [SQLite and PostgreSQL maintenance](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 ### Local operator launcher
@@ -135,7 +135,7 @@ database maintenance workflow with the service stopped.
 ### PostgreSQL storage
 
 Configure a direct or session-pooled libpq service named `bybit-quant-testnet`
-for the operator ledger at Alembic revision `0025_testnet_account_scope` or
+for the operator ledger at Alembic revision `0031_native_protection_history` or
 later. Select it with `--postgres-service bybit-quant-testnet` in place of
 the SQLite database argument for both the owner and the control CLI. The
 other launch arguments and private Bybit descriptor stay the same. Install
@@ -459,8 +459,8 @@ unattributed. Read limits and omitted result counts are visible in the report.
 
 ### Testnet strategy activation
 
-Before enabling strategy activation, migrate the stopped Testnet ledger to
-`0029_strategy_activation` or later. Keep the verified backup. Activate with an
+Before enabling strategy activation, check that the stopped Testnet ledger
+has reached the owner minimum of `0031_native_protection_history`. Keep the verified backup. Activate with an
 operator control capability while the original strategy-execution grant is
 current. `POST /api/v1/strategies/activate` expects `environment: testnet`,
 `session_id`, a new `request_id`, the observed `generation` and
@@ -482,15 +482,16 @@ committed transition plans and weights.
 
 Stop the database owner, identify the intended Testnet SQLite path, and
 run `pnpm db:upgrade <database>` before arming the native request path.
-Keep the verified backup and check for Alembic revision `0030_strategy_selection`
-or later before supplying a strategy execution grant. This revision rebuilds
+Keep the verified backup and check for Alembic revision `0031_native_protection_history`
+or later before supplying a strategy execution grant. The preceding migration,
+`0030_strategy_selection`, rebuilds
 the latest per-symbol selection from committed plans. Review the current plan
 and receipt in Strategy Center. The native selector requires the configured
 minimum confidence and a positive score. It uses the last switch time for a
 15-minute cooldown and requires a score improvement greater than 0.05 over the
 eligible incumbent. When the incumbent loses eligibility during cooldown, the
-selector abstains. The normal exit and risk checks still apply. Observation
-and independent manual orders can run against revision `0007` on SQLite.
+selector abstains. The normal exit and risk checks still apply. The current owner checks the same
+minimum revision for observation and independently authorized manual orders on SQLite.
 
 Start the same roster and observation setup, with an additional distinct
 inherited `--strategy-execution-fd` and `--strategy-proposal-socket` in a

@@ -15,6 +15,7 @@ from decimal import Decimal
 from time import time_ns
 
 from quant_data.commands import Environment, LedgerConflict, OrderCommand
+from quant_data.native_protection import ProtectionRecord
 from quant_data.postgres_owner import PostgresOwner
 from quant_data.reconciliation_contracts import ReconciliationEnvironment
 from quant_data.reconciliation_events import NativeEventEvidence
@@ -104,8 +105,8 @@ class BybitAccountSession:
         return self.status()
 
     def begin_generation(self) -> BybitSessionStatus:
-        account = self._require_account()
-        generation = account.generation if self._ownership is None else self._owned_generation
+        self._require_account()
+        generation = self._owned_generation
         if generation is None:
             raise BybitSessionUnavailable("native_account_unavailable")
         with self._owned_store() as store:
@@ -162,16 +163,26 @@ class BybitAccountSession:
         )
         return BybitReconciliationProjector.normalize(batch, now_ns=time_ns() if now_ns is None else now_ns)
 
-    def protect(self, reason: str) -> None:
-        generation = None if self._ownership is None else self._owned_generation
-        self._store.protect(self.session_id, reason, expected_generation=generation)
+    def protect(self, reason: str, *, event_id: str | None = None, command_id: str | None = None) -> None:
+        self._require_account()
+        if self._owned_generation is None:
+            raise BybitSessionUnavailable("native_account_unavailable")
+        with self._owned_store() as store:
+            store.protect(
+                self.session_id,
+                reason,
+                expected_generation=self._owned_generation,
+                event_id=event_id,
+                command_id=command_id,
+            )
         self.snapshot()
 
     def record_reconciliation(self, evidence: ReconciliationEvidence) -> ReconciliationRecord:
-        account = self._require_account()
-        if evidence.session_id != self.session_id or evidence.generation != account.generation:
+        self._require_account()
+        if evidence.session_id != self.session_id or evidence.generation != self._owned_generation:
             raise LedgerConflict("reconciliation account generation mismatch")
-        record = self._store.record(evidence)
+        with self._owned_store() as store:
+            record = store.record(evidence)
         self._account = self._store.account_session(self.session_id)
         return record
 
@@ -202,6 +213,9 @@ class BybitAccountSession:
         self, snapshot: ReconciliationRecord | None
     ) -> tuple[tuple[ObservedRiskEvent, ...], Decimal | None]:
         return self._store.risk_activity(self.session_id, snapshot)
+
+    def protection_history(self, *, after: int = 0, limit: int = 100) -> tuple[ProtectionRecord, ...]:
+        return self._store.protection_history(self.session_id, after=after, limit=limit)
 
     def status(self) -> BybitSessionStatus:
         account = self._require_account()
@@ -290,14 +304,17 @@ class BybitEntrySession(BybitAccountSession):
             raise BybitSessionUnavailable(reason) from None
 
     def activate(self, revision: int, activated_at_ns: int) -> BybitSessionStatus:
-        account = self._require_account()
-        self._account = self._store.activate(
-            self.session_id,
-            account.generation,
-            revision,
-            activated_at_ns,
-            demo_entry_revision=self._demo_entry_revision,
-        )
+        self._require_account()
+        if self._owned_generation is None:
+            raise BybitSessionUnavailable("native_account_unavailable")
+        with self._owned_store() as store:
+            self._account = store.activate(
+                self.session_id,
+                self._owned_generation,
+                revision,
+                activated_at_ns,
+                demo_entry_revision=self._demo_entry_revision,
+            )
         return self.status()
 
     def status(self) -> BybitSessionStatus:

@@ -1,10 +1,10 @@
 [project]
 name = "bybit-quant-engine"
-version = "0.2.0"
+version = "0.2.1"
 description = "Long-running lifecycle and health boundary for Bybit AI Quant"
 requires-python = ">=3.12"
 dependencies = [
-  "bybit-quant-data",
+  "bybit-quant-data>=0.1.1",
   "bybit-quant-risk",
   "bybit-quant-execution",
   "bybit-quant-portfolio",

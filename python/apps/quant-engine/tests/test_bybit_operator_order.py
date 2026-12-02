@@ -261,7 +261,7 @@ def _terminate_fixture_owner(engine: Engine, namespace: int) -> None:
 def test_operator_order_fills_through_native_owner_and_cannot_replay(tmp_path: Path) -> None:
     db = _database(tmp_path)
     with _process(db, "--native-symbol", "BTCUSDT", order=_approval(), script=__file__) as owner:
-        rows = _until(owner, lambda row: _result(row, "command_state", "filled"))
+        rows = _until(owner, lambda row: _result(row, "command_state", "filled"), timeout=_COLD_START_TIMEOUT_SECONDS)
         assert all(row["protected"] for row in rows)
         assert _result(rows[-1], "outcome", "handed_off")
         assert _result(rows[-1], "cumulative_filled", "0.001")
@@ -272,7 +272,11 @@ def test_operator_order_fills_through_native_owner_and_cannot_replay(tmp_path: P
 
     for approved, result in ((_approval(), "existing"), (_approval(limit="10000.1"), "refused")):
         with _process(db, "--native-symbol", "BTCUSDT", order=approved, script=__file__) as owner:
-            receipt = _until(owner, lambda row, expected=result: _result(row, "outcome", expected))[-1]
+            receipt = _until(
+                owner,
+                lambda row, expected=result: _result(row, "outcome", expected),
+                timeout=_COLD_START_TIMEOUT_SECONDS,
+            )[-1]
             assert receipt["protected"]
             owner.send_signal(signal.SIGTERM)
             _, errors = owner.communicate(timeout=8)

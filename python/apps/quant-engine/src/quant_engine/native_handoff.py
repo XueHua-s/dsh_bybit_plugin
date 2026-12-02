@@ -54,7 +54,7 @@ class NativeHandoff:
             if mode is not None and not order.is_reduce_only:
                 raise ValueError("native_exit_flag_missing")
         except (RuntimeError, ValueError, TypeError):
-            self._session.protect("native_order_preparation_failed")
+            self._session.protect("native_order_preparation_failed", command_id=record.id)
             raise BybitSessionUnavailable("native_order_preparation_failed") from None
         won, accepted = self._ledger.claim_native_dispatch(
             record.id,
@@ -67,7 +67,7 @@ class NativeHandoff:
         if not won:
             raise BybitSessionUnavailable("native_handoff_unavailable")
         if claim.expires_at_ns is not None and time_ns() >= claim.expires_at_ns:
-            self._session.protect("native_handoff_expired")
+            self._session.protect("native_handoff_expired", command_id=record.id)
             raise BybitSessionUnavailable("native_handoff_expired")
         if window is not None:
             window.require()
@@ -75,6 +75,6 @@ class NativeHandoff:
         try:
             self._sink.send(order)
         except Exception:  # noqa: BLE001 - ambiguous submit details never cross the adapter
-            self._session.protect("native_handoff_uncertain")
+            self._session.protect("native_handoff_uncertain", command_id=record.id)
             raise BybitSessionUnavailable("native_handoff_uncertain") from None
         return accepted

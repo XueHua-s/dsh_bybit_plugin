@@ -7,8 +7,10 @@ credentials, call an exchange, or decide whether an order is safe to submit.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 from decimal import Decimal
+from time import time_ns
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -25,6 +27,7 @@ from quant_data.mainnet_authorization_models import MainnetReconciliationFacts
 from quant_data.models import AccountSession, ReconciliationSnapshot
 from quant_data.models import EmergencyState as EmergencyStateRow
 from quant_data.native_entry_control import read_entry_control
+from quant_data.native_protection import ProtectionRecord, protection_state, read_protection_history, record_protection
 from quant_data.native_recovery import fence_inflight, reconciliation_clients, require_resolved_dispatches
 from quant_data.native_settlement import settle_native_reports
 from quant_data.reconciliation_contracts import (
@@ -56,11 +59,13 @@ class ReconciliationStore:
         sessions: sessionmaker[Session],
         *,
         environment: ReconciliationEnvironment = ReconciliationEnvironment.TESTNET,
+        clock_ns: Callable[[], int] = time_ns,
     ) -> None:
         if not isinstance(environment, ReconciliationEnvironment):
             raise TypeError("typed reconciliation environment required")
         self._sessions = sessions
         self._environment = environment
+        self._clock_ns = clock_ns
 
     def _account(self, session: Session, session_id: str) -> AccountSession:
         row = session.get(AccountSession, session_id)
@@ -137,17 +142,22 @@ class ReconciliationStore:
                     AccountSession.environment == self._environment.value,
                     AccountSession.generation == expected_generation,
                 )
-                .values(
-                    generation=expected_generation + 1,
-                    status=EmergencyState.PROTECTED.value,
-                    protected=1,
-                    protection_reason="generation_requires_reconciliation",
-                )
+                .values(generation=AccountSession.generation)
                 .returning(AccountSession.id)
             )
             row = self._account(session, session_id)
             if updated is None:
                 raise LedgerConflict("stale account generation")
+            previous = protection_state(session, row)
+            row.generation = expected_generation + 1
+            record_protection(
+                session,
+                row,
+                "generation_requires_reconciliation",
+                self._clock_ns(),
+                source="generation",
+                previous=previous,
+            )
             fence_inflight(session, row)
             return account_record(row)
 
@@ -205,6 +215,7 @@ class ReconciliationStore:
             account = self._account(session, evidence.session_id)
             if fenced is None:
                 raise LedgerConflict("stale reconciliation generation")
+            previous = protection_state(session, account)
             resolution = resolve_native_events(session, evidence.session_id, evidence.native_events)
             if resolution.conflict:
                 effective = replace(
@@ -258,26 +269,14 @@ class ReconciliationStore:
                 self._record_mainnet_facts(session, account, row)
             account.reconciliation_revision = evidence.revision
             if not effective.complete:
-                account.protected = 1
-                account.protection_reason = effective.protected_reason or "incomplete_reconciliation"
-                account.status = EmergencyState.PROTECTED.value
-                emergency = session.get(EmergencyStateRow, evidence.session_id)
-                if emergency is None:
-                    session.add(
-                        EmergencyStateRow(
-                            session_id=evidence.session_id,
-                            state=EmergencyState.PROTECTED.value,
-                            generation=account.generation,
-                            reason=account.protection_reason,
-                            command_id=None,
-                            updated_at_ns=evidence.observed_at_ns,
-                        )
-                    )
-                else:
-                    emergency.state = EmergencyState.PROTECTED.value
-                    emergency.generation = account.generation
-                    emergency.reason = account.protection_reason
-                    emergency.updated_at_ns = evidence.observed_at_ns
+                record_protection(
+                    session,
+                    account,
+                    effective.protected_reason or "incomplete_reconciliation",
+                    effective.observed_at_ns,
+                    source="reconciliation",
+                    previous=previous,
+                )
             session.flush()
             return snapshot_record(row, self._environment)
 
@@ -440,37 +439,36 @@ class ReconciliationStore:
             session.flush()
             return account_record(account)
 
-    def protect(self, session_id: str, reason: str, *, expected_generation: int | None = None) -> None:
+    def protection_history(self, session_id: str, *, after: int = 0, limit: int = 100) -> tuple[ProtectionRecord, ...]:
+        with self._sessions() as session:
+            return read_protection_history(session, self._account(session, session_id), after=after, limit=limit)
+
+    def protect(
+        self,
+        session_id: str,
+        reason: str,
+        *,
+        expected_generation: int | None = None,
+        event_id: str | None = None,
+        command_id: str | None = None,
+    ) -> None:
         identifier(session_id, "session_id")
         identifier(reason, "protection reason")
+        if expected_generation is not None and (type(expected_generation) is not int or expected_generation < 0):
+            raise ValueError("invalid expected account generation")
         with self._sessions.begin() as session:
+            predicate = (AccountSession.id == session_id) & (AccountSession.environment == self._environment.value)
             if expected_generation is not None:
-                matched = session.scalar(
-                    update(AccountSession)
-                    .where(
-                        AccountSession.id == session_id,
-                        AccountSession.environment == self._environment.value,
-                        AccountSession.generation == expected_generation,
-                    )
-                    .values(protected=1)
-                    .returning(AccountSession.id)
-                )
-                if matched is None:
-                    return
-            if self._environment is ReconciliationEnvironment.MAINNET:
-                session.execute(
-                    update(AccountSession)
-                    .where(AccountSession.id == session_id, AccountSession.environment == self._environment.value)
-                    .values(protected=1)
-                )
+                predicate &= AccountSession.generation == expected_generation
+            matched = session.scalar(
+                update(AccountSession)
+                .where(predicate)
+                .values(generation=AccountSession.generation)
+                .returning(AccountSession.id)
+            )
+            if matched is None and expected_generation is not None:
+                return
             row = self._account(session, session_id)
-            row.protected = 1
-            row.protection_reason = reason
-            row.status = EmergencyState.PROTECTED.value
+            record_protection(session, row, reason, self._clock_ns(), event_id=event_id, command_id=command_id)
             if self._environment is ReconciliationEnvironment.MAINNET:
                 invalidate_mainnet_authority(session, row, row.reconciliation_revision)
-            emergency = session.get(EmergencyStateRow, session_id)
-            if emergency is not None:
-                emergency.state = EmergencyState.PROTECTED.value
-                emergency.generation = row.generation
-                emergency.reason = reason

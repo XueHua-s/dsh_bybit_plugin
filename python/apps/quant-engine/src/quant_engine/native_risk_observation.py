@@ -130,7 +130,9 @@ def native_risk_view(
         valuation_time_ms=None if snapshot is None else snapshot.observed_at_ns // _MS,
         protected=protected or snapshot is None,
         reconciliation_complete=snapshot is not None,
-        protection_reason=reason if reason is not None and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", reason) else None,
+        protection_reason=reason
+        if reason is not None and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}", reason)
+        else None,
         limits=limits,
         exposure=None if snapshot is None else _exposure(snapshot, reserved, now_ns=now),
         events=[

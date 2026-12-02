@@ -1,6 +1,6 @@
 # Bybit AI Quant
 
-**Bundle 1.5.1** 在普通研究任务中增加了独立质疑。打开「Bybit → AI 研究团队」，按任务 ID 查看已冻结的提案、反方理由以及到期的价格观测。审批策略时，Python 引擎 0.2.0 重放样本外的原生成交，将扣费后的收益与现金及同预算固定做多比较，并核验封存的前向模拟记录。[安装包说明](apps/dsh-plugin/README.zh-CN.md) · [策略审批步骤](docs/runbooks/strategy-research-approval.md#record-and-approve)
+**Bundle 1.5.2** 为六项技能补充了中英文使用说明，涵盖策略研究、回测、组合风险、市场分析、仓库审查和运维。普通研究任务包含独立反方评审。打开「Bybit → AI 研究团队」，按任务 ID 查看已冻结的提案、反方理由以及到期的价格观测。审批策略时，Python 引擎 0.2.1 重放样本外的原生成交，将扣费后的收益与现金及同预算固定做多比较，并核验封存的前向模拟记录。原生引擎会保留连续触发的账户保护原因，重启后仍可追溯。升级既有引擎数据库时，需要先备份并迁移至 0031，再启动账户进程。[安装包说明](apps/dsh-plugin/README.zh-CN.md) · [策略审批步骤](docs/runbooks/strategy-research-approval.md#record-and-approve)
 
 在 BTCUSDT、ETHUSDT 四个不重叠测试期中，以声明的基础成本回放，等权选策组合平均每期 −0.89%，现金为 0%，同预算固定做多为 +1.72%。这批数据支持继续研究和模拟。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 

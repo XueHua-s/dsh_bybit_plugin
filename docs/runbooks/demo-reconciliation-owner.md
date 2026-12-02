@@ -4,7 +4,7 @@
 
 ## Start and verify
 
-Choose an existing private, offline SQLite database and apply Alembic revision `0023_demo_account_scope` before starting. The upgrade produces a checksum-verified recovery backup. The worker takes a database ownership lock and a Demo UID lock under `~/.bybit-quant-demo`. Keep a stable session name, account alias, Profile reference and expected UID across restarts. [SQLite backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#recovery-procedure)
+Choose the intended private SQLite database, stop its owner and verify its recovery backup. Apply Alembic revision `0031_native_protection_history` or newer before starting engine 0.2.1. The worker takes a database ownership lock and a Demo UID lock under `~/.bybit-quant-demo`. Keep a stable session name, account alias, Profile reference and expected UID across restarts. [SQLite backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#recovery-procedure)
 
 ### Local operator launcher
 
@@ -43,7 +43,7 @@ The owner reauthenticates and requires fresh evidence on a new generation after 
 
 ### PostgreSQL storage
 
-Prepare a migrated PostgreSQL database and configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-demo` in place of `--database "$DEMO_DB"` and include `--extra postgres` in the `uv run` command. Apply at least `0023_demo_account_scope` for observation and `0024_demo_order_metrics` for native entry. Apply the current Alembic head for new installations. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+Prepare a migrated PostgreSQL database and configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-demo` in place of `--database "$DEMO_DB"` and include `--extra postgres` in the `uv run` command. Both observation and native entry in engine 0.2.1 require revision `0031_native_protection_history` or newer. Apply the current Alembic head for new installations. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 The Demo UID stays bound to its durable session. Service aliases to the same PostgreSQL database share the exclusive Demo lock. Keep one database as the only owner target for the account, and use a process supervisor to replace a failed worker against that same database. On lease loss the worker closes its broker and native runtime and exits protected. A successor recovers its broker socket and reconciles the original order and cancellation IDs. Look up an interrupted request by its original ID before approving further action. [Socket recovery rules](engine-service.md#http-observation-and-lifecycle)
 
@@ -53,7 +53,7 @@ Configure `demoObservationSocket`, `demoSessionId` and optionally `demoStatusBas
 
 ## Authorize one native Demo order
 
-Upgrade the offline database through `0024_demo_order_metrics` using the protected migration procedure. Start the owner with `--native-symbol` set to the authorized USDT perpetual and `--approved-order-fd 4`. The trusted launcher supplies the authorization over FD 4 as a separate inherited pipe. The frame binds `environment: demo`, `session_id`, `account_ref`, `profile_ref`, `request_id`, `entry_revision`, `expires_at_ms`, `symbol`, `side`, `quantity`, `limit_price`, `risk_policy` and `taker_fee_ceiling`. Values must match the launch scope. The launcher sets a positive Demo taker fee ceiling within the approved risk buffer because signed Demo fee-rate evidence is unavailable through the standard adapter. [Nautilus Demo fee limitation](https://github.com/nautechsystems/nautilus_trader/issues/3742)
+Verify the offline database has reached `0031_native_protection_history` using the backup and migration procedure. Start the owner with `--native-symbol` set to the authorized USDT perpetual and `--approved-order-fd 4`. The trusted launcher supplies the authorization over FD 4 as a separate inherited pipe. The frame binds `environment: demo`, `session_id`, `account_ref`, `profile_ref`, `request_id`, `entry_revision`, `expires_at_ms`, `symbol`, `side`, `quantity`, `limit_price`, `risk_policy` and `taker_fee_ceiling`. Values must match the launch scope. The launcher sets a positive Demo taker fee ceiling within the approved risk buffer because signed Demo fee-rate evidence is unavailable through the standard adapter. [Nautilus Demo fee limitation](https://github.com/nautechsystems/nautilus_trader/issues/3742)
 
 The owner validates the key's signed trading permissions and financial evidence before dispatching the IOC limit order through Nautilus. Risk or authorization failure keeps the entry protected. A native handoff indicates submission to the adapter. Query the original request ID through `GET /api/v1/demo/commands/{request_id}` or `quant_get_demo_order` in a Demo Profile to read the ledger outcome. The owner reconciles uncertain submissions before retiring them. A native transport failure retires the runtime and resumes observation with a fresh account generation. An existing request keeps its original command and client order IDs.
 

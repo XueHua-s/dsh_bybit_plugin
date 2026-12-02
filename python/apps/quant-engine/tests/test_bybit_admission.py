@@ -345,7 +345,7 @@ def test_environment_and_account_are_server_bound(tmp_path: Path) -> None:
         raise AssertionError("protected session accepted an AI proposal")
 
 
-@pytest.mark.parametrize("scenario", ["success", "uncertain", "stale", "expired"])
+@pytest.mark.parametrize("scenario", ["success", "uncertain", "stale", "expired", "preparation"])
 def test_native_handoff_revalidates_and_submits_once(tmp_path: Path, scenario: str) -> None:
     database = tmp_path / "handoff.sqlite"
     config = Config(str(ROOT / "alembic.ini"))
@@ -401,6 +401,8 @@ def test_native_handoff_revalidates_and_submits_once(tmp_path: Path, scenario: s
 
         class Sink:
             def prepare(self, record: CommandRecord, now_ns: int) -> LimitOrder:
+                if scenario == "preparation":
+                    raise ValueError("fixture preparation failed")
                 if scenario == "stale":
                     account.record_reconciliation(
                         ReconciliationEvidence("native-session", 2, {"equity": "1000"}, [], [], [], True, time_ns())
@@ -424,7 +426,16 @@ def test_native_handoff_revalidates_and_submits_once(tmp_path: Path, scenario: s
                     raise RuntimeError("synthetic-sensitive-transport-detail")
 
         handoff = NativeHandoff(account, ledger, Sink())
-        if scenario == "stale":
+        if scenario == "preparation":
+            with pytest.raises(BybitSessionUnavailable, match="native_order_preparation_failed"):
+                handoff.submit(claim)
+            account.protect("testnet_reconciliation_read_failed")
+            first, second = account.protection_history()
+            assert first.reason == "native_order_preparation_failed" and first.command_id == claim.command_id
+            assert second.reason == "testnet_reconciliation_read_failed" and second.previous.reason == first.reason
+            assert second.previous.command_id == claim.command_id
+            assert not emitted
+        elif scenario == "stale":
             with pytest.raises(BybitSessionUnavailable, match="native_handoff_unavailable"):
                 handoff.submit(claim)
             assert not emitted
@@ -434,11 +445,13 @@ def test_native_handoff_revalidates_and_submits_once(tmp_path: Path, scenario: s
                 handoff.submit(claim)
             assert not emitted
             assert account.status().protected
+            assert account.protection_history()[-1].command_id == claim.command_id
         else:
             if scenario == "uncertain":
                 with pytest.raises(BybitSessionUnavailable, match="^native_handoff_uncertain$"):
                     handoff.submit(claim)
                 assert account.status().protected
+                assert account.protection_history()[-1].command_id == claim.command_id
                 account.begin_generation()
                 assert ledger.get(claim.command_id).state is CommandState.RECONCILIATION_REQUIRED
             else:

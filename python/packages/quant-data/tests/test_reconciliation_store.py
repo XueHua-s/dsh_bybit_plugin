@@ -238,7 +238,8 @@ def test_mainnet_scope_migration_keeps_prior_testnet_evidence_and_can_downgrade(
         assert updated.latest("test-session") == previous
         with engine.connect() as conn:
             assert (
-                conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0030_strategy_selection"
+                conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == "0031_native_protection_history"
             )
     finally:
         engine.dispose()
@@ -466,7 +467,7 @@ def test_migration_0007_keeps_existing_audit_rows_and_verified_backup(tmp_path: 
     with create_engine(f"sqlite:///{database}").connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0030_strategy_selection"
+            == "0031_native_protection_history"
         )
         assert connection.execute(text("SELECT count(*) FROM account_sessions")).scalar_one() == 0
     with create_engine(f"sqlite:///{restored}").connect() as connection:

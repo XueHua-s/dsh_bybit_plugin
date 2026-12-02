@@ -336,7 +336,7 @@ def test_emergency_latches_and_needs_fresh_generation_for_cancel_authority(accou
     ):
         with account.engine.begin() as connection, pytest.raises(IntegrityError):
             connection.execute(text(statement))
-    with pytest.raises(RuntimeError, match="approvals must be preserved"):
+    with pytest.raises(RuntimeError, match="history must be preserved"):
         command.downgrade(account.config, "0018_mainnet_dispatch")
 
 

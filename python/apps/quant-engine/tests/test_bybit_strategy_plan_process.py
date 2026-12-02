@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import signal
 import subprocess
 import tempfile
 import time
@@ -15,9 +14,10 @@ import httpx
 import pytest
 from alembic import command
 from quant_data.migrations import migration_config, upgrade_sqlite
+from quant_data.models import AccountSession
 from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION, StrategyFocus
 from quant_data.native_strategy_store import NativeStrategyStore
-from quant_data.reconciliation_store import ReconciliationRecord
+from quant_data.reconciliation_store import ReconciliationRecord, ReconciliationStore
 from quant_engine.bybit_owner_bootstrap import main
 from quant_engine.bybit_strategy_plan import StrategyPlanUnavailable, closed_candle_snapshot
 from quant_engine.bybit_strategy_plan import TestnetStrategyPlan as StrategyPlan
@@ -28,7 +28,7 @@ from quant_execution.bybit_http_provider import BybitReadOnlyProvider, Credentia
 from quant_execution.bybit_klines import HOUR_MS, KLINE_PATH, WINDOW, parse_closed_klines
 from quant_execution.bybit_native_market import NativeStressMarket
 from quant_execution.bybit_preflight import ProviderUnavailable
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, update
 from sqlalchemy.orm import sessionmaker
 from test_bybit_emergency_control import _control, _state
 from test_bybit_operator_order import _create_runtime, _create_stream, _OrderTransport
@@ -208,10 +208,6 @@ def _host_read(origin: str, endpoint: Path, mode: str) -> None:
 def test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence(tmp_path: Path) -> None:
     database = _database(tmp_path)
     engine = create_engine(f"sqlite:///{database}")
-    with engine.connect() as connection:
-        config = migration_config()
-        config.attributes["connection"] = connection
-        command.downgrade(config, STRATEGY_ACTIVATION_REVISION)
     sessions = sessionmaker(engine)
     port = free_port()
     origin = f"http://127.0.0.1:{port}"
@@ -249,20 +245,44 @@ def test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence(
                 _until(
                     worker,
                     lambda row: row.get("equity_history_ready") is True and row.get("native_node_state") == "connected",
+                    timeout=_COLD_START_TIMEOUT_SECONDS,
                 )
-                capability = fetch_capability(endpoint, _SESSION, origin, environment="testnet")
-                response = client.post(
-                    "/api/v1/strategies/select",
-                    json={"symbols": ["BTCUSDT"]},
-                    headers={"Authorization": "Bearer " + capability},
-                )
-                assert response.status_code == 200
-                plan = StrategyPlan.model_validate_json(response.content)
-                assert plan.choices[0].strategy_id == "sma_cross"
-                worker.send_signal(signal.SIGTERM)
-                _, errors = worker.communicate(timeout=8)
+                with _drain_until_shutdown(worker) as captured:
+                    capability = fetch_capability(endpoint, _SESSION, origin, environment="testnet")
+                    response = client.post(
+                        "/api/v1/strategies/select",
+                        json={"symbols": ["BTCUSDT"]},
+                        headers={"Authorization": "Bearer " + capability},
+                    )
+                    assert response.status_code == 200
+                    plan = StrategyPlan.model_validate_json(response.content)
+                    assert plan.choices[0].strategy_id == "sma_cross"
+                _, errors = captured.result()
                 assert worker.returncode == 0 and not errors
             if initial_plan is None:
+                # Only the current schema runs an owner. Build the legacy ledger as data,
+                # then upgrade and restart that same ledger to test real restoration.
+                binding = ReconciliationStore(sessions).account_session(_SESSION)
+                engine.dispose()
+                database = tmp_path / "legacy-selection.sqlite"
+                engine = create_engine(f"sqlite:///{database}")
+                with engine.connect() as connection:
+                    config = migration_config()
+                    config.attributes["connection"] = connection
+                    command.upgrade(config, STRATEGY_ACTIVATION_REVISION)
+                sessions = sessionmaker(engine)
+                ReconciliationStore(sessions).open_session(
+                    _SESSION,
+                    binding.account_ref,
+                    binding.config_fingerprint,
+                    expected_uid=binding.expected_uid,
+                )
+                with engine.begin() as connection:
+                    connection.execute(
+                        update(AccountSession)
+                        .where(AccountSession.id == _SESSION)
+                        .values(generation=plan.generation, reconciliation_revision=plan.reconciliation_revision)
+                    )
                 native = NativeStrategyStore(sessions, _SESSION)
                 native.enqueue(
                     "retained-plan",
@@ -282,6 +302,10 @@ def test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence(
                 initial_plan = plan
                 engine.dispose()
                 upgrade_sqlite(database)
+                with engine.connect() as connection:
+                    assert connection.scalar(text("SELECT plan_json FROM native_strategy_requests")) == legacy
+                    assert connection.scalar(text("SELECT generation FROM native_strategy_requests")) == plan.generation
+                    assert connection.scalar(text("SELECT count(*) FROM native_protection_events")) == 0
             else:
                 assert plan.generation > initial_plan.generation
                 assert plan.choices[0].reason == "cooldown_or_hysteresis"

@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import signal
 import tempfile
 from collections.abc import Mapping
 from hashlib import sha256
@@ -26,7 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 from test_bybit_operator_order import _create_runtime, _create_stream
-from test_bybit_owner_process import _database, _process, _until
+from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _database, _drain_until_shutdown, _process, _until
 from test_bybit_strategy_plan_process import _PLAN, _policy, _StrategyTransport, _window
 from test_paper_capability_process import fetch_capability, free_port
 from test_research_approval_process import _SCOPE, _approved_policy, _receipt, _review, _scope_args
@@ -91,25 +90,26 @@ def _owner_plan(database: Path | str, roster: dict[str, object], *, execute: boo
             _until(
                 worker,
                 lambda row: row.get("equity_history_ready") is True and row.get("native_node_state") == "connected",
+                timeout=_COLD_START_TIMEOUT_SECONDS,
             )
-            capability = fetch_capability(endpoint, _SCOPE.session_id, origin, environment="testnet")
-            headers = {"Authorization": "Bearer " + capability}
-            response = client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers)
-            assert response.status_code == 200, response.text
-            plan = StrategyPlan.model_validate_json(response.content)
-            if execute:
-                submit = fetch_capability(proposal, _SCOPE.session_id, origin, environment="testnet")
-                request_id = "sandbox-approved-candidate"
-                response = client.post(
-                    _STRATEGY,
-                    json={"request_id": request_id, "symbols": ["BTCUSDT"], "entry_revision": plan.entry_revision},
-                    headers={"Authorization": "Bearer " + submit},
-                )
-                assert response.status_code == 202, response.text
-                receipt = _wait_filled(client, {"request_id": request_id}, headers)
-                assert receipt["cumulative_filled"] == "0.001"
-            worker.send_signal(signal.SIGTERM)
-            output, errors = worker.communicate(timeout=8)
+            with _drain_until_shutdown(worker) as captured:
+                capability = fetch_capability(endpoint, _SCOPE.session_id, origin, environment="testnet")
+                headers = {"Authorization": "Bearer " + capability}
+                response = client.get(_PLAN, params={"symbol": "BTCUSDT"}, headers=headers)
+                assert response.status_code == 200, response.text
+                plan = StrategyPlan.model_validate_json(response.content)
+                if execute:
+                    submit = fetch_capability(proposal, _SCOPE.session_id, origin, environment="testnet")
+                    request_id = "sandbox-approved-candidate"
+                    response = client.post(
+                        _STRATEGY,
+                        json={"request_id": request_id, "symbols": ["BTCUSDT"], "entry_revision": plan.entry_revision},
+                        headers={"Authorization": "Bearer " + submit},
+                    )
+                    assert response.status_code == 202, response.text
+                    receipt = _wait_filled(client, {"request_id": request_id}, headers)
+                    assert receipt["cumulative_filled"] == "0.001"
+            output, errors = captured.result()
             assert worker.returncode == 0 and not errors and capability.encode() not in output
             return plan
 

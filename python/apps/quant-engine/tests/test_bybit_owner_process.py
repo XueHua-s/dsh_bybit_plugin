@@ -266,7 +266,12 @@ def _until(
 
 
 def _until_recovered(process: subprocess.Popen[bytes]) -> list[dict[str, object]]:
-    return _until(process, lambda row: row.get("reconnects") == 1 and row.get("reconciliation_complete") is True)
+    # Every caller starts a new interpreter before the fixture's first reconnect.
+    return _until(
+        process,
+        lambda row: row.get("reconnects") == 1 and row.get("reconciliation_complete") is True,
+        timeout=_COLD_START_TIMEOUT_SECONDS,
+    )
 
 
 def _database(tmp_path: Path) -> Path:
@@ -359,6 +364,7 @@ def test_native_owner_starts_sandbox_on_main_loop_and_stops_protected(tmp_path: 
                 and isinstance(revision := row["reconciliation_revision"], int)
                 and revision >= 3
             ),
+            timeout=_COLD_START_TIMEOUT_SECONDS,
         )[-1]
         assert status["protected"] is True
         assert status["native_market_queue"] == 0
@@ -376,7 +382,8 @@ def test_native_owner_starts_sandbox_on_main_loop_and_stops_protected(tmp_path: 
 def test_native_transport_loss_fails_protected_and_replacement_recovers(tmp_path: Path) -> None:
     database = _database(tmp_path)
     with _process(database, "--native-symbol", "ETHUSDT", "--native-restart-limit", "0") as owner:
-        output, stderr = owner.communicate(timeout=8)
+        # Includes interpreter/Nautilus startup, before the injected transport loss.
+        output, stderr = owner.communicate(timeout=_COLD_START_TIMEOUT_SECONDS)
         assert owner.returncode == 1 and stderr == b"Testnet reconciliation worker failed\n"
         facts = [json.loads(line) for line in output.splitlines()]
         assert {row["native_node_state"] for row in facts} >= {"connected", "failed"}

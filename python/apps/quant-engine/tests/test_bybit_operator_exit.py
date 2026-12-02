@@ -24,7 +24,7 @@ from quant_execution.bybit_native_node import NativeTestnetRuntime
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from test_bybit_operator_order import _INSTRUMENT_ID, _create_stream, _instrument, _OrderStrategy, _OrderTransport
-from test_bybit_owner_process import _database, _native, _process, _until
+from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _database, _native, _process, _until
 
 _SEED = ClientOrderId("fixture-opening-fill")
 _POSITIONS: list[dict[str, object]] | None = None
@@ -187,7 +187,7 @@ def test_operator_exit_settles_against_remaining_signed_position(
         script=__file__,
         action_flag="--approved-exit-fd",
     ) as worker:
-        rows = _until(worker, lambda row: _has(row, "command_state", "filled"))
+        rows = _until(worker, lambda row: _has(row, "command_state", "filled"), timeout=_COLD_START_TIMEOUT_SECONDS)
         assert all(row["protected"] for row in rows)
         assert _has(rows[-1], "outcome", "handed_off")
         assert _has(rows[-1], "cumulative_filled", filled)
@@ -211,7 +211,7 @@ def test_operator_exit_settles_against_remaining_signed_position(
         order=_approval(action),
         action_flag="--approved-exit-fd",
     ) as replacement:
-        row = _until(replacement, lambda row: _has(row, "outcome", "existing"))[-1]
+        row = _until(replacement, lambda row: _has(row, "outcome", "existing"), timeout=_COLD_START_TIMEOUT_SECONDS)[-1]
         assert _has(row, "cumulative_filled", filled)
         replacement.send_signal(signal.SIGTERM)
         _, errors = replacement.communicate(timeout=8)

@@ -1,7 +1,9 @@
 ---
 name: portfolio-risk-management
-description: Assess portfolio exposure, order reservations, loss limits and protected state before a Bybit Quant trade decision.
+description: Assess how holdings and pending orders contribute to Bybit portfolio risk, and check exposure, loss limits and protected state. Use for portfolio exposure and pre-trade risk review. 用于持仓与挂单敞口、组合风险、损失限额和交易前风控核查。
 ---
+
+Begin with whether the user needs a portfolio assessment, a proposed-action check or receipt reconciliation. Read this method before account details are complete; identify the environment and available evidence before making account-specific claims. The `quant_*` entries below are business tools, not Skill names. 先区分组合评估、操作前核查或回执对账；账户材料不全仍可先读方法，具体结论须绑定环境和已有证据。下文 `quant_*` 是业务工具名，不是 Skill 名。
 
 Identify the account, venue, environment, reconciliation revision and open-order reservations before discussing available exposure. Use `quant_get_portfolio`, `quant_get_positions` and `quant_get_orders` with an explicit environment, and `quant_get_testnet_observation` for the Testnet worker's health and entry fence. Compare the source and observation time across views. A missing, stale, mismatched or protected account state requires abstaining from new exposure. Let unavailable valuations remain unknown.
 

@@ -42,7 +42,7 @@ def database(tmp_path: Path) -> Path:
     with create_engine(f"sqlite:///{path}").connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0030_strategy_selection"
+            == "0031_native_protection_history"
         )
         assert {"execution_commands", "command_events", "market_snapshot_projections"} <= set(
             inspect(connection).get_table_names()

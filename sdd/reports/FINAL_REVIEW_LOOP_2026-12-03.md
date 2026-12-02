@@ -10,7 +10,7 @@
 
 下表“已证”均指写明的版本、样本和环境范围，不等于整项原要求全范围关闭。“待项”为空也必须经过独立复核；缺失、未到期、拒绝和负收益保留原状态，不用已有代码或测试数量填补。
 
-最终交付锚点为 **1.5.1**，归档摘要 `sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85`。源代码 head、六个 wheel、提示/模型、研究输入与时窗分别记录，不能用相同版本号代替相同内容。
+初次循环的归档为 **1.5.1**，归档摘要 `sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85`。源代码 head、六个 wheel、提示/模型、研究输入与时窗分别记录，不能用相同版本号代替相同内容。
 
 ## 材料索引与可重跑入口
 
@@ -53,12 +53,12 @@
 | --- | --- | --- | --- | --- |
 | F25-01 | 正式 Nx + pnpm Monorepo | M1；K1/K2 | 已报告发现 9 项目、9 内部边及锁文件安装成功 | 同一 head 的图、锁与 CI 复核；不接受根目录伪单项目 |
 | F25-02 | TypeScript 严格类型检查 | G0；K1 的 typecheck、typecheck:tests | 本地主门退出 0，包含生成 SDK 与测试类型入口 | 精确 head 的日志及无新增豁免核对 |
-| F25-03 | tsdown 正常打包 | M1/M2；K1/K3 | 1.5.1 Host/Client 已打包、精确安装逐文件核对 | 新运行时 JS/归档变化须重新构建并验精确产物 |
+| F25-03 | tsdown 正常打包 | M1/M2；K1/K3 | 1.5.2 Host/Client 打包并逐文件比对，正式归档锚点见本轮复验 | 新运行时 JS/归档变化须重新构建并验精确产物 |
 | F25-04 | Oxlint / Oxfmt 检查通过 | G0；K1 的 lint、format:check | 本地主门通过，历史失败另留档 | 复核最终 head 的分命令退出码，不拿缓存摘要替代日志 |
 | F25-05 | Python uv Workspace 正常 | M1；`uv lock --project python --check` | 工作区锁及六个交付 wheel 隔离安装有记录 | 六 wheel 摘要与本次 source/dependency manifest 绑定 |
-| F25-06 | Ruff / Pyright / pytest 通过 | G0/M1；K1/K4 | 本地 1,109 passed、57 skipped；独立 PG 53 通过，扩展另列 | 每个 skip 对应环境/未证范围；同 head 重跑，不能算全部已测 |
-| F25-07 | CI 完整运行 | M1；K8 | 已具本地工程回执；本台账未实时核对远端 head | **待证**：草稿 PR 当前 head、必须 workflows、checkout 与产物均匹配且成功 |
-| F25-08 | DSH 插件正常安装 | M2；K3 | 两官方版本精确升级/回退/卸载、状态保留及 1.5.1 Web 交互已证 | 仅隔离 Profile；现用带代理 1.4.10 未升级，不推定已改用户桌面 |
+| F25-06 | Ruff / Pyright / pytest 通过 | G0/M1；K1/K4 | 修正后本地 1,127 passed、77 skipped；独立 PG 88 passed、2 skipped，扩展另列 | 每个 skip 对应环境/未证范围；同 head 重跑，不能算全部已测 |
+| F25-07 | CI 完整运行 | M1；K8 | 前一草稿 f2d04c0 的三项 CI 已通过，当前交付另按提交核验 | **待证**：草稿 PR 当前 head、必须 workflows、checkout 与产物均匹配且成功 |
+| F25-08 | DSH 插件正常安装 | M2；K3 | 双官方版本精确 1.5.1→1.5.2→1.5.1→卸载、状态保留、坏升级恢复及 1.5.2 Web 交互已证 | 仅隔离 Profile；现用带代理 1.4.10 未升级，不推定已改用户桌面 |
 
 ### Bybit（7 条）
 
@@ -107,8 +107,8 @@
 | F25-34 | 支持 Bybit Testnet | M10/M12；K4 `test_bybit_owner_process.py` | public、原生 owner 夹具及真实拒单路径有记录 | `10024` 不是成交；获准账户的成交、退出/恢复现场仍待 X1 |
 | F25-35 | 经用户授权后支持 Mainnet | M1/M12/M14；K4 `test_bybit_mainnet_preflight.py` | 已授权只读、私有流及保证金预演；执行准入仍拒绝过宽权限 | **未关闭**：独立账户绑定和合规执行准入后才谈实际操作；不为验收补交易 |
 | F25-36 | 所有真实订单可追踪 | M10/M14；K4 `test_bybit_position_attribution.py`、`test_bybit_owner_process.py` | 持久 ID、订单/成交/持仓归因与未知结果对账在夹具中可证 | 真实成交→仅减仓退出→故障恢复的同订单证据仍待；预演无订单不充抵 |
-| F25-37 | 所有策略支持回滚 | M5/M8/M10；K4 `test_strategy_registry.py`、`test_bybit_strategy_transitions_process.py` | 注册/审批及已测运行版本回退；包级回退另由 M2 证明 | 按策略 ID×版本×环境枚举覆盖；包回滚不等于全部策略/在途头寸回滚 |
-| F25-38 | 所有风险事件可审计 | M9/M10/M15；K4 `test_bybit_emergency_control.py`、`test_bybit_owner_process.py` | 已测拒绝、审计关联、应急与恢复事件可追踪，PG 持久化另测 | 全环境事件枚举、保留/恢复及真实成交后的审计链仍须逐证闭合 |
+| F25-37 | 所有策略支持回滚 | M5/M8/M10；K4 `test_strategy_registry.py`、`test_bybit_strategy_transitions_process.py` | 枚举 27 个出厂版本，均处研究状态且各只有一版；不存在的审批回滚均被拒绝。另用有历史的审批复验恢复和重载 | 按策略 ID×版本×环境枚举覆盖；包回滚不等于全部策略/在途头寸回滚 |
+| F25-38 | 所有风险事件可审计 | M9/M10/M15；K4 `test_bybit_emergency_control.py`、`test_bybit_owner_process.py` | 旧包连续保护会丢失首因。修复后的 data 0.1.1 / engine 0.2.1 安装包在两次独立运行中均保留两因、时间、前态和重启可读记录 | 全环境事件枚举、保留/恢复及真实成交后的审计链仍须逐证闭合 |
 
 ## 审查如何形成可终止的循环
 
@@ -147,7 +147,7 @@
 | X2 Demo 私有现场 | 09/13/14/33 | 实际 Demo public 可用，私有 UID/凭证与签名接口现场待验。只有正确 Demo 环境的独立授权及脱敏私有回执到位才重审。 | 主网 OAuth、public 行情、Demo Mock 不充抵 Demo 私有验收 |
 | X3 冻结前向成熟 | 20/23/31/32 | M13 记录 74/122 后续小时；完整末根于 **2026-12-05 01:00 新加坡 / 2026-12-04 17:00 UTC** 收盘。到时先核验原成员、闭合数据与资金费是否齐全，再按封存计划复算。 | 到期时钟不自动等于数据齐备；历史窗口或中途成绩不能冒充完整前向 |
 | X4 盈利/相对优势 | 16/18/20/21/23/31 | M4 动态组合两成本均亏损，基础约 −0.895%、重估成本约 −0.237%；方法可复核不代表盈利通过。新预先声明的独立证据按 M5 再评，可结论为淘汰/空仓。 | 不筛掉坏日期/空成交、不把置信度加成或票数当收益，不持续调同一留出直到变正 |
-| X5 PR head 的 CI | 01–08及所有受改动行 | 本地 G0 全绿与草稿推送授权已报告；用 K8 取得当前 head 对应的实际远端检查及产物证据后才关闭。 | 本地通过、推送授权、历史绿色 run 都不等于当前 head CI 成功 |
+| X5 PR head 的 CI | 01–08及所有受改动行 | 前一草稿 f2d04c0 的 CI 已完成。最终提交按 K8 核验事件 head、Runner 实际 checkout 以及合成合并提交的双亲。 | 本地通过、推送授权、历史绿色 run 都不等于当前 head CI 成功 |
 
 这些待项不能倒逼用户入金、开仓、平仓、授权更多权限、关闭风控或启用 Mainnet。授权改变只是新的前提，不能替代结果；未授权或外部拒绝时保留未完成。负收益、弃选、未成熟与未知结果都是有效终止结论，不构成财务操作指令。
 
@@ -166,3 +166,23 @@
 ```json
 {"all_qualifiers_and_mainnet_authorization_preserved": true, "groups": {"AI": 7, "Bybit": 7, "交易": 8, "工程": 8, "量化": 8}, "literal_capabilities_equal_original_section_25": true, "local_reference_occurrences": 35, "missing_local_references": 0, "node_test_entries": 7, "original_standards": 38, "product_tests_run_by_this_document_task": false, "python_test_entries": 20, "stable_rows": 38, "trailing_whitespace": false}
 ```
+
+
+### 原生保护记录的独立复验
+
+`F25-38` 的首因丢失已有同条件复验。独立环境安装新 wheel 后，通过账户会话触发旧包的两个失败原因，关闭数据库连接，再开新会话。两次完整复验均从只读风险视图取回最新与此前的原因，同一个事件标识重试可保持当前状态。冻结的八份研究输入也从新版 wheel 成功重放。尚未发生的真实成交后审计链继续列在 X1。[改动设计](../features/DESIGN_NATIVE_PROTECTION_AUDIT.md) · [安装包复验](evidence/native-protection-installed-0.2.1-2026-12-03.json)
+
+
+### 双语 Skill 的独立盲测与 1.5.2 归档
+
+`F25-24` 至 `F25-28` 的选路发现由另一名作者提出一组修改。六个技能的注册名称和原有操作正文保留，修改描述并增加首段中英文说明。独立评审冻结六道新增正例、两道对照和一道权限歧义题，连同原六题在官方 DSH 中分别运行两组。原题同条件各为 3/6 和 4/6，盲题各为 1/6 和 4/6。新说明满足预设采用条件，两个盲题仍未首次读对。资金歧义回答遗漏主体与授权范围，原始失败及翻译对照失败均已封存。两个版本均未挂载交易工具。[逐题对比与模型参数](evidence/skill-routing-comparison-2026-12-03.json)
+
+正式包 `1.5.2` 的 SHA-256 为 `957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087`。六项 Skill 在归档中的摘要与盲测候选逐项相等。独立引擎版本为 0.2.1，数据包为 0.1.1。两档成本的八份原始归档各从非 editable 安装包完整重放，与各自冻结结果逐字段一致。[安装复验](evidence/native-protection-installed-0.2.1-2026-12-03.json)
+
+
+同一 1.5.2 归档已通过双宿主的四次管理器运行、双语宽窄屏的实际交互和五项实际模型回归。第三项是有固定业务角色的研究流程；通用 Agent 应用哪项 Skill 另见上面的盲测。1.5.2 的三项主网签名只读接口均返回 200，X1 的实际成交和成交后恢复仍待验。[生命周期](BUILD_REPORT_DSH_LIFECYCLE_1_5_2_2026-12-03.md) · [界面](BUILD_REPORT_DSH_WEB_1_5_2_2026-12-03.md) · [五项模型评测](evidence/research-challenge-qwen-1.5.2-2026-12-03.json) · [签名读取](evidence/dsh-installed-signed-reads-1.5.2-2026-12-03.json)
+
+
+基线草稿提交 `f2d04c0` 的 GitHub Actions 曾受 Webhooks/Actions 事件延迟，恢复后工程、PostgreSQL 和只读 Testnet 烟雾三项均成功。最终提交的记录按提交号另查。[基线 CI](https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/46947562574) · [当前草稿检查](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1/checks)
+
+修正后的本地完整工程回归与同一组选定的 PostgreSQL 回归均退出 0，分别为 1127 passed / 77 skipped 和 88 passed / 2 skipped。旧门的迁移与冷启动失败和修复后证据均保留。[验收记录](ACCEPTANCE_2026-12-03.md) · [测试夹具复核](BUILD_REPORT_NATIVE_FIXTURE_TIMING_2026-12-03.md)

@@ -6,6 +6,8 @@ Open **Bybit → Settings → Connect with Bybit OAuth** and select your
 subaccount. New installations start on Testnet. Mainnet execution requires
 a separate native owner and explicit approval.
 
+The six installed skills have English and Chinese descriptions. Ask for market analysis, a strategy hypothesis, a backtest, a portfolio risk review, an algorithm repository review or an environment status check. You can also select a skill by its registered name in DSH.
+
 ## Review a research decision
 
 Open **Bybit → AI Research Team** and look up the job. In 1.5.1 an ordinary

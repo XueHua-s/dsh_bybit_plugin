@@ -1,6 +1,6 @@
 {
   "name": "bybit-ai-quant-workspace",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Nx + pnpm workspace for the Bybit AI Quant DSH Bundle",
   "license": "MIT",

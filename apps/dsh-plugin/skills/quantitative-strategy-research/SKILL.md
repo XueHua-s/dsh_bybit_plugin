@@ -1,7 +1,9 @@
 ---
 name: quantitative-strategy-research
-description: Develop a falsifiable Bybit strategy hypothesis using scoped analyst reports, local engine evidence, and reviewed research references.
+description: Turn a Bybit trading idea into a testable hypothesis, review a frozen proposal, or examine the case against it. Use for strategy research and measurable invalidation conditions. 用于策略构思、研究提案审查、独立反方分析与证伪条件设计。
 ---
+
+Begin with the claim to test, its instrument and horizon. Missing a symbol, date or archive does not prevent reading this method; resolve execution inputs before starting a research job or experiment. `quant_*` below are business tools, not Skill names. 先明确待检验的观点、标的和期限；缺少标的、日期或归档时可先读方法，启动研究任务或实验前再补齐参数。下文 `quant_*` 是业务工具名，不是 Skill 名。
 
 Use `quant_research_factor` to measure a supported factor and verify the time partitions. Use `quant_generate_strategy_candidate` to retain a structured configuration linked to that report. Use `quant_evaluate_strategy_candidate` to compare the frozen candidate and installed defaults on a separate later archive. Use `quant_evaluate_model` for a registered frozen model with a separate later archive. Retrieve the report by type and digest with `quant_get_research_report`. Assess the comparison alongside prospective paper evidence and the review decision.
 

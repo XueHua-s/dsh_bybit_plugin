@@ -18,6 +18,7 @@ from quant_data.ledger import CommandLedger
 from quant_data.migrations import revision_is_at_least
 from quant_data.native_cancel import NativeCancelStore
 from quant_data.native_entry_control import NativeEntryControl
+from quant_data.native_protection import NATIVE_PROTECTION_REVISION
 from quant_data.postgres_owner import OwnerUnavailable
 from quant_data.reconciliation_contracts import ReconciliationEnvironment, ReconciliationRecord
 from quant_execution.bybit_account import BybitCredentialMaterial
@@ -49,8 +50,8 @@ from .paper_config import Capability
 from .telemetry_adapters import MeasureHttp, MeasureVenueReads, owner_publisher
 from .trading_observation import DemoTradingBook, demo_book
 
-_SCHEMA_REVISION = "0023_demo_account_scope"
-_ORDER_REVISION = "0024_demo_order_metrics"
+_SCHEMA_REVISION = NATIVE_PROTECTION_REVISION
+_ORDER_REVISION = NATIVE_PROTECTION_REVISION
 type DemoRuntimeFactory = Callable[[ProfileBinding, BybitCredentialMaterial, tuple[str, ...]], NativeBybitRuntime]
 type _DemoExecution = OperatorOrderExecution | OperatorCancelExecution | OperatorExitExecution
 

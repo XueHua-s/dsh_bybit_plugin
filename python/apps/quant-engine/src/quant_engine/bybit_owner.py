@@ -15,6 +15,7 @@ from quant_data.migrations import revision_is_at_least
 from quant_data.model_evidence_store import ModelEvidenceStore
 from quant_data.native_cancel import NativeCancelStore
 from quant_data.native_entry_control import NativeEntryControl
+from quant_data.native_protection import NATIVE_PROTECTION_REVISION
 from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION, StrategyActivationStore
 from quant_data.native_strategy_selection import STRATEGY_SELECTION_REVISION
 from quant_data.native_strategy_store import NativeStrategyStore
@@ -136,6 +137,8 @@ async def serve(
                 raise ValueError("migrated PostgreSQL Testnet account scope required")
             if not revision_is_at_least(connection, "0007_native_execution_state"):
                 raise ValueError("native Testnet schema required")
+            if not revision_is_at_least(connection, NATIVE_PROTECTION_REVISION):
+                raise ValueError("native protection history migration required")
             strategy_schema = revision_is_at_least(connection, "0008_native_strategy_requests")
             activation_schema = revision_is_at_least(connection, STRATEGY_ACTIVATION_REVISION)
             selection_schema = revision_is_at_least(connection, STRATEGY_SELECTION_REVISION)

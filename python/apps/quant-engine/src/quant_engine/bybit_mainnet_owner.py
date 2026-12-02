@@ -17,6 +17,7 @@ from quant_data.mainnet_authorization_evidence import MAINNET_EVIDENCE_MAX_AGE_N
 from quant_data.mainnet_emergency import MainnetEmergencyStore
 from quant_data.mainnet_exit_observation import MainnetExitProgress, latest_position_exit
 from quant_data.migrations import revision_is_at_least
+from quant_data.native_protection import NATIVE_PROTECTION_REVISION
 from quant_data.postgres_owner import OwnerUnavailable, PostgresOwner
 from quant_data.reconciliation_contracts import (
     AccountSessionRecord,
@@ -56,7 +57,7 @@ from .telemetry_adapters import MeasureVenueReads, owner_publisher
 from .trading_observation import MainnetTradingBook, mainnet_book
 from .venue_history import HistoryRead, OwnerVenueHistory
 
-_SCHEMA_REVISION = "0020_mainnet_position_exit"
+_SCHEMA_REVISION = NATIVE_PROTECTION_REVISION
 
 
 class _MainnetAccountSession(BybitAccountSession):

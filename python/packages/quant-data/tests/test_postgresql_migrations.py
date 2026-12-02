@@ -35,15 +35,16 @@ from quant_data.migrations import (
     upgrade_postgres,
 )
 from quant_data.native_entry_control import NativeEntryControl
+from quant_data.native_protection import NATIVE_PROTECTION_REVISION
 from quant_data.native_strategy_activation import STRATEGY_ACTIVATION_REVISION
-from quant_data.native_strategy_selection import STRATEGY_SELECTION_REVISION, StoredStrategySelection
+from quant_data.native_strategy_selection import StoredStrategySelection
 from quant_data.native_strategy_store import NativeStrategyStore, StrategyQueueUnavailable, read_postgres_strategy_phase
 from quant_data.postgres_approval_fence import APPROVAL_CLAIMS
 from quant_data.reconciliation_contracts import ReconciliationEnvironment
 from quant_data.reconciliation_store import ReconciliationStore
 from quant_data.research_ledger import ResearchLedger
 
-_HEAD = STRATEGY_SELECTION_REVISION
+_HEAD = NATIVE_PROTECTION_REVISION
 _EPOCH_NS = 1_800_000_000_000_000_000
 
 
