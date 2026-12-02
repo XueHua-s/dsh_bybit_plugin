@@ -1,6 +1,6 @@
 {
   "name": "@bybit-quant/dsh-plugin",
-  "version": "1.4.6",
+  "version": "1.4.10",
   "private": true,
   "description": "Bybit quant toolkit for DeepSeek Harness",
   "homepage": "https://github.com/XueHua-s/dsh_bybit_plugin#readme",
@@ -76,8 +76,7 @@
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-sidebar",
-        "@deepseek-ai/dsh-client-ui-workspace"
+        "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
   },
