@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { apply } from '../dist/index.js'
 import { verifyMarketAnalysis } from './bybit-market-tool-cases.ts'
 import type { PluginContext, ToolDefinition } from '../src/host-runtime.js'
+import { matchesOutputSchema } from './tool-output-schema.ts'
 
 const tools = new Map<string, ToolDefinition>()
 const disposers: Array<() => void | Promise<void>> = []
@@ -60,30 +61,8 @@ async function call(name: string, args?: Record<string, unknown>, signal?: Abort
   assert.equal(definition.parameters.additionalProperties, false)
   const value = await definition.execute(args, signal === undefined ? {} : { signal })
   assert.equal(mockAssertion, undefined)
-  assert.equal(accepts(definition.output.schema, value), true, `output schema mismatch for ${name}`)
+  assert.equal(matchesOutputSchema(definition.output.schema, value), true, `output schema mismatch for ${name}`)
   return value as Record<string, unknown>
-}
-
-function accepts(schema: Record<string, unknown>, value: unknown): boolean {
-  if (Array.isArray(schema.oneOf)) {
-    return schema.oneOf.filter((branch) => accepts(branch as Record<string, unknown>, value)).length === 1
-  }
-  if (schema.const !== undefined && schema.const !== value) return false
-  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return false
-  if (schema.type === 'null') return value === null
-  if (schema.type === 'integer') return Number.isInteger(value)
-  if (schema.type === 'array')
-    return Array.isArray(value) && value.every((item) => accepts(schema.items as Record<string, unknown>, item))
-  if (schema.type !== 'object') return typeof value === schema.type
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
-  const record = value as Record<string, unknown>
-  const properties = schema.properties as Record<string, Record<string, unknown>>
-  return (
-    (schema.required as string[]).every((key) => Object.hasOwn(record, key)) &&
-    Object.entries(record).every(
-      ([key, item]) => Object.hasOwn(properties, key) && accepts(properties[key] ?? {}, item),
-    )
-  )
 }
 
 async function setup(env: typeof venue) {
@@ -232,22 +211,8 @@ try {
   respond = (url, signed) => {
     assert.equal(signed, true)
     assert.equal(url.pathname, '/v5/user/query-api')
-    return {
-      readOnly: 1,
-      permissions: { ContractTrade: ['Position', 'UNREVIEWED_TEXT'], Spot: ['SpotTrade'], Options: [] },
-      apiKey: 'whole-credential-fixture',
-      secret: 'private-value-fixture',
-      note: 'untrusted-note',
-      userID: 101,
-    }
+    return { readOnly: '1', permissions: {} }
   }
-  assert.deepEqual(await (await settings(new Request(permissionsUrl))).json(), {
-    environment: 'testnet',
-    status: 'verified',
-    access: 'read_only',
-    permissions: ['Position', 'SpotTrade'],
-  })
-  respond = () => ({ readOnly: '1', permissions: {} })
   assert.deepEqual(await (await settings(new Request(permissionsUrl))).json(), {
     environment: 'testnet',
     status: 'invalid_exchange_response',

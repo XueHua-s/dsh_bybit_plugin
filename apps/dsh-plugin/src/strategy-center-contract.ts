@@ -4,7 +4,10 @@ import type {
   StrategyDetail,
   StrategyRef,
   StrategyStudy,
+  TestnetActivationSet,
+  TestnetStrategyExecutionEvidence,
   TestnetStrategyHistory,
+  TestnetStrategyPerformance,
 } from '@bybit-quant/quant-api-client'
 
 export const STRATEGY_CENTER_PATH = '/api/bybit-quant/strategy-center'
@@ -19,6 +22,7 @@ export type StrategyIndex = {
   catalog: StrategySection<StrategyCatalog>
   candidates: StrategySection<StrategyCandidateList>
   native: StrategySection<TestnetStrategyHistory>
+  activations: StrategySection<TestnetActivationSet>
 }
 
 export type StrategyVersionView = {
@@ -27,4 +31,15 @@ export type StrategyVersionView = {
   dataset: string | null
   detail: StrategySection<StrategyDetail>
   report: StrategySection<StrategyStudy> | null
+}
+
+export type StrategyExecutionView = {
+  view: 'execution'
+  request_id: string
+  evidence: StrategySection<TestnetStrategyExecutionEvidence>
+}
+
+export type StrategyPerformanceView = {
+  view: 'performance'
+  performance: StrategySection<TestnetStrategyPerformance>
 }

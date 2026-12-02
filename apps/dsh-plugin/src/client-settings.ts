@@ -1,6 +1,12 @@
 import type * as React from 'react'
 import type { Translate } from './client-types.js'
-import { SETTINGS_PANEL_PATH, type DashboardSettings, type PermissionCheck } from './settings-panel-contract.ts'
+import {
+  SETTINGS_PANEL_PATH,
+  SETTINGS_PERMISSION_CHECK_TIMEOUT_MS,
+  type DashboardSettings,
+  type PermissionCheck,
+} from './settings-panel-contract.ts'
+import { bybitOAuthSettings } from './client-bybit-oauth.ts'
 
 const environmentLabel = { testnet: 'envTestnet', demo: 'envDemo', live: 'envLive', internal_paper: 'riskPaper' }
 const loopLabel = {
@@ -15,13 +21,25 @@ const loopLabel = {
   stopping: 'readinessLoopStopping',
 }
 
-async function settingsData<T>(path: string, signal: AbortSignal): Promise<T> {
+const bindingLabel = { bound: 'settingsIpBound', unbound: 'settingsIpUnbound', unknown: 'settingsUnknown' }
+const permissionLabel = {
+  reported: 'settingsScopeReported',
+  not_reported: 'settingsScopeNotReported',
+  unknown: 'settingsUnknown',
+}
+const testnetBalanceStatus = {
+  positive: 'settingsTestnetFundsAvailable',
+  non_positive: 'settingsTestnetFundsNeeded',
+  unavailable: 'settingsTestnetFundsUnverified',
+}
+
+async function settingsData<T>(path: string, signal: AbortSignal, timeoutMs = 6_000): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
     headers: { accept: 'application/json' },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(6_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
   })
   if (!response.ok) throw new Error('settings_unavailable')
   return (await response.json()) as T
@@ -29,6 +47,7 @@ async function settingsData<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useState' | 'useEffect'>) {
   const h = react.createElement
+  const OAuthSettings = bybitOAuthSettings(react)
   const facts = (rows: Array<[string, string | number]>, t: Translate) =>
     h(
       'div',
@@ -76,9 +95,11 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
       return () => controller.abort()
     }, [open])
     react.useEffect(() => {
-      if (!open || check === 0 || environment === undefined) return
+      if (!open || environment === undefined || (environment !== 'testnet' && check === 0)) return
       const controller = new AbortController()
-      void settingsData<PermissionCheck>(`${SETTINGS_PANEL_PATH}?view=permissions`, controller.signal)
+      const timeout = environment === 'testnet' ? SETTINGS_PERMISSION_CHECK_TIMEOUT_MS + 1_000 : 6_000
+      setPermission('checking')
+      void settingsData<PermissionCheck>(`${SETTINGS_PANEL_PATH}?view=permissions`, controller.signal, timeout)
         .then((value) => {
           if (!controller.signal.aborted) setPermission(value.environment === environment ? value : 'unavailable')
         })
@@ -88,14 +109,26 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
       return () => controller.abort()
     }, [open, check, environment])
 
+    function refreshPermissions() {
+      setPermission('checking')
+      setCheck((previous) => previous + 1)
+    }
+
     function connection() {
+      const verified = typeof permission === 'object' && permission?.status === 'verified' ? permission : null
+      const testnet = environment === 'testnet' ? verified?.testnet : undefined
+      const scopeNeedsUpdate =
+        testnet !== undefined &&
+        (verified?.access === 'read_only' ||
+          testnet.orderPermission === 'not_reported' ||
+          testnet.additionalPermissions === 'reported')
       const result =
         permission === 'checking'
-          ? t('settingsChecking')
+          ? t(environment === 'testnet' ? 'settingsTestnetChecking' : 'settingsChecking')
           : permission === null
             ? null
-            : typeof permission === 'object' && permission.status === 'verified'
-              ? `${t('settingsCheckVerified')} · ${t(permission.access === 'read_only' ? 'settingsRead' : 'settingsReadWrite')}`
+            : verified !== null
+              ? `${t('settingsCheckVerified')} · ${t(verified.access === 'read_only' ? 'settingsRead' : 'settingsReadWrite')}`
               : t(
                   typeof permission === 'object' && permission.status === 'credentials_unavailable'
                     ? 'settingsCredentialsMissing'
@@ -105,24 +138,81 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
         'section',
         { className: 'bq-account-table' },
         h('h3', null, t('settingsConnection')),
+        environment === 'testnet' || environment === 'live'
+          ? h(OAuthSettings, {
+              env: environment,
+              t,
+              onAuthorized: () => {
+                if (environment === 'testnet') refreshPermissions()
+                else {
+                  setCheck(0)
+                  setPermission(null)
+                }
+              },
+            })
+          : null,
+        testnet === undefined && result !== null ? h('p', { role: 'status' }, result) : null,
+        testnet === undefined
+          ? null
+          : h(
+              'p',
+              { role: 'status' },
+              t(testnetBalanceStatus[testnet.availableBalance] ?? 'settingsTestnetFundsUnverified'),
+            ),
+        scopeNeedsUpdate
+          ? h('p', null, t('settingsTestnetScopeRequired'))
+          : testnet?.additionalPermissions === 'unknown'
+            ? h('p', null, t('settingsTestnetScopeUnverified'))
+            : null,
         h(
           'button',
           {
             className: 'bq-button',
             type: 'button',
             disabled: permission === 'checking',
-            onClick: () => {
-              setPermission('checking')
-              setCheck((previous) => previous + 1)
-            },
+            onClick: refreshPermissions,
           },
-          t('settingsCheck'),
+          t(environment === 'testnet' ? 'settingsRecheck' : 'settingsCheck'),
         ),
-        result === null ? null : h('p', { role: 'status' }, result),
-        typeof permission === 'object' && permission?.status === 'verified'
-          ? h('p', null, permission.permissions.join(' · ') || t('settingsNoPermissions'))
-          : null,
-        h('p', { className: 'bq-meta-label' }, t('settingsGrantHint')),
+        testnet
+          ? h(
+              'details',
+              { className: 'bq-account-table' },
+              h('summary', null, t('settingsPermissionDetails')),
+              h('p', null, result),
+              facts(
+                [
+                  ['settingsIpBinding', t(bindingLabel[testnet.ipBinding] ?? 'settingsUnknown')],
+                  ['settingsOrderPermission', t(permissionLabel[testnet.orderPermission] ?? 'settingsUnknown')],
+                  [
+                    'settingsAdditionalPermissions',
+                    t(permissionLabel[testnet.additionalPermissions] ?? 'settingsUnknown'),
+                  ],
+                ],
+                t,
+              ),
+              h('p', null, verified?.permissions.join(' · ') || t('settingsNoPermissions')),
+              h('p', { className: 'bq-meta-label' }, t('settingsGrantHint')),
+              scopeNeedsUpdate
+                ? h(
+                    'a',
+                    {
+                      href: 'https://testnet.bybit.com/app/user/api-management',
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                    },
+                    t('settingsManageBybitPermissions'),
+                  )
+                : null,
+            )
+          : verified !== null
+            ? h(
+                'div',
+                null,
+                h('p', null, verified.permissions.join(' · ') || t('settingsNoPermissions')),
+                h('p', { className: 'bq-meta-label' }, t('settingsGrantHint')),
+              )
+            : null,
       )
     }
 

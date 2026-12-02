@@ -90,7 +90,10 @@ const requests: Array<{ method: string | undefined; url: string; body: unknown }
 globalThis.fetch = async (input, init) => {
   requests.push({ method: init?.method, url: String(input), body: init?.body })
   return new Response(
-    JSON.stringify({ retCode: 0, result: { list: [{ totalEquity: '0', totalAvailableBalance: '0', coin: [] }] } }),
+    JSON.stringify({
+      retCode: 0,
+      result: { list: [{ accountType: 'UNIFIED', totalEquity: '0', totalAvailableBalance: '0', coin: [] }] },
+    }),
     { status: 200 },
   )
 }

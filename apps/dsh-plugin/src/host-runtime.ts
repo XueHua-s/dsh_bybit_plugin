@@ -31,6 +31,11 @@ import { createRuntimeMonitor } from './lib/monitor.js'
 import type { DecisionTrack } from './lib/ai-types.js'
 import type { Category, Instrument } from './lib/bybit.js'
 import { resolveSettings, clean, selectCredentialPair } from './lib/host-config.js'
+import {
+  readManagedBybitAccount,
+  type BybitAuthorizationService,
+  type BybitCredentialRecords,
+} from './lib/bybit-managed-authorization.js'
 import { createTrack, markedEquity, rollDay, scoreTrack } from './lib/ai.js'
 import { BYBIT_QUANT_SYSTEM_PROMPT_V4 } from './prompts/bybit-quant/v4.js'
 import { createAiScheduler, type AgentServices } from './lib/ai-scheduler.js'
@@ -89,6 +94,7 @@ type OptionalHostServices = {
   agents: AgentServices['agents']
   agentDefaultModel: AgentServices['agentDefaultModel']
   skills: ProductSkillService
+  authorization: BybitAuthorizationService
 }
 export type PluginContext = {
   get?(name: 'approval'):
@@ -103,7 +109,7 @@ export type PluginContext = {
       }
     | undefined
   logger?(name: string): PluginLogger | undefined
-  credentials?: { resolve(name: string): Promise<{ value?: string } | undefined> }
+  credentials?: BybitCredentialRecords & { resolve(name: string): Promise<{ value?: string } | undefined> }
   systemPrompt: { section(section: { name: string; order: number; text: string }): void }
   tools: { register(definition: ToolDefinition): void }
   effect(effect: () => void | (() => void | Promise<void>), label?: string): void
@@ -233,6 +239,11 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
     observeQueue: (depth) => runtimeMonitor.observeQueue(depth),
     resolveCredentials: async () => {
       const credentialStore = ctx.credentials
+      const managed = await readManagedBybitAccount(credentialStore, settings.env)
+      if (managed !== undefined) {
+        settings.credentialsSource = 'harness OAuth authorization'
+        return { apiKey: managed.apiKey, apiSecret: managed.apiSecret }
+      }
       if (credentialStore !== undefined && typeof credentialStore.resolve === 'function') {
         const [key, secret] = await Promise.all([
           credentialStore.resolve(settings.apiKeyEnv),

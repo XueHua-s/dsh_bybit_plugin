@@ -1,4 +1,6 @@
 import type { AnalystReport, ResearchInstrument, ResearchProposal, TeamRole } from './lib/research-team-contract.js'
+import type { ScheduledResearchTrigger } from './lib/research-team.js'
+import type { ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
 
 export const RESEARCH_PANEL_PATH = '/api/bybit-quant/research-team'
 
@@ -29,6 +31,8 @@ export type ResearchPanelJob = {
   reason: string | null
   roles: ResearchPanelRole[]
   proposal: ResearchPanelProposal | null
+  trigger?: ScheduledResearchTrigger
+  follow_up_result?: ResearchFollowUpResultView
 }
 
 export type ResearchPanelResponse =

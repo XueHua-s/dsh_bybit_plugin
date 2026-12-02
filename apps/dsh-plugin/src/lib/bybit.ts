@@ -16,13 +16,13 @@ import type {
   FundingRate,
   Instrument,
   WalletBalance,
-  ApiKeyInfo,
   Position,
   OpenOrder,
 } from './bybit-types.js'
 import { ENDPOINTS, MARKET_ENDPOINT } from './bybit-constants.js'
 import { BybitCredentialsUnavailable, BybitError } from './bybit-error.js'
-import { createBybitAccountReads } from './bybit-read-account.js'
+import { createBybitAccountReads, type ApiKeyInfo, type WalletAccountType } from './bybit-read-account.js'
+import { BybitReadLimits } from './bybit-read-limits.js'
 import { requestBybitEnvelope } from './bybit-transport.js'
 import { createBybitMarketReads } from './bybit-read-market.js'
 import { mapInstrument, mapLevels, mapTicker, number as num, toQuery } from './bybit-format.js'
@@ -37,6 +37,7 @@ export {
 } from './bybit-format.js'
 export { BybitError } from './bybit-error.js'
 export { ENDPOINTS, INTERVALS, MARKET_ENDPOINT, MARKET_ENDPOINTS } from './bybit-constants.js'
+export type { ApiKeyInfo } from './bybit-read-account.js'
 export type {
   Env,
   Category,
@@ -46,17 +47,18 @@ export type {
   FundingRate,
   Instrument,
   WalletBalance,
-  ApiKeyInfo,
   Position,
   OpenOrder,
 } from './bybit-types.js'
 
+type SigningCredentials = { apiKey: string; apiSecret: string }
 type BybitRead = {
   method: 'GET'
   base: string
   path: string
   params?: Record<string, unknown>
   signed?: boolean
+  credentials?: SigningCredentials | undefined
   signal?: AbortSignal | undefined
 }
 
@@ -75,6 +77,7 @@ export class BybitClient {
     | ((metric: { operation: string; signed: boolean; ok: boolean; latencyMs: number; status?: number }) => void)
     | undefined
   #observeQueue: ((depth: number) => void) | undefined
+  readonly #readLimits = new BybitReadLimits()
   #inFlight = 0
   #metrics = {
     requests: 0,
@@ -146,7 +149,7 @@ export class BybitClient {
 
   /** Read-only operational metrics; never contains key material or payloads. */
   get metrics() {
-    return { ...this.#metrics }
+    return { ...this.#metrics, ...this.#readLimits.metrics }
   }
 
   /** Perform one request and unwrap Bybit's envelope. */
@@ -167,6 +170,7 @@ export class BybitClient {
     path,
     params = {},
     signed = false,
+    credentials,
     signal,
   }: BybitRead): Promise<Record<string, unknown>> {
     const startedAt = Date.now()
@@ -185,18 +189,12 @@ export class BybitClient {
     const url = `${base}${path}${query === '' ? '' : `?${query}`}`
     const headers: Record<string, string> = { accept: 'application/json' }
     if (signed) {
-      const resolved = await this.#resolveCredentials?.()
-      if (resolved !== undefined) this.setCredentials(resolved.apiKey, resolved.apiSecret)
-      if (!this.hasCredentials) {
-        throw new BybitCredentialsUnavailable(
-          'this call needs a Bybit API key; set the environment-scoped variables or the plugin config fields',
-        )
-      }
+      const { apiKey, apiSecret } = credentials ?? (await this.#signingCredentials())
       const timestamp = Date.now().toString()
-      const signature = createHmac('sha256', this.#options.apiSecret as string)
-        .update(`${timestamp}${String(this.#options.apiKey)}${String(this.#options.recvWindow)}${query}`)
+      const signature = createHmac('sha256', apiSecret)
+        .update(`${timestamp}${apiKey}${String(this.#options.recvWindow)}${query}`)
         .digest('hex')
-      headers['X-BAPI-API-KEY'] = this.#options.apiKey as string
+      headers['X-BAPI-API-KEY'] = apiKey
       headers['X-BAPI-SIGN'] = signature
       headers['X-BAPI-TIMESTAMP'] = timestamp
       headers['X-BAPI-RECV-WINDOW'] = String(this.#options.recvWindow)
@@ -204,7 +202,26 @@ export class BybitClient {
 
     const timeout = AbortSignal.timeout(this.#options.timeoutMs)
     const composed = signal === undefined ? timeout : AbortSignal.any([signal, timeout])
-    return requestBybitEnvelope({ url, base, path, method, headers, signal: composed, recordMetric })
+    return requestBybitEnvelope({
+      url,
+      path,
+      method,
+      headers,
+      signal: composed,
+      readLimits: this.#readLimits,
+      recordMetric,
+    })
+  }
+
+  async #signingCredentials(): Promise<SigningCredentials> {
+    const resolved = await this.#resolveCredentials?.()
+    if (resolved !== undefined) this.setCredentials(resolved.apiKey, resolved.apiSecret)
+    const { apiKey, apiSecret } = resolved ?? this.#options
+    if (!apiKey || !apiSecret)
+      throw new BybitCredentialsUnavailable(
+        'this call needs a Bybit API key; set the environment-scoped variables or the plugin config fields',
+      )
+    return { apiKey, apiSecret }
   }
 
   /** Public market request on the live venue. */
@@ -224,11 +241,18 @@ export class BybitClient {
     path: string,
     params: Record<string, unknown>,
     signal?: AbortSignal | undefined,
+    credentials?: SigningCredentials,
   ): Promise<Record<string, unknown>> {
-    return this.#request({ method: 'GET', base: this.tradingBase, path, params, signed: true, signal })
+    return this.#request({ method: 'GET', base: this.tradingBase, path, params, signed: true, signal, credentials })
   }
 
-  readonly accountReads = createBybitAccountReads((path, query, signal) => this.#signedGet(path, query, signal))
+  readonly accountReads = createBybitAccountReads(
+    (path, query, signal) => this.#signedGet(path, query, signal),
+    async () => {
+      const credentials = await this.#signingCredentials()
+      return (path, query, signal) => this.#signedGet(path, query, signal, credentials)
+    },
+  )
 
   readonly marketReads = createBybitMarketReads((path, query, signal) => this.publicRequest(path, query, signal))
 
@@ -391,60 +415,13 @@ export class BybitClient {
   async walletBalance({
     accountType,
     signal,
-  }: { accountType?: string; signal?: AbortSignal | undefined } = {}): Promise<WalletBalance> {
-    const candidates = accountType === undefined ? ['UNIFIED', 'CONTRACT', 'SPOT'] : [accountType]
-    let lastError: unknown
-    for (const type of candidates) {
-      try {
-        const result = await this.#signedGet('/v5/account/wallet-balance', { accountType: type }, signal)
-        const account = (result.list as Array<Record<string, unknown>> | undefined)?.[0]
-        if (account === undefined) {
-          return { accountType: type, totalEquityUsd: 0, availableUsd: 0, coins: [], time: Date.now() }
-        }
-        const coins = Array.isArray(account.coin) ? (account.coin as Array<Record<string, unknown>>) : []
-        return {
-          accountType: type,
-          totalEquityUsd: num(account.totalEquity),
-          availableUsd: num(account.totalAvailableBalance),
-          coins: coins
-            .filter((coin) => num(coin.walletBalance) !== 0)
-            .map((coin) => ({
-              coin: String(coin.coin),
-              walletBalance: num(coin.walletBalance),
-              usdValue: num(coin.usdValue),
-            })),
-          time: Date.now(),
-        }
-      } catch (error) {
-        lastError = error
-      }
-    }
-    throw lastError instanceof Error ? lastError : new BybitError('wallet-balance failed for every account type')
+  }: { accountType?: WalletAccountType; signal?: AbortSignal | undefined } = {}): Promise<WalletBalance> {
+    return this.accountReads.walletBalance(accountType, signal)
   }
 
-  /**
-   * Facts about the API key itself: which account and sub-account it belongs to,
-   * its permissions, its IP bind, and when it expires.
-   */
+  /** Credential-free key status for the compatibility account tool. */
   async apiKeyInfo({ signal }: { signal?: AbortSignal | undefined } = {}): Promise<ApiKeyInfo> {
-    const result = await this.#signedGet('/v5/user/query-api', {}, signal)
-    const permissions = (result.permissions ?? {}) as Record<string, unknown>
-    return {
-      apiKeyTail: typeof result.apiKey === 'string' ? (result.apiKey as string).slice(-4) : undefined,
-      isSubAccount: Number(result.inviterID ?? 0) > 0,
-      note: String(result.note ?? ''),
-      userID: result.userID === undefined ? undefined : Number(result.userID),
-      inviterID: result.inviterID === undefined ? undefined : Number(result.inviterID),
-      readOnly: Number(result.readOnly ?? 0) === 1,
-      unified: result.unified === 1 || result.unified === true,
-      uta: result.uta === 1 || result.uta === true,
-      ips: result.ips === undefined || result.ips === '' ? [] : String(result.ips).split(','),
-      permissions: Object.fromEntries(
-        Object.entries(permissions).filter(([, value]) => Array.isArray(value) && value.length > 0),
-      ),
-      expiredAt: result.expiredAt === undefined ? undefined : Number(result.expiredAt),
-      deadlineDay: result.deadlineDay === undefined ? undefined : Number(result.deadlineDay),
-    }
+    return this.accountReads.apiKeyInfo(signal)
   }
 
   /** Open perpetual positions. */
@@ -453,23 +430,23 @@ export class BybitClient {
     symbol,
     signal,
   }: { category?: Category; symbol?: string; signal?: AbortSignal | undefined } = {}): Promise<Position[]> {
-    const scope = symbol === undefined ? { settleCoin: 'USDT' } : { symbol }
-    const result = await this.#signedGet('/v5/position/list', { category, ...scope }, signal)
-    const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
-    return rows
-      .filter((position) => num(position.size) !== 0)
-      .map((position) => ({
-        symbol: String(position.symbol),
-        side: String(position.side),
-        size: num(position.size),
-        avgPrice: num(position.avgPrice),
-        markPrice: num(position.markPrice),
-        leverage: num(position.leverage),
-        unrealizedPnlUsd: num(position.unrealisedPnl),
-        liquidationPrice: num(position.liqPrice) || undefined,
-        takeProfit: num(position.takeProfit) || undefined,
-        stopLoss: num(position.stopLoss) || undefined,
-      }))
+    if (category !== 'linear') throw new BybitError('Bybit positions require a linear instrument')
+    const { positions } = await this.accountReads.positions(
+      { category, symbol, settleCoin: symbol === undefined ? 'USDT' : undefined, limit: 20 },
+      signal,
+    )
+    return positions.map((position) => ({
+      symbol: position.symbol,
+      side: position.side,
+      size: Number(position.size),
+      avgPrice: Number(position.avgPrice),
+      markPrice: Number(position.markPrice),
+      leverage: Number(position.leverage),
+      unrealizedPnlUsd: Number(position.unrealisedPnl),
+      liquidationPrice: Number(position.liquidationPrice) || undefined,
+      takeProfit: Number(position.takeProfit) || undefined,
+      stopLoss: Number(position.stopLoss) || undefined,
+    }))
   }
 
   /** Open orders. */
@@ -478,20 +455,18 @@ export class BybitClient {
     symbol,
     signal,
   }: { category?: Category; symbol?: string; signal?: AbortSignal | undefined } = {}): Promise<OpenOrder[]> {
-    const scope =
-      symbol === undefined ? (category === 'linear' ? { settleCoin: 'USDT' } : { baseCoin: 'USDT' }) : { symbol }
-    const result = await this.#signedGet('/v5/order/realtime', { category, ...scope }, signal)
-    const rows = Array.isArray(result.list) ? (result.list as Array<Record<string, unknown>>) : []
-    return rows.map((order) => ({
-      orderId: String(order.orderId),
-      symbol: String(order.symbol),
-      side: String(order.side),
-      orderType: String(order.orderType),
-      qty: num(order.qty),
-      price: num(order.price) || undefined,
-      triggerPrice: num(order.triggerPrice) || undefined,
-      orderStatus: String(order.orderStatus),
-      createdTime: Number(order.createdTime),
+    const settleCoin = category === 'linear' && symbol === undefined ? 'USDT' : undefined
+    const { orders } = await this.accountReads.orders({ category, symbol, settleCoin, limit: 20 }, signal)
+    return orders.map((order) => ({
+      orderId: order.orderId,
+      symbol: order.symbol,
+      side: order.side,
+      orderType: order.orderType,
+      qty: Number(order.qty),
+      price: Number(order.price) || undefined,
+      triggerPrice: Number(order.triggerPrice) || undefined,
+      orderStatus: order.status,
+      createdTime: order.createdTimeMs,
     }))
   }
 }

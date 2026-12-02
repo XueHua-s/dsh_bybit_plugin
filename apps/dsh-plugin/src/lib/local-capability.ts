@@ -106,6 +106,13 @@ function unchanged(before: PathIdentity[], path: string): void {
     throw failure()
 }
 
+/** Pin a same-user Unix endpoint across connect and application I/O. */
+export function pinPrivateSocket(value: string): () => void {
+  const path = socketPathOf(value)
+  const identity = inspectPath(path)
+  return () => unchanged(identity, path)
+}
+
 /** Owns private IPC trust, canonical framing and socket lifetime. No token is cached or exported as state. */
 export function createLocalCapabilityProvider(scope: LocalCapabilityScope): {
   resolve(): Promise<string>
@@ -146,14 +153,14 @@ export function createLocalCapabilityProvider(scope: LocalCapabilityScope): {
         socket.on('error', () => finish())
         socket.on('close', () => finish())
         try {
-          const identity = inspectPath(socketPath)
+          const verifySocket = pinPrivateSocket(socketPath)
           if (performance.now() - started >= DEADLINE_MS) {
             finish()
             return
           }
           socket.on('connect', () => {
             try {
-              unchanged(identity, socketPath)
+              verifySocket()
               socket.end(frame)
             } catch {
               finish()
@@ -188,7 +195,7 @@ export function createLocalCapabilityProvider(scope: LocalCapabilityScope): {
               const canonical =
                 JSON.stringify({ version: 1, environment, session_id: sessionId, origin, capability }) + '\n'
               if (!received.equals(Buffer.from(canonical))) throw failure()
-              unchanged(identity, socketPath)
+              verifySocket()
               finish(capability)
             } catch {
               finish()

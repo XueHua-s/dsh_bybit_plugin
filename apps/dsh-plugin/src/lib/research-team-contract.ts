@@ -1,7 +1,10 @@
+import type { ScheduledResearchReview } from '@bybit-quant/quant-api-client'
 import { normalizeUntrustedText } from './trust.js'
 import type { Category } from './bybit-types.js'
 import type { SentimentEvidence } from './sentiment-evidence.js'
 import type { RepositoryEvidence } from './repository-evidence.js'
+import type { ResearchFollowUp, ResearchFollowUpOption } from './research-follow-up.js'
+import type { VerifiedFollowUpCitation, VerifiedFollowUpEvidence } from './research-follow-up-evidence.js'
 
 export const RESEARCH_ROLES = ['market', 'technical', 'sentiment', 'strategy', 'bull', 'bear', 'risk'] as const
 export type ResearchRole = (typeof RESEARCH_ROLES)[number]
@@ -26,22 +29,40 @@ export function availableResearchEvidence(snapshot: ResearchSnapshot): EvidenceK
 const STANCES = ['bullish', 'bearish', 'neutral', 'unavailable'] as const
 const REGIMES = ['trend_up', 'trend_down', 'range', 'volatile', 'unknown'] as const
 const DIRECTIONS = ['long', 'short', 'flat'] as const
+const FORECAST_MAE_RELATIONS = ['lower', 'equal', 'higher'] as const
+const NONNEGATIVE_DECIMAL = /^[0-9]{1,28}(?:\.[0-9]{1,36})?$/u
 
 export const SUBMIT_RESEARCH_TOOL = 'quant_submit_research_report'
 export const SUBMIT_ABSTENTION_TOOL = 'quant_submit_research_abstention'
+export const SUBMIT_SCHEDULED_REVIEW_TOOL = 'quant_submit_scheduled_review'
+export const MAX_RESEARCH_FOLLOW_UP_OPTIONS = 7
+export const MAX_RESEARCH_FOLLOW_UP_REASON = 180
+export const MAX_VERIFIED_FOLLOW_UPS = 3
 export const RESEARCH_PROPOSAL_MAX_AGE_MS = 5 * 60_000
 export const RESEARCH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
 
 export type ResearchInstrument = { symbol: string; category: Category }
+type ResearchFacts = Record<EvidenceKey, Record<string, unknown> | null> & {
+  strategy:
+    | (Record<string, unknown> & { scheduled_review?: ScheduledResearchReview & { freshness: 'current' | 'stale' } })
+    | null
+}
 export type ResearchSnapshot = ResearchInstrument & {
   dataTimestamp: number
   referencePrice: number
   maximumExposure: number
   maximumLossFraction: number
   strategyIds: readonly string[]
-  facts: Record<EvidenceKey, Record<string, unknown> | null>
+  facts: ResearchFacts
   externalSentiment?: SentimentEvidence
   externalRepositories?: readonly RepositoryEvidence[]
+}
+
+export type ForecastErrorComparison = {
+  samples: number
+  model_mae_bps: string
+  baseline_mae_bps: string
+  relation: (typeof FORECAST_MAE_RELATIONS)[number]
 }
 
 export type AnalystReport = {
@@ -50,6 +71,10 @@ export type AnalystReport = {
   summary: string
   limitations: string[]
   evidence_refs: EvidenceKey[]
+  scheduled_review_sha256?: string
+  forecast_comparison?: ForecastErrorComparison
+  research_follow_up?: ResearchFollowUp
+  reviewed_follow_up?: VerifiedFollowUpCitation & { implication: string }
 }
 
 export type ResearchProposal = {
@@ -115,6 +140,27 @@ export const RESEARCH_SUBMISSION_PARAMETERS = {
   },
 }
 
+const scheduledAnalystFields = {
+  ...analystFields,
+  forecast_mae_relation: { type: 'string', enum: FORECAST_MAE_RELATIONS },
+  follow_up_id: { type: 'integer', minimum: 1, maximum: MAX_RESEARCH_FOLLOW_UP_OPTIONS },
+  follow_up_reason: textSchema(MAX_RESEARCH_FOLLOW_UP_REASON),
+  verified_follow_up_id: {
+    anyOf: [{ type: 'integer', minimum: 1, maximum: MAX_VERIFIED_FOLLOW_UPS }, { type: 'null' }],
+  },
+  verified_follow_up_outcome: { enum: ['met', 'not_met', null] },
+  verified_follow_up_implication: { anyOf: [textSchema(MAX_RESEARCH_FOLLOW_UP_REASON), { type: 'null' }] },
+}
+const scheduledAnalystReport = {
+  ...REPORT_FIELDS,
+  required: Object.keys(scheduledAnalystFields),
+  properties: scheduledAnalystFields,
+}
+export const SCHEDULED_REVIEW_PARAMETERS = {
+  ...RESEARCH_SUBMISSION_PARAMETERS,
+  properties: { ...RESEARCH_SUBMISSION_PARAMETERS.properties, report: scheduledAnalystReport },
+}
+
 const abstentionFields = {
   market_regime: managerFields.market_regime,
   confidence: managerFields.confidence,
@@ -149,7 +195,8 @@ export function flatResearchReport(value: unknown) {
   }
 }
 
-export function researchSubmissionTool(role: TeamRole, directionalReady: boolean) {
+export function researchSubmissionTool(role: TeamRole, directionalReady: boolean, scheduled = false) {
+  if (scheduled && role === 'strategy') return SUBMIT_SCHEDULED_REVIEW_TOOL
   return role === 'portfolio' && !directionalReady ? SUBMIT_ABSTENTION_TOOL : SUBMIT_RESEARCH_TOOL
 }
 
@@ -169,6 +216,51 @@ export function exactKeys(value: Record<string, unknown>, keys: string[]): void 
   if (Object.keys(value).length !== keys.length || keys.some((key) => !Object.hasOwn(value, key))) {
     throw new Error('invalid_research_arguments')
   }
+}
+
+/** Compare validated decimal strings without rounding trading or forecast metrics. */
+export function compareResearchDecimals(left: string, right: string): -1 | 0 | 1 {
+  function scaled(value: string): bigint {
+    const [whole, fraction = ''] = value.split('.')
+    return BigInt(`${whole}${fraction.padEnd(36, '0')}`)
+  }
+  const a = scaled(left)
+  const b = scaled(right)
+  return a === b ? 0 : a < b ? -1 : 1
+}
+
+function compareForecastError(model: unknown, baseline: unknown, samples: unknown): ForecastErrorComparison {
+  if (
+    typeof model !== 'string' ||
+    !NONNEGATIVE_DECIMAL.test(model) ||
+    typeof baseline !== 'string' ||
+    !NONNEGATIVE_DECIMAL.test(baseline) ||
+    typeof samples !== 'number' ||
+    !Number.isSafeInteger(samples) ||
+    samples <= 0
+  )
+    throw new Error('invalid_research_forecast')
+  const comparison = compareResearchDecimals(model, baseline)
+  return {
+    samples,
+    model_mae_bps: model,
+    baseline_mae_bps: baseline,
+    relation: comparison === 0 ? 'equal' : comparison < 0 ? 'lower' : 'higher',
+  }
+}
+
+export function scheduledForecastError(review: Record<string, unknown>): ForecastErrorComparison {
+  const forecast = record(review.forecast)
+  const baseline = record(review.training_mean_baseline)
+  if (forecast.samples !== baseline.samples) throw new Error('invalid_research_forecast')
+  return compareForecastError(forecast.mae_bps, baseline.mae_bps, forecast.samples)
+}
+
+export function readForecastComparison(value: unknown): ForecastErrorComparison {
+  const saved = record(value)
+  const comparison = compareForecastError(saved.model_mae_bps, saved.baseline_mae_bps, saved.samples)
+  if (saved.relation !== comparison.relation) throw new Error('invalid_research_forecast')
+  return comparison
 }
 
 function choice<T extends string>(value: unknown, allowed: readonly T[]): T {
@@ -210,6 +302,58 @@ export function validateAnalyst(role: ResearchRole, value: unknown, snapshot: Re
     throw new Error('invalid_research_arguments')
   }
   return { role, stance, summary, limitations, evidence_refs: refs }
+}
+
+export function validateScheduledAnalyst(
+  value: unknown,
+  snapshot: ResearchSnapshot,
+  evidenceSha256: string,
+  comparison: ForecastErrorComparison,
+  followUps: readonly ResearchFollowUpOption[],
+  verifiedFollowUps: readonly VerifiedFollowUpEvidence[],
+): AnalystReport {
+  const {
+    forecast_mae_relation,
+    follow_up_id,
+    follow_up_reason,
+    verified_follow_up_id,
+    verified_follow_up_outcome,
+    verified_follow_up_implication,
+    ...fields
+  } = record(value)
+  const report = validateAnalyst('strategy', fields, snapshot)
+  if (forecast_mae_relation !== comparison.relation || !report.evidence_refs.includes('strategy'))
+    throw new Error('scheduled_review_comparison_invalid')
+  const followUp = followUps.find((option) => option.option_id === follow_up_id)
+  if (followUp === undefined) throw new Error('scheduled_review_follow_up_invalid')
+  const cited = verifiedFollowUps.find((_, index) => index + 1 === verified_follow_up_id)?.citation
+  if (verifiedFollowUps.length === 0) {
+    if (
+      verified_follow_up_id !== null ||
+      verified_follow_up_outcome !== null ||
+      verified_follow_up_implication !== null
+    )
+      throw new Error('scheduled_review_verified_follow_up_invalid')
+  } else if (cited === undefined || cited.outcome !== verified_follow_up_outcome) {
+    throw new Error('scheduled_review_verified_follow_up_invalid')
+  }
+  return {
+    ...report,
+    scheduled_review_sha256: evidenceSha256,
+    forecast_comparison: comparison,
+    ...(cited === undefined
+      ? {}
+      : {
+          reviewed_follow_up: {
+            ...cited,
+            implication: normalizeUntrustedText(verified_follow_up_implication, MAX_RESEARCH_FOLLOW_UP_REASON),
+          },
+        }),
+    research_follow_up: {
+      ...followUp,
+      reason: normalizeUntrustedText(follow_up_reason, MAX_RESEARCH_FOLLOW_UP_REASON),
+    },
+  }
 }
 
 export function validateProposal(value: unknown, snapshot: ResearchSnapshot, now: number): ResearchProposal {

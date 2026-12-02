@@ -17,6 +17,7 @@
  * dependency-free linked directory.
  */
 import { intervalLabel, normalizeCategory, normalizeInterval, normalizeSymbol } from './lib/bybit.js'
+import { readManagedBybitAccount } from './lib/bybit-managed-authorization.js'
 import manifest from '../package.json' with { type: 'json' }
 
 import type { HostRuntime, PluginContext } from './host-runtime.js'
@@ -43,6 +44,13 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
   const backgroundLoopMode = nativeTestnet
     ? ('native_testnet_requests' as const)
     : ('simulated_decisions_only' as const)
+  async function keysConfigured(): Promise<boolean> {
+    try {
+      return (await readManagedBybitAccount(ctx.credentials, settings.env)) !== undefined || client.hasCredentials
+    } catch {
+      return false
+    }
+  }
   // The panel reads through the connection bridge's exact Fetch route, so it
   // shares the Web GUI's Host/Origin fence and browser authentication instead
   // of exposing an unauthenticated webserver path.
@@ -62,7 +70,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         version: manifest.version,
         env: client.env,
         demoObservationConfigured: runtime.demo.configured,
-        hasKeys: client.hasCredentials,
+        hasKeys: await keysConfigured(),
         automation: loop.enabled
           ? nativeTestnet
             ? ('background_testnet_requests' as const)
@@ -113,6 +121,8 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
     /** Diagnostics the panel's error state and a human can read. */
     async function health(request: Request) {
       const loop = aiScheduler.snapshot()
+      const primaryReads = client.metrics
+      const researchReads = runtime.researchMarket.client.metrics
       return {
         ok: true,
         engine: await runtime.engine.status(request.signal),
@@ -120,7 +130,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         env: client.env,
         demoObservationConfigured: runtime.demo.configured,
         tradingBase: client.tradingBase,
-        hasKeys: client.hasCredentials,
+        hasKeys: await keysConfigured(),
         automation: loop.enabled
           ? nativeTestnet
             ? ('background_testnet_requests' as const)
@@ -194,10 +204,14 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         runtime: {
           ...runtimeMonitor.snapshot(),
           uptimeSeconds: Math.floor(process.uptime()),
-          marketDataLatencyMs: client.metrics.lastRequestLatencyMs,
+          marketDataLatencyMs: primaryReads.lastRequestLatencyMs,
           lastOrderLatencyMs: null,
-          requests: client.metrics.requests,
-          failures: client.metrics.failures,
+          requests: primaryReads.requests,
+          failures: primaryReads.failures,
+          bybitReadLimits: {
+            rateLimited: primaryReads.rateLimitedReads + researchReads.rateLimitedReads,
+            cooldownSuppressed: primaryReads.cooldownSuppressedReads + researchReads.cooldownSuppressedReads,
+          },
           websocket: {
             ...runtimeMonitor.snapshot().websocket,
             note: 'REST polling is active; WebSocket reconnect counters remain zero until a WebSocket adapter is configured.',

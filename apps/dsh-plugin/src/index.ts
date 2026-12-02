@@ -14,6 +14,7 @@ import { registerTools as registerBacktestTools } from './host-tools-backtest.js
 import { registerTools as registerWatchlistTools } from './host-tools-watchlist.js'
 import { registerTools as registerAiTools } from './host-tools-ai.js'
 import { registerResearchTeamTools } from './host-tools-research-team.js'
+import { registerScheduledResearch } from './host-scheduled-research.js'
 import { registerTools as registerEngineTools } from './host-tools-engine.js'
 import { registerTools as registerPaperTools } from './host-tools-paper.js'
 import { registerPaperPanel } from './host-paper-panel.js'
@@ -23,6 +24,8 @@ import { registerResearchPanel } from './host-research-panel.js'
 import { registerStrategyCenter } from './host-strategy-center.js'
 import { registerRiskPanel } from './host-risk-panel.js'
 import { registerSettingsPanel } from './host-settings-panel.js'
+import { registerBybitOAuthPanel } from './host-bybit-oauth-panel.js'
+import { registerAgentApi } from './host-agent-api.js'
 import { registerVenueHistoryPanel } from './host-venue-history-panel.js'
 import type { PluginContext } from './host-runtime.js'
 
@@ -44,6 +47,7 @@ export function apply(ctx: PluginContext, config: Record<string, unknown> = {}):
   registerWatchlistTools(runtime)
   registerAiTools(runtime)
   registerResearchTeamTools(runtime)
+  registerScheduledResearch(runtime, config.aiScheduledReviewEnabled === true)
   registerPaperPanel(ctx, runtime)
   registerPanel(ctx, runtime)
   registerInstrumentPanel(runtime)
@@ -51,6 +55,8 @@ export function apply(ctx: PluginContext, config: Record<string, unknown> = {}):
   registerStrategyCenter(runtime)
   registerRiskPanel(runtime)
   registerSettingsPanel(runtime)
+  registerBybitOAuthPanel(runtime)
+  registerAgentApi(runtime)
   registerVenueHistoryPanel(runtime)
   ctx.inject(['skills'], (services) => {
     services.skills?.registerProvider(() => createProductSkillProvider(new URL('../skills/', import.meta.url)))

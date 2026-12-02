@@ -1,12 +1,18 @@
 import {
+  MAX_VERIFIED_FOLLOW_UPS,
+  MAX_RESEARCH_FOLLOW_UP_REASON,
   PROPOSAL_FIELDS,
   REPORT_FIELDS,
   RESEARCH_ID,
   RESEARCH_ROLES,
+  readForecastComparison,
   record,
   type AnalystReport,
 } from './lib/research-team-contract.js'
+import { readVerifiedFollowUpCitation, type VerifiedFollowUpCitation } from './lib/research-follow-up-evidence.js'
 import { normalizeUntrustedText } from './lib/trust.js'
+import { readResearchFollowUp } from './lib/research-follow-up.js'
+import { readFollowUpResult, type ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
 import {
   RESEARCH_PANEL_PATH,
   type ResearchPanelJob,
@@ -27,6 +33,7 @@ const reasons = [
 ]
 const reportFields = REPORT_FIELDS.properties
 const proposalFields = PROPOSAL_FIELDS.properties
+const digest = /^[a-f0-9]{64}$/u
 
 export function registerResearchPanel({ ctx, settings, researchTeam }: HostRuntime): void {
   ctx.inject(['webServer', 'connection'], (web) => {
@@ -91,10 +98,39 @@ function oneOf<const T extends string>(value: unknown, choices: readonly T[]): T
   return selected
 }
 
-function projectReport(value: unknown): AnalystReport {
+function projectReport(
+  value: unknown,
+  trigger: ResearchPanelJob['trigger'],
+  verified: readonly VerifiedFollowUpCitation[],
+): AnalystReport {
   const report = record(value)
+  const role = oneOf(report.role, RESEARCH_ROLES)
+  const comparison = report.forecast_comparison
+  const followUp = report.research_follow_up
+  const cited =
+    report.reviewed_follow_up === undefined ? undefined : readVerifiedFollowUpCitation(report.reviewed_follow_up)
+  if (
+    comparison !== undefined &&
+    (role !== 'strategy' || trigger === undefined || report.scheduled_review_sha256 !== trigger.evidenceSha256)
+  )
+    throw new Error('invalid_research_record')
+  if (followUp !== undefined && (comparison === undefined || trigger === undefined))
+    throw new Error('invalid_research_record')
+  if (
+    cited !== undefined &&
+    (role !== 'strategy' ||
+      comparison === undefined ||
+      !verified.some(
+        (reference) =>
+          reference.source_job_id === cited.source_job_id &&
+          reference.result_record_sha256 === cited.result_record_sha256 &&
+          reference.observed_evidence_sha256 === cited.observed_evidence_sha256 &&
+          reference.outcome === cited.outcome,
+      ))
+  )
+    throw new Error('invalid_research_record')
   return {
-    role: oneOf(report.role, RESEARCH_ROLES),
+    role,
     stance: oneOf(report.stance, reportFields.stance.enum),
     summary: normalizeUntrustedText(report.summary, reportFields.summary.maxLength),
     limitations: list(report.limitations, reportFields.limitations.maxItems, (item) =>
@@ -103,6 +139,21 @@ function projectReport(value: unknown): AnalystReport {
     evidence_refs: list(report.evidence_refs, reportFields.evidence_refs.maxItems, (item) =>
       oneOf(item, reportFields.evidence_refs.items.enum),
     ),
+    ...(comparison === undefined ? {} : { forecast_comparison: readForecastComparison(comparison) }),
+    ...(cited === undefined
+      ? {}
+      : {
+          reviewed_follow_up: {
+            ...cited,
+            implication: normalizeUntrustedText(
+              record(report.reviewed_follow_up).implication,
+              MAX_RESEARCH_FOLLOW_UP_REASON,
+            ),
+          },
+        }),
+    ...(followUp === undefined || trigger === undefined
+      ? {}
+      : { research_follow_up: readResearchFollowUp(followUp, trigger.windowEndMs) }),
   }
 }
 
@@ -120,17 +171,42 @@ function projectProposal(value: unknown): ResearchPanelProposal {
   }
 }
 
-function projectJob(status: Record<string, unknown>): ResearchPanelJob {
+function projectTrigger(value: unknown): NonNullable<ResearchPanelJob['trigger']> {
+  const { scheduleSha256, evidenceSha256, windowEndMs } = record(value)
+  if (
+    typeof scheduleSha256 !== 'string' ||
+    !digest.test(scheduleSha256) ||
+    typeof evidenceSha256 !== 'string' ||
+    !digest.test(evidenceSha256)
+  )
+    throw new Error('invalid_research_record')
+  return { scheduleSha256, evidenceSha256, windowEndMs: timestamp(windowEndMs) }
+}
+
+export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
   const state = oneOf(status.state, ['running', 'completed', 'failed', 'unsealed'])
   if (typeof status.jobId !== 'string' || !RESEARCH_ID.test(status.jobId)) throw new Error('invalid_research_record')
   const request = status.request === undefined ? null : record(status.request)
   const selection = status.model === undefined ? null : record(status.model)
-  const reports = list(status.reports ?? [], RESEARCH_ROLES.length, projectReport)
+  const trigger = status.trigger === undefined ? undefined : projectTrigger(status.trigger)
+  const verified = list(status.verified_follow_ups ?? [], MAX_VERIFIED_FOLLOW_UPS, (value) =>
+    readVerifiedFollowUpCitation(record(value).citation),
+  )
+  const reports = list(status.reports ?? [], RESEARCH_ROLES.length, (value) => projectReport(value, trigger, verified))
+  const followUp = reports.find(({ role }) => role === 'strategy')?.research_follow_up
+  let followUpResult: ResearchFollowUpResultView | undefined
+  if (followUp !== undefined && status.follow_up_result !== undefined) {
+    const source = record(status.follow_up_result)
+    followUpResult =
+      source.outcome === 'unavailable' ? { outcome: 'unavailable' } : readFollowUpResult(source, followUp)
+  }
   const proposal = state === 'completed' ? projectProposal(status.proposal) : null
   const active = list(status.runningRoles ?? [], roles.length, (role) => oneOf(role, roles))
   return {
     state,
     jobId: status.jobId,
+    ...(trigger === undefined ? {} : { trigger }),
+    ...(followUpResult === undefined ? {} : { follow_up_result: followUpResult }),
     startedAt: status.startedAt === undefined ? null : timestamp(status.startedAt),
     instrument:
       request === null

@@ -1,9 +1,18 @@
-import { validStrategyDataset, validStrategyRef, type StrategyStudy } from '@bybit-quant/quant-api-client'
+import {
+  TESTNET_PERFORMANCE_DAY_MS,
+  testnetPerformanceParams,
+  validStrategyDataset,
+  validStrategyRef,
+  type StrategyStudy,
+} from '@bybit-quant/quant-api-client'
 import type { HostRuntime } from './host-runtime.js'
+import { dashboardOriginAllowed } from './lib/dashboard-origin.js'
 import {
   STRATEGY_CENTER_PATH,
   STRATEGY_REPLAY_PATH,
+  type StrategyExecutionView,
   type StrategyIndex,
+  type StrategyPerformanceView,
   type StrategySection,
   type StrategyVersionView,
 } from './strategy-center-contract.js'
@@ -63,23 +72,15 @@ function replayScope(query: URLSearchParams) {
   return { dataset_version: scope.dataset, strategies: [scope.strategy, comparison] }
 }
 
-function replayOriginAllowed(request: Request, target: URL): boolean {
-  const site = request.headers.get('sec-fetch-site')
-  if (site !== null && site !== 'same-origin') return false
-  const origin = request.headers.get('origin')
-  if (origin === null || origin === target.origin) return true
-  // DSH validates the browser Origin and Host before replacing the URL in the HTTP bridge.
-  const authority = request.headers.get('host')
-  return (
-    target.hostname === 'dsh.internal' &&
-    authority !== null &&
-    (origin === `http://${authority}` || origin === `https://${authority}`)
-  )
-}
-
 export function registerStrategyCenter({ ctx, engine, settings, testnet }: HostRuntime): void {
   const json = (
-    data: StrategyIndex | StrategyVersionView | StrategySection<StrategyStudy> | { code: 'invalid_arguments' },
+    data:
+      | StrategyIndex
+      | StrategyVersionView
+      | StrategyExecutionView
+      | StrategyPerformanceView
+      | StrategySection<StrategyStudy>
+      | { code: 'invalid_arguments' },
     status = 200,
   ) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 
@@ -93,19 +94,53 @@ export function registerStrategyCenter({ ctx, engine, settings, testnet }: HostR
           async fetch(request) {
             const { signal } = request
             const query = new URL(request.url).searchParams
+            const execution = query.get('execution_request')
+            if (execution !== null) {
+              if (query.size !== 1 || !/^[A-Za-z0-9_.:-]{1,128}$/u.test(execution))
+                return json({ code: 'invalid_arguments' }, 422)
+              const evidence =
+                settings.env === 'testnet'
+                  ? visible(await testnet.strategyExecution(execution, signal))
+                  : ({ ok: false, code: 'disabled' } as const)
+              return json({ view: 'execution', request_id: execution, evidence })
+            }
+            const symbol = query.get('performance_symbol')
+            if (symbol !== null) {
+              const start = query.get('start_ms') ?? ''
+              const end = query.get('end_ms') ?? ''
+              const range = {
+                symbol,
+                start_ms: Number(start),
+                end_ms: Number(end),
+                opened_since_ms: Math.max(1, Number(start) - TESTNET_PERFORMANCE_DAY_MS),
+              }
+              if (
+                query.size !== 3 ||
+                !/^[0-9]{1,13}$/u.test(start) ||
+                !/^[0-9]{1,13}$/u.test(end) ||
+                testnetPerformanceParams(range) === null
+              )
+                return json({ code: 'invalid_arguments' }, 422)
+              const performance =
+                settings.env === 'testnet'
+                  ? visible(await testnet.strategyPerformance(range, signal))
+                  : ({ ok: false, code: 'disabled' } as const)
+              return json({ view: 'performance', performance })
+            }
             if (query.size === 0) {
-              const [catalog, candidates, native] = await Promise.all([
+              const disabled = { ok: false, code: 'testnet_observation_disabled' } as const
+              const [catalog, candidates, native, activations] = await Promise.all([
                 engine.strategies.catalog({ signal }),
                 engine.researchLab.candidates({ signal }),
-                settings.env === 'testnet'
-                  ? testnet.strategyHistory(signal)
-                  : ({ ok: false, code: 'testnet_observation_disabled' } as const),
+                settings.env === 'testnet' ? testnet.strategyHistory(signal) : disabled,
+                settings.env === 'testnet' ? testnet.strategyActivations(signal) : disabled,
               ])
               return json({
                 view: 'index',
                 catalog: visible(catalog),
                 candidates: visible(candidates),
                 native: visible(native),
+                activations: visible(activations),
               })
             }
             const scope = strategyScope(query)
@@ -134,7 +169,7 @@ export function registerStrategyCenter({ ctx, engine, settings, testnet }: HostR
           requestBody: 'buffered',
           async fetch(request) {
             const url = new URL(request.url)
-            if (request.headers.get('x-bybit-quant-action') !== 'run-replay' || !replayOriginAllowed(request, url))
+            if (request.headers.get('x-bybit-quant-action') !== 'run-replay' || !dashboardOriginAllowed(request, url))
               return json({ code: 'invalid_arguments' }, 403)
             const scope = replayScope(url.searchParams)
             if (scope === null || request.body !== null) return json({ code: 'invalid_arguments' }, 422)

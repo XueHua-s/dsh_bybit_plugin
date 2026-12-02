@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict'
+import { setTimeout as delay } from 'node:timers/promises'
+import { bybitOAuthSettings } from '../src/client-bybit-oauth.ts'
+import {
+  BYBIT_OAUTH_ACTION_HEADER,
+  BYBIT_CONNECT_PATH,
+  BYBIT_OAUTH_PANEL_PATH,
+} from '../src/bybit-oauth-panel-contract.ts'
 import { settingsPanel } from '../src/client-settings.ts'
 import { enSettings } from '../src/client-settings-strings.ts'
 import type { DashboardSettings } from '../src/settings-panel-contract.ts'
@@ -9,7 +16,7 @@ const t = (key: string) => enSettings[key as keyof typeof enSettings] ?? key
 const client = browserStatusHarness((runtime) => {
   const Panel = settingsPanel(runtime)
   return () => Panel({ t })
-}, enSettings.settingsCheck)
+}, enSettings.settingsRecheck)
 
 try {
   assert.equal(client.requests.length, 0)
@@ -46,12 +53,12 @@ try {
     },
   } satisfies DashboardSettings)
   await client.settle()
-  assert.equal(client.requests.length, 1)
+  assert.equal(client.requests.length, 2)
   assert.ok(client.summary().includes('ETHUSDT') && client.summary().includes(enSettings.settingsConversation))
-  client.check()
-  client.render()
+  assert.ok(client.summary().includes(enSettings.settingsTestnetChecking))
   const check = client.requests[1]!
   assert.equal(check.input, '/api/bybit-quant/settings?view=permissions')
+  assert.equal(check.init.method, undefined)
   check.respond({ environment: 'live', status: 'verified', access: 'read_write', permissions: ['Withdraw'] })
   await client.settle()
   assert.ok(
@@ -60,15 +67,140 @@ try {
   client.check()
   client.render()
   const correct = client.requests[2]!
-  correct.respond({ environment: 'testnet', status: 'verified', access: 'read_only', permissions: ['Position'] })
+  correct.respond({
+    environment: 'testnet',
+    status: 'verified',
+    access: 'read_only',
+    permissions: ['Position'],
+    testnet: {
+      ipBinding: 'unbound',
+      orderPermission: 'not_reported',
+      additionalPermissions: 'not_reported',
+      availableBalance: 'unavailable',
+    },
+  })
   await client.settle()
-  assert.ok(client.summary().includes(enSettings.settingsCheckVerified) && client.summary().includes('Position'))
+  for (const text of [
+    enSettings.settingsCheckVerified,
+    'Position',
+    enSettings.settingsIpUnbound,
+    enSettings.settingsOrderPermission,
+    enSettings.settingsScopeNotReported,
+    enSettings.settingsTestnetFundsUnverified,
+    enSettings.settingsTestnetScopeRequired,
+    enSettings.settingsPermissionDetails,
+  ]) {
+    assert.ok(client.summary().includes(text), text)
+  }
+  assert.ok(client.inspect().some((node) => node.props.href === 'https://testnet.bybit.com/app/user/api-management'))
+
+  client.check()
+  client.render()
+  const stale = client.requests[3]!
+  const authorized = client.inspect().find((node) => node.props.env === 'testnet')?.props.onAuthorized
+  assert.ok(typeof authorized === 'function')
+  authorized()
+  client.render()
+  assert.equal(stale.init.signal?.aborted, true)
+  const afterAuthorization = client.requests[4]!
+  assert.equal(afterAuthorization.input, check.input)
+  afterAuthorization.respond({
+    environment: 'testnet',
+    status: 'verified',
+    access: 'read_write',
+    permissions: ['Order', 'Position'],
+    testnet: {
+      ipBinding: 'unbound',
+      orderPermission: 'reported',
+      additionalPermissions: 'not_reported',
+      availableBalance: 'positive',
+    },
+  })
+  stale.respond({ environment: 'testnet', status: 'credentials_unavailable' })
+  await client.settle()
+  assert.ok(client.summary().includes(enSettings.settingsTestnetFundsAvailable))
+  assert.ok(!client.summary().includes(enSettings.settingsCredentialsMissing))
+  assert.ok(!client.summary().includes(enSettings.settingsTestnetScopeRequired))
+  assert.ok(client.summary().includes(enSettings.settingsIpUnbound))
+
   toggle({ currentTarget: { open: false } })
   client.render()
-  assert.equal(correct.init.signal?.aborted, true)
-  assert.equal(client.requests.length, 3)
-  console.log('ok settings dashboard: explicit read-only permission check and environment fence')
+  assert.equal(afterAuthorization.init.signal?.aborted, true)
+  assert.equal(client.requests.length, 5)
+  console.log('ok settings dashboard: automatic Testnet check, reauthorization, cancellation and environment fence')
 } finally {
   client.unmount()
+  globalThis.fetch = originalFetch
+}
+
+const attempt = 'a'.repeat(32)
+const currentAttempt = 'b'.repeat(32)
+let authorizationCount = 0
+const oauth = browserStatusHarness((runtime) => {
+  const Panel = bybitOAuthSettings(runtime)
+  return () => Panel({ env: 'testnet', t, onAuthorized: () => authorizationCount++ })
+}, enSettings.settingsOAuthConnect)
+
+try {
+  const status = oauth.requests[0]!
+  assert.equal(status.input, BYBIT_OAUTH_PANEL_PATH)
+  assert.equal(status.init.method, undefined)
+  status.respond({ connected: false })
+  await oauth.settle()
+  oauth.check()
+  const begin = oauth.requests[1]!
+  const headers = new Headers(begin.init.headers)
+  assert.equal(begin.input, BYBIT_CONNECT_PATH)
+  assert.equal(begin.init.method, 'POST')
+  assert.equal(headers.get(BYBIT_OAUTH_ACTION_HEADER), '1')
+  const start = JSON.parse(String(begin.init.body)) as { action: string; requestId: string }
+  assert.equal(start.action, 'begin')
+  assert.match(start.requestId, /^[a-f0-9-]{36}$/u)
+  begin.respond({ attempt, stage: 'open_browser', url: 'https://www.bybit.com/oauth' })
+  await oauth.settle()
+  assert.ok(!oauth.inspect().some((element) => element.type === 'a'), 'rejects a cross-environment consent URL')
+  await delay(350)
+  const lost = oauth.requests[2]!
+  assert.equal(lost.input, `${BYBIT_OAUTH_PANEL_PATH}?attempt=${attempt}`)
+  lost.respond({ code: 'not_found' }, 404)
+  await oauth.settle()
+  assert.ok(oauth.summary().includes(enSettings.settingsOAuthFailed))
+  assert.deepEqual(JSON.parse(String(oauth.requests[3]!.init.body)), { action: 'cancel', attempt })
+  oauth.requests[3]!.respond({ code: 'not_found' }, 404)
+  oauth.check()
+  const consentUrl = 'https://testnet.bybit.com/oauth?state=synthetic'
+  oauth.requests[4]!.respond({ attempt: currentAttempt, stage: 'open_browser', url: consentUrl })
+  await oauth.settle()
+  const link = oauth.inspect().find((element) => element.type === 'a')
+  assert.equal(link?.props.href, consentUrl)
+  assert.equal(link?.props.rel, 'noopener noreferrer')
+  await delay(350)
+  oauth.requests[5]!.respond({
+    attempt: currentAttempt,
+    stage: 'select_account',
+    accounts: [{ id: '1001', label: 'Research account · 1001' }],
+  })
+  await oauth.settle()
+  assert.equal(authorizationCount, 0)
+  const select = oauth.inspect().find((element) => element.props.children === 'Research account · 1001')
+  assert.ok(select && typeof select.props.onClick === 'function')
+  select.props.onClick()
+  const selection = oauth.requests[6]!
+  assert.deepEqual(JSON.parse(String(selection.init.body)), { action: 'select', attempt: currentAttempt, id: '1001' })
+  selection.respond({ attempt: currentAttempt, stage: 'authorized' })
+  await oauth.settle()
+  assert.equal(authorizationCount, 1)
+  const linkedStatus = oauth.requests[7]!
+  assert.equal(linkedStatus.input, BYBIT_OAUTH_PANEL_PATH)
+  linkedStatus.respond({ connected: true, accountId: '1001' })
+  await oauth.settle()
+  assert.ok(oauth.summary().includes(enSettings.settingsOAuthConnected))
+  assert.ok(oauth.summary().includes(enSettings.settingsOAuthReconnect))
+  assert.ok(oauth.summary().includes(enSettings.settingsOAuthLinkOwner))
+  assert.ok(oauth.summary().includes(`${enSettings.settingsOAuthSelectedAccount} · 1001`))
+  assert.equal(oauth.inspect().find((element) => element.type === 'input')?.props.type, 'password')
+  console.log('ok settings dashboard: Bybit consent link, explicit account selection and recovery after Host restart')
+} finally {
+  oauth.unmount()
   globalThis.fetch = originalFetch
 }

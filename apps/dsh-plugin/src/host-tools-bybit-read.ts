@@ -1,5 +1,5 @@
 import type { HostRuntime, ToolSpec } from './host-runtime.js'
-import { BybitCredentialsUnavailable, BybitError } from './lib/bybit-error.js'
+import { BybitCredentialsUnavailable, BybitError, BybitReadRateLimit } from './lib/bybit-error.js'
 import { INTERVALS, INTERVAL_ALIASES } from './lib/bybit-constants.js'
 import { bybitReadOutput, enumString, object } from './lib/bybit-read-schema.js'
 import { assetPattern, cursorPattern, InvalidBybitReadResponse } from './lib/bybit-read-wire.js'
@@ -7,6 +7,7 @@ import { assetPattern, cursorPattern, InvalidBybitReadResponse } from './lib/byb
 class InvalidArguments extends Error {}
 const categories = ['linear', 'spot'] as const
 const kinds = ['ticker', 'kline', 'orderbook', 'trades', 'funding', 'instrument'] as const
+const accountViews = ['balance', 'positions', 'orders', 'key'] as const
 
 const categoryInput = enumString(categories)
 const assetInput = { type: 'string', pattern: '^[A-Z0-9]{1,32}$' }
@@ -87,6 +88,13 @@ export function registerBybitReadTools({ ctx, tool, settings, client, researchMa
               return { ok: false, code: 'credentials_unavailable', retCode: null }
             if (error instanceof InvalidBybitReadResponse)
               return { ok: false, code: 'invalid_exchange_response', retCode: null }
+            if (error instanceof BybitReadRateLimit)
+              return {
+                ok: false,
+                code: error.outcome,
+                retCode: error.retCode ?? null,
+                retryAfterMs: error.retryAfterMs,
+              }
             const retCode = error instanceof BybitError ? error.retCode : undefined
             return {
               ok: false,
@@ -98,6 +106,32 @@ export function registerBybitReadTools({ ctx, tool, settings, client, researchMa
       }),
     )
   }
+
+  register(
+    'bybit_account',
+    'Read the configured Bybit account: wallet balance, open positions, open orders, or key permission and expiry status.',
+    { view: enumString(accountViews), category: categoryInput, symbol: { type: 'string' } },
+    bybitReadOutput.legacyAccount,
+    async (args, { signal }) => {
+      const view = option(args.view, accountViews)
+      const category = option(args.category === undefined ? settings.defaultCategory : args.category, categories)
+      const symbol = optionalToken(
+        typeof args.symbol === 'string' ? args.symbol.trim().toUpperCase() : args.symbol,
+        /^[A-Z0-9]{2,20}$/u,
+      )
+      const scope = { view, env: environment }
+      if (view === 'balance') return { ...scope, ...(await client.walletBalance({ signal })) }
+      if (view === 'key') return { ...scope, ...(await client.apiKeyInfo({ signal })) }
+      const query = { category, ...(symbol === undefined ? {} : { symbol }), signal }
+      const selected = { ...scope, category, symbol: symbol ?? 'all' }
+      if (view === 'positions') {
+        rejectUnless(category === 'linear')
+        return { ...selected, positions: await client.positions(query) }
+      }
+      return { ...selected, orders: await client.openOrders(query) }
+    },
+    ['view'],
+  )
 
   register(
     'bybit_test_connection',

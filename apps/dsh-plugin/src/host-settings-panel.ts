@@ -1,7 +1,12 @@
 import type { HostRuntime } from './host-runtime.js'
 import { BybitCredentialsUnavailable } from './lib/bybit-error.js'
 import { assetPattern, InvalidBybitReadResponse } from './lib/bybit-read-wire.js'
-import { SETTINGS_PANEL_PATH, type DashboardSettings, type PermissionCheck } from './settings-panel-contract.js'
+import {
+  SETTINGS_PANEL_PATH,
+  SETTINGS_PERMISSION_CHECK_TIMEOUT_MS,
+  type DashboardSettings,
+  type PermissionCheck,
+} from './settings-panel-contract.js'
 
 export function registerSettingsPanel({ ctx, settings, client, watchlist, aiScheduler, testnet }: HostRuntime): void {
   const environment = settings.env
@@ -9,7 +14,9 @@ export function registerSettingsPanel({ ctx, settings, client, watchlist, aiSche
     Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
   async function permissions(signal: AbortSignal): Promise<PermissionCheck> {
     try {
-      const value = await client.accountReads.permissions(AbortSignal.any([signal, AbortSignal.timeout(5_000)]))
+      const testnet = environment === 'testnet'
+      const timeout = AbortSignal.timeout(testnet ? SETTINGS_PERMISSION_CHECK_TIMEOUT_MS : 5_000)
+      const value = await client.accountReads.permissions(AbortSignal.any([signal, timeout]), testnet)
       return { environment, status: 'verified', ...value }
     } catch (error) {
       const status =

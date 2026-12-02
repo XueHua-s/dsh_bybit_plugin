@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import type { TestnetStrategyPerformance } from '@bybit-quant/quant-api-client'
+import { strategyExecutionDetails } from '../src/client-strategy-execution.ts'
+import { strategyPerformancePanel } from '../src/client-strategy-performance.ts'
 import { enStrategyCenter } from '../src/client-strategy-strings.ts'
 import { strategyCenter } from '../src/client-strategy-center.ts'
 import { browserStatusHarness } from './client-fixtures.ts'
@@ -28,6 +31,11 @@ const plan = {
         selection_reason: 'highest_validated_score',
         current_exposure: 0.2,
         target_exposure: 0.1,
+        adjustment: {
+          reason: 'applied',
+          increase_scale_bps: 5000,
+          parameter_variant: { revision: 2, evaluation_sha256: 'd'.repeat(64) },
+        },
       },
     ],
   },
@@ -36,6 +44,15 @@ const result = (generation: number, grant: boolean) => ({
   view: 'index',
   catalog: { ok: true, data: { strategies: [], datasets: [] } },
   candidates: { ok: true, data: { items: [] } },
+  activations: {
+    ok: true,
+    data: {
+      session_id: 'mock-owner',
+      generation,
+      entry_revision: 5,
+      active: generation === 7 ? [{ symbol: 'BTCUSDT', strategy: ref, expires_at_ms: time + 60_000 }] : [],
+    },
+  },
   native: {
     ok: true,
     data: {
@@ -72,16 +89,29 @@ try {
   assert.ok(view.summary().includes('Latest selection in the active grant'))
   assert.ok(!view.summary().includes('The active grant has no recorded plan yet.'))
   assert.ok(view.summary().includes('20.00%') && view.summary().includes('10.00%'))
+  assert.ok(view.summary().includes(enStrategyCenter.strategyAdjustment_applied))
+  assert.ok(
+    view.summary().includes('50.00%') && view.summary().includes(`${enStrategyCenter.strategyParameterReview} 2`),
+  )
+  assert.ok(view.summary().includes(enStrategyCenter.strategyPinnedUntil))
+  assert.ok(!view.summary().includes(enStrategyCenter.strategyAutomatic))
   refresh()
   view.requests.at(-1)!.respond(result(8, true))
   await view.settle()
   assert.ok(view.summary().includes('The active grant has no recorded plan yet.'))
   assert.ok(view.summary().includes('Strategy transition records'))
+  assert.ok(view.summary().includes(enStrategyCenter.strategyAutomatic))
+  refresh()
+  view.requests.at(-1)!.respond({ ...result(8, true), activations: result(7, true).activations })
+  await view.settle()
+  assert.ok(view.summary().includes(enStrategyCenter.strategyUnavailable))
+  assert.ok(!view.summary().includes(enStrategyCenter.strategyPinnedUntil))
   refresh()
   view.requests.at(-1)!.respond(result(8, false))
   await view.settle()
   assert.ok(view.summary().includes('No strategy execution grant is currently active.'))
   assert.ok(!view.summary().includes('Latest selection in the active grant'))
+  assert.ok(!view.summary().includes(enStrategyCenter.strategyPinned))
 
   const venueRef = { strategy_id: 'funding_basis', version: '0.1.0' }
   const venue = {
@@ -252,7 +282,74 @@ try {
   }
   assert.ok(view.summary().includes(enStrategyCenter.strategyReportDepthSamples))
   assert.ok(view.summary().includes('2023-11-14 22:13:21.123'))
-  choose(0, 'market_making @ 0.1.0')
+
+  const pairRef = { strategy_id: 'statistical_arbitrage', version: '0.1.0' }
+  const pair = {
+    ...tape,
+    kind: 'paired_candles',
+    dataset_version: 'btc-eth-fixture',
+    hedge_symbol: 'ETHUSDT',
+    strategy_ids: [pairRef.strategy_id],
+  }
+  refresh()
+  view.requests.at(-1)!.respond({
+    ...result(8, false),
+    catalog: {
+      ok: true,
+      data: {
+        strategies: [{ ...pairRef, name: 'Statistical arbitrage', timeframes: ['1h'] }],
+        datasets: [candle, venue, pair],
+      },
+    },
+  })
+  await view.settle()
+  choose(0, 'statistical_arbitrage @ 0.1.0')
+  assert.ok(view.summary().includes('BTCUSDT ↔ ETHUSDT'))
+  assert.ok(!view.summary().includes(candle.dataset_version))
+  choose(1, pair.dataset_version)
+  const pairReport = {
+    ok: true,
+    data: {
+      dataset: pair,
+      replays: [
+        {
+          ...pairRef,
+          engine_version: 'fixture',
+          windows: [
+            {
+              ...report.data.replays[0]!.windows[0],
+              train_start_ms: 1_699_000_000_000,
+              train_end_ms: 1_699_999_900_000,
+              metrics: [
+                { name: 'pair_qualified', value: true },
+                { name: 'peak_hedge_residual_usdt', value: 2.43 },
+                { name: 'terminal_imbalance', value: true },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  }
+  view.requests.at(-1)!.respond({
+    ...version,
+    strategy: pairRef,
+    dataset: pair.dataset_version,
+    detail: { ok: true, data: { ...venueDetail, ...pairRef } },
+    report: pairReport,
+  })
+  await view.settle()
+  for (const text of [
+    enStrategyCenter.strategyReportPairFit,
+    enStrategyCenter.strategyReportCalibration,
+    enStrategyCenter.strategyReportResidual,
+    enStrategyCenter.strategyReportTerminalImbalance,
+    enStrategyCenter.strategyPairQualified,
+    enStrategyCenter.strategyPairImbalanced,
+    '2.430',
+  ])
+    assert.ok(view.summary().includes(text))
+  runBacktest()
   toggle({ currentTarget: { open: false } })
   view.render()
   assert.equal(view.requests.at(-1)?.init.signal?.aborted, true)
@@ -261,5 +358,112 @@ try {
   )
 } finally {
   view.unmount()
+  globalThis.fetch = fetchBefore
+}
+
+const executionView = browserStatusHarness((runtime) => {
+  const Component = strategyExecutionDetails(runtime, async (path, signal) => (await fetch(path, { signal })).json())
+  return () => Component({ requestId: 'held-position', t })
+}, enStrategyCenter.strategyExecutionDetails)
+try {
+  const disclosure = executionView.inspect().find((item) => item.type === 'details')
+  const toggle = disclosure?.props.onToggle as ((event: unknown) => void) | undefined
+  assert.ok(toggle)
+  assert.equal(executionView.requests.length, 0)
+  toggle({ currentTarget: { open: true } })
+  executionView.render()
+  const expected = '/api/bybit-quant/strategy-center?execution_request=held-position'
+  assert.equal(executionView.requests[0]?.input, expected)
+  assert.ok(executionView.summary().includes(enStrategyCenter.strategyExecutionLoading))
+  executionView.requests[0]!.respond({
+    view: 'execution',
+    request_id: 'held-position',
+    evidence: {
+      ok: true,
+      data: {
+        legs: [
+          {
+            command_id: 'reduction',
+            symbol: 'BTCUSDT',
+            strategy: ref,
+            side: 'sell',
+            filled_quantity: '0.5',
+            average_fill_price: '100',
+            reference_mid_usdt: '101',
+            fee_usdt: null,
+            slippage_bps: '99.00990099',
+          },
+        ],
+      },
+    },
+  })
+  await executionView.settle()
+  assert.ok(executionView.summary().includes(enStrategyCenter.strategyExecutionSell))
+  assert.ok(executionView.summary().includes(enStrategyCenter.strategyExecutionUnknown))
+  assert.ok(executionView.summary().includes('99.00990099'))
+  toggle({ currentTarget: { open: false } })
+  executionView.render()
+  assert.equal(executionView.requests[0]!.init.signal?.aborted, true)
+} finally {
+  executionView.unmount()
+  globalThis.fetch = fetchBefore
+}
+
+const performanceView = browserStatusHarness((runtime) => {
+  const Component = strategyPerformancePanel(runtime, async (path, signal) => (await fetch(path, { signal })).json())
+  return () => Component({ initialSymbol: 'BTCUSDT', t })
+}, enStrategyCenter.strategyPerformanceRead)
+try {
+  assert.equal(performanceView.requests.length, 0)
+  const form = performanceView.inspect().find((item) => item.type === 'form')
+  const submit = form?.props.onSubmit as ((event: { preventDefault(): void }) => void) | undefined
+  assert.ok(submit)
+  submit({ preventDefault() {} })
+  performanceView.render()
+  const request = performanceView.requests[0]!
+  const params = new URL(request.input, 'http://localhost').searchParams
+  assert.equal(params.get('performance_symbol'), 'BTCUSDT')
+  const start = Number(params.get('start_ms'))
+  const end = Number(params.get('end_ms'))
+  assert.equal(end - start, 86_400_000)
+  const performance: TestnetStrategyPerformance = {
+    environment: 'testnet',
+    source: 'signed_position_ledger',
+    session_id: 'fixture',
+    symbol: 'BTCUSDT',
+    start_ms: start,
+    end_ms: end,
+    covered_ms: 21_600_000,
+    gap_count: 1,
+    read_limit_reached: false,
+    open_position_seen: false,
+    unattributed_closures: 1,
+    ambiguous_movements: 0,
+    closed_positions_omitted: 0,
+    closed_positions: [
+      {
+        strategy: ref,
+        evaluation_ref: 'sha256:' + 'f'.repeat(64),
+        opening_request_id: 'opening',
+        side: 'long',
+        opened_at_ms: start + 1,
+        closed_at_ms: start + 1000,
+        first_revision: 2,
+        confirmed_revision: 5,
+        gross_pnl_usdt: '3',
+        funding_usdt: '-0.05',
+        fees_usdt: '0.049',
+        net_pnl_usdt: '2.901',
+        mark_samples: 0,
+        sampled_drawdown_usdt: null,
+      },
+    ],
+  }
+  request.respond({ view: 'performance', performance: { ok: true, data: performance } })
+  await performanceView.settle()
+  for (const value of ['2.901', '-0.05', 'Unknown', 'Coverage gaps 1', 'Unattributed closures 1'])
+    assert.ok(performanceView.summary().includes(value))
+} finally {
+  performanceView.unmount()
   globalThis.fetch = fetchBefore
 }

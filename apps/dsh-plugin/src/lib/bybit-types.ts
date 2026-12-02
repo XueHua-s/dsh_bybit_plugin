@@ -24,26 +24,10 @@ export interface FundingRate {
 /** Wallet balance, with the account type that answered. */
 export interface WalletBalance {
   accountType: string
-  totalEquityUsd: number
-  availableUsd: number
+  totalEquityUsd: number | null
+  availableUsd: number | null
   coins: Array<{ coin: string; walletBalance: number; usdValue: number }>
   time: number
-}
-
-/** What the API key itself may do, and which account it belongs to. */
-export interface ApiKeyInfo {
-  apiKeyTail: string | undefined
-  isSubAccount: boolean
-  note: string
-  userID: number | undefined
-  inviterID: number | undefined
-  readOnly: boolean
-  unified: boolean
-  uta: boolean
-  ips: string[]
-  permissions: Record<string, unknown>
-  expiredAt: number | undefined
-  deadlineDay: number | undefined
 }
 
 /** One open position. */

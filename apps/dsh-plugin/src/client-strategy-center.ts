@@ -1,6 +1,8 @@
 import type * as React from 'react'
 import type { StrategyCandidateList, StrategyStudy, TestnetStrategyHistory } from '@bybit-quant/quant-api-client'
-import { labelRef, pct, strategyReplays, strategyTable, timestamp } from './client-strategy-replays.ts'
+import { strategyExecutionDetails } from './client-strategy-execution.ts'
+import { strategyPerformancePanel } from './client-strategy-performance.ts'
+import { datasetLabel, labelRef, pct, strategyReplays, strategyTable, timestamp } from './client-strategy-replays.ts'
 import type { Translate } from './client-types.js'
 import {
   STRATEGY_CENTER_PATH,
@@ -28,6 +30,8 @@ async function request<T>(path: string, signal: AbortSignal, run = false): Promi
 
 export function strategyCenter(react: Runtime) {
   const h = react.createElement
+  const ExecutionDetails = strategyExecutionDetails(react, request)
+  const Performance = strategyPerformancePanel(react, request)
   const table = strategyTable.bind(null, h)
   const sectionError = <T>(result: StrategySection<T>, t: Translate) =>
     h(
@@ -59,7 +63,32 @@ export function strategyCenter(react: Runtime) {
     )
   }
 
-  function nativeHistory(result: StrategySection<TestnetStrategyHistory>, t: Translate) {
+  function operatorSelections(result: StrategyIndex['activations'], history: TestnetStrategyHistory, t: Translate) {
+    const current =
+      result?.ok === true &&
+      result.data.session_id === history.session_id &&
+      result.data.generation === history.generation &&
+      result.data.entry_revision === history.entry_revision
+        ? result.data.active
+        : null
+    const rows = current?.flatMap((item) =>
+      item.strategy === null || item.expires_at_ms <= Date.now()
+        ? []
+        : [{ key: item.symbol, values: [item.symbol, labelRef(item.strategy), timestamp(item.expires_at_ms)] }],
+    )
+    return h(
+      'div',
+      null,
+      h('h3', null, t('strategyPinned')),
+      rows === undefined
+        ? h('p', { className: 'bq-empty' }, t('strategyUnavailable'))
+        : rows.length === 0
+          ? h('p', { className: 'bq-empty' }, t('strategyAutomatic'))
+          : table(t('strategyPinned'), [t('colSymbol'), t('strategyVersion'), t('strategyPinnedUntil')], rows),
+    )
+  }
+
+  function nativeHistory(result: StrategyIndex['native'], activations: StrategyIndex['activations'], t: Translate) {
     if (!result.ok) return sectionError(result, t)
     const history = result.data
     const selected = history.strategy_grant_active
@@ -81,16 +110,26 @@ export function strategyCenter(react: Runtime) {
             'strategyCurrentWeight',
             'strategyTargetWeight',
           ].map(t),
-          plan.targets.map((target) => ({
-            key: target.symbol,
-            values: [
-              target.symbol,
-              target.strategy === null ? t('strategyAbstain') : labelRef(target.strategy),
-              target.selection_reason,
-              pct(target.current_exposure),
-              pct(target.target_exposure),
-            ],
-          })),
+          plan.targets.map((target) => {
+            const applied = target.adjustment
+            const reasons = [target.selection_reason]
+            if (applied != null) {
+              reasons.push(t(`strategyAdjustment_${applied.reason}`))
+              if (applied.reason === 'applied') reasons.push(pct(applied.increase_scale_bps / 10_000))
+              if (applied.parameter_variant != null)
+                reasons.push(`${t('strategyParameterReview')} ${applied.parameter_variant.revision}`)
+            }
+            return {
+              key: target.symbol,
+              values: [
+                target.symbol,
+                target.strategy === null ? t('strategyAbstain') : labelRef(target.strategy),
+                reasons.join(' · '),
+                pct(target.current_exposure),
+                pct(target.target_exposure),
+              ],
+            }
+          }),
         ),
       )
     return h(
@@ -107,6 +146,8 @@ export function strategyCenter(react: Runtime) {
             })),
           )
         : h('p', { className: 'bq-empty' }, t('strategyGrantInactive')),
+      history.strategy_grant_active ? operatorSelections(activations, history, t) : null,
+      h(Performance, { initialSymbol: history.transitions[0]?.initial.targets[0]?.symbol ?? 'BTCUSDT', t }),
       !history.strategy_grant_active
         ? null
         : h(
@@ -148,6 +189,9 @@ export function strategyCenter(react: Runtime) {
               ),
               weights('strategyInitialPlan', item.initial),
               item.reversal === null ? null : weights('strategyReviewPlan', item.reversal),
+              item.receipt.command_id === null && item.receipt.reverse_entry?.command_id == null
+                ? null
+                : h(ExecutionDetails, { requestId: item.receipt.request_id, t }),
             ),
           ),
     )
@@ -178,8 +222,11 @@ export function strategyCenter(react: Runtime) {
     const id = chosen?.strategy_id
     const tag = chosen?.version
     const venueOnly = chosen !== undefined && !chosen.timeframes.includes('1h')
+    const pairOnly = id === 'statistical_arbitrage'
     const archives = (catalog?.datasets ?? []).filter((item) =>
-      'kind' in item ? item.strategy_ids.some((candidate) => candidate === id) : chosen !== undefined && !venueOnly,
+      'kind' in item
+        ? item.strategy_ids.some((candidate) => candidate === id)
+        : chosen !== undefined && !venueOnly && !pairOnly,
     )
     const selectedArchive = archives.find((item) => item.dataset_version === dataset)
     const replayDataset = selectedArchive?.dataset_version ?? ''
@@ -377,8 +424,8 @@ export function strategyCenter(react: Runtime) {
                               'option',
                               { key: item.dataset_version, value: item.dataset_version },
                               'kind' in item && item.kind === 'passive_tape'
-                                ? `${item.symbol} · ${item.dataset_version} · ${t('strategyPassiveTape')}`
-                                : `${item.symbol} · ${item.dataset_version}`,
+                                ? `${datasetLabel(item)} · ${t('strategyPassiveTape')}`
+                                : datasetLabel(item),
                             ),
                           ),
                         ),
@@ -429,7 +476,7 @@ export function strategyCenter(react: Runtime) {
                                 : h('div', null, h('h3', null, t('strategyReport')), replay(report, t)),
                             ),
                   ),
-            nativeHistory(index.native, t),
+            nativeHistory(index.native, index.activations, t),
             h('h3', null, t('strategyCandidates')),
             candidateRows(index.candidates, t),
           ),

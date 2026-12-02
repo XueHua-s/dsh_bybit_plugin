@@ -44,6 +44,7 @@
         defaultCategory: linear
         # AI decision track: the model proposes, these limits decide what is allowed.
         aiEnabled: true
+        aiScheduledReviewEnabled: false
         aiRiskPerTradePct: 1
         aiMaxOpenPositions: 2
         aiMaxDailyLossPct: 3

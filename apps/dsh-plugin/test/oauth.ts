@@ -63,7 +63,9 @@ try {
     assert.equal(authorize.searchParams.get('state'), init.state)
     assert.equal(await requestCallback(port, 'state=wrong&code=ignored'), 403)
     await assert.rejects(oauth.exchange(), /OAuth callback validation failed/)
-    assert.deepEqual(JSON.parse(readFileSync(oauth.callbackFile, 'utf8')), { error: 'state_mismatch' })
+    assert.equal(existsSync(oauth.callbackFile), false)
+    assert.equal(await requestCallback(port, `state=${encodeURIComponent(init.state)}&code=callback-fixture`), 200)
+    assert.equal(JSON.parse(readFileSync(oauth.callbackFile, 'utf8')).state, init.state)
   })
 
   await check('exchange uses isolated Testnet configuration without a secret', async () => {
@@ -292,7 +294,7 @@ try {
       apiSecret: 'existing-testnet-secret',
     })
     const crossEnvironmentBefore = readFileSync(oauth.credentialsFile)
-    await assert.rejects(oauth.selectAccount('123456'), /Refusing to replace a testnet credentials file/u)
+    await assert.rejects(oauth.selectAccount('123456'), /Refusing to replace a Bybit credentials file/u)
     assert.deepEqual(readFileSync(oauth.credentialsFile), crossEnvironmentBefore)
   })
 
@@ -309,9 +311,27 @@ try {
     })
     const before = readFileSync(oauth.tokenFile)
     globalThis.fetch = async () =>
-      new Response(JSON.stringify({ retCode: 10001, retMsg: 'fixture refresh failure' }), { status: 200 })
-    await assert.rejects(oauth.accounts(), /Bybit testnet OAuth failed/)
+      new Response(JSON.stringify({ retCode: 10001, retMsg: 'echoed-oauth-value-fixture' }), { status: 200 })
+    await assert.rejects(oauth.accounts(), /^Error: Bybit testnet OAuth failed$/u)
     assert.deepEqual(readFileSync(oauth.tokenFile), before)
+  })
+
+  await check('another account returned by the provider cannot replace the selected account', async () => {
+    const oauth = new BybitTestnetOAuth(tempDirectory())
+    writeJson(oauth.tokenFile, {
+      access_token: 'access-fixture',
+      refresh_token: 'refresh-fixture',
+      expires_in: 3600,
+      refresh_token_expires_in: 86_400,
+      created_at: Math.floor(Date.now() / 1000),
+      env: 'testnet',
+    })
+    const existing = { env: 'testnet', apiKey: 'existing-account-fixture', apiSecret: 'existing-pair-fixture' }
+    writeJson(oauth.credentialsFile, existing)
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ result: { sub_member_id: '42', api_key: 'other-key', api_secret: 'other-pair' } }))
+    await assert.rejects(oauth.selectAccount('24'), /no matching selected account credential/u)
+    assert.deepEqual(JSON.parse(readFileSync(oauth.credentialsFile, 'utf8')), existing)
   })
 
   console.log(`OAuth mock tests: ${passed} passed; no external fetch was performed`)

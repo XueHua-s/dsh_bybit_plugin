@@ -38,7 +38,7 @@
     },
     "test:testnet-status-process": {
       "dependsOn": ["build"],
-      "command": "BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_bybit_status_process.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py python/apps/quant-engine/tests/test_bybit_strategy_transitions_process.py python/apps/quant-engine/tests/test_research_history.py python/apps/quant-engine/tests/test_research_lab_api.py",
+      "command": "BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_bybit_status_process.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py python/apps/quant-engine/tests/test_bybit_strategy_transitions_process.py python/apps/quant-engine/tests/test_research_history.py python/apps/quant-engine/tests/test_research_lab_api.py python/apps/quant-engine/tests/test_bybit_operator_launcher.py::test_dsh_link_reuses_managed_oauth_after_host_exit",
       "cache": false
     },
     "test:demo-process": {

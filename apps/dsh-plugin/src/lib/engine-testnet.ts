@@ -3,6 +3,7 @@ import {
   createTestnetReadClient,
   type TestnetEntryAction,
   type TestnetEntryResult,
+  type TestnetPerformanceQuery,
   type TestnetStrategyRequest,
   type TestnetResult,
   type TradingBook,
@@ -79,11 +80,26 @@ export function createTestnetObserver(config: Record<string, unknown>) {
     strategyPlan(symbols: readonly string[], signal?: AbortSignal) {
       return client?.strategyPlan(symbols, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
     },
+    async selectStrategies(symbols: readonly string[], signal?: AbortSignal) {
+      if (client === undefined) return disabled
+      const options = signal === undefined ? {} : { signal }
+      const result = await client.selectStrategies(symbols, options)
+      return !result.ok && result.code === 'not_found' ? client.strategyPlan(symbols, options) : result
+    },
     strategyReceipt(requestId: string, signal?: AbortSignal) {
       return client?.strategyReceipt(requestId, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
     },
     strategyHistory(signal?: AbortSignal) {
       return client?.strategyHistory(signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    },
+    strategyExecution(requestId: string, signal: AbortSignal) {
+      return client?.strategyExecution(requestId, { signal }) ?? Promise.resolve(disabled)
+    },
+    strategyPerformance(query: TestnetPerformanceQuery, signal: AbortSignal) {
+      return client?.strategyPerformance(query, { signal }) ?? Promise.resolve(disabled)
+    },
+    strategyActivations(signal: AbortSignal) {
+      return client?.activations({ signal }) ?? Promise.resolve(disabled)
     },
     submitStrategy(input: TestnetStrategyRequest, signal?: AbortSignal) {
       return client?.submitStrategy(input, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)

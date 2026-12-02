@@ -9,23 +9,27 @@ import {
   readSync,
   renameSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { opendir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { RESEARCH_ID, record } from './research-team-contract.js'
 
 const RECORD_LIMIT = 192_000
+const TERMINAL_SUFFIX = '.terminal.json'
+type Phase = 'started' | 'terminal' | 'follow-up'
 
 export function createResearchStore(directory: string) {
   const latestFile = join(directory, 'latest.json')
 
-  function path(id: string, event: 'started' | 'terminal'): string {
+  function path(id: string, event: Phase): string {
     if (!RESEARCH_ID.test(id)) throw new Error('invalid_research_id')
     return join(directory, `${id}.${event}.json`)
   }
 
-  function append(id: string, event: 'started' | 'terminal', value: Record<string, unknown>): void {
+  function append(id: string, event: Phase, value: Record<string, unknown>): void {
     const target = path(id, event)
     const document = JSON.stringify(value)
     const sha256 = createHash('sha256').update(document).digest('hex')
@@ -41,7 +45,7 @@ export function createResearchStore(directory: string) {
     }
   }
 
-  function read(id: string, event: 'started' | 'terminal'): Record<string, unknown> | undefined {
+  function read(id: string, event: Phase): Record<string, unknown> | undefined {
     const data = readBounded(path(id, event), RECORD_LIMIT)
     if (data === undefined) return undefined
     const envelope = record(data)
@@ -73,7 +77,27 @@ export function createResearchStore(directory: string) {
     return id
   }
 
-  return { append, read, remember, latest }
+  function stamp(): bigint | undefined {
+    return statSync(directory, { throwIfNoEntry: false, bigint: true })?.mtimeNs
+  }
+
+  async function* terminalIds(signal: AbortSignal): AsyncIterable<string> {
+    let entries: Awaited<ReturnType<typeof opendir>>
+    try {
+      entries = await opendir(directory)
+    } catch (error: unknown) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return
+      throw error
+    }
+    for await (const file of entries) {
+      if (signal.aborted) return
+      if (!file.isFile() || !file.name.endsWith(TERMINAL_SUFFIX)) continue
+      const id = file.name.slice(0, -TERMINAL_SUFFIX.length)
+      if (RESEARCH_ID.test(id)) yield id
+    }
+  }
+
+  return { append, read, remember, latest, stamp, terminalIds }
 }
 
 function readBounded(file: string, limit: number): unknown {

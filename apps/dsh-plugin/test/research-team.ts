@@ -40,6 +40,7 @@ import {
   submittedTickets,
   waitForTerminal,
 } from './research-team-fixture.ts'
+import { checkScheduledResearch } from './research-team-scheduled.ts'
 
 const delivered: string[] = []
 const collector = createServer((request, response) => {
@@ -233,6 +234,8 @@ try {
   console.log(
     'ok external repository evidence cannot authorize a directional proposal when the local strategy engine is unavailable',
   )
+
+  await checkScheduledResearch()
 
   omitAgentReceipt()
   const priorTurns = agentsObserved.length

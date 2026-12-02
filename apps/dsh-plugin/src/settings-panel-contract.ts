@@ -1,8 +1,9 @@
 import type { AiLoopEnvironment, AiLoopState } from './lib/ai-scheduler.js'
-import type { AccountPermission } from './lib/bybit-read-account.js'
+import type { AccountPermission, TestnetKeyDiagnostics } from './lib/bybit-read-account.js'
 import type { Category } from './lib/bybit-types.js'
 
 export const SETTINGS_PANEL_PATH = '/api/bybit-quant/settings'
+export const SETTINGS_PERMISSION_CHECK_TIMEOUT_MS = 12_000
 export type SettingsEnvironment = 'testnet' | 'demo' | 'live'
 
 export type DashboardSettings = {
@@ -31,6 +32,11 @@ export type DashboardSettings = {
 }
 
 export type PermissionCheck = { environment: SettingsEnvironment } & (
-  | { status: 'verified'; access: 'read_only' | 'read_write'; permissions: AccountPermission[] }
+  | {
+      status: 'verified'
+      access: 'read_only' | 'read_write'
+      permissions: AccountPermission[]
+      testnet?: TestnetKeyDiagnostics
+    }
   | { status: 'credentials_unavailable' | 'invalid_exchange_response' | 'unavailable' }
 )

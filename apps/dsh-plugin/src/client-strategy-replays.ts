@@ -8,6 +8,14 @@ type ElementFactory = typeof React.createElement
 export const pct = (value: number | null) => (value === null ? '—' : `${(100 * value).toFixed(2)}%`)
 export const labelRef = (ref: StrategyRef) => `${ref.strategy_id} @ ${ref.version}`
 
+export function datasetLabel(dataset: StrategyStudy['dataset']): string {
+  const symbols =
+    'kind' in dataset && dataset.kind === 'paired_candles'
+      ? `${dataset.symbol} ↔ ${dataset.hedge_symbol}`
+      : dataset.symbol
+  return `${symbols} · ${dataset.dataset_version}`
+}
+
 export function timestamp(value: number, precision: keyof typeof isoLength = 'minute'): string {
   const date = new Date(value)
   return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, isoLength[precision]).replace('T', ' ') : '—'
@@ -52,8 +60,9 @@ export function strategyTable(
 export function strategyReplays(h: ElementFactory, study: StrategyStudy, t: Translate) {
   const { dataset, replays } = study
   if (replays.length === 0) return h('p', { className: 'bq-empty' }, t('strategyUnavailable'))
-  const events = 'kind' in dataset
-  const passive = events && dataset.kind === 'passive_tape'
+  const pair = 'kind' in dataset && dataset.kind === 'paired_candles'
+  const events = 'kind' in dataset && !pair
+  const passive = 'kind' in dataset && dataset.kind === 'passive_tape'
   const precision = passive ? 'millisecond' : events ? 'second' : 'minute'
   const headings = [
     'strategyReportWindow',
@@ -62,7 +71,14 @@ export function strategyReplays(h: ElementFactory, study: StrategyStudy, t: Tran
     'strategyReportNetReturn',
     'strategyReportDrawdown',
     'strategyReportFills',
-    passive ? 'strategyReportPartialOrders' : events ? 'strategyReportTail' : 'strategyReportSharpe',
+    ...(pair
+      ? [
+          'strategyReportPairFit',
+          'strategyReportCalibration',
+          'strategyReportResidual',
+          'strategyReportTerminalImbalance',
+        ]
+      : [passive ? 'strategyReportPartialOrders' : events ? 'strategyReportTail' : 'strategyReportSharpe']),
   ].map(t)
   return h(
     'div',
@@ -72,18 +88,15 @@ export function strategyReplays(h: ElementFactory, study: StrategyStudy, t: Tran
         'section',
         { key: labelRef(report) },
         replays.length > 1 ? h('h4', null, labelRef(report)) : null,
-        h(
-          'p',
-          { className: 'bq-meta-label' },
-          `${dataset.symbol} · ${dataset.dataset_version} · NautilusTrader ${report.engine_version}`,
-        ),
+        h('p', { className: 'bq-meta-label' }, `${datasetLabel(dataset)} · NautilusTrader ${report.engine_version}`),
         strategyTable(
           h,
           replays.length > 1 ? `${t('strategyReport')} · ${labelRef(report)}` : t('strategyReport'),
           headings,
           report.windows.map((window) => {
+            const metrics = new Map(window.metrics.map(({ name, value }) => [name, value]))
             const number = (name: string) => {
-              const value = window.metrics.find((metric) => metric.name === name)?.value
+              const value = metrics.get(name)
               return typeof value === 'number' ? value : null
             }
             return {
@@ -99,11 +112,22 @@ export function strategyReplays(h: ElementFactory, study: StrategyStudy, t: Tran
                 pct(number('net_return')),
                 pct(number('max_drawdown')),
                 number('filled_orders') ?? '—',
-                passive
-                  ? (number('partial_orders') ?? '—')
-                  : events
-                    ? pct(number('observation_expected_shortfall_95'))
-                    : (number('hourly_sharpe_annualized')?.toFixed(2) ?? '—'),
+                ...(pair
+                  ? [
+                      t(metrics.get('pair_qualified') === true ? 'strategyPairQualified' : 'strategyPairAbstained'),
+                      window.train_start_ms === null || window.train_end_ms === null
+                        ? '—'
+                        : `${timestamp(window.train_start_ms)} → ${timestamp(window.train_end_ms)}`,
+                      number('peak_hedge_residual_usdt')?.toPrecision(4) ?? '—',
+                      t(metrics.get('terminal_imbalance') === true ? 'strategyPairImbalanced' : 'strategyPairBalanced'),
+                    ]
+                  : [
+                      passive
+                        ? (number('partial_orders') ?? '—')
+                        : events
+                          ? pct(number('observation_expected_shortfall_95'))
+                          : (number('hourly_sharpe_annualized')?.toFixed(2) ?? '—'),
+                    ]),
               ],
             }
           }),

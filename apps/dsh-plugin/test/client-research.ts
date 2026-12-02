@@ -59,11 +59,57 @@ try {
       ...job,
       jobId: second,
       state: 'completed',
+      follow_up_result: {
+        outcome: 'met',
+        observed_evidence_sha256: '9'.repeat(64),
+        observed_window_end_ms: now + 49 * 3_600_000,
+        observed_recorded_at_ms: now + 53 * 3_600_000,
+        checked_at_ms: now + 53 * 3_600_000,
+        observation: {
+          kind: 'forecast',
+          comparison: { samples: 47, model_mae_bps: '52.2', baseline_mae_bps: '53.9', relation: 'lower' },
+        },
+      },
       roles: [
         {
           role: 'bull',
           phase: 'complete',
           report: { role: 'bull', stance: 'bullish', summary: marker, limitations: [], evidence_refs: ['market'] },
+        },
+        {
+          role: 'strategy',
+          phase: 'complete',
+          report: {
+            role: 'strategy',
+            stance: 'neutral',
+            summary: 'Compare the same sample window.',
+            limitations: [],
+            evidence_refs: ['strategy'],
+            reviewed_follow_up: {
+              source_job_id: first,
+              result_record_sha256: '8'.repeat(64),
+              observed_evidence_sha256: '9'.repeat(64),
+              outcome: 'met',
+              implication: 'Check whether the advantage persists in another independent window.',
+            },
+            forecast_comparison: {
+              samples: 47,
+              model_mae_bps: '59.2698735',
+              baseline_mae_bps: '59.6682312',
+              relation: 'lower',
+            },
+            research_follow_up: {
+              option_id: 1,
+              check: {
+                kind: 'forecast',
+                not_before_end_ms: now + 48 * 3_600_000,
+                model_version_sha256: '1'.repeat(64),
+                paired_samples: 47,
+                target_mae_relation: 'lower',
+              },
+              reason: 'Verify the error comparison on new forecasts.',
+            },
+          },
         },
       ],
       proposal: {
@@ -80,6 +126,13 @@ try {
   })
   await view.settle()
   assert.ok(view.summary().includes('Bull case') && view.summary().includes(marker))
+  assert.ok(view.summary().includes('Mean absolute forecast error') && view.summary().includes('47 paired forecasts'))
+  assert.ok(view.summary().includes('Follow-up research check') && view.summary().includes('Earliest window end'))
+  assert.ok(view.summary().includes('Model MAE below the training-mean baseline'))
+  assert.ok(view.summary().includes('Verified and met') && view.summary().includes('53.9 bps'))
+  assert.ok(view.summary().includes('Cited follow-up result') && view.summary().includes('View original check'))
+  assert.ok(view.inspect().some((node) => node.props.title === '9'.repeat(64)))
+  assert.ok(view.inspect().some((node) => node.props.title === '59.2698735'))
   assert.ok(
     view.summary().includes('Expired') &&
       view.summary().includes('Conflicting evidence') &&
@@ -88,6 +141,12 @@ try {
   assert.ok(
     !view.inspect().some((node) => node.type === 'script' || Object.hasOwn(node.props, 'dangerouslySetInnerHTML')),
   )
+  const originalCheck = view.inspect().find((node) => node.type === 'button' && node.props.title === '8'.repeat(64))
+  const openOriginal = originalCheck?.props.onClick as (() => void) | undefined
+  assert.ok(openOriginal)
+  openOriginal()
+  view.render()
+  assert.equal(view.requests.at(-1)?.input, `/api/bybit-quant/research-team?job=${first}`)
   event('details', 'onToggle', { currentTarget: { open: false } })
   assert.equal(archive.init.signal?.aborted, true)
   console.log(

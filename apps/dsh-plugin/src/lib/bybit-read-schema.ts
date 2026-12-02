@@ -1,8 +1,11 @@
+import { bybitPermissionGroups, walletAccountTypes } from './bybit-read-account.js'
 import { contractTypes, instrumentStatuses } from './bybit-read-market.js'
 import { marginModes, openStatuses, orderTypes } from './bybit-read-wire.js'
 
 const string = { type: 'string' }
 const integer = { type: 'integer' }
+const number = { type: 'number' }
+const boolean = { type: 'boolean' }
 const environments = ['demo', 'testnet', 'live'] as const
 const dataEnvironment = enumString(['testnet', 'live'])
 const environment = enumString(environments)
@@ -34,11 +37,50 @@ const optionalString = nullable(string)
 const success = { type: 'boolean', const: true }
 const fail = { type: 'boolean', const: false }
 const invalidArguments = object({ ok: fail, code: enumString(['invalid_arguments']) })
-const failure = object({
-  ok: fail,
-  code: enumString(['cancelled', 'exchange_error', 'invalid_exchange_response', 'credentials_unavailable']),
-  retCode: nullable(integer),
-})
+const failure = alternate(
+  object({
+    ok: fail,
+    code: enumString(['cancelled', 'exchange_error', 'invalid_exchange_response', 'credentials_unavailable']),
+    retCode: nullable(integer),
+  }),
+  object({
+    ok: fail,
+    code: enumString(['rate_limited', 'cooldown']),
+    retCode: nullable(integer),
+    retryAfterMs: integer,
+  }),
+)
+
+const legacyPosition = object(
+  {
+    symbol: string,
+    side,
+    size: number,
+    avgPrice: number,
+    markPrice: number,
+    leverage: number,
+    unrealizedPnlUsd: number,
+    liquidationPrice: number,
+    takeProfit: number,
+    stopLoss: number,
+  },
+  ['symbol', 'side', 'size', 'avgPrice', 'markPrice', 'leverage', 'unrealizedPnlUsd'],
+)
+
+const legacyOrder = object(
+  {
+    orderId: string,
+    symbol: string,
+    side,
+    orderType: enumString(orderTypes),
+    orderStatus: enumString(openStatuses),
+    qty: number,
+    price: number,
+    triggerPrice: number,
+    createdTime: integer,
+  },
+  ['orderId', 'symbol', 'side', 'orderType', 'orderStatus', 'qty', 'createdTime'],
+)
 
 const instrument = object({
   symbol: string,
@@ -61,6 +103,43 @@ const market = (kind: string, data: Record<string, unknown>) =>
   })
 
 export const bybitReadOutput = {
+  legacyAccount: alternate(
+    invalidArguments,
+    failure,
+    object({
+      view: enumString(['balance']),
+      env: environment,
+      accountType: enumString(walletAccountTypes),
+      totalEquityUsd: nullable(number),
+      availableUsd: nullable(number),
+      coins: array(object({ coin: string, walletBalance: number, usdValue: number })),
+      time: integer,
+    }),
+    object({
+      view: enumString(['positions']),
+      env: environment,
+      category: enumString(['linear']),
+      symbol: string,
+      positions: array(legacyPosition),
+    }),
+    object({ view: enumString(['orders']), env: environment, category, symbol: string, orders: array(legacyOrder) }),
+    object({
+      view: enumString(['key']),
+      env: environment,
+      isSubAccount: nullable(boolean),
+      readOnly: boolean,
+      uta: nullable(boolean),
+      ipBinding: enumString(['bound', 'unbound', 'unknown']),
+      permissions: object(
+        Object.fromEntries(
+          Object.entries(bybitPermissionGroups).map(([group, entries]) => [group, array(enumString(entries))]),
+        ),
+        [],
+      ),
+      expiredAt: nullable(integer),
+      deadlineDay: nullable(integer),
+    }),
+  ),
   connection: alternate(
     invalidArguments,
     failure,

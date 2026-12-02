@@ -4,10 +4,12 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { apply } from '../dist/index.js'
 import type { AgentServices } from '../src/lib/ai-scheduler.ts'
 import type { PluginContext, ToolDefinition } from '../src/host-runtime.ts'
+import { STRATEGY_CENTER_PATH, type StrategyExecutionView } from '../src/strategy-center-contract.ts'
 
 const [origin, observation, proposal, session] = process.argv.slice(2)
 assert.ok(origin && observation && proposal && session)
 const tools = new Map<string, ToolDefinition>()
+const routes = new Map<string, (request: Request) => Promise<Response> | Response>()
 const disposers: Array<() => void | Promise<void>> = []
 const effect: PluginContext['effect'] = (factory) => {
   const cleanup = factory()
@@ -87,7 +89,13 @@ try {
     inject(dependencies, callback) {
       callback({
         effect,
-        connection: { fetch: { register() {} } },
+        connection: {
+          fetch: {
+            register(route) {
+              routes.set(route.path, route.fetch)
+            },
+          },
+        },
         ...(dependencies.includes('agents') ? services : {}),
       })
     },
@@ -113,7 +121,30 @@ try {
     assert.ok(performance.now() < deadline, 'authorized Testnet Agent did not start')
     await delay(25)
   }
-  process.stdout.write(`${await completed}\n`)
+  const requestId = await completed
+  const route = routes.get(STRATEGY_CENTER_PATH)
+  assert.ok(route)
+  const query = new URLSearchParams({ execution_request: requestId })
+  const evidenceDeadline = performance.now() + 3500
+  while (true) {
+    const response = await route(new Request(`http://localhost${STRATEGY_CENTER_PATH}?${query}`))
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const view: StrategyExecutionView = await response.json()
+    assert.equal(view.request_id, requestId)
+    assert.ok(view.evidence.ok, JSON.stringify(view))
+    const [leg] = view.evidence.data.legs
+    if (leg !== undefined) {
+      assert.equal(view.evidence.data.source, 'signed_reconciliation')
+      assert.equal(leg.strategy.strategy_id, 'sma_cross')
+      assert.equal(leg.fee_usdt, '0.006')
+      assert.equal(leg.slippage_bps, '0.05000025')
+      break
+    }
+    assert.ok(performance.now() < evidenceDeadline, 'signed strategy execution evidence was unavailable')
+    await delay(50)
+  }
+  process.stdout.write(`${requestId}\n`)
 } finally {
   for (const dispose of disposers) await dispose()
 }

@@ -1,5 +1,7 @@
 import type * as React from 'react'
 import type { Translate } from './client-types.js'
+import type { ResearchFollowUp } from './lib/research-follow-up.js'
+import type { ResearchFollowUpResult, ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
 import { RESEARCH_PANEL_PATH, type ResearchPanelResponse } from './research-panel-contract.ts'
 
 type ResearchView = { id: string; result: ResearchPanelResponse }
@@ -9,9 +11,58 @@ const errorLabels: Record<Extract<ResearchPanelResponse, { ok: false }>['code'],
   job_not_found: 'researchNotFound',
   unavailable: 'researchUnavailable',
 }
+const forecastErrorFormat = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 })
+
+function followUpCriteria(check: ResearchFollowUp['check'], t: Translate): string {
+  switch (check.kind) {
+    case 'forecast':
+      return `${t('researchFollowUpSameModel')} ${check.model_version_sha256.slice(0, 12)} · ${check.paired_samples} ${t('researchForecastSamples')} · ${t('researchFollowUpForecastTarget')}`
+    case 'signed_coverage':
+      return `${t('researchFollowUpCompleteCoverage')} · ${t('researchFollowUpAtLeast')} ${check.minimum_attributed_closures} ${t('researchFollowUpAttributedCloses')}`
+    case 'cohort_return':
+      return [
+        `${check.strategy_id} ${check.version} · ${check.evaluation_ref.slice(7, 19)} · ${check.opening_regime}`,
+        `${t('researchFollowUpCompleteCoverage')} · ${check.window_ms / 3_600_000} h`,
+        `${t('researchFollowUpAtLeast')} ${check.minimum_closed_positions} ${t('researchFollowUpAttributedCloses')}`,
+        `${t('researchFollowUpNetReturn')} ≥ ${check.minimum_net_return_bps} bps`,
+      ].join(' · ')
+  }
+}
+
+function followUpObservation(observation: ResearchFollowUpResult['observation'], t: Translate): string {
+  switch (observation.kind) {
+    case 'forecast': {
+      const metrics = observation.comparison
+      const model = forecastErrorFormat.format(Number(metrics.model_mae_bps))
+      const baseline = forecastErrorFormat.format(Number(metrics.baseline_mae_bps))
+      return `${t('researchForecastMae')} · ${t('researchForecastModel')} ${model} bps · ${t('researchForecastBaseline')} ${baseline} bps · ${metrics.samples} ${t('researchForecastSamples')}`
+    }
+    case 'signed_coverage': {
+      const count = observation.count_is_complete ? '' : `${t('researchFollowUpAtLeast')} `
+      return `${t('researchFollowUpCompleteCoverage')} · ${count}${observation.attributed_closures} ${t('researchFollowUpAttributedCloses')}`
+    }
+    case 'cohort_return':
+      return `${observation.closed_positions} ${t('researchFollowUpAttributedCloses')} · ${t('researchFollowUpNetReturn')} ${observation.net_return_bps} bps`
+  }
+}
 
 export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEffect' | 'useState'>) {
   const h = react.createElement
+
+  function renderOutcome(result: ResearchFollowUpResultView | undefined, t: Translate) {
+    const label = t(`researchFollowUpResult_${result?.outcome ?? 'pending'}`)
+    const props = { className: 'bq-meta-label' }
+    if (result === undefined || result.outcome === 'unavailable') return h('p', props, label)
+    return h(
+      'p',
+      props,
+      label,
+      ` · ${new Date(result.observed_window_end_ms).toLocaleString()} · `,
+      h('code', { title: result.observed_evidence_sha256 }, result.observed_evidence_sha256.slice(0, 12)),
+      ` · ${followUpObservation(result.observation, t)}`,
+    )
+  }
+
   return function ResearchPanel({ t }: { t: Translate }) {
     const [open, setOpen] = react.useState(false)
     const [input, setInput] = react.useState('')
@@ -138,6 +189,14 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
                 .join(' · '),
             ),
             h('code', { className: 'bq-research-identity' }, job.jobId),
+            job.trigger === undefined
+              ? null
+              : h(
+                  'p',
+                  { className: 'bq-meta-label' },
+                  `${t('researchScheduledWindow')} · ${date(job.trigger.windowEndMs)} · `,
+                  h('code', { title: job.trigger.evidenceSha256 }, job.trigger.evidenceSha256.slice(0, 12)),
+                ),
             job.reason === null ? null : h('p', { className: 'bq-meta-label' }, t(`researchReason_${job.reason}`)),
             h(
               'ul',
@@ -155,6 +214,62 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
                         'div',
                         null,
                         h('p', null, h('strong', null, t(`researchStance_${report.stance}`)), ' · ', report.summary),
+                        report.forecast_comparison === undefined
+                          ? null
+                          : h(
+                              'p',
+                              { className: 'bq-meta-label' },
+                              `${t('researchForecastMae')} · ${t('researchForecastModel')} `,
+                              h(
+                                'span',
+                                { title: report.forecast_comparison.model_mae_bps },
+                                `${forecastErrorFormat.format(Number(report.forecast_comparison.model_mae_bps))} bps`,
+                              ),
+                              ` · ${t('researchForecastBaseline')} `,
+                              h(
+                                'span',
+                                { title: report.forecast_comparison.baseline_mae_bps },
+                                `${forecastErrorFormat.format(Number(report.forecast_comparison.baseline_mae_bps))} bps`,
+                              ),
+                              ` · ${report.forecast_comparison.samples} ${t('researchForecastSamples')}`,
+                            ),
+                        report.research_follow_up === undefined
+                          ? null
+                          : h(
+                              'div',
+                              null,
+                              h(
+                                'p',
+                                null,
+                                h('strong', null, t('researchFollowUp')),
+                                ' · ',
+                                report.research_follow_up.reason,
+                              ),
+                              h(
+                                'p',
+                                { className: 'bq-meta-label' },
+                                `${t('researchFollowUpWindow')} ${date(report.research_follow_up.check.not_before_end_ms)} · ${followUpCriteria(report.research_follow_up.check, t)}`,
+                              ),
+                              job.state === 'completed' ? renderOutcome(job.follow_up_result, t) : null,
+                            ),
+                        report.reviewed_follow_up === undefined
+                          ? null
+                          : h(
+                              'p',
+                              { className: 'bq-meta-label' },
+                              `${t('researchReviewedFollowUp')} · ${t(`researchFollowUpResult_${report.reviewed_follow_up.outcome}`)} · `,
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  title: report.reviewed_follow_up.result_record_sha256,
+                                  onClick: () => lookup(report.reviewed_follow_up?.source_job_id ?? ''),
+                                },
+                                t('researchOpenReviewedFollowUp'),
+                              ),
+                              ' · ',
+                              report.reviewed_follow_up.implication,
+                            ),
                         report.limitations.map((limitation, index) =>
                           h('p', { key: index, className: 'bq-meta-label' }, limitation),
                         ),

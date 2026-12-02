@@ -1,64 +1,95 @@
-import { BybitError } from './bybit-error.js'
+import { BybitError, BybitReadRateLimit } from './bybit-error.js'
+import type { BybitReadLimits } from './bybit-read-limits.js'
+import { record, requireWire } from './bybit-read-wire.js'
 
-/** Split a fetch failure into a readable message. */
-function describeTransportError(error: unknown, endpoint: string): string {
-  const named = error as { name?: string; message?: string; cause?: { code?: string; message?: string } }
-  if (named?.name === 'AbortError' || named?.name === 'TimeoutError') {
-    return `request to ${endpoint} was cancelled or timed out`
+const forbiddenPrefixLimit = 4_096
+const frequencyBan = /\baccess too frequent\b/iu
+
+async function readForbidden(response: Response): Promise<{ prefix: string; tooFrequent: boolean }> {
+  const reader = response.body?.getReader()
+  if (reader === undefined) return { prefix: '', tooFrequent: false }
+
+  const decoder = new TextDecoder()
+  let prefix = ''
+  let remaining = forbiddenPrefixLimit
+  try {
+    while (remaining > 0) {
+      const { done, value } = await reader.read()
+      if (done) return { prefix: prefix + decoder.decode(), tooFrequent: false }
+      prefix += decoder.decode(value.subarray(0, remaining), { stream: true })
+      if (frequencyBan.test(prefix)) return { prefix, tooFrequent: true }
+      remaining -= value.byteLength
+    }
+    return { prefix, tooFrequent: false }
+  } finally {
+    void reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
-  const cause = named?.cause?.code ?? named?.cause?.message ?? named?.message
-  return `cannot reach ${endpoint} (${cause ?? 'unknown network error'})`
 }
 
 /** Send one read and unwrap the venue envelope. */
 export async function requestBybitEnvelope({
   url,
-  base,
   path,
   method,
   headers,
-  signal: composed,
+  signal,
+  readLimits,
   recordMetric,
 }: {
   url: string
-  base: string
   path: string
   method: 'GET'
   headers: Record<string, string>
   signal: AbortSignal
+  readLimits: BybitReadLimits
   recordMetric: (ok: boolean) => void
 }): Promise<Record<string, unknown>> {
-  let response: Response
-  try {
-    response = await fetch(url, { method, headers, signal: composed, redirect: 'error' })
-  } catch (error) {
-    recordMetric(false)
-    throw new BybitError(describeTransportError(error, base), { endpoint: path })
-  }
+  if (signal.aborted) throw new BybitError('Bybit request cancelled or timed out', { endpoint: path })
 
-  const text = await response.text()
-  let payload: Record<string, unknown>
   try {
-    payload = JSON.parse(text) as Record<string, unknown>
-  } catch {
-    recordMetric(false)
-    throw new BybitError(`Bybit returned a non-JSON response (HTTP ${String(response.status)})`, {
-      endpoint: path,
-      status: response.status,
-    })
-  }
-  if (payload.retCode !== 0 || !response.ok) {
-    recordMetric(false)
-    throw new BybitError(
-      `Bybit ${path} failed: ${String(payload.retMsg ?? 'unknown error')} (retCode ${String(payload.retCode)})`,
-      {
-        retCode: Number(payload.retCode),
-        retMsg: String(payload.retMsg ?? ''),
+    let response: Response | undefined
+    let body: unknown
+    let observeLimit: ReturnType<BybitReadLimits['admit']>
+    try {
+      observeLimit = readLimits.admit(new URL(url), headers['X-BAPI-API-KEY'])
+      response = await fetch(url, { method, headers, signal, redirect: 'error' })
+      if (response.status === 429) {
+        void response.body?.cancel().catch(() => {})
+        observeLimit(response)
+      }
+      if (response.status === 403) {
+        const { prefix, tooFrequent } = await readForbidden(response)
+        observeLimit(response, { frequencyBan: tooFrequent })
+        body = JSON.parse(prefix) as unknown
+      } else {
+        body = await response.json()
+      }
+    } catch (error) {
+      if (error instanceof BybitReadRateLimit) throw error
+      throw new BybitError(signal.aborted ? 'Bybit request cancelled or timed out' : 'Bybit response was unavailable', {
+        endpoint: path,
+        ...(response === undefined ? {} : { status: response.status }),
+      })
+    }
+
+    const payload = record(body)
+    const code = payload.retCode
+    const retCode = typeof code === 'number' && Number.isSafeInteger(code) ? code : undefined
+    observeLimit(response, { retCode })
+    if (!response.ok || (retCode !== undefined && retCode !== 0)) {
+      throw new BybitError('Bybit rejected the request', {
         endpoint: path,
         status: response.status,
-      },
-    )
+        ...(retCode === undefined || retCode === 0 ? {} : { retCode }),
+      })
+    }
+    requireWire(retCode === 0)
+    const result = record(payload.result ?? {})
+    recordMetric(true)
+    return result
+  } catch (error) {
+    if (!(error instanceof BybitReadRateLimit && error.outcome === 'cooldown')) recordMetric(false)
+    throw error
   }
-  recordMetric(true)
-  return (payload.result ?? {}) as Record<string, unknown>
 }

@@ -1,3 +1,4 @@
+import type { ScheduledResearchReview } from '@bybit-quant/quant-api-client'
 import type { HostRuntime } from './host-runtime.js'
 import { buildSymbolBrief } from './lib/ai-market.js'
 import { strategyEvidenceReader } from './lib/ai-strategy-evidence.js'
@@ -18,8 +19,10 @@ import {
   RESEARCH_ID,
   RESEARCH_ABSTENTION_PARAMETERS,
   RESEARCH_SUBMISSION_PARAMETERS,
+  SCHEDULED_REVIEW_PARAMETERS,
   SUBMIT_ABSTENTION_TOOL,
   SUBMIT_RESEARCH_TOOL,
+  SUBMIT_SCHEDULED_REVIEW_TOOL,
   exactKeys,
   record,
   readResearchSubmission,
@@ -57,33 +60,44 @@ async function researchCandidate(runtime: HostRuntime, { symbol, category }: Res
   return { candidate, dataTimestamp: universe.observedAt }
 }
 
-function sentimentFacts(candidate: AiCandidate, fundingHistoryPct: number[] | null, sources: SentimentEvidence) {
+function sentimentFacts(candidate: AiCandidate, fundingHistoryPct: number[] | null, sources?: SentimentEvidence) {
   return {
     fundingRatePct: candidate.fundingRatePct ?? null,
     fundingHistoryPct,
     openInterest: candidate.openInterest ?? null,
-    coverage: sentimentCoverage(sources),
+    coverage: sources === undefined ? null : sentimentCoverage(sources),
   }
 }
 
-async function publicResearchSnapshot(
+export function isCurrentScheduledReview(review: ScheduledResearchReview, now: number): boolean {
+  return review.recorded_at_ms <= now && now < review.valid_until_ms
+}
+
+export async function publicResearchSnapshot(
   runtime: HostRuntime,
   request: ResearchInstrument,
   signal: AbortSignal,
+  scheduled?: ScheduledResearchReview,
 ): Promise<ResearchSnapshot> {
   const { symbol, category } = request
   const { candidate, dataTimestamp } = await researchCandidate(runtime, request, signal)
-  const [detail, externalSentiment, externalRepositories] = await Promise.all([
+  const [detail, externalSentiment, externalRepositories, review] = await Promise.all([
     buildSymbolBrief({
       client: runtime.researchMarket.client,
       symbol,
       category,
       timeframes: runtime.settings.aiTimeframes,
       signal,
-      researchEvidence: strategyEvidenceReader(runtime.engine, signal),
+      ...(scheduled === undefined ? { researchEvidence: strategyEvidenceReader(runtime.engine, signal) } : {}),
     }),
-    readSentimentEvidence(candidate.baseCoin, signal),
-    Promise.all(RESEARCH_REFERENCE_IDS.map((id) => readResearchReference(id, signal))),
+    scheduled === undefined ? readSentimentEvidence(candidate.baseCoin, signal) : undefined,
+    scheduled === undefined ? Promise.all(RESEARCH_REFERENCE_IDS.map((id) => readResearchReference(id, signal))) : [],
+    scheduled ??
+      (category === 'linear'
+        ? runtime.engine.researchLab
+            .scheduledReviews({ signal })
+            .then((result) => (result.ok ? result.data.items.find((item) => item.symbol === symbol) : undefined))
+        : undefined),
   ])
   const strategy = detail.strategyEvidence
   const readyIdeas =
@@ -110,9 +124,11 @@ async function publicResearchSnapshot(
     referencePrice: detail.price,
     maximumExposure: limits.maxPositionPct / 100,
     maximumLossFraction: limits.riskPerTradePct / 100,
-    strategyIds: readyIdeas.flatMap((idea) => (typeof idea.strategy_id === 'string' ? [idea.strategy_id] : [])),
-    externalSentiment,
-    externalRepositories,
+    strategyIds:
+      scheduled === undefined
+        ? readyIdeas.flatMap((idea) => (typeof idea.strategy_id === 'string' ? [idea.strategy_id] : []))
+        : [],
+    ...(externalSentiment === undefined ? {} : { externalSentiment, externalRepositories }),
     facts: {
       market: {
         venue: 'bybit_testnet',
@@ -125,9 +141,21 @@ async function publicResearchSnapshot(
       technical: detail.primary.signals === null ? null : { frames: detail.frames, signals: detail.primary.signals },
       sentiment: sentimentFacts(candidate, category === 'linear' ? detail.fundingHistoryPct : null, externalSentiment),
       strategy: {
-        ideas: readyIdeas,
-        snapshot_status: strategy?.snapshot_status ?? 'unavailable',
-        repositoryCoverage: externalRepositories.map(({ id, verification }) => ({ id, verification })),
+        ...(scheduled === undefined
+          ? {
+              ideas: readyIdeas,
+              snapshot_status: strategy?.snapshot_status ?? 'unavailable',
+              repositoryCoverage: externalRepositories.map(({ id, verification }) => ({ id, verification })),
+            }
+          : {}),
+        ...(review === undefined
+          ? {}
+          : {
+              scheduled_review: {
+                ...review,
+                freshness: isCurrentScheduledReview(review, Date.now()) ? 'current' : 'stale',
+              },
+            }),
       },
       risk: {
         riskPerTradePct: limits.riskPerTradePct,
@@ -270,6 +298,12 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
       parameters: RESEARCH_ABSTENTION_PARAMETERS,
       submit: researchTeam.submitAbstention,
       description: 'Explain why the current DSH research team abstains from a directional proposal.',
+    },
+    {
+      name: SUBMIT_SCHEDULED_REVIEW_TOOL,
+      parameters: SCHEDULED_REVIEW_PARAMETERS,
+      submit: (ticket: string, value: unknown) => researchTeam.submit(ticket, value, 'scheduled_review'),
+      description: 'Assess the pinned scheduled review and confirm the forecast error relation to its baseline.',
     },
   ]) {
     ctx.tools.register(

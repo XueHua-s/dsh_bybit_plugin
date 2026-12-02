@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defaultStateDir } from './state.js'
 import { normalizeCategory, normalizeInterval, normalizeSymbol } from './bybit.js'
@@ -6,6 +5,7 @@ import type { Candle } from './bybit.js'
 import type { JournalDecision } from './ai-types.js'
 import type { StrategyParams } from './strategies.js'
 import { evidenceEnvelope } from './trust.js'
+import { readBybitPrivateObject } from './bybit-private-json.js'
 
 export type Settings = {
   env: 'live' | 'demo' | 'testnet'
@@ -179,23 +179,8 @@ function optionalParams(args: Record<string, unknown>): StrategyParams {
  * @returns {{ apiKey: string, apiSecret: string }}
  */
 function readCredentialsFile(file: string, expectedEnv?: string): CredentialsDocument {
-  let content: string
-  try {
-    content = readFileSync(file, 'utf8')
-  } catch (error) {
-    if (isMissingFile(error)) return { apiKey: '', apiSecret: '' }
-    throw new Error('Could not safely read the configured Bybit credentials file', { cause: error })
-  }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(content)
-  } catch (error) {
-    throw new Error('The configured Bybit credentials file contains invalid JSON', { cause: error })
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('The configured Bybit credentials file must contain a JSON object')
-  }
-  const values = parsed as Record<string, unknown>
+  const values = readBybitPrivateObject(file)
+  if (values === undefined) return { apiKey: '', apiSecret: '' }
   const rawKey = values.apiKey ?? values.key
   const rawSecret = values.apiSecret ?? values.secret
   if (
@@ -233,10 +218,6 @@ export function selectCredentialPair(
   const apiSecret = text(secretValue)
   if (apiKey === '' || apiSecret === '') throw new Error('a credential source must provide a non-empty API key pair')
   return { apiKey, apiSecret, source: 'harness credential store' }
-}
-
-function isMissingFile(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
 }
 
 /** Trimmed string or empty. */

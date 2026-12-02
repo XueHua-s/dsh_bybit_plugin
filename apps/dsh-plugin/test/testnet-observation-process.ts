@@ -9,10 +9,16 @@ assert.ok(
   origin &&
     socketPath &&
     sessionId &&
-    (mode === 'open' || mode === 'freeze' || mode === 'strategy' || mode === 'strategy-frozen' || mode === 'recovered'),
+    (mode === 'open' ||
+      mode === 'freeze' ||
+      mode === 'strategy' ||
+      mode === 'strategy-frozen' ||
+      mode === 'strategy-abstain' ||
+      mode === 'recovered'),
 )
 const frozen = mode === 'freeze' || mode === 'strategy-frozen'
-const strategy = mode === 'strategy' || mode === 'strategy-frozen' || mode === 'recovered'
+const abstain = mode === 'strategy-abstain'
+const strategy = mode === 'strategy' || mode === 'strategy-frozen' || mode === 'recovered' || abstain
 const tools = new Map<string, ToolDefinition>()
 const routes = new Map<string, (request: Request) => Response | Promise<Response>>()
 const disposers: Array<() => void | Promise<void>> = []
@@ -91,15 +97,24 @@ try {
           'data' in advisory,
       )
       assert.ok(advisory.data !== null && typeof advisory.data === 'object')
-      assert.equal('strategyId' in advisory.data && advisory.data.strategyId, 'sma_cross')
-      assert.equal('outcome' in advisory.data && advisory.data.outcome, 'selected')
+      assert.equal('strategyId' in advisory.data && advisory.data.strategyId, abstain ? null : 'sma_cross')
+      assert.equal(
+        'outcome' in advisory.data && advisory.data.outcome,
+        abstain ? 'abstain' : mode === 'recovered' ? 'retained' : 'selected',
+      )
+      if (abstain) {
+        assert.equal('regime' in advisory.data && advisory.data.regime, 'abnormal_liquidity')
+        assert.equal('reason' in advisory.data && advisory.data.reason, 'regime_wide_spread')
+        const schema = JSON.stringify(selector.output.schema)
+        assert.ok(schema.includes('"abnormal_liquidity"') && schema.includes('"regime_wide_spread"'))
+      }
       assert.equal('advisory' in advisory.data && advisory.data.advisory, true)
       assert.equal('signal_exposure' in advisory.data || 'changes' in advisory.data, false)
     }
     if (frozen) assert.ok('code' in result && result.code === 'unavailable')
     else {
       assert.ok('data' in result && result.data !== null && typeof result.data === 'object')
-      assert.ok('gross_exposure' in result.data && result.data.gross_exposure === 0.1)
+      assert.ok('gross_exposure' in result.data && result.data.gross_exposure === (abstain ? 0 : 0.1))
     }
   } else {
     for (const [name, field] of [

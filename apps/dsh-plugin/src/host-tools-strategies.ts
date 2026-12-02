@@ -3,7 +3,6 @@ import type { StrategyRef } from '@bybit-quant/quant-api-client'
 import type { HostRuntime, ToolSpec } from './host-runtime.js'
 import { object } from './lib/bybit-read-schema.js'
 import {
-  abstentionReasons,
   replayReferenceFields,
   researchToolOutput,
   selectedReasons,
@@ -158,13 +157,12 @@ export function registerStrategyTools({ ctx, tool, engine, client, testnet }: Ho
     async (args, { signal }) => {
       if (typeof args.symbol !== 'string' || !marketSymbol.test(args.symbol)) return invalid
       if (client.env !== 'testnet') return { ok: false, code: 'environment_mismatch' }
-      const plan = await testnet.strategyPlan([args.symbol], signal)
+      const plan = await testnet.selectStrategies([args.symbol], signal)
       if (!plan.ok) return plan
       const selected = plan.data.choices[0]
       if (selected === undefined || selected.symbol !== args.symbol) return invalidResponse
       const { strategy_id: id, strategy_version: version, evaluation_ref: ref, reason } = selected
       const chosen = selectedReasons.find((value) => value === reason)
-      const abstained = abstentionReasons.find((value) => value === reason)
       if (chosen !== undefined) {
         if (
           id === null ||
@@ -174,7 +172,7 @@ export function registerStrategyTools({ ctx, tool, engine, client, testnet }: Ho
           !evidenceReference.test(ref)
         )
           return invalidResponse
-      } else if (abstained === undefined || id !== null || version !== null || ref !== null) return invalidResponse
+      } else if (id !== null || version !== null || ref !== null) return invalidResponse
       return {
         ok: true,
         data: {

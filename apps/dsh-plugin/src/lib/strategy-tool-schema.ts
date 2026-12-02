@@ -1,4 +1,4 @@
-import { researchSchema, strategyResponseShape } from '@bybit-quant/quant-api-client'
+import { researchSchema, strategyResponseShape, testnetSelectionShape } from '@bybit-quant/quant-api-client'
 import { enumString, object } from './bybit-read-schema.js'
 
 export const replayReferenceFields = {
@@ -17,13 +17,6 @@ export const strategyDatasetField = {
 }
 
 export const selectedReasons = ['highest_validated_score', 'cooldown_or_hysteresis'] as const
-export const abstentionReasons = [
-  'insufficient_regime_evidence',
-  'stale_evaluation_evidence',
-  'no_validated_strategy',
-  'score_below_minimum',
-  'selection_clock_reversed',
-] as const
 const errorCodes = [
   'invalid_arguments',
   'invalid_config',
@@ -76,8 +69,7 @@ export const selectionOutput = {
         asOfMs: { type: 'integer' },
         windowEndMs: { type: 'integer' },
         candleSha256: string,
-        regime: enumString(['trend_up', 'trend_down', 'range', 'volatile', 'unknown']),
-        reason: enumString([...selectedReasons, ...abstentionReasons]),
+        ...testnetSelectionShape,
         strategyId: nullableString,
         version: nullableString,
         evaluationRef: nullableString,

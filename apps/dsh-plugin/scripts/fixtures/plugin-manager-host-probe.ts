@@ -1,12 +1,19 @@
 /** Loaded by the official Cordis CLI only in the deliberately isolated lifecycle smoke. */
+import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import type { BybitAuthorizationService } from '../../src/lib/bybit-managed-authorization.js'
+import {
+  probeBybitAccountBoundary,
+  probeBybitAuthorization,
+  TESTNET_AUTHORIZATION_KEY,
+} from './bybit-oauth-lifecycle-probe.ts'
 
 // The install tool can register before HMR. Start this hot-activation probe
 // only after the disposable profile has both services.
-export const inject = ['tools', 'pluginManager', 'hmr', 'skills']
+export const inject = ['tools', 'pluginManager', 'hmr', 'skills', 'authorization', 'credentials']
 
 type Result = {
   application?: string
@@ -33,6 +40,8 @@ type SkillSummary = {
   source: string
 }
 interface Context {
+  authorization: BybitAuthorizationService & { describe(key: string): unknown }
+  credentials: { readRecord(key: string): Promise<unknown> }
   tools: {
     get(
       name: string,
@@ -89,6 +98,9 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
         .digest('hex'),
     )
   const baseline = JSON.stringify(hashState())
+  const oauthBaseline = await ctx.credentials.readRecord(TESTNET_AUTHORIZATION_KEY)
+  if (oauthBaseline !== undefined) throw new Error('managed OAuth probe requires an empty fixture vault')
+  let expectedManagedGrant: unknown = oauthBaseline
   const tool = (action: string, target: string, step: string) =>
     manager
       .execute(
@@ -98,6 +110,7 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
       .then((raw) => decoded(raw) as Result)
 
   const bybitReadTools = [
+    'bybit_account',
     'bybit_test_connection',
     'bybit_get_account',
     'bybit_list_instruments',
@@ -161,6 +174,7 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
     if (
       bundle?.version !== expected ||
       Boolean(backtest) !== installed ||
+      Boolean(ctx.authorization.describe(TESTNET_AUTHORIZATION_KEY)) !== installed ||
       Boolean(strategyPlan) !== installed ||
       Boolean(strategyReceipt) !== installed ||
       strategySubmit !== undefined ||
@@ -177,6 +191,7 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
     }
     if (installed) {
       for (const name of [
+        'bybit_account',
         'bybit_get_account',
         ...marketAnalysisTools,
         ...strategyTools,
@@ -193,6 +208,10 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
       }
     }
     if (JSON.stringify(hashState()) !== baseline) throw new Error(`${step}: state files changed`)
+    const grant = await ctx.credentials.readRecord(TESTNET_AUTHORIZATION_KEY)
+    if (JSON.stringify(grant) !== JSON.stringify(expectedManagedGrant)) {
+      throw new Error(`${step}: managed OAuth credential changed`)
+    }
     await checkSkills(ctx, config.skillProbe, { cwd: home, signal }, installed, expected === upgrade)
     return backtest
   }
@@ -200,6 +219,14 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
   await check('before install', undefined)
   applied('install', await tool('install_bundle', `${packageName}@${original}`, 'install'))
   const installedTool = await check('install', original)
+  await probeBybitAuthorization(ctx.authorization, signal)
+  expectedManagedGrant = await ctx.credentials.readRecord(TESTNET_AUTHORIZATION_KEY)
+  if (expectedManagedGrant === undefined) throw new Error('managed OAuth credential is absent')
+  const accountTool = ctx.tools.get('bybit_account')
+  if (!accountTool) throw new Error('compatibility account tool is absent')
+  await probeBybitAccountBoundary(async () =>
+    decoded(await accountTool.execute({ view: 'key' }, { signal, callId: 'bundle-account-privacy' })),
+  )
   const updated = await ctx.pluginManager.updateBundle(packageName, upgrade, { registry })
   applied('upgrade', updated.result)
   const upgradedTool = await check('upgrade', upgrade)
@@ -238,6 +265,7 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
   applied('install packed Bundle', await tool('install_bundle', local.candidate, 'packed'))
   await check('packed candidate', upgrade)
   await checkLocalSource('file:')
+  await checkPackedReadCooldown(ctx, signal)
   applied('remove candidate Bundle', await tool('remove_bundle', packageName, 'remove-candidate'))
   await check('remove candidate Bundle', undefined)
   applied('reinstall previous packed Bundle', await tool('install_bundle', local.original, 'previous-packed'))
@@ -259,6 +287,9 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
     },
     removed: true,
     statePreserved: true,
+    managedOAuthPreserved: true,
+    accountBoundaryVerified: true,
+    packedReadCooldownVerified: true,
     activatedTradingTools: tradingTools,
     activatedLabTools: labTools,
     activatedStrategyTools: strategyTools,
@@ -266,6 +297,32 @@ async function exercise(ctx: Context, home: string, config: Config, signal: Abor
     activatedBybitReadTools: bybitReadTools,
     activatedSkills: config.skillProbe.names,
     skillLoaderVerified: true,
+  }
+}
+
+async function checkPackedReadCooldown(ctx: Context, signal: AbortSignal): Promise<void> {
+  const connection = ctx.tools.get('bybit_test_connection')
+  const account = ctx.tools.get('bybit_get_account')
+  assert.ok(connection && account, 'packed Bybit read tools are missing')
+  const originalFetch = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async (input, init) => {
+    calls += 1
+    assert.equal(String(input), 'https://api-testnet.bybit.com/v5/market/time')
+    assert.equal(init?.method, 'GET')
+    return new Response('fixture rate limit', { status: 429, headers: { 'Retry-After': '20' } })
+  }
+  try {
+    const limited = decoded(await connection.execute({ scope: 'public' }, { signal, callId: 'bundle-rate-limit' }))
+    assert.deepEqual(limited, { ok: false, code: 'rate_limited', retCode: null, retryAfterMs: 20_000 })
+    const cooldown = decoded(await account.execute({}, { signal, callId: 'bundle-read-cooldown' }))
+    assert.ok(cooldown !== null && typeof cooldown === 'object' && 'retryAfterMs' in cooldown)
+    const { retryAfterMs } = cooldown
+    assert.deepEqual(cooldown, { ok: false, code: 'cooldown', retCode: null, retryAfterMs })
+    assert.ok(typeof retryAfterMs === 'number' && retryAfterMs > 0 && retryAfterMs <= 20_000)
+    assert.equal(calls, 1, 'the packed Host sent a request during cooldown')
+  } finally {
+    globalThis.fetch = originalFetch
   }
 }
 
