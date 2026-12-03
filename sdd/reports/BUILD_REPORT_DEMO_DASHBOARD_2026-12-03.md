@@ -140,3 +140,7 @@ No unresolved blocker in the implemented Demo SDK/UI/Host scope. Source and dist
 ### Overall: IN PROGRESS
 
 All assigned TS implementation and final joint scoped checks are complete. Overall product/release acceptance remains IN PROGRESS under the coordinator; this report does not self-approve the independent installed UI or the complete project gate. No TODO/FIXME substitutes for requested implementation.
+
+## Installed follow-up
+
+The installed 1.6.0 review reproduced duplicate risk panels during normal polling. The independent before receipt, credential findings and the 1.7.0 installed review are recorded in the [1.7.0 acceptance report](ACCEPTANCE_1_7_0_2026-12-03.md).

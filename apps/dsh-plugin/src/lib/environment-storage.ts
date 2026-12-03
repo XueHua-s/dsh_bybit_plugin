@@ -2,6 +2,8 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readBybitPrivateObject } from './bybit-private-json.js'
+import { readSecretObject } from './credential-vault.js'
+import { ProtectedSecretError, protectedDocument } from './credential-envelope.js'
 
 export type StorageEnvironment = 'live' | 'demo' | 'testnet'
 export type CredentialsDocument = { apiKey: string; apiSecret: string; env?: string }
@@ -105,7 +107,7 @@ function probeSources(root: string, env: StorageEnvironment) {
 function selectDirectory(root: string, env: StorageEnvironment, sources: ReturnType<typeof probeSources>): string {
   if (env === 'demo' || env === 'live') return join(root, env)
   const isolated = join(root, 'testnet')
-  const credentialEnv = environment(sources.legacyCredentials?.env)
+  const credentialEnv = environment(sources.legacyCredentials?.env ?? sources.legacyCredentials?.environment)
   return (credentialEnv !== undefined && credentialEnv !== env) ||
     (sources.stateEnv !== undefined && sources.stateEnv !== env) ||
     present(join(isolated, 'credentials.json')) ||
@@ -143,7 +145,15 @@ function decodeCredentials(values: Record<string, unknown> | undefined, expected
 }
 
 export function readCredentialsFile(file: string, expectedEnv?: string): CredentialsDocument {
-  return decodeCredentials(readBybitPrivateObject(file), expectedEnv)
+  if (expectedEnv !== 'demo' && expectedEnv !== 'testnet' && expectedEnv !== 'live') {
+    const raw = readBybitPrivateObject(file)
+    if (raw !== undefined && protectedDocument(raw)) throw new ProtectedSecretError()
+    return decodeCredentials(raw, expectedEnv)
+  }
+  return decodeCredentials(
+    readSecretObject(file, { purpose: 'bybit-credentials', environment: expectedEnv }),
+    expectedEnv,
+  )
 }
 
 export function environmentStorage(config: Record<string, unknown>, env: StorageEnvironment, root: string) {
@@ -157,26 +167,42 @@ export function environmentStorage(config: Record<string, unknown>, env: Storage
   const credentialsFile = explicitCredentials || join(directory, 'credentials.json')
   const stateFile = explicitState || join(directory, 'state.json')
   const primaryPresent = present(credentialsFile)
-  let credentials = readCredentialsFile(credentialsFile, env)
+  let credentials: CredentialsDocument = { ...EMPTY }
+  let credentialReadError: string | undefined
+  try {
+    credentials = readCredentialsFile(credentialsFile, env)
+  } catch (error) {
+    if (error instanceof ProtectedSecretError) credentialReadError = error.message
+    else throw error
+  }
   let credentialSource = credentials.apiKey === '' ? 'none' : 'legacy credentials file'
   if (
     env !== 'live' &&
     credentialsFile !== rootCredentials &&
     explicitCredentials === '' &&
     !primaryPresent &&
-    legacyCredentials?.env === env
+    (legacyCredentials?.env ?? legacyCredentials?.environment) === env
   ) {
     try {
-      credentials = decodeCredentials(legacyCredentials, env)
+      credentials = readCredentialsFile(rootCredentials, env)
       credentialSource =
         credentials.apiKey === ''
           ? 'none'
           : `legacy ${env === 'demo' ? 'Demo' : 'Testnet'} credentials file (read-only)`
-    } catch {
+    } catch (error) {
+      if (error instanceof ProtectedSecretError) credentialReadError = error.message
       /* Invalid optional legacy input is never a substitute for a valid new source. */
     }
   }
   const legacyStateFile =
     explicitState === '' && stateFile !== rootState && !present(stateFile) && stateEnv === env ? rootState : undefined
-  return { credentialsFile, stateFile, credentials, credentialSource, ...(legacyStateFile ? { legacyStateFile } : {}) }
+  if (credentialReadError) credentialSource = 'protected credentials unavailable'
+  return {
+    credentialsFile,
+    stateFile,
+    credentials,
+    credentialSource,
+    credentialReadError,
+    ...(legacyStateFile ? { legacyStateFile } : {}),
+  }
 }

@@ -1,5 +1,7 @@
 # Mainnet reconciliation and operator control
 
+Local credential storage and explicit legacy-record protection: [encrypted storage and recovery](credential-storage.md).
+
 `quant-engine-mainnet-owner` reconciles one operator-bound USDT linear perpetual account against the global Bybit Mainnet REST and private WebSocket endpoints. The owner starts protected, reconnects with a new generation, and keeps the last committed account evidence in PostgreSQL or SQLite.
 
 ## Prepare the owner

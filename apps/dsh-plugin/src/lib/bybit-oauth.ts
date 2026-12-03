@@ -14,7 +14,9 @@ import {
   type OAuthEnvironment,
   type SelectedBybitAccount,
 } from './bybit-oauth-protocol.ts'
-import { ensureBybitPrivateDirectory, readBybitPrivateObject, writeBybitPrivateObject } from './bybit-private-json.ts'
+import { ensureBybitPrivateDirectory } from './bybit-private-json.ts'
+import { protectSecretObject, readSecretObject, removeSecretObject, writeSecretObject } from './credential-vault.js'
+import type { SecretPurpose } from './credential-envelope.js'
 
 export type { AiAccountSummary, OAuthEnvironment } from './bybit-oauth-protocol.ts'
 
@@ -57,8 +59,9 @@ export class BybitOAuth {
   async start(): Promise<{ authorizeUrl: string; port: number }> {
     await ensureBybitPrivateDirectory(this.directory)
     const callback = await openBybitAuthorization(this.env, new AbortController().signal, async (proof) => {
-      if (readBybitPrivateObject(this.initFile)?.state !== proof.state) throw new Error('Inactive Bybit callback')
-      await writeBybitPrivateObject(this.callbackFile, {
+      if (this.read(this.initFile, 'bybit-oauth-init')?.state !== proof.state)
+        throw new Error('Inactive Bybit callback')
+      await this.write(this.callbackFile, 'bybit-oauth-callback', {
         code: proof.code,
         state: proof.state,
         code_verifier: proof.verifier,
@@ -66,13 +69,13 @@ export class BybitOAuth {
     })
     try {
       // Preserve the old callback if binding fails before a new attempt can start.
-      await rm(this.callbackFile, { force: true })
-      await writeBybitPrivateObject(this.initFile, {
+      await this.write(this.initFile, 'bybit-oauth-init', {
         state: callback.state,
         verifier: callback.verifier,
         redirectUri: new URL(callback.url).searchParams.get('redirect_uri'),
         port: callback.port,
       })
+      await rm(this.callbackFile, { force: true })
     } catch {
       callback.close()
       throw new Error('Could not prepare the Bybit OAuth callback')
@@ -81,8 +84,8 @@ export class BybitOAuth {
   }
 
   async exchange(): Promise<void> {
-    const callback = readBybitPrivateObject(this.callbackFile)
-    const init = readBybitPrivateObject(this.initFile)
+    const callback = this.read(this.callbackFile, 'bybit-oauth-callback')
+    const init = this.read(this.initFile, 'bybit-oauth-init')
     if (
       init === undefined ||
       callback === undefined ||
@@ -95,7 +98,7 @@ export class BybitOAuth {
       throw new Error(`OAuth callback validation failed; restart ${this.env} authorization`)
     }
     const result = await exchangeBybitCode(this.env, callback.code, init.verifier)
-    await writeBybitPrivateObject(this.tokenFile, this.tokenFrom(result))
+    await this.write(this.tokenFile, 'bybit-oauth-token', this.tokenFrom(result))
     await rm(this.callbackFile, { force: true })
     await rm(this.initFile, { force: true })
   }
@@ -118,11 +121,11 @@ export class BybitOAuth {
   }
 
   private async saveAccount(account: SelectedBybitAccount): Promise<void> {
-    const existing = readBybitPrivateObject(this.credentialsFile)
+    const existing = this.read(this.credentialsFile, 'bybit-credentials')
     if (existing?.env !== undefined && existing.env !== this.env) {
       throw new Error('Refusing to replace a Bybit credentials file for a different environment')
     }
-    await writeBybitPrivateObject(this.credentialsFile, {
+    await this.write(this.credentialsFile, 'bybit-credentials', {
       ...existing,
       apiKey: account.apiKey,
       apiSecret: account.apiSecret,
@@ -150,7 +153,7 @@ export class BybitOAuth {
   }
 
   private async validToken(): Promise<string> {
-    const token = readBybitPrivateObject(this.tokenFile)
+    const token = this.read(this.tokenFile, 'bybit-oauth-token')
     if (token?.env !== this.env) throw new Error(`No Bybit ${this.env} OAuth authorization; authorize first`)
     if (
       !bybitSecret(token.access_token, 4096) ||
@@ -176,8 +179,72 @@ export class BybitOAuth {
       created_at: token.created_at,
       env: this.env,
     })
-    await writeBybitPrivateObject(this.tokenFile, refreshed)
+    await this.write(this.tokenFile, 'bybit-oauth-token', refreshed)
     return refreshed.access_token
+  }
+
+  private read(path: string, purpose: SecretPurpose) {
+    const value = readSecretObject(path, { purpose, environment: this.env })
+    if (value?.env !== undefined && value.env !== this.env)
+      throw new Error(
+        purpose === 'bybit-credentials'
+          ? 'Refusing to replace a Bybit credentials file for a different environment'
+          : 'Standalone OAuth record belongs to a different environment',
+      )
+    return value
+  }
+
+  private async write(path: string, purpose: SecretPurpose, value: Record<string, unknown>) {
+    await writeSecretObject(path, value, { purpose, environment: this.env })
+  }
+
+  private records(): [string, SecretPurpose][] {
+    return [
+      [this.initFile, 'bybit-oauth-init'],
+      [this.callbackFile, 'bybit-oauth-callback'],
+      [this.tokenFile, 'bybit-oauth-token'],
+      [this.credentialsFile, 'bybit-credentials'],
+    ]
+  }
+
+  status(): Record<string, boolean> {
+    return Object.fromEntries(
+      this.records().map(([path, purpose]) => [purpose, this.read(path, purpose) !== undefined]),
+    )
+  }
+
+  async clear(): Promise<void> {
+    for (const [path, purpose] of this.records()) this.read(path, purpose)
+    for (const [path, purpose] of this.records()) await removeSecretObject(path, { purpose, environment: this.env })
+  }
+
+  async protect(): Promise<number> {
+    const present = this.records().filter(([path, purpose]) => this.read(path, purpose) !== undefined)
+    for (const [path, purpose] of present)
+      await protectSecretObject(path, { purpose, environment: this.env }, (value) => {
+        const fields =
+          purpose === 'bybit-credentials'
+            ? ['apiKey', 'apiSecret']
+            : purpose === 'bybit-oauth-token'
+              ? ['access_token', 'refresh_token']
+              : purpose === 'bybit-oauth-init'
+                ? ['state', 'verifier']
+                : ['state', 'code', 'code_verifier']
+        if (
+          fields.some((field) => !bybitSecret(value[field], 4096)) ||
+          (purpose === 'bybit-oauth-token' &&
+            (typeof value.created_at !== 'number' ||
+              !Number.isFinite(value.created_at) ||
+              value.created_at < 0 ||
+              lifetime(value.expires_in, 0) === 0 ||
+              lifetime(value.refresh_token_expires_in, 0) === 0)) ||
+          (value.env !== undefined && value.env !== this.env) ||
+          ((purpose === 'bybit-oauth-token' || (purpose === 'bybit-credentials' && this.env === 'live')) &&
+            value.env !== this.env)
+        )
+          throw new Error('Invalid existing OAuth record; original retained')
+      })
+    return present.length
   }
 }
 

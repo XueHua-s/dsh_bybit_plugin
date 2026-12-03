@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T21:20:38.985Z",
+    "timestamp": "2026-12-02T23:02:08.090Z",
     "tools": {
       "components": [
         {
@@ -16,18 +16,18 @@
     "component": {
       "type": "application",
       "name": "bybit-ai-quant-workspace",
-      "version": "1.6.0",
-      "purl": "pkg:npm/bybit-ai-quant-workspace@1.6.0",
-      "bom-ref": "pkg:npm/bybit-ai-quant-workspace@1.6.0"
+      "version": "1.7.0",
+      "purl": "pkg:npm/bybit-ai-quant-workspace@1.7.0",
+      "bom-ref": "pkg:npm/bybit-ai-quant-workspace@1.7.0"
     }
   },
   "components": [
     {
       "type": "library",
       "name": "@bybit-quant/dsh-plugin",
-      "version": "1.6.0",
-      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0",
-      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0"
+      "version": "1.7.0",
+      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.0",
+      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.0"
     },
     {
       "type": "library",
@@ -623,6 +623,13 @@
       "version": "22.20.5",
       "purl": "pkg:npm/%40types/node@22.20.5",
       "bom-ref": "pkg:npm/%40types/node@22.20.5"
+    },
+    {
+      "type": "library",
+      "name": "@types/react-test-renderer",
+      "version": "19.3.1",
+      "purl": "pkg:npm/%40types/react-test-renderer@19.3.1",
+      "bom-ref": "pkg:npm/%40types/react-test-renderer@19.3.1"
     },
     {
       "type": "library",
@@ -1305,6 +1312,20 @@
     },
     {
       "type": "library",
+      "name": "react-is",
+      "version": "19.3.1",
+      "purl": "pkg:npm/react-is@19.3.1",
+      "bom-ref": "pkg:npm/react-is@19.3.1"
+    },
+    {
+      "type": "library",
+      "name": "react-test-renderer",
+      "version": "19.3.1",
+      "purl": "pkg:npm/react-test-renderer@19.3.1",
+      "bom-ref": "pkg:npm/react-test-renderer@19.3.1"
+    },
+    {
+      "type": "library",
       "name": "react",
       "version": "19.3.1",
       "purl": "pkg:npm/react@19.3.1",
@@ -1663,19 +1684,21 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.6.0",
+      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.0",
       "dependsOn": [
         "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
         "pkg:npm/%40bybit-quant/quant-contracts@1.0.0",
         "pkg:npm/%40cyclonedx/cyclonedx-npm@7.0.1",
         "pkg:npm/%40rgrove/parse-xml@5.2.0",
         "pkg:npm/%40types/node@22.20.5",
+        "pkg:npm/%40types/react-test-renderer@19.3.1",
         "pkg:npm/%40types/react@19.3.0",
         "pkg:npm/lefthook@2.2.2",
         "pkg:npm/nx@24.0.6",
         "pkg:npm/oxfmt@0.80.0",
         "pkg:npm/oxlint@1.94.0",
         "pkg:npm/react-dom@19.3.1",
+        "pkg:npm/react-test-renderer@19.3.1",
         "pkg:npm/react@19.3.1",
         "pkg:npm/tsdown@0.23.7",
         "pkg:npm/typescript@5.9.3"
@@ -1797,6 +1820,12 @@
       ]
     },
     {
+      "ref": "pkg:npm/%40types/react-test-renderer@19.3.1",
+      "dependsOn": [
+        "pkg:npm/%40types/react@19.3.0"
+      ]
+    },
+    {
       "ref": "pkg:npm/%40types/react@19.3.0",
       "dependsOn": [
         "pkg:npm/csstype@3.2.3"
@@ -1845,7 +1874,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/bybit-ai-quant-workspace@1.6.0",
+      "ref": "pkg:npm/bybit-ai-quant-workspace@1.7.0",
       "dependsOn": [
         "pkg:npm/%40cyclonedx/cyclonedx-npm@7.0.1",
         "pkg:npm/%40types/node@22.20.5",
@@ -2156,6 +2185,14 @@
     {
       "ref": "pkg:npm/react-dom@19.3.1",
       "dependsOn": [
+        "pkg:npm/react@19.3.1",
+        "pkg:npm/scheduler@0.28.0"
+      ]
+    },
+    {
+      "ref": "pkg:npm/react-test-renderer@19.3.1",
+      "dependsOn": [
+        "pkg:npm/react-is@19.3.1",
         "pkg:npm/react@19.3.1",
         "pkg:npm/scheduler@0.28.0"
       ]

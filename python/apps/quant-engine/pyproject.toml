@@ -1,6 +1,6 @@
 [project]
 name = "bybit-quant-engine"
-version = "0.3.0"
+version = "0.4.1"
 description = "Long-running lifecycle and health boundary for Bybit AI Quant"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,6 +14,7 @@ dependencies = [
   "pydantic>=2.10,<3",
   "uvicorn>=0.34,<1",
   "psutil>=6,<8",
+  "cryptography==50.0.2",
   "duckdb==2.0.1",
   "pyarrow>=26.0.1,<27",
   "pandas>=3.0.3,<4",

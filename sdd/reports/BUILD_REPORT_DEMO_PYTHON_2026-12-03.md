@@ -54,3 +54,9 @@ Ruff通过、281文件格式已一致；Pyright 0 errors/warnings；pytest **39 
 ## 剩余验收
 
 协调者负责最终全门、非 editable wheel/归档、SBOM/安全扫描和发布；独立审查者负责真实安装 DSH→Python 合成账本混合版本和界面验收。该处未完成项不由本报告代填通过。未访问用户凭证、生产库、OAuth或交易所；没有真实资金、真实私有 Demo或前向成熟/盈利证据。
+
+## 1.7.0 CI 竞态夹具复验（仅测试变更）
+
+1.6远程CI触发`Demo entry requires an IOC order`：旧合成开仓漏设IOC，Barrier常让stop抢先，因此旧本地pass不能证明开仓支路。只改`test_demo_dashboard.py`，不改交易/对账/授权产品代码或六轮：设真实`immediate_or_cancel=True`，在同一既有[sqlite]/[postgres]节点中用两个独立Demo会话执行两种事件同步交错。opening-first必须先持有真实gate，stop的非阻塞同门探针必须报告busy，随后恰一次READY入账，stop将未dispatch意图改为Cancelled；stop-first必须先持久提交，再拒绝旧授权且零入账。两者最终mode=stop、同Demo环境protected，Testnet读该会话仍拒绝。没有概率Barrier、额外下单或放宽产品有效期。
+
+复算标准：每个原CI节点都必须满足顺序`[admitted,stopped]`/`[stopped,fenced]`、同账户入账数1/0、无dispatch及最终保护断言；不能仅看二线程未报错。`uv run --project python --locked pytest python/apps/quant-engine/tests/test_demo_dashboard.py -k 'not postgres' -q --tb=short`退出0，4 passed/3 deselected/1.80s；定点Ruff/Pyright0。`python3 $ACCEPTANCE_DIR/acceptance-drivers/demo-entry-interleavings-pg.py`在新loopback、标签核验的PG17.12内按原两个精确node执行，退出0，2 passed/1.57s（pytest进程实际6.45s），临时容器/网络/home均清理；命令与源hash见`N/demo-entry-interleavings-pg.json`、日志`N/demo-entry-interleavings-pg.log`。原节点名未变，可由同runner重跑；N为本轮隔离根`$ACCEPTANCE_DIR`。实现过程首次静态门提示loop闭包未绑定，改为逐次调用局部helper；新增环境断言最初误用Enum identity，核对DTO为str后改为`.value`比较，均为测试错误，最终两后端已重新实跑。

@@ -7,7 +7,6 @@ import getpass
 import json
 import os
 import sys
-import tempfile
 import time
 import warnings
 from collections.abc import Sequence
@@ -35,11 +34,12 @@ from .bybit_private_frame import (
     parse_profile_credential,
     read_private_file,
 )
+from .credential_encryption import is_protected, open_document, seal_document
+from .credential_files import publish_document, read_document, record_lock
 
 type Environment = Literal["demo", "testnet"]
 _OWNER_MODULES = {"demo": "quant_engine.bybit_demo_owner", "testnet": "quant_engine.bybit_owner_bootstrap"}
 _ENDPOINTS = {"demo": BybitRestEndpoint.DEMO, "testnet": BybitRestEndpoint.TESTNET}
-_RECORD_BYTES = 4096
 _OAUTH_ORIGIN = "testnet_oauth"
 
 
@@ -86,27 +86,46 @@ class _CredentialRecord:
         return json.dumps(payload, separators=(",", ":")).encode()
 
     def persist(self, path: Path) -> None:
-        payload = self.__dict__.copy()
+        payload: dict[str, object] = self.__dict__.copy()
         if self.credential_origin is None:
             payload.pop("credential_origin")
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        parent = path.parent.stat()
-        if parent.st_uid != os.getuid() or parent.st_mode & 0o022:
-            raise ValueError("credential directory must be operator-controlled")
-        fd, temporary = tempfile.mkstemp(prefix=".bybit-owner-", dir=path.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as file:
-                json.dump(payload, file, separators=(",", ":"))
-                file.write("\n")
-                file.flush()
-                os.fsync(file.fileno())
-            os.link(temporary, path)
-        finally:
-            Path(temporary).unlink()
+        with record_lock(path):
+            if os.path.lexists(path):
+                raise FileExistsError
+            protected = seal_document(
+                payload,
+                purpose="native-owner",
+                environment=self.environment,
+                context=self.profile_ref,
+                storage_path=path,
+            )
+            if (
+                open_document(
+                    protected,
+                    purpose="native-owner",
+                    environment=self.environment,
+                    context=self.profile_ref,
+                    storage_path=path,
+                )
+                != payload
+            ):
+                raise ValueError("Credential protection verification failed")
+            publish_document(path, protected)
 
 
 def _read_credentials(path: Path, environment: Environment, profile_ref: str) -> _CredentialRecord:
-    record = parse_private_object(read_private_file(path, _RECORD_BYTES))
+    record = open_document(
+        read_document(path).payload,
+        purpose="native-owner",
+        environment=environment,
+        context=profile_ref,
+        storage_path=path,
+    )
+    return _record_from_document(record, environment, profile_ref)
+
+
+def _record_from_document(document: dict[str, object], environment: Environment, profile_ref: str) -> _CredentialRecord:
+    record = document.copy()
     origin = record.pop("credential_origin", None)
     values = (record.get("expected_uid"), record.get("api_key"), record.get("api_secret"))
     parent = record.get("expected_parent_uid")
@@ -123,6 +142,29 @@ def _read_credentials(path: Path, environment: Environment, profile_ref: str) ->
     return _CredentialRecord(environment, profile_ref, uid, parent, key, secret, origin)
 
 
+def _protect_credentials(path: Path, environment: Environment, profile_ref: str) -> None:
+    """An explicit, fenced migration; normal reads never rewrite legacy plaintext."""
+    with record_lock(path):
+        original = read_document(path)
+        document = open_document(
+            original.payload, purpose="native-owner", environment=environment, context=profile_ref, storage_path=path
+        )
+        _record_from_document(document, environment, profile_ref)
+        if is_protected(parse_private_object(original.payload)):
+            return
+        protected = seal_document(
+            document, purpose="native-owner", environment=environment, context=profile_ref, storage_path=path
+        )
+        if (
+            open_document(
+                protected, purpose="native-owner", environment=environment, context=profile_ref, storage_path=path
+            )
+            != document
+        ):
+            raise ValueError("Credential protection verification failed")
+        publish_document(path, protected, expected=original)
+
+
 def _operator_credentials(args: argparse.Namespace, environment: Environment, path: Path) -> _CredentialRecord:
     if args.oauth_credentials_file is None:
         if args.expected_uid is not None or args.expected_parent_uid is not None:
@@ -130,7 +172,10 @@ def _operator_credentials(args: argparse.Namespace, environment: Environment, pa
         return _read_credentials(path, environment, args.profile_ref)
     if environment != "testnet" or args.expected_uid is None:
         raise ValueError("OAuth source requires Testnet and the selected account UID")
-    source = parse_private_object(read_private_file(args.oauth_credentials_file.expanduser(), _RECORD_BYTES))
+    source_path = args.oauth_credentials_file.expanduser()
+    source = open_document(
+        read_document(source_path).payload, purpose="bybit-credentials", environment="testnet", storage_path=source_path
+    )
     key, secret = source.get("apiKey"), source.get("apiSecret")
     if source.get("env") != "testnet" or not isinstance(key, str) or not isinstance(secret, str):
         raise ValueError("OAuth credentials do not match the Testnet source")
@@ -233,10 +278,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         "preflight", help="verify signed account and instrument evidence", allow_abbrev=False
     )
     start = subcommands.add_parser("start", help="launch a protected native owner", allow_abbrev=False)
-    for command in (configure, preflight, start):
+    protect = subcommands.add_parser(
+        "protect", help="explicitly encrypt a validated existing owner record", allow_abbrev=False
+    )
+    for command in (configure, protect, preflight, start):
         command.add_argument("--environment", choices=("demo", "testnet"), required=True)
         command.add_argument("--profile-ref", required=True)
     configure.add_argument("--credentials-file", type=Path, help="owner-only local record outside the checkout")
+    protect.add_argument("--credentials-file", type=Path, help="existing owner-only record to protect atomically")
     configure.add_argument("--expected-uid", required=True)
     configure.add_argument("--expected-parent-uid")
     link.add_argument("--environment", choices=("testnet",), default="testnet")
@@ -308,6 +357,9 @@ def main(argv: Sequence[str] | None = None) -> None:
                     warnings.simplefilter("error", getpass.GetPassWarning)
                     persist(getpass.getpass("Bybit API Key: "), getpass.getpass("Bybit API Secret: "))
             print("Bybit owner credential record created.")
+        elif args.command == "protect":
+            _protect_credentials(path, environment, ref)
+            print("Bybit owner credential record protected.")
         elif args.command == "preflight":
             _preflight(
                 _operator_credentials(args, environment, path),

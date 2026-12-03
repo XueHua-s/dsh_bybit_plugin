@@ -8,14 +8,18 @@ from pathlib import Path
 from .bybit_mainnet_bootstrap import _OperatorArguments, add_mainnet_binding_arguments, add_mainnet_owner_arguments
 from .bybit_private_frame import (
     exec_with_private_frames,
-    parse_private_object,
     parse_profile_credential,
     read_private_file,
 )
+from .credential_encryption import open_document
+from .credential_files import read_document
 
 
 def _credential_frame(args: argparse.Namespace) -> bytes:
-    source = parse_private_object(read_private_file(args.credentials_file.expanduser(), 4096))
+    path = args.credentials_file.expanduser()
+    source = open_document(
+        read_document(path).payload, purpose="bybit-credentials", environment="live", storage_path=path
+    )
     if source.get("env") != "live":
         raise ValueError("Mainnet credential source required")
     if "sub_member_id" in source and str(source["sub_member_id"]) != args.expected_uid:

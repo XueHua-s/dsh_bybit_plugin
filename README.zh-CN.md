@@ -1,8 +1,10 @@
 # Bybit AI Quant
 
-**Bundle 1.6.0** 的 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
+**Bundle 1.7.0** 可在「Bybit → 设置 → 使用 Bybit OAuth 连接」中选择子账户。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [安装包与界面验收](sdd/reports/ACCEPTANCE_1_7_0_2026-12-03.md)
 
-六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在「Bybit → AI 研究团队」中按任务 ID 打开研究，可查看冻结提案、独立反方理由和到期价格观测。引擎 0.3.0 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
+Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
+
+六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。可在 DSH 按注册名选择所需技能。最近一次固定模型测试中，沿用的 12 个业务请求有 4 个首次自动选中了目标技能。在「Bybit → AI 研究团队」中按任务 ID 打开研究，可查看冻结提案、独立反方理由和到期价格观测。引擎 0.4.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md) · [技能选路抽验](sdd/reports/evidence/skill-routing-1.7.0-2026-12-03.json)
 
 在 BTCUSDT、ETHUSDT 四个不重叠测试期中，以声明的基础成本回放，等权选策组合平均每期 −0.89%，现金为 0%，同预算固定做多为 +1.72%。这批数据支持继续研究和模拟。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
@@ -301,6 +303,17 @@ uv run --project python --locked quant-engine --database "$ENGINE_DB" \
 已收盘的历史输入可归档为 Parquet，并通过 DuckDB 离线查询。回放、模型复查和候选验证仍使用原始输入的证据摘要。[历史归档流程](docs/runbooks/strategy-research-approval.md#archive-and-query-historical-research-inputs)
 
 本地可用 Docker Compose 启动 PostgreSQL、OpenTelemetry Collector 和 Prometheus，为宿主机上的量化引擎保存监控指标并计算告警。[本地基础设施运行手册](docs/runbooks/local-compose.md)
+
+## 安装已构建的原生引擎
+
+单独安装引擎时，可在对应版本的仓库根目录将六个 wheel 放入 `./wheels/`，再运行以下命令。uv 先在独立环境安装锁定的第三方依赖，然后安装本次构建的六个包。NautilusTrader 1.231.0 声明的 fsspec 2026.2.0 有已知漏洞，项目锁定已修复的 2026.6.0，直接用 pip 解析两项版本要求会产生冲突。[上游依赖声明](https://pypi.org/pypi/nautilus_trader/1.231.0/json) · [安全公告](https://osv.dev/vulnerability/PYSEC-2026-4217)
+
+```sh
+native_env="$PWD/.venv/bybit-native"
+UV_PROJECT_ENVIRONMENT="$native_env" uv sync --project python --locked --no-dev --no-install-workspace
+uv pip install --python "$native_env/bin/python" --no-deps ./wheels/*.whl
+"$native_env/bin/quant-engine-research" --help
+```
 
 ## 历史参数敏感性
 

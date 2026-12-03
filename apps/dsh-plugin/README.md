@@ -6,6 +6,10 @@ Open **Bybit → Settings → Connect with Bybit OAuth** and select your
 subaccount. New installations start on Testnet. Mainnet execution requires
 a separate native owner and explicit approval.
 
+Standalone credential and terminal OAuth commands now encrypt sensitive writes.
+Old files remain readable; explicit `protect` migrates them without re-entry.
+See [key storage, headless setup and rollback](docs/credential-storage.md).
+
 The six installed skills have English and Chinese descriptions. Ask for market analysis, a strategy hypothesis, a backtest, a portfolio risk review, an algorithm repository review or an environment status check. You can also select a skill by its registered name in DSH.
 
 ## Review a research decision

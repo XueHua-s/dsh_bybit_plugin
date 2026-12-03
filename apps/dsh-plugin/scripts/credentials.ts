@@ -19,7 +19,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { environmentDirectory } from '../src/lib/environment-storage.ts'
-import { readBybitPrivateObject, writeBybitPrivateObject } from '../src/lib/bybit-private-json.ts'
+import { protectSecretObject, readSecretObject, updateSecretObject } from '../src/lib/credential-vault.ts'
+import { bybitSecret } from '../src/lib/bybit-oauth-protocol.ts'
 
 const home =
   process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== '' ? process.env.DSH_HOME : join(homedir(), '.dsh')
@@ -32,6 +33,7 @@ const file = join(environmentDirectory(root, envArg), 'credentials.json')
 const argumentsList = raw.filter((value) => !value.startsWith('--env='))
 const field = argumentsList[0] ?? 'status'
 const useStdin = argumentsList.includes('--stdin')
+const scope = { purpose: 'bybit-credentials', environment: envArg } as const
 
 /** Clipboard on macOS, or stdin for other platforms and scripts. */
 function readValue() {
@@ -39,7 +41,7 @@ function readValue() {
     return readFileSync(0, 'utf8').trim()
   }
   try {
-    return execFileSync('pbpaste', { encoding: 'utf8' }).trim()
+    return execFileSync('/usr/bin/pbpaste', { encoding: 'utf8' }).trim()
   } catch {
     console.error('cannot read the clipboard here; copy the value and rerun with --stdin < value')
     process.exit(1)
@@ -51,24 +53,27 @@ function presence(value: unknown): string {
 }
 
 if (argumentsList.length > 1 && !(argumentsList.length === 2 && (field === 'key' || field === 'secret') && useStdin)) {
-  console.error('Usage: credentials [--env=testnet|demo|live] key|secret [--stdin] | status | clear')
+  console.error('Usage: credentials [--env=testnet|demo|live] key|secret [--stdin] | status | clear | protect')
   process.exit(1)
 }
 
-const primary = readBybitPrivateObject(file)
+const primary = readSecretObject(file, scope)
 let legacy: Record<string, unknown> | undefined
 if (!existsSync(file) && file !== join(root, 'credentials.json') && envArg !== 'live') {
   try {
-    legacy = readBybitPrivateObject(join(root, 'credentials.json'))
+    legacy = readSecretObject(join(root, 'credentials.json'), scope)
   } catch {
     /* An unselected old source is optional. */
   }
 }
 const document = primary ?? (legacy?.env === envArg ? legacy : {})
+if (document.env !== undefined && document.env !== envArg) {
+  throw new Error('Refusing to access a Bybit credentials file for a different environment')
+}
 if (field === 'status') {
   console.log(`file     ${file}`)
-  console.log(`apiKey   ${presence(document.apiKey)}`)
-  console.log(`apiSecret ${presence(document.apiSecret)}`)
+  console.log(`apiKey   ${presence(document.apiKey ?? document.key)}`)
+  console.log(`apiSecret ${presence(document.apiSecret ?? document.secret)}`)
   const environment = document.env
   console.log(
     `env      ${environment === 'testnet' || environment === 'demo' || environment === 'live' ? environment : '(unspecified)'}`,
@@ -76,13 +81,24 @@ if (field === 'status') {
   process.exit(0)
 }
 
-if (document.env !== undefined && document.env !== envArg) {
-  throw new Error('Refusing to replace a Bybit credentials file for a different environment')
+if (field === 'clear') {
+  await updateSecretObject(file, scope, () => ({ env: envArg }))
+  console.log('credentials cleared')
+  process.exit(0)
 }
 
-if (field === 'clear') {
-  await writeBybitPrivateObject(file, {})
-  console.log('credentials cleared')
+if (field === 'protect') {
+  const migrationFile = primary === undefined && legacy?.env === envArg ? join(root, 'credentials.json') : file
+  await protectSecretObject(migrationFile, scope, (existing) => {
+    if (
+      !bybitSecret(existing.apiKey ?? existing.key) ||
+      !bybitSecret(existing.apiSecret ?? existing.secret) ||
+      (existing.env !== undefined && existing.env !== envArg) ||
+      (envArg === 'live' && existing.env !== 'live')
+    )
+      throw new Error('Protect requires a valid existing environment-owned key pair')
+  })
+  console.log('credentials protected; older programs cannot read this format')
   process.exit(0)
 }
 
@@ -105,5 +121,10 @@ document.env = envArg
 if (field === 'key') document.apiKey = value
 else document.apiSecret = value
 
-await writeBybitPrivateObject(file, document)
+await updateSecretObject(file, scope, (current) => {
+  const next = current ?? document
+  if (next.env !== undefined && next.env !== envArg)
+    throw new Error('Refusing to replace a Bybit credentials file for a different environment')
+  return { ...next, env: envArg, [field === 'key' ? 'apiKey' : 'apiSecret']: value }
+})
 console.log(`${field} written to ${file}`)

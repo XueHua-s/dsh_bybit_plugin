@@ -4,13 +4,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from threading import Barrier
+from threading import Event
 from time import time_ns
 
 import pytest
 from fastapi.testclient import TestClient
-from quant_data.commands import Environment, InvalidTransition, OrderCommand, OrderType, RiskCode, Side
+from quant_data.commands import CommandState, Environment, InvalidTransition, OrderCommand, OrderType, RiskCode, Side
 from quant_data.ledger import CommandLedger
+from quant_data.models import ExecutionCommand
 from quant_data.native_cancel import NativeCancelStore
 from quant_data.native_entry_control import NativeEntryControl
 from quant_data.reconciliation_contracts import ReconciliationEnvironment
@@ -24,6 +25,7 @@ from quant_engine.native_risk_observation import native_risk_view
 from quant_engine.paper_config import Capability
 from quant_engine.trading_observation import demo_book
 from quant_execution.bybit_preflight import BybitRestEndpoint, ProfileBinding
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
@@ -33,13 +35,15 @@ CONTROL = Capability(b"demo-protective-fixture-00000000001", SESSION, frozenset(
 ORIGIN = "http://127.0.0.1:8769"
 
 
-def opened(engine: Engine) -> BybitEntrySession:
+def opened(
+    engine: Engine, *, session_id: str = SESSION, account_ref: str = ACCOUNT, uid: str = "81234567"
+) -> BybitEntrySession:
     session = BybitEntrySession(
         sessionmaker(engine),
-        session_id=SESSION,
-        account_ref=ACCOUNT,
+        session_id=session_id,
+        account_ref=account_ref,
         config_fingerprint="a" * 64,
-        binding=ProfileBinding("demo-profile", "81234567", None, "demo", "linear", BybitRestEndpoint.DEMO.value),
+        binding=ProfileBinding("demo-profile", uid, None, "demo", "linear", BybitRestEndpoint.DEMO.value),
         environment=ReconciliationEnvironment.DEMO,
         demo_entry_revision=0,
     )
@@ -65,7 +69,7 @@ def opened(engine: Engine) -> BybitEntrySession:
     }
     session.record_reconciliation(
         ReconciliationEvidence(
-            SESSION,
+            session_id,
             1,
             {},
             [position],
@@ -83,10 +87,14 @@ def opened(engine: Engine) -> BybitEntrySession:
 def controls(
     target: Path | str, engine: Engine, session: BybitEntrySession
 ) -> tuple[BybitEntryGate, DemoProtectiveControl]:
-    control = NativeEntryControl(sessionmaker(engine), SESSION, ACCOUNT, environment=Environment.DEMO)
+    control = NativeEntryControl(
+        sessionmaker(engine), session.session_id, session.account_ref, environment=Environment.DEMO
+    )
     gate = BybitEntryGate(target if isinstance(target, Path) else engine, control)
     drain = BybitStopDrain(
-        gate, session, NativeCancelStore(sessionmaker(engine), SESSION, environment=ReconciliationEnvironment.DEMO)
+        gate,
+        session,
+        NativeCancelStore(sessionmaker(engine), session.session_id, environment=ReconciliationEnvironment.DEMO),
     )
     return gate, DemoProtectiveControl(session, gate, drain, (), enabled=True, cancellation_enabled=False)
 
@@ -241,64 +249,96 @@ def test_demo_control_api_has_separate_authority_and_durable_identity(venue_stor
 
 def test_demo_stop_serializes_with_entry_and_is_scoped(venue_storage: tuple[Path | str, Engine]) -> None:
     target, engine = venue_storage
-    session = opened(engine)
-    gate, protective = controls(target, engine, session)
-    authorized = gate.control.state()
-    barrier = Barrier(2, timeout=5)
-    ordered: list[str] = []
-    ledger = CommandLedger(sessionmaker(engine))
-    now = time_ns()
-    book = ledger.native_risk_book(SESSION, ACCOUNT, 0, 1, now, environment=Environment.DEMO)
-    command = OrderCommand(
-        Environment.DEMO,
-        ACCOUNT,
-        "racing-new-entry",
-        "BTCUSDT",
-        Side.BUY,
-        OrderType.LIMIT,
-        Decimal("0.001"),
-        Decimal(100),
-    )
+    sessions = sessionmaker(engine)
 
-    def opening() -> None:
-        barrier.wait()
-        try:
-            with gate.opening_window(authorized):
-                ledger.admit_native(
-                    command,
-                    SESSION,
-                    0,
-                    1,
-                    True,
-                    RiskCode.APPROVED,
-                    risk_book_version=book.version,
-                    policy_fingerprint="b" * 64,
-                    context_fingerprint="c" * 64,
-                    evaluated_at_ns=now,
-                    expires_at_ns=now + 30_000_000_000,
-                    reservation_price=Decimal(100),
-                )
-                ordered.append("admitted")
-        except InvalidTransition:
-            ordered.append("fenced")
-
-    def stop() -> None:
-        barrier.wait()
-        protective.change(
-            DemoEntryRequest(environment="demo", session_id=SESSION, request_id="race-stop", action="stop")
+    def check_interleaving(winner: str, uid: str) -> None:
+        session_id, account_ref = f"{SESSION}-{winner}", f"{ACCOUNT}-{winner}"
+        session = opened(engine, session_id=session_id, account_ref=account_ref, uid=uid)
+        gate, protective = controls(target, engine, session)
+        authorized = gate.control.state()
+        opening_held, stop_contended, stop_invoked, stopped = Event(), Event(), Event(), Event()
+        ordered: list[str] = []
+        ledger = CommandLedger(sessions)
+        now = time_ns()
+        book = ledger.native_risk_book(session_id, account_ref, 0, 1, now, environment=Environment.DEMO)
+        command = OrderCommand(
+            Environment.DEMO,
+            account_ref,
+            f"racing-new-entry-{winner}",
+            "BTCUSDT",
+            Side.BUY,
+            OrderType.LIMIT,
+            Decimal("0.001"),
+            Decimal(100),
+            immediate_or_cancel=True,
         )
-        ordered.append("stopped")
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        first, second = pool.submit(opening), pool.submit(stop)
-        first.result(timeout=10)
-        second.result(timeout=10)
-    assert "admitted" not in ordered or ordered.index("admitted") < ordered.index("stopped")
-    with pytest.raises(InvalidTransition), gate.opening_window(authorized):
-        pytest.fail("stopped entry reopened")
-    assert session.snapshot().protected
-    with pytest.raises(InvalidTransition):
-        NativeEntryControl(sessionmaker(engine), SESSION, ACCOUNT, environment=Environment.TESTNET).state()
+        def opening() -> None:
+            if winner == "stop":
+                assert stopped.wait(5), "stop must commit before the stale opening attempt"
+            try:
+                with gate.opening_window(authorized):
+                    opening_held.set()
+                    if winner == "opening":
+                        assert stop_contended.wait(5), "stop must observe the actual occupied entry lock"
+                        assert stop_invoked.wait(5), "protective control must be invoked while opening owns the gate"
+                        assert not stopped.is_set()
+                    admitted = ledger.admit_native(
+                        command,
+                        session_id,
+                        0,
+                        1,
+                        True,
+                        RiskCode.APPROVED,
+                        risk_book_version=book.version,
+                        policy_fingerprint="b" * 64,
+                        context_fingerprint="c" * 64,
+                        evaluated_at_ns=now,
+                        expires_at_ns=now + 30_000_000_000,
+                        reservation_price=Decimal(100),
+                    )
+                    assert admitted.state is CommandState.READY
+                    ordered.append("admitted")
+            except InvalidTransition:
+                ordered.append("fenced")
+
+        def stop() -> None:
+            if winner == "opening":
+                assert opening_held.wait(5), "opening must acquire the real gate first"
+                # This nonblocking probe proves real SQLite/PG lock contention, not scheduler order.
+                with pytest.raises(InvalidTransition, match="entry control lock busy"), gate.serialized():
+                    pytest.fail("stop acquired an entry gate still owned by opening")
+                stop_contended.set()
+            stop_invoked.set()
+            protective.change(
+                DemoEntryRequest(
+                    environment="demo", session_id=session_id, request_id=f"race-stop-{winner}", action="stop"
+                )
+            )
+            ordered.append("stopped")
+            stopped.set()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.submit(opening), pool.submit(stop)
+            first.result(timeout=10)
+            second.result(timeout=10)
+        assert ordered == (["admitted", "stopped"] if winner == "opening" else ["stopped", "fenced"])
+        with sessions() as db:
+            rows = list(db.scalars(select(ExecutionCommand).where(ExecutionCommand.account_ref == account_ref)))
+            assert len(rows) == (1 if winner == "opening" else 0)
+            if rows:
+                assert rows[0].environment == Environment.DEMO.value
+                assert rows[0].state == CommandState.CANCELLED.value  # stop expires this undispatched intent
+        assert gate.control.state().mode == "stop"
+        assert session.snapshot().protected and session.snapshot().environment == ReconciliationEnvironment.DEMO.value
+        with pytest.raises(InvalidTransition), gate.opening_window(authorized):
+            pytest.fail("stopped entry reopened")
+        with pytest.raises(InvalidTransition):
+            NativeEntryControl(sessions, session_id, account_ref, environment=Environment.TESTNET).state()
+
+    # Keep the existing [sqlite]/[postgres] CI selectors; each runs both forced interleavings.
+    check_interleaving("opening", "81234567")
+    check_interleaving("stop", "81234568")
 
 
 def test_demo_status_opt_in_preserves_legacy_shape_nulls_and_internal_reads() -> None:

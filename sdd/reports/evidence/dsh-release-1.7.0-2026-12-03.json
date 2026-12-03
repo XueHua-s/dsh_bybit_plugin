@@ -1,0 +1,345 @@
+{
+  "archive": {
+    "version": "1.7.0",
+    "filename": "bybit-quant-dsh-plugin-1.7.0.tgz",
+    "sha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+    "regularFiles": 415,
+    "verifiedNonGeneratedSourceFiles": 41,
+    "runtimeJavaScriptFiles": 159,
+    "skills": {
+      "skills/algorithm-repository-audit/SKILL.md": "f47fcaa208be1b746255ddeb8dc8c1ebb36fdf1ce373d2fcd060e480f5da3f41",
+      "skills/bybit-quant-operations/SKILL.md": "86c5ebcb833266cee7829795974c0e9caeb36a080b0f7a8e345d7967c0d29905",
+      "skills/portfolio-risk-management/SKILL.md": "092b8029886dbb891cae9399d72e2b42d849c0dd71abfb81dd3829438d11943b",
+      "skills/quantitative-backtesting/SKILL.md": "38f21e059ea5ee673076e97a06dbfb6b0ea398d907d5f46c9fe1ff81cdf216a4",
+      "skills/quantitative-market-analysis/SKILL.md": "4f3dd133b78e206f5431038ec9628e0618a36492ab2a53ce96df8afd97047fff",
+      "skills/quantitative-strategy-research/SKILL.md": "68bc43b1d9295d3ca49941d1e78f5f52b0bd63f158c2a22ded9b9223e81df3e9"
+    }
+  },
+  "wheels": [
+    {
+      "package": "bybit-quant-data",
+      "version": "0.1.1",
+      "filename": "bybit_quant_data-0.1.1-py3-none-any.whl",
+      "sha256": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+      "verifiedPackageFiles": 97
+    },
+    {
+      "package": "bybit-quant-engine",
+      "version": "0.4.1",
+      "filename": "bybit_quant_engine-0.4.1-py3-none-any.whl",
+      "sha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+      "verifiedPackageFiles": 183
+    },
+    {
+      "package": "bybit-quant-execution",
+      "version": "0.1.0",
+      "filename": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+      "sha256": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "verifiedPackageFiles": 38
+    },
+    {
+      "package": "bybit-quant-portfolio",
+      "version": "0.1.0",
+      "filename": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+      "sha256": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "verifiedPackageFiles": 3
+    },
+    {
+      "package": "bybit-quant-risk",
+      "version": "0.1.0",
+      "filename": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+      "sha256": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "verifiedPackageFiles": 5
+    },
+    {
+      "package": "bybit-quant-strategies",
+      "version": "0.1.0",
+      "filename": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+      "sha256": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586",
+      "verifiedPackageFiles": 13
+    }
+  ],
+  "wheelPayloadCount": 339,
+  "managers": {
+    "desktop": {
+      "dsh": "0.2.2-rc.5",
+      "exactStages": [
+        {
+          "phase": "before",
+          "version": null,
+          "archiveMembers": 0,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "install",
+          "version": "1.6.0",
+          "archiveMembers": 397,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "upgrade",
+          "version": "1.7.0",
+          "archiveMembers": 415,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "rollback",
+          "version": "1.6.0",
+          "archiveMembers": 397,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "remove",
+          "version": null,
+          "archiveMembers": 0,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        }
+      ],
+      "fixture": {
+        "format": "bybit-quant-secret-v1",
+        "purpose": "native-owner",
+        "environment": "demo",
+        "rawPairPersisted": false,
+        "roundTripVerified": true,
+        "engineVersion": "0.4.1"
+      },
+      "temporaryHomeAndExternalKeyRemoved": true,
+      "fixtureFilesBeforeAddingCiphertextAndLock": 15,
+      "shippedFallbackSmokeExit": 0,
+      "simulatedUpgradeVersions": [
+        "1.7.0",
+        "1.7.1",
+        "1.7.2"
+      ],
+      "sourceArchiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+      "managedOAuthPreserved": true,
+      "normalOperatorCliVerified": true,
+      "venueCallsDuringLifecycle": 0,
+      "exactReceiptSha256": "fc8b807e250f40050851320394fd4d57d837846c19a4eb88dc3bc1e8da8eb0da",
+      "smokeReceiptSha256": "5e565e266272db0f12b78f5c020e1c625c4bd3f5b3bfc4f5f3e6760376fa2df3"
+    },
+    "alpha": {
+      "dsh": "0.2.3-alpha.3",
+      "exactStages": [
+        {
+          "phase": "before",
+          "version": null,
+          "archiveMembers": 0,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "install",
+          "version": "1.6.0",
+          "archiveMembers": 397,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "upgrade",
+          "version": "1.7.0",
+          "archiveMembers": 415,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "rollback",
+          "version": "1.6.0",
+          "archiveMembers": 397,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        },
+        {
+          "phase": "remove",
+          "version": null,
+          "archiveMembers": 0,
+          "userFiles": 17,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "encryptedCredentialFilesByteIdentical": true
+        }
+      ],
+      "fixture": {
+        "format": "bybit-quant-secret-v1",
+        "purpose": "native-owner",
+        "environment": "demo",
+        "rawPairPersisted": false,
+        "roundTripVerified": true,
+        "engineVersion": "0.4.1"
+      },
+      "temporaryHomeAndExternalKeyRemoved": true,
+      "fixtureFilesBeforeAddingCiphertextAndLock": 15,
+      "shippedFallbackSmokeExit": 0,
+      "simulatedUpgradeVersions": [
+        "1.7.0",
+        "1.7.1",
+        "1.7.2"
+      ],
+      "sourceArchiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+      "managedOAuthPreserved": true,
+      "normalOperatorCliVerified": true,
+      "venueCallsDuringLifecycle": 0,
+      "exactReceiptSha256": "1b9fcb10cfeb09f7f90e3116528db960edd0ecfc56ed579e3e492a5c22b34190",
+      "smokeReceiptSha256": "19c7360b078c77652d2d94aa1002a3363265983f4af703c8d62bcb77af7868de"
+    }
+  },
+  "database": {
+    "revision": "0031_native_protection_history",
+    "tables": 47,
+    "rows": 28,
+    "allRowsMatch": true,
+    "logicalDump": {
+      "artifact": "source-0031.dump",
+      "bytes": 273781,
+      "sha256": "sha256:be7e25e11043f262951dd38680703f86f40847b9fbc2d4bc88c63909ff56a4f0",
+      "format": "PostgreSQL custom"
+    },
+    "checks": {
+      "six_noneditable_wheel_payloads_match_delivery": true,
+      "distinct_isolated_clusters_and_empty_databases": true,
+      "all_public_table_rows_exact": true,
+      "all_persisted_timestamps_ids_content_exact": true,
+      "independent_raw_sql_and_native_read_side_agree": true,
+      "native_protection_events_restored": 2,
+      "restored_revision": "0031_native_protection_history",
+      "restored_append_only_guards_reject_update_delete_truncate": true,
+      "explicit_retry_idempotency_and_context_rejection": true,
+      "restored_sequences_and_new_events_continue": true,
+      "stale_generation_fenced_after_restore": true,
+      "installed_package_payloads_unchanged_after_run": true
+    },
+    "cleanupExitCodes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "receiptSha256": "a3821f230ab08cd391e41f4419a1941510762c10fe3adc24fb0125583bddc154"
+  },
+  "publicTestnetRuntime": {
+    "engine": "0.4.1",
+    "healthSamplesPerPhase": [
+      122,
+      91,
+      188
+    ],
+    "otlpBatches": 67,
+    "metrics": 13,
+    "checks": {
+      "all_phases_observed_ready_and_advancing": true,
+      "all_sampled_queues_within_configured_bound": true,
+      "all_cpu_and_rss_finite_reported": true,
+      "all_sigterm_bounded_with_asgi_cleanup": true,
+      "restart_retains_old_without_presenting_live": true,
+      "controlled_same_pid_ws_reconnect_causally_observed": true,
+      "heartbeat_ping_pong_on_both_connections": true,
+      "otlp_received_from_three_testnet_instances": true,
+      "sqlite_integrity_ok": true,
+      "execution_unknown_not_fabricated": true,
+      "all_created_runtime_resources_cleaned": true
+    },
+    "reconnectMs": 2038.516,
+    "readyAfterDisconnectMs": 2505.45392,
+    "http503DuringReconnect": 21,
+    "receiptSha256": "2b3df993af1fb0a791e7fed791fa1e24f41a260672b20d97c93d170857965a97"
+  },
+  "signedReads": {
+    "signedCalls": [
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/account/wallet-balance",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/position/list",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/order/realtime",
+        "http": 200
+      }
+    ],
+    "credentialPreserved": true,
+    "officialUninstall": true
+  },
+  "liveOrderCreateRequests": 0,
+  "strategyReplay": {
+    "engine": "0.4.1",
+    "nautilusTrader": "1.231.0",
+    "comparisons": [
+      {
+        "scenario": "base",
+        "exitCode": 0,
+        "allFieldsMatch": true,
+        "summary": {
+          "dynamic_selector": -0.0089494280271513,
+          "cash": 0.0,
+          "passive_long": 0.017215687933929878
+        },
+        "inputCount": 8,
+        "dateCount": 4,
+        "resultDigest": "6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036",
+        "manifestBytesSha256": "2615d51825cb64f8bfa3442ff4d0d7f0e8124e046dd7c68190703060c5099fe5"
+      },
+      {
+        "scenario": "double_execution_costs",
+        "exitCode": 0,
+        "allFieldsMatch": true,
+        "summary": {
+          "dynamic_selector": -0.0023679675835610496,
+          "cash": 0.0,
+          "passive_long": 0.01670330028950441
+        },
+        "inputCount": 8,
+        "dateCount": 4,
+        "resultDigest": "641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7",
+        "manifestBytesSha256": "d026a22f03faf7c54c75fafc0a2a015f20ba9a145c5d2823180b37dc35b22d2a"
+      }
+    ],
+    "freshMarketData": false,
+    "baseInputsAgainstStressManifestExit": 1
+  },
+  "dependencies": [
+    {
+      "file": "sbom.cdx.json",
+      "components": 237,
+      "sha256": "6ea81fedcc7ed0ef416f92522a69b8522b0432b9a8a20d402f7dc5b529bc3740"
+    },
+    {
+      "file": "sbom.python.cdx.json",
+      "components": 252,
+      "sha256": "499333bd987733173833fe46a8cc54f3a7473dc99295fba330d8e6fa6421c03c"
+    }
+  ],
+  "expandedArtifactLeakFindings": 0,
+  "userDesktopUpdated": false,
+  "formalRelease": false
+}

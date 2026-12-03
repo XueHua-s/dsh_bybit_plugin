@@ -1,5 +1,7 @@
 # Testnet reconciliation worker
 
+Local credential storage and explicit legacy-record protection: [encrypted storage and recovery](credential-storage.md).
+
 The worker reconciles a single trusted Bybit Testnet USDT-linear account in
 an independent process. It has no HTTP listener. Its lifecycle is independent
 of Harness and dashboard requests. The worker starts with account protection

@@ -10,6 +10,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BybitOAuth, BybitTestnetOAuth } from '../dist/lib/bybit-oauth.js'
 import { resolveSettings, selectCredentialPair } from '../dist/lib/host-config.js'
+import { readSecretObject } from '../dist/lib/credential-vault.js'
+import { vaultFixture } from './vault-fixture.ts'
+
+const vault = vaultFixture()
+const priorVault = process.env.BYBIT_QUANT_VAULT_KEY_FILE
+process.env.BYBIT_QUANT_VAULT_KEY_FILE = vault.keyFile
 
 const originalFetch = globalThis.fetch
 const temporaryDirectories: string[] = []
@@ -50,7 +56,10 @@ try {
     }
     const { authorizeUrl, port } = await oauth.start()
     const authorize = new URL(authorizeUrl)
-    const init = JSON.parse(readFileSync(oauth.initFile, 'utf8')) as { state: string; verifier: string }
+    const init = readSecretObject(oauth.initFile, { purpose: 'bybit-oauth-init', environment: oauth.env }) as {
+      state: string
+      verifier: string
+    }
     const challenge = createHash('sha256').update(init.verifier).digest('base64url')
     assert.equal(authorize.origin, 'https://testnet.bybit.com')
     assert.equal(authorize.pathname, '/oauth')
@@ -65,7 +74,10 @@ try {
     await assert.rejects(oauth.exchange(), /OAuth callback validation failed/)
     assert.equal(existsSync(oauth.callbackFile), false)
     assert.equal(await requestCallback(port, `state=${encodeURIComponent(init.state)}&code=callback-fixture`), 200)
-    assert.equal(JSON.parse(readFileSync(oauth.callbackFile, 'utf8')).state, init.state)
+    assert.equal(
+      readSecretObject(oauth.callbackFile, { purpose: 'bybit-oauth-callback', environment: oauth.env })?.state,
+      init.state,
+    )
   })
 
   await check('exchange uses isolated Testnet configuration without a secret', async () => {
@@ -93,7 +105,7 @@ try {
     assert.equal(params.get('code'), 'code-fixture')
     assert.equal(params.get('code_verifier'), 'verifier-fixture')
     assert.equal([...params.keys()].sort().join(','), 'client_id,code,code_verifier')
-    const stored = JSON.parse(readFileSync(oauth.tokenFile, 'utf8')) as Record<string, unknown>
+    const stored = readSecretObject(oauth.tokenFile, { purpose: 'bybit-oauth-token', environment: oauth.env })!
     assert.equal(stored.env, 'testnet')
     assert.equal(stored.access_token, 'access-fixture')
     assert.equal(existsSync(oauth.callbackFile), false)
@@ -152,7 +164,7 @@ try {
     }
     const { authorizeUrl, port } = await oauth.start()
     assert.equal(new URL(authorizeUrl).origin, 'https://www.bybit.com')
-    const init = JSON.parse(readFileSync(oauth.initFile, 'utf8')) as {
+    const init = readSecretObject(oauth.initFile, { purpose: 'bybit-oauth-init', environment: oauth.env }) as {
       state: string
       verifier: string
       redirectUri: string
@@ -180,10 +192,13 @@ try {
     await oauth.exchange()
     assert.equal(calledUrl, 'https://api2.bybit.com/oauth/v1/public/access_token')
     assert.match(oauth.tokenFile, /\/live\/oauth-token\.json$/u)
-    const stored = JSON.parse(readFileSync(oauth.tokenFile, 'utf8')) as Record<string, unknown>
+    const stored = readSecretObject(oauth.tokenFile, { purpose: 'bybit-oauth-token', environment: oauth.env })!
     assert.equal(stored.env, 'live')
     await oauth.selectAccount('123456')
-    const credentials = JSON.parse(readFileSync(oauth.credentialsFile, 'utf8')) as Record<string, unknown>
+    const credentials = readSecretObject(oauth.credentialsFile, {
+      purpose: 'bybit-credentials',
+      environment: oauth.env,
+    })!
     assert.equal(credentials.env, 'live')
     assert.deepEqual(readFileSync(testnetTokenFile), testnetTokenBefore)
     assert.deepEqual(readFileSync(testnetCredentialsFile), testnetCredentialsBefore)
@@ -336,6 +351,9 @@ try {
 
   console.log(`OAuth mock tests: ${passed} passed; no external fetch was performed`)
 } finally {
+  if (priorVault === undefined) delete process.env.BYBIT_QUANT_VAULT_KEY_FILE
+  else process.env.BYBIT_QUANT_VAULT_KEY_FILE = priorVault
+  vault.close()
   globalThis.fetch = originalFetch
   for (const directory of temporaryDirectories) rmSync(directory, { recursive: true, force: true })
 }

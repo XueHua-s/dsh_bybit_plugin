@@ -1,8 +1,10 @@
 # Bybit AI Quant
 
-**Bundle 1.6.0** connects the Demo dashboard to its own account owner. Open **Bybit → Risk management** to see the selected account’s reconciled exposure and risk events. Choose **Internal paper** to inspect the simulated ledger. The Demo trading panel shows recent fills and lets you query order or execution history. A Demo emergency stop needs a separate control connection and one-time DSH approval. Its status shows how many managed orders still await cancellation. [Installed Bundle guide](apps/dsh-plugin/README.md) · [Demo connections and controls](docs/runbooks/demo-reconciliation-owner.md)
+**Bundle 1.7.0.** Open **Bybit → Settings → Connect with Bybit OAuth** and select your subaccount. The desktop connection uses DSH's credential manager. For standalone use, the terminal commands and native owner encrypt new credentials with AES-256-GCM. macOS stores the master key in Keychain. On a headless host, the operator supplies a separate protected key file. Existing files remain readable and can be encrypted with the appropriate `protect` command. [Credential protection, backup and rollback](docs/runbooks/credential-storage.md) · [Bundle and interface acceptance](sdd/reports/ACCEPTANCE_1_7_0_2026-12-03.md)
 
-The six bilingual skills cover research, backtesting, portfolio risk, market analysis, repository review and operations. In **Bybit → AI Research Team**, open a job to inspect its frozen proposal, independent counterargument and dated price check. Engine 0.3.0 evaluates strategy admission from native out-of-sample fills, cash and passive benchmarks, and a sealed prospective paper record. Back up an existing engine database and migrate it to revision 0031 before starting its owner. [Strategy approval](docs/runbooks/strategy-research-approval.md#record-and-approve) · [Database backup and recovery](sdd/reports/ADR_MIGRATION_BACKUP.md)
+The Demo dashboard connects to its own account owner. Open **Bybit → Risk management** to see the selected account’s reconciled exposure and risk events. Choose **Internal paper** to inspect the simulated ledger. The Demo trading panel shows recent fills and lets you query order or execution history. A Demo emergency stop needs a separate control connection and one-time DSH approval. Its status shows how many managed orders still await cancellation. [Installed Bundle guide](apps/dsh-plugin/README.md) · [Demo connections and controls](docs/runbooks/demo-reconciliation-owner.md)
+
+The six bilingual skills cover research, backtesting, portfolio risk, market analysis, repository review and operations. You can select a skill by its registered name in DSH. In the last fixed-model test, automatic selection reached the intended skill on the first attempt in 4 of 12 previously used business prompts. In **Bybit → AI Research Team**, open a job to inspect its frozen proposal, independent counterargument and dated price check. Engine 0.4.1 evaluates strategy admission from native out-of-sample fills, cash and passive benchmarks, and a sealed prospective paper record. Back up an existing engine database and migrate it to revision 0031 before starting its owner. [Strategy approval](docs/runbooks/strategy-research-approval.md#record-and-approve) · [Database backup and recovery](sdd/reports/ADR_MIGRATION_BACKUP.md) · [Skill-routing test](sdd/reports/evidence/skill-routing-1.7.0-2026-12-03.json)
 
 The retrospective selector study covers BTCUSDT and ETHUSDT over four non-overlapping dates. With the declared base costs, the equally weighted selector portfolio averaged −0.89% per period. Cash returned 0% and the comparable passive long averaged +1.72%. This sample supports research and paper use. To reproduce it, use `quant-engine-research selector-study-freeze` and `selector-study-replay` with the archived inputs. [Original strategy audit](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [Study design](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
@@ -382,7 +384,16 @@ forecast outcomes. [Run a frozen model on paper](docs/runbooks/strategy-research
 
 `uv run --project python --locked pytest python/packages/quant-execution/tests -q` runs NautilusTrader 1.231.0 `BacktestEngine` fixtures, including market fills, resting cancellation and partial fill then cancellation. The offline simulation API uses the explicit `backtest` environment. The continuous native paper service and the operator-authorized Testnet worker each have separate entry points.
 
-Use the locked root `uv` workspace for native tests. It overrides NautilusTrader 1.231.0's fsspec 2026.2.0 dependency with patched fsspec 2026.6.0. The locked environment passes compatibility tests and dependency scanning. Standalone pip resolution rejects the upstream metadata mismatch.
+Use the locked `uv` workspace for native tests. NautilusTrader 1.231.0 pins fsspec 2026.2.0, which has a published vulnerability. The workspace resolves the patched 2026.6.0 dependency. Plain pip rejects the two version requirements. [Upstream metadata](https://pypi.org/pypi/nautilus_trader/1.231.0/json) · [Security advisory](https://osv.dev/vulnerability/PYSEC-2026-4217)
+
+To use the six built wheels, run these commands at the matching Git revision with the wheel files in `./wheels/`. The first command that calls uv installs the locked third-party dependencies in a dedicated environment. The next installs the six release packages into it.
+
+```sh
+native_env="$PWD/.venv/bybit-native"
+UV_PROJECT_ENVIRONMENT="$native_env" uv sync --project python --locked --no-dev --no-install-workspace
+uv pip install --python "$native_env/bin/python" --no-deps ./wheels/*.whl
+"$native_env/bin/quant-engine-research" --help
+```
 
 The current acceptance audit records the local workspace checks, official Profile tests and hosted baseline separately. [Current acceptance audit](sdd/reviews/FINAL_ACCEPTANCE_AUDIT.md) · [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 

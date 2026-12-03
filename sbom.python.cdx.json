@@ -1199,11 +1199,11 @@
       "version": "0.1.1"
     },
     {
-      "bom-ref": "bybit-quant-engine==0.3.0",
+      "bom-ref": "bybit-quant-engine==0.4.1",
       "description": "Long-running lifecycle and health boundary for Bybit AI Quant",
       "name": "bybit-quant-engine",
       "type": "library",
-      "version": "0.3.0"
+      "version": "0.4.1"
     },
     {
       "bom-ref": "bybit-quant-execution==0.1.0",
@@ -8771,6 +8771,7 @@
         "bybit-quant-portfolio==0.1.0",
         "bybit-quant-risk==0.1.0",
         "bybit-quant-strategies==0.1.0",
+        "cryptography==50.0.2",
         "duckdb==2.0.1",
         "fastapi==0.163.1",
         "opentelemetry-api==1.45.2",
@@ -8783,7 +8784,7 @@
         "uvicorn==0.54.0",
         "websockets==15.0.1"
       ],
-      "ref": "bybit-quant-engine==0.3.0"
+      "ref": "bybit-quant-engine==0.4.1"
     },
     {
       "dependsOn": [

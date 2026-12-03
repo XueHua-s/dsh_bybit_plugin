@@ -249,6 +249,7 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
           credentialStore.resolve(settings.apiKeyEnv),
           credentialStore.resolve(settings.apiSecretEnv),
         ])
+        if (!key && !secret && settings.fallbackCredentialError) throw new Error(settings.fallbackCredentialError)
         const selected = selectCredentialPair(key?.value, secret?.value, {
           apiKey: settings.fallbackApiKey,
           apiSecret: settings.fallbackApiSecret,
@@ -257,6 +258,7 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
         settings.credentialsSource = selected.source
         return { apiKey: selected.apiKey, apiSecret: selected.apiSecret }
       }
+      if (settings.fallbackCredentialError) throw new Error(settings.fallbackCredentialError)
       return { apiKey: settings.fallbackApiKey, apiSecret: settings.fallbackApiSecret }
     },
   })

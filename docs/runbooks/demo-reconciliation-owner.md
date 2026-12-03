@@ -1,5 +1,7 @@
 # Bybit Demo reconciliation owner
 
+Local credential storage and explicit legacy-record protection: [encrypted storage and recovery](credential-storage.md).
+
 `quant-engine-demo` verifies one Bybit Demo Unified Linear account and keeps a protected, durable account view. It matches the signed account UID before opening the session. The worker signs REST reads to `api-demo.bybit.com` and authenticates the private stream at `stream-demo.bybit.com`. Bybit provisions Demo identities and keys separately. [Bybit Demo API documentation](https://bybit-exchange.github.io/docs/v5/demo) · [Key information fields](https://bybit-exchange.github.io/docs/v5/user/apikey-info)
 
 ## Start and verify

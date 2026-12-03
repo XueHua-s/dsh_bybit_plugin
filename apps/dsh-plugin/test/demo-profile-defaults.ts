@@ -10,6 +10,11 @@ import { resolveSettings } from '../dist/lib/host-config.js'
 import { BybitTestnetOAuth } from '../dist/lib/bybit-oauth.js'
 import { createStore, initialState } from '../dist/lib/state.js'
 import type { PluginContext, ToolDefinition } from '../src/host-runtime.ts'
+import { vaultFixture } from './vault-fixture.ts'
+
+const vault = vaultFixture()
+const priorVault = process.env.BYBIT_QUANT_VAULT_KEY_FILE
+process.env.BYBIT_QUANT_VAULT_KEY_FILE = vault.keyFile
 
 const home = mkdtempSync(join(tmpdir(), 'bq-demo-defaults-'))
 const names = [
@@ -310,6 +315,9 @@ try {
   assert.equal(requests, 0)
   console.log(JSON.stringify({ suite: 'demo-profile-defaults', checks, passed: evidence, networkRequests: requests }))
 } finally {
+  if (priorVault === undefined) delete process.env.BYBIT_QUANT_VAULT_KEY_FILE
+  else process.env.BYBIT_QUANT_VAULT_KEY_FILE = priorVault
+  vault.close()
   globalThis.fetch = priorFetch
   for (const [name, value] of previous) {
     if (value === undefined) delete process.env[name]

@@ -31,8 +31,19 @@ try {
   } else if (action === 'create') {
     await oauth.createAccount()
     console.log(`[${label}] AI sub-account created and credentials stored privately; no secret values were printed.`)
+  } else if (action === 'protect') {
+    console.log(
+      `[${label}] ${await oauth.protect()} existing records protected; older programs cannot read this format.`,
+    )
+  } else if (action === 'status') {
+    console.log(JSON.stringify(oauth.status()))
+  } else if (action === 'clear') {
+    await oauth.clear()
+    console.log(`[${label}] Standalone OAuth records cleared.`)
   } else {
-    throw new Error('usage: pnpm oauth -- [--env=testnet|live] start|exchange|accounts|select <sub_member_id>|create')
+    throw new Error(
+      'usage: pnpm oauth -- [--env=testnet|live] start|exchange|accounts|select <sub_member_id>|create|protect|status|clear',
+    )
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : `${label} OAuth operation failed`)

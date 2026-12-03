@@ -13,6 +13,7 @@ export type Settings = {
   fallbackApiKey: string
   fallbackApiSecret: string
   fallbackCredentialSource: string
+  fallbackCredentialError?: string
   credentialsFile: string
   credentialsSource: string
   maxOrderNotionalUsd: number
@@ -73,7 +74,7 @@ function resolveSettings(config: Record<string, unknown>): Settings {
   const filePair = fromFile.apiKey !== '' && fromFile.apiSecret !== ''
   const fallbackApiKey = envKey !== '' ? envKey : filePair ? fromFile.apiKey : ''
   const fallbackApiSecret = envSecret !== '' ? envSecret : filePair ? fromFile.apiSecret : ''
-  const fallbackCredentialSource = envKey !== '' ? 'environment' : filePair ? storage.credentialSource : 'none'
+  const fallbackCredentialSource = envKey !== '' ? 'environment' : storage.credentialSource
   return {
     env,
     apiKeyEnv,
@@ -81,6 +82,7 @@ function resolveSettings(config: Record<string, unknown>): Settings {
     fallbackApiKey,
     fallbackApiSecret,
     fallbackCredentialSource,
+    ...(envKey === '' && storage.credentialReadError ? { fallbackCredentialError: storage.credentialReadError } : {}),
     credentialsFile,
     credentialsSource: fallbackCredentialSource,
     maxOrderNotionalUsd: positive(config.maxOrderNotionalUsd, 200),

@@ -1,5 +1,6 @@
 """Credential files and the launcher handoff into the existing native Sandbox owners."""
 
+import base64
 import json
 import os
 import pty
@@ -19,8 +20,18 @@ import test_bybit_operator_order as testnet
 from quant_engine import bybit_operator_launcher as launcher
 from quant_engine import bybit_owner_handoff as handoff
 from quant_engine.bybit_private_frame import parse_profile_credential
+from quant_engine.credential_encryption import seal_document
+from quant_engine.credential_key_store import KEY_FILE_ENV
 from test_bybit_owner_process import _FIXTURE, _database, _drain_until_shutdown, _until
 from test_paper_capability_process import free_port
+
+
+@pytest.fixture(autouse=True)
+def external_vault_mount(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
+    mount = tmp_path_factory.mktemp("isolated-vault-mount") / "master"
+    mount.write_bytes(base64.b64encode(bytes(range(32))))
+    mount.chmod(0o600)
+    monkeypatch.setenv(KEY_FILE_ENV, str(mount))
 
 
 def _credentials(path: Path, environment: str = "testnet") -> list[str]:
@@ -84,7 +95,9 @@ def test_configure_writes_private_record_without_overwriting(
     launcher.main(command)
     original = path.read_bytes()
     assert path.stat().st_mode & 0o777 == 0o600
-    assert json.loads(original)["api_key"] == _FIXTURE["api_key"]
+    assert json.loads(original)["format"] == "bybit-quant-secret-v1"
+    assert _FIXTURE["api_key"].encode() not in original and _FIXTURE["api_secret"].encode() not in original
+    assert launcher._read_credentials(path, "testnet", "fixture-profile").api_key == _FIXTURE["api_key"]
     with pytest.raises(SystemExit, match="2"):
         launcher.main(command)
     assert path.read_bytes() == original
@@ -270,7 +283,7 @@ def test_dsh_link_reuses_managed_oauth_after_host_exit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = Path(__file__).resolve().parents[4]
-    local_env = {"HOME": str(tmp_path), "PATH": os.environ["PATH"]}
+    local_env = {"HOME": str(tmp_path), "PATH": os.environ["PATH"], KEY_FILE_ENV: os.environ[KEY_FILE_ENV]}
     record = tmp_path / ".local/state/bybit-quant/bybit-owners/testnet/testnet-dsh.json"
     master, slave = pty.openpty()
     with subprocess.Popen(
@@ -313,6 +326,8 @@ def test_dsh_link_reuses_managed_oauth_after_host_exit(
     assert not endpoint.parent.exists()
     assert record.stat().st_mode & 0o777 == 0o600
     original = record.read_bytes()
+    assert json.loads(original)["format"] == "bybit-quant-secret-v1"
+    assert _FIXTURE["api_key"].encode() not in original and _FIXTURE["api_secret"].encode() not in original
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(launcher, "UrllibReadTransport", lambda **_: testnet._OrderTransport())
     preflight = ["preflight", "--environment", "testnet", "--profile-ref", "testnet-dsh", "--symbol", "BTCUSDT"]
@@ -366,11 +381,29 @@ launcher.main(sys.argv[1:])
 
 
 @pytest.mark.parametrize(("environment", "source"), [("demo", "owner"), ("testnet", "owner"), ("testnet", "oauth")])
-def test_launch_private_order_in_existing_nautilus_sandbox(tmp_path: Path, environment: str, source: str) -> None:
+@pytest.mark.parametrize("encrypted", [False, True])
+def test_launch_private_order_in_existing_nautilus_sandbox(
+    tmp_path: Path, environment: str, source: str, encrypted: bool
+) -> None:
     is_demo = environment == "demo"
     fixture = Path(demo.__file__ if is_demo else testnet.__file__).resolve()
     path = tmp_path / "credential.json"
     common = _oauth_credentials(path) if source == "oauth" else _credentials(path, environment)
+    if encrypted:
+        from typing import cast
+
+        from quant_engine.credential_encryption import SecretEnvironment
+
+        document = json.loads(path.read_bytes())
+        path.write_bytes(
+            seal_document(
+                document,
+                purpose="bybit-credentials" if source == "oauth" else "native-owner",
+                environment=cast(SecretEnvironment, environment),
+                context="" if source == "oauth" else str(document["profile_ref"]),
+                storage_path=path,
+            )
+        )
     path = _database(tmp_path)
     approval = demo._approval() if is_demo else testnet._approval()
     approval["expires_at_ms"] = time.time_ns() // 1_000_000 + 120_000
@@ -392,6 +425,7 @@ def test_launch_private_order_in_existing_nautilus_sandbox(tmp_path: Path, envir
         ]
         env = {
             "PATH": os.environ["PATH"],
+            KEY_FILE_ENV: os.environ[KEY_FILE_ENV],
             demo._FLAGS_DIRECTORY: str(tmp_path),
             "BYBIT_API_KEY": "ambient-test-value",
             "BYBIT_OAUTH_ACCESS_TOKEN": "ambient-test-value",
