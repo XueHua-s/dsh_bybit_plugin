@@ -132,6 +132,25 @@ function testTranslate(key: string): string {
 
 // Exercise the installed Client's real main slot and registered bilingual dictionaries.
 assertDefined(dictionaries, 'client dictionaries were not registered')
+for (const language of [dictionaries.en, dictionaries.zh]) {
+  const translate = (key: string) => language[key] ?? key
+  for (const [marketSource, label] of [
+    ['bybit_public_mainnet', 'marketSourceMainnet'],
+    ['bybit_public_testnet', 'marketSourceTestnet'],
+    [undefined, 'marketSourceUnknown'],
+    ['https://custom.invalid/?synthetic_private_context=1', 'marketSourceUnknown'],
+  ] as const) {
+    const html = render(
+      { data: { ...snapshot(), env: 'testnet', marketSource }, error: null, at: Date.now() },
+      translate,
+    )
+    assert.ok(html.includes(`${translate('tradingEnvironment')} · ${translate('envTestnet')}`))
+    const row = /<p class="bq-market-source"[^>]*>[\s\S]*?<\/p>/u.exec(html)?.[0]
+    assert.ok(row, 'normal built Client includes a visible source row')
+    assert.ok(row.includes(translate(label)), 'normal built Client displays chart source independently of Profile')
+    assert.doesNotMatch(row, /https?:|custom\.invalid|synthetic_private_context/u)
+  }
+}
 for (const locale of ['en', 'zh'] as const) {
   const dictionary = dictionaries[locale]
   const conditionalHint =

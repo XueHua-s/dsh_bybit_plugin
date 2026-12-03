@@ -4,6 +4,7 @@ export const CSS = `
 .bq-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .bq-title { margin: 0; font-size: 18px; font-weight: 600; }
 .bq-sub { color: var(--dsw-alias-label-tertiary); font-size: 12px; margin: 0 0 16px; }
+.bq-market-source { margin: 8px 0; font-size: 12px; overflow-wrap: anywhere; }
 .bq-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; align-items: center; }
 .bq-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-secondary); white-space: nowrap; }

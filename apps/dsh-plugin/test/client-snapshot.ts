@@ -17,11 +17,19 @@ const view = browserStatusHarness((runtime) => {
 }, '')
 
 try {
-  const quote = (last: number) => ({ ok: true, env: 'testnet', hasKeys: false, ticker: { last }, updatedAt: 1234 })
+  const quote = (last: number) => ({
+    ok: true,
+    env: 'testnet',
+    hasKeys: false,
+    marketSource: 'bybit_public_mainnet',
+    ticker: { last },
+    updatedAt: 1234,
+  })
   assert.equal(frames.at(-1)?.profile, null)
   view.requests[0]!.respond(quote(60_000))
   await view.settle()
   assert.equal(frames.at(-1)?.at, 1234)
+  assert.equal(frames.at(-1)?.data?.marketSource, 'bybit_public_mainnet')
   for (const next of [
     { ...start, symbol: 'ETHUSDT' },
     { ...start, symbol: 'ETHUSDT', category: 'spot' },
@@ -33,6 +41,11 @@ try {
     view.render()
     const frame = frames[firstRender]!
     assert.equal(frame.data, null, 'a new selection hides the previous quote before effects run')
+    assert.equal(
+      Object.hasOwn(frame.data ?? {}, 'marketSource'),
+      false,
+      'the previous market source is not a Profile fallback',
+    )
     assert.equal(frame.at, 0)
     assert.equal(frame.error, null)
     assert.equal(frame.loading, true)
@@ -50,6 +63,7 @@ try {
     current.respond(quote(2100))
     await view.settle()
     assert.equal(frames.at(-1)?.data?.ticker?.last, 2100)
+    assert.equal(frames.at(-1)?.data?.marketSource, 'bybit_public_mainnet')
   }
   select!({ ...start, nonce: 1 })
   view.render()
@@ -57,6 +71,7 @@ try {
   await view.settle()
   assert.equal(frames.at(-1)?.error, 'HTTP 503')
   assert.equal(frames.at(-1)?.data, null)
+  assert.equal(frames.at(-1)?.data?.marketSource, undefined)
   select!({ ...start, nonce: 2 })
   view.render()
   view.requests.at(-1)!.respond(quote(61_000))

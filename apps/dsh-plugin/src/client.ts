@@ -7,6 +7,7 @@ import { strategyCenter } from './client-strategy-center.js'
 import { riskPanel, prepareRiskDraft } from './client-risk.js'
 import { settingsPanel } from './client-settings.js'
 import { marketViewControls } from './client-market-view.js'
+import { marketSourceRow } from './client-market-source.js'
 import { paperPanel } from './client-paper.js'
 import { readinessPanel } from './client-readiness.js'
 type ReactRuntime = typeof import('react')
@@ -60,6 +61,7 @@ window.__ModuleLoader__.load({
     /** Sidebar entry id; also the key of the main panel it opens. */
     const PANEL_ID = 'bybit-quant'
     const MarketViewControls = marketViewControls(React)
+    const MarketSource = marketSourceRow(React)
 
     /** The panel itself. */
     function Panel(props: PanelProps) {
@@ -108,7 +110,7 @@ window.__ModuleLoader__.load({
             h(
               'span',
               { className: `bq-badge ${env === 'live' ? 'bq-badge-warn' : ''}` },
-              env ? t(envLabels[env]) : missing,
+              `${t('tradingEnvironment')} · ${env ? t(envLabels[env]) : missing}`,
             ),
             (env === 'live' || profile?.executionAuthority !== undefined) &&
               h(
@@ -158,6 +160,7 @@ window.__ModuleLoader__.load({
           onIntervalChange: setIntervalValue,
         }),
 
+        h(MarketSource, { data, loading: snapshot.loading, t }),
         ticker !== undefined
           ? h(
               'div',

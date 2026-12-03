@@ -35,6 +35,8 @@ run a simulated USDT book, and validate exchange-order intent as a preview. Sepa
   account owner. Select a UTC date range of up to seven days. Pagination retains the selected range and
   omits duplicated records from later pages. Run a fresh search after the page handle expires.
 
+In a new Testnet Profile, **Trading environment · Testnet** identifies the account environment. **Market data · Bybit public Mainnet** identifies the ordinary chart’s public price feed. The source row marks cached snapshots and refreshes. A missing quote or unidentified source displays **Source unknown**.
+
 - **Market data** — ticker, candles, order book, funding history, and instrument rules for
   USDT perpetuals (`linear`) and spot. The ordinary chart, bybit_market, backtest and local paper/AI tools use public Mainnet prices even in a Testnet or Demo Profile. The instruments/watchlist panel and research-team evidence use public Testnet data in Testnet. That panel uses public Mainnet data in Demo/Live. These are separate from signed account observations.
 - **Backtests** — `ma_cross`, `rsi_reversion`, and `breakout`, single asset, long-only, full

@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.7.7 · Python engine 0.4.1
+Bundle 1.7.8 · Python engine 0.4.1
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -58,6 +58,10 @@ The six installed skills have English and Chinese descriptions. Ask for market a
 For a direct repository check, open **Bybit → AI Research Team → Repository source evidence** in a Testnet configuration with AI enabled. Paste a reviewed repository name/root URL or an exact GitHub blob/raw file URL, optionally fill the reviewed revision and exact path, then click **Check source**. This reads the fixed sources directly without asking a model to choose tool arguments. A root URL uses the labeled dated default core file; use `README.md` to check project purpose. File URLs retain their ref/path, and conflicting selectors are rejected.
 
 Inspect source, the additional implementation entry (when supplied), every license/notice and each version proof separately. Cards show complete expected/observed SHA256 values, check time, byte counts, and plain-text excerpt/truncation state. A selected target is not proof that any file matched; missing or mismatched files stay explicit. Reviewed-file choices fill the form but require another explicit click to read. Editing the query clears the old result. This view performs no complete-workflow/legal review and accesses no trading account.
+
+## Identify chart data
+
+In a new Testnet Profile, **Trading environment · Testnet** identifies the account environment. The price and candles come from **Market data · Bybit public Mainnet**. The native Testnet engine reads its own public Testnet feed. Switching the symbol, market or interval clears the previous price and source until the next snapshot arrives. A missing quote, a custom endpoint or an older Host that omits the source shows **Source unknown**.
 
 ## Review a research decision
 

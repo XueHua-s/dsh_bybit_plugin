@@ -1,6 +1,6 @@
 # Bybit AI Quant
 
-**Bundle 1.7.7** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [本次 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.7.8** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [本次 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
@@ -22,9 +22,11 @@ Demo 和 Testnet 操作员可以单独授权固定数量的止损或止盈限价
 
 ## 仪表盘
 
+「交易环境」徽标表示账户 Profile。在新装的 Testnet Profile 中，普通图表默认显示主网公开价格，原生引擎读取测试网行情。图表旁的「行情来源」标明报价出自哪里，并显示缓存和刷新状态。无法取得报价、使用自定义端点或旧版 Host 未提供来源时，面板显示「来源未知」。
+
 只有已完成且有终态提案的研究任务才显示「最终研究建议」。独立审查中，或失败、超时、未封存的任务，可保留独立标记的「冻结初稿」，仅供核查，不构成最终决策或交易授权。缺少终态提案时没有最终建议。历史已完成报告保留原有效期，到期显示「已过期」。
 
-在 Bybit 仪表盘展开「品种与观察列表」，可搜索现货和 USDT 永续并查看交易规则。可跨市场、跨页选择最多 24 个品种。列表保存在配置的 Host 状态文件旁，每个交易环境有自己的列表。Testnet Profile 使用无需签名的 Testnet 公开行情，Demo 和 Live 使用主网公开行情。AI 候选范围由独立的 `quant_watchlist` 工具管理。
+在 Bybit 仪表盘展开「品种与观察列表」，可搜索现货和 USDT 永续并查看交易规则。可跨市场、跨页选择最多 24 个品种。列表保存在配置的 Host 状态文件旁，每个交易环境有自己的列表。品种与观察列表面板在 Testnet Profile 中读取测试网公开数据，在 Demo 和 Live 中读取主网公开数据。AI 候选范围由独立的 `quant_watchlist` 工具管理。
 
 在 Testnet Profile 展开「AI 研究团队」，可跟踪最近任务，或输入 `quant_start_research_team` 返回的 ID 查阅历史任务。面板展示各角色进度、任务使用的模型、市场与策略报告、多空观点，以及组合经理的决策理由和建议有效期。
 
@@ -72,7 +74,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.7.7.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.7.8.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
 
 没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
 
@@ -112,9 +114,9 @@ Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTN
 - `quant_signals`、`quant_backtest`、`quant_watchlist`：确定性指标、单资产多头回测和交易所校验后的观察列表。
 - `quant_paper`：旧版本地模拟账本。
 - `quant_brief`、`quant_decide`、`quant_review`：生成候选池和市场简报、应用代码风控、记录模拟 AI 决策并评估结果。
-- `quant_start_research_team` 接收 Testnet 的 `symbol` 和 `category`（`linear` 或 `spot`）。用返回的 `jobId` 调用 `quant_get_research_team`，查看七位分析角色的报告和组合经理的限时提案。团队使用 DSH Profile 当前选定的模型、免签名 Testnet 公共行情及本地引擎的策略证据，仅有研究权限。任务记录保存在 Host 状态文件旁的 `research-team/` 目录。[研究团队设计](sdd/features/DESIGN_DSH_RESEARCH_TEAM.md)
+- `quant_start_research_team` 接收 Testnet 的 `symbol` 和 `category`（`linear` 或 `spot`）。用返回的 `jobId` 调用 `quant_get_research_team`，可查看七位分析师的报告、组合经理的冻结初稿、独立反方审查，以及任务完成后的最终提案。团队使用 DSH Profile 当前选定的模型、免签名 Testnet 公共行情及本地引擎的策略证据，仅有研究权限。任务记录保存在 Host 状态文件旁的 `research-team/` 目录。[研究团队设计](sdd/features/DESIGN_DSH_RESEARCH_TEAM.md)
 - `quant_analyze_sentiment` 综合 Testnet 公共资金费率、持仓量及受支持币种的 Cointelegraph 近期标题和 Hacker News 评论。结果标注来源覆盖情况，并将外部摘录标记为不可信证据。研究团队中只有受限的情绪分析角色会收到原始摘录。[情绪证据设计](sdd/features/DESIGN_DSH_SENTIMENT_EVIDENCE.md)
-- `quant_get_research_reference` 接收 `tradingagents`、`rd_agent` 或 `qlib`，核对固定提交中的源文件并返回来源、核对状态和审计笔记。团队中的受限策略研究角色使用这些笔记构造可检验的假设。[仓库审计](docs/research/github-repository-audit.md)
+- `quant_get_research_reference` 可读取已收录的 GitHub 仓库、版本和路径，包括 TradingAgents 的技能文件。结果标明选中的提交，分别报告源码及每份已收录许可文件的核验结果。团队中的受限策略研究角色使用这些笔记构造可检验的假设。[仓库审计](docs/research/github-repository-audit.md)
 - `quant_get_engine_status`、`quant_get_market_snapshot`、`quant_get_market_orderbook`、`quant_get_market_liquidations` 和 `quant_get_market_trades` 通过生成的 SDK 读取公开 Testnet 行情。盘口买卖各最多 50 档。逐笔成交返回最近一分钟内最多 60 笔去重后的成交。成交和强平窗口均来自当前已确认的订阅。 [行情服务](docs/runbooks/engine-service.md#http-observation-and-lifecycle)
 - `quant_get_instrument_metadata` 读取已配置品种的 Testnet 现货与 USDT 永续规格，保留精确步长、交易所下单限制和观测时间。刷新失败时，可读取明确标记为过期的上次记录。[品种元数据存储](docs/runbooks/engine-service.md#instrument-metadata-storage)
 - `quant_get_venue_strategy_evidence` 从同一条 Linear Testnet 公开连接读取基差与资金费率、持仓量动量、强平失衡、盘口失衡和成交量分布五种研究信号，并返回采样输入及各行情源的覆盖状态。用 `--venue-dataset ARCHIVE SPEC` 加载录制归档后，可在策略中心运行匹配版本，或用 `quant_compare_strategies` 比较多个版本。[市场事件回放](docs/runbooks/strategy-research-approval.md#replay-recorded-market-events)
@@ -138,7 +140,7 @@ Host 的 `quant_backtest` 用于计入手续费和滑点的单资产多头筛选
 | `bybit_get_positions`    | 按交易对或结算币读取线性合约持仓，默认结算币为 USDT。                                                                                   |
 | `bybit_get_orders`       | 读取现货或线性合约未结订单。线性合约未指定交易对时默认查 USDT，现货可跨交易对查询。                                                     |
 
-公开读取在 Testnet Profile 使用 Testnet 行情，在 Demo 或 Live Profile 使用公开主网行情，响应中的 `dataEnvironment` 标明来源。签名读取由 Host 获取凭证并访问配置的账户环境。仓位和订单用 `nextCursor` 翻页。价格、数量和余额以十进制字符串返回。某些保证金模式缺少账户级可用余额时，响应为 `null`。
+表中工具的公开读取在 Testnet Profile 使用测试网行情，在 Demo 或 Live Profile 使用主网公开行情，响应中的 `dataEnvironment` 标明来源。签名读取由 Host 获取凭证并访问配置的账户环境。仓位和订单用 `nextCursor` 翻页。价格、数量和余额以十进制字符串返回。某些保证金模式缺少账户级可用余额时，响应为 `null`。
 
 Bybit 读取工具遇到交易所限流时返回 `rate_limited`，Host 在冷却期拦截受影响的读取时返回 `cooldown`。两种响应都包含剩余等待时间 `retryAfterMs`。Host 健康接口在 `runtime.bybitReadLimits` 分别统计两种事件。
 

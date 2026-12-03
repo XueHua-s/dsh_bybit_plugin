@@ -1,4 +1,5 @@
 import type { PrepareEmergency } from './client-risk.js'
+import type { PublicMarketSource } from './lib/public-market-source.js'
 
 export type Translate = (key: string) => string
 export type PositionView = {
@@ -41,6 +42,8 @@ export type PanelPayload = {
   env?: 'live' | 'demo' | 'testnet'
   demoObservationConfigured?: boolean
   hasKeys?: boolean
+  marketSource?: PublicMarketSource
+  cached?: boolean
   ticker?: {
     last: number
     change24hPct: number

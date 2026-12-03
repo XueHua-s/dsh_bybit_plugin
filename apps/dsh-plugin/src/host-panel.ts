@@ -18,6 +18,7 @@
  */
 import { intervalLabel, normalizeCategory, normalizeInterval, normalizeSymbol } from './lib/bybit.js'
 import { readManagedBybitAccount } from './lib/bybit-managed-authorization.js'
+import { publicMarketSource } from './lib/public-market-source.js'
 import manifest from '../package.json' with { type: 'json' }
 
 import type { HostRuntime, PluginContext } from './host-runtime.js'
@@ -104,6 +105,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         ])
         const value = {
           ticker,
+          marketSource: publicMarketSource(client.marketBase),
           klines: candles.map((bar) => [bar.t, bar.o, bar.h, bar.l, bar.c, bar.v]),
           updatedAt: Date.now(),
         }
