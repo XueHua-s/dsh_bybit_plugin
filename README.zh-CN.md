@@ -343,6 +343,8 @@ uv pip install --python .venv/bybit-native/bin/python --no-deps ./bybit_quant_*.
 
 可用 `.venv/bybit-native/bin/quant-engine-research --help` 检查命令；安装不会启动引擎或授予交易所权限。可选 PostgreSQL、VectorBT、Qlib 研究扩展仍走前述匹配源码版本的锁定 uv workspace 开发路径；下载的依赖清单只覆盖基础运行时。
 
+重放既有封存选策研究，需匹配记录中的 Python 版本、操作系统、架构和行为依赖。基础清单包含已发布 v4 研究使用的 `six==1.17.0`。其他运行时可另行封存新的研究，并保留原始证据。
+
 ## 历史参数敏感性
 
 研究 CLI 可以按当时观测到的公开 Testnet 目录封存标的、策略和成本，然后用 Nautilus 比较完整收盘窗口。每个入组标的都要提供对齐的行情。 [多标的研究用法](docs/runbooks/strategy-research-approval.md#compare-a-frozen-instrument-cohort)

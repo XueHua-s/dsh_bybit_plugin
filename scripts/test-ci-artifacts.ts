@@ -92,6 +92,27 @@ try {
   )
   const hash = 'a'.repeat(64)
   assert.doesNotThrow(() => validateRuntimeRequirements(`fsspec==2026.6.0 --hash=sha256:${hash}\n`))
+  const runtime = spawnSync(
+    'uv',
+    [
+      'export',
+      '--project',
+      'python',
+      '--offline',
+      '--locked',
+      '--no-dev',
+      '--no-emit-workspace',
+      '--no-header',
+      '--no-annotate',
+      '--format',
+      'requirements.txt',
+    ],
+    { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' },
+  )
+  assert.equal(runtime.status, 0, 'locked base runtime export failed')
+  validateRuntimeRequirements(runtime.stdout)
+  // Frozen selector evidence includes this module even without the optional research extras.
+  assert.match(runtime.stdout.replace(/\\\r?\n[ \t]*/gu, ' '), /^six==1\.17\.0\s+--hash=sha256:[a-f0-9]{64}/mu)
   for (const invalid of [
     'fsspec>=2026.6.0',
     `bybit-quant-data==0.1.1 --hash=sha256:${hash}`,

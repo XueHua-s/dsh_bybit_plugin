@@ -94,3 +94,29 @@ Node SBOM实测237组件、Python SBOM252组件；它们由本次命令实际生
 此次仅运行静态检查和既有工具测试；按协调者要求，没有与最终1.7.6正式build并行重建/pack或写dist。上方本地实施中产物表保留原值，不被新元数据字段回写；正式CI将从最终检出重新生成manifest与SHA。
 
 PR绑定增量最终实际命令：`node scripts/test-ci-artifacts.ts` **0**（真实图10例及原archive/scan/requirements反例）；`node node_modules/typescript/bin/tsc -p scripts/tsconfig.json` **0**；三文件`oxfmt --check` / `oxlint` 均 **0**、无警告；最终430/115/101行。
+
+## 零源码安装的 six 依赖反例与修正
+
+独立验收在真实干净 macOS 安装中调用公开 selector-study v4 的 `selector-study-replay`，CLI 首轮退出 **1**，仅返回 `Strategy research command refused`。协调者逐项核对八份原始行情摘要、六包、平台和行为依赖，唯一差异是基础安装缺少 `runtime:six`，冻结记录为 `1.17.0`。首轮失败保留，没有改封存定义、摘要或经济判据。上方51个pin/716个SHA的安装和导出记录是当时真实结果，继续保留，不回写成修正后的数量。
+
+在原隔离树基线 `f546add157268debd556b0cc52e2bf30bedac489`，只给虚拟 workspace 的基础 dependencies 增加 `six==1.17.0`。`uv lock --project python --offline` **0**，共解析254个package；实际文本diff仅 workspace dependencies/requires-dist各加一行，独立 TOML 逐项比较确认其余253个package及制品元数据无变化。六包、引擎/插件实现和版本、冻结研究、构建规则不变；未重建包、写dist、提交或推送。
+
+正常导出入口重新执行：
+
+```sh
+uv export --project python --offline --locked --no-dev --no-emit-workspace --no-header --no-annotate --format requirements.txt --output-file "$PROOF/native-runtime-requirements.txt"
+```
+
+退出 **0**，现在为 **52个精确pin / 718个SHA256**，62165字节，SHA256 `150e5d0330b89c1d591c61f6db2da5fe0ce1bf17b19341b9d761278775f09b87`。新增six的sdist/wheel哈希分别为 `ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81` / `4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274`，均与原锁一致。既有manifest/SHA/扫描/上传入口自动纳入新导出，不改清单规则，也不将旧产物中的requirements冒称已更新。
+
+`scripts/test-ci-artifacts.ts` 增加真实 `uv export --offline --locked` 回归：现有严格公共pin/hash校验必须通过，基础导出须包含six精确版本及SHA。CI检查基础导出，公开封存研究另用匹配运行时重放。`node scripts/test-ci-artifacts.ts` **0**，原PR父图、归档、secret scan与畸形requirements反例保留；脚本136行。scripts TypeScript检查、此测试oxfmt/oxlint和`git diff --check`均 **0**；新导出实际明文secret scan **0**。英中README仅补源码free安装与封存重放的Python/OS/架构/行为依赖边界。
+
+在全新无源码目录，用本次导出与当轮ci-local的六个实际wheel离线运行三步安装，均 **0**；独立 `python -I` metadata检查 **0**，确认CPython3.12.16、six1.17.0、fsspec2026.6.0、engine0.4.1，安装来源为新site-packages。初次另起的无超时冷native import由审查者主动终止（子进程 **-15**、检查脚本 **1**），保留该结果；改用限时、私有HOME的metadata检查，native import由随后实际CLI回放覆盖，不重复冷初始化。
+
+安装实际使用 `uv venv --offline --python "$MATCHING_PYTHON" "$VENV"`、`uv pip install --offline --python "$VENV/bin/python" --no-deps --require-hashes --only-binary :all: -r "$PROOF/native-runtime-requirements.txt"`，再以 `--offline --no-deps` 安装六wheel；本机实际51个第三方包。匹配运行时为macOS/arm64、CPython3.12.16，产品wheel与ci-local逐件同字节；这项修正没有生成新的正式CI归档。
+
+本作者随后在禁网sandbox、私有HOME下实际执行协调者冻结的公开驱动（驱动未修改）：`python "$REPLAY_DRIVER" "$VENV" f546add157268debd556b0cc52e2bf30bedac489 "$PROOF/public-v4-replay"`。驱动从该commit读取公开八份输入、v4封存及预期结果，分别调用正常 `quant-engine-research selector-study-replay`。整体 **0**；base **0 / 94.06s**、double_execution_costs **0 / 31.42s**，两者所有输出字段与原结果一致。结果artifact SHA分别为 `6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036` / `641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7`。用原成本输入重放双倍成本封存，正常CLI退出 **1**，stdout为空。两场景仍各仅1/4周胜过被动，authority仍none、state仍research_only。没有新行情、账户、服务或交易。
+
+私有证据位于当轮交付目录 `evidence/six-runtime-fix-bndvg4p7/`，含导出/安装/执行收据、原始结果及stderr；公开JSON没有本机路径。驱动已移除临时输入/HOME，结束无遗留研究进程；私有无源码venv保留供独立核对。首轮CLI拒绝与51/716旧清单仍在原证据，不被新绿结果覆盖。
+
+本增量仅改：`python/pyproject.toml`、`python/uv.lock`、`scripts/test-ci-artifacts.ts`、英中README、原Design和本报告。新的正式CI产物须由协调者从最终检出重新生成；本次没有覆盖历史清单或归档。

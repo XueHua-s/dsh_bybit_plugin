@@ -423,6 +423,8 @@ uv pip install --python .venv/bybit-native/bin/python --no-deps ./bybit_quant_*.
 
 Check the installed commands with `.venv/bybit-native/bin/quant-engine-research --help`; installation does not start an engine or grant exchange access. Optional PostgreSQL, VectorBT and Qlib research extensions still use the matching source checkout and locked uv workspace described above. The downloaded requirements cover the base runtime.
 
+Replaying an existing frozen selector study requires the recorded Python version, operating system, architecture and behavior dependencies. The base requirements include the pinned `six==1.17.0` used by the published v4 study. For another runtime, freeze a separate study and retain the original evidence.
+
 The current acceptance audit records the local workspace checks, official Profile tests and hosted baseline separately. [Current acceptance audit](sdd/reviews/FINAL_ACCEPTANCE_AUDIT.md) · [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Risk and durable command foundations

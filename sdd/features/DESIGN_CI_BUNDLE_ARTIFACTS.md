@@ -33,3 +33,9 @@ manifest 记录实际 `git rev-parse HEAD` / tree、构建开始时 dirty 状态
 ## PR merge 双父绑定补证
 
 独立检查指出，仅验证父列表含head仍可能把另一base的merge标为当前PR。读取实际Git父列表，清单记录`checkout_parents`；merge只在恰有两个父且按GitHub标准顺序`[event.base.sha,event.head.sha]`完全一致时接受，直接检出head仍标为head。用既有工具测试内全新独立bare Git对象库（无共享objects/config/index、清除继承GIT_*）生成真实commit-tree图，覆盖head/正确merge，以及错base、倒序、错head、多父、单父、无父和event base/head不匹配反例。仅创建测试对象，不提交源码仓库、不动dist或新增job。
+
+## 基础运行时的封存回放依赖修正
+
+协调者在按 README 从零安装的 macOS 环境实际重放公开 selector-study v4，CLI 首轮拒绝行为依赖不匹配：八份输入摘要、六包、平台和其余版本一致，唯一差异是当前缺少 `runtime:six`，封存值为 `1.17.0`。这是基础导出遗漏，不能改封存记录或经济判据来适配。保留先前51个pin/716个hash的历史结果。
+
+最小修正是在虚拟 uv workspace 的基础依赖显式加入已锁定的 `six==1.17.0`，不改六包、引擎/插件代码、版本或构建输入规则。执行 `uv lock --project python --offline`，要求只增加 workspace 的 dependency/requires-dist 两项，其余锁定发行版及制品hash逐字保持。原导出入口自然包含该模块，并用实际导出、严格现有 requirements 校验与独立安装核实。README 将基础安装可无源码与封存研究的精确平台/Python/行为依赖匹配分别说明，不宣称跨平台重放同一封存结果；可选扩展路径不变。此项保持原模块边界，依赖知识归 workspace，沿用现有导出入口；没有新增脚本或产品特例。

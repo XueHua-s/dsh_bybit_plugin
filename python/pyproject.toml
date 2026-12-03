@@ -3,7 +3,7 @@ name = "bybit-quant-workspace"
 version = "0.1.0"
 description = "uv workspace for the Bybit AI Quant data plane"
 requires-python = ">=3.12,<3.15"
-dependencies = ["bybit-quant-data", "bybit-quant-engine", "bybit-quant-execution", "bybit-quant-portfolio", "bybit-quant-risk", "bybit-quant-strategies"]
+dependencies = ["bybit-quant-data", "bybit-quant-engine", "bybit-quant-execution", "bybit-quant-portfolio", "bybit-quant-risk", "bybit-quant-strategies", "six==1.17.0"]
 
 [project.optional-dependencies]
 postgres = ["bybit-quant-data[postgres]"]

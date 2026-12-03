@@ -429,6 +429,7 @@ dependencies = [
     { name = "bybit-quant-portfolio" },
     { name = "bybit-quant-risk" },
     { name = "bybit-quant-strategies" },
+    { name = "six" },
 ]
 
 [package.optional-dependencies]
@@ -463,6 +464,7 @@ requires-dist = [
     { name = "bybit-quant-risk", editable = "packages/quant-risk" },
     { name = "bybit-quant-strategies", editable = "packages/quant-strategies" },
     { name = "pyqlib", marker = "(python_full_version == '3.12.*' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'qlib') or (python_full_version == '3.12.*' and sys_platform == 'darwin' and extra == 'qlib')", specifier = "==0.9.7" },
+    { name = "six", specifier = "==1.17.0" },
     { name = "vectorbt", marker = "extra == 'vectorbt'", specifier = "==1.2.2" },
 ]
 provides-extras = ["postgres", "vectorbt", "qlib"]
