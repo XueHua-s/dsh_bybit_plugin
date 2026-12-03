@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { withDirectReferenceFiles } from './research-reference-fixture-scope.ts'
+import { checkRepositoryReferences } from './repository-reference.ts'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -90,6 +92,7 @@ function activeMetric(batch: string, name: string, attribute: string, value: str
 
 const host = mount({ telemetryPort: collectorAddress.port })
 try {
+  await checkRepositoryReferences()
   assert.equal((await host.call(startTool, { ...request, illicit: true })).code, 'invalid_research_arguments')
   assert.equal(
     (await host.call(SUBMIT_RESEARCH_TOOL, { ticket: randomUUID(), report: longProposal })).code,
@@ -161,7 +164,15 @@ try {
   assert.ok(!saved.includes('unneeded'))
   assert.ok(saved.includes('digest_mismatch'))
   assert.ok(!saved.includes(sourceInstruction))
-  const lookup = await host.call('quant_get_research_reference', { id: 'qlib' })
+  assert.equal(
+    networkRequests.some((value) => value.endsWith('/LICENSE')),
+    false,
+  )
+  const lookup = await withDirectReferenceFiles(
+    ['/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/LICENSE'],
+    () => host.call('quant_get_research_reference', { id: 'qlib' }),
+  )
+  assert.equal(networkRequests.filter((value) => value.endsWith('/LICENSE')).length, 1)
   assert.equal(lookup.purpose, 'research_only')
   assert.equal(record(lookup.reference).verification, 'digest_mismatch')
   const beforeRejectedLookup = networkRequests.length

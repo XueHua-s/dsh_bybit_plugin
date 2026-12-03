@@ -11,12 +11,14 @@ import {
   sentimentToolOutput,
   type SentimentEvidence,
 } from './lib/sentiment-evidence.js'
+import { readResearchReference, RESEARCH_REFERENCE_IDS } from './lib/repository-evidence.js'
 import {
-  isResearchReferenceId,
-  readResearchReference,
-  RESEARCH_REFERENCE_IDS,
-  RESEARCH_REFERENCE_OUTPUT,
-} from './lib/repository-evidence.js'
+  readRepositoryReference,
+  REFERENCE_DESCRIPTION,
+  REFERENCE_INPUT,
+  REFERENCE_OUTPUT,
+} from './lib/repository-reference.js'
+import { createRepositoryTargetGuard } from './lib/repository-reference-target.js'
 import {
   RESEARCH_ID,
   RESEARCH_ABSTENTION_PARAMETERS,
@@ -175,6 +177,7 @@ export async function publicResearchSnapshot(
 
 export function registerResearchTeamTools(runtime: HostRuntime): void {
   const { ctx, tool, settings, researchTeam } = runtime
+  const referenceTargets = createRepositoryTargetGuard(ctx)
   ctx.tools.register(
     tool({
       name: 'quant_start_research_team',
@@ -243,25 +246,14 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
   ctx.tools.register(
     tool({
       name: 'quant_get_research_reference',
-      description: 'Verify one pinned upstream source file and read its local audit note for strategy research.',
-      parameters: {
-        type: 'object',
-        required: ['id'],
-        additionalProperties: false,
-        properties: { id: { type: 'string', enum: RESEARCH_REFERENCE_IDS } },
-      },
-      outputSchema: RESEARCH_REFERENCE_OUTPUT,
+      description: REFERENCE_DESCRIPTION,
+      parameters: REFERENCE_INPUT,
+      outputSchema: REFERENCE_OUTPUT,
       async run(args, execution) {
         if (settings.env !== 'testnet' || !settings.aiEnabled || execution.signal?.aborted) return unavailable
-        try {
-          exactKeys(args, ['id'])
-        } catch {
-          return { ok: false, code: 'invalid_research_reference' }
-        }
-        if (!isResearchReferenceId(args.id)) return { ok: false, code: 'invalid_research_reference' }
-        const reference = await readResearchReference(args.id, execution.signal)
+        const result = await readRepositoryReference(args, execution.signal, referenceTargets.forAgent(execution.agent))
         if (execution.signal?.aborted) return unavailable
-        return { ok: true, purpose: 'research_only', reference }
+        return result
       },
     }),
   )

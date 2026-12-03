@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "kind": "independent_result_and_privacy_verification",
+  "all_15_call_result_rechecks_match_frozen_reader": true,
+  "first_routes_and_exact_reads_independently_recounted": 7,
+  "public_json_sha256": {
+    "skill-routing-1.7.4b-2026-12-03.json": "7e207996fd11af66895627e187b78af6f5bc9d466231a53c611d88e5b0b976e9",
+    "execution-cleanup-1.7.4b-2026-12-03.json": "93720a3d1c3512ac63aa3e64774f160ea97eb57c539f47245fc978bc3ef62a26"
+  },
+  "checksum_implementation": "system shasum SHA256 cross-checked with Python hashlib",
+  "raw_session_set_sha256": "d8930806b8f5071cf8fb757fd9d57e808fd20bc69365ea4384c90597c9e15359",
+  "no_local_paths_machine_or_session_identifiers_in_public_json": true,
+  "initial_inference_exit_code": 0,
+  "extra_inference_runs": 0
+}

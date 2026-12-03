@@ -72,6 +72,20 @@ export type RepositoryEvidence = Omit<Reference, 'observation'> & {
   observation: UntrustedText
 }
 
+/** Metadata-only legacy view. Direct reads reuse the selected artifact proof instead of fetching twice. */
+export function researchReferenceMetadata(
+  id: ResearchReferenceId,
+): Omit<RepositoryEvidence, 'checkedAt' | 'verification'> {
+  const { observation, reviewedOn = '2026-11-23', ...ref } = references[id]
+  return {
+    id,
+    ...ref,
+    reviewedOn,
+    sourceUrl: `https://github.com/${ref.repository}/blob/${ref.commit}/${ref.sourcePath}`,
+    observation: evidenceEnvelope(observation, 'github'),
+  }
+}
+
 /** Verify an immutable reviewed file. Only the hash and local audit note leave this module. */
 export async function readResearchReference(
   id: ResearchReferenceId,
@@ -112,30 +126,32 @@ const string = { type: 'string' }
 const truth = (value: boolean) => ({ type: 'boolean', const: value })
 const label = (value: string) => ({ type: 'string', const: value })
 
+export const REPOSITORY_EVIDENCE_SCHEMA = fields({
+  id: { type: 'string', enum: RESEARCH_REFERENCE_IDS },
+  repository: string,
+  defaultBranch: string,
+  commit: string,
+  license: string,
+  sourcePath: string,
+  sourceUrl: string,
+  sourceSha256: string,
+  reviewedOn: string,
+  checkedAt: { type: 'integer' },
+  verification: { type: 'string', enum: VERIFICATIONS },
+  observation: fields({
+    kind: label('untrusted-evidence'),
+    source: label('github'),
+    trusted: truth(false),
+    text: string,
+  }),
+})
+
 export const RESEARCH_REFERENCE_OUTPUT = {
   oneOf: [
     fields({
       ok: truth(true),
       purpose: label('research_only'),
-      reference: fields({
-        id: { type: 'string', enum: RESEARCH_REFERENCE_IDS },
-        repository: string,
-        defaultBranch: string,
-        commit: string,
-        license: string,
-        sourcePath: string,
-        sourceUrl: string,
-        sourceSha256: string,
-        reviewedOn: string,
-        checkedAt: { type: 'integer' },
-        verification: { type: 'string', enum: VERIFICATIONS },
-        observation: fields({
-          kind: label('untrusted-evidence'),
-          source: label('github'),
-          trusted: truth(false),
-          text: string,
-        }),
-      }),
+      reference: REPOSITORY_EVIDENCE_SCHEMA,
     }),
     fields({
       ok: truth(false),

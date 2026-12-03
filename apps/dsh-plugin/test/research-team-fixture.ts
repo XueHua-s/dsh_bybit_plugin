@@ -1,3 +1,4 @@
+import { isDirectReferenceFixturePath } from './research-reference-fixture-scope.ts'
 import { submitFixtureChallenge } from './research-challenge-fixture.ts'
 import { SUBMIT_CHALLENGE_TOOL } from '../dist/lib/research-thesis-challenge.js'
 import assert from 'node:assert/strict'
@@ -329,10 +330,11 @@ globalThis.fetch = async (input, init) => {
       assert.equal(http.redirect, 'error')
       assert.equal(http.credentials, 'omit')
       assert.equal(url.search, '')
-      assert.match(
-        url.pathname,
-        /^\/(?:(?:TauricResearch\/TradingAgents|microsoft\/(?:RD-Agent|qlib))\/[a-f0-9]{40}\/[^.]+\.py|TauricResearch\/TradingAgents\/[a-f0-9]{40}\/specs\/skills\/thesis-review\/SKILL\.md)$/u,
-      )
+      if (!isDirectReferenceFixturePath(url.pathname))
+        assert.match(
+          url.pathname,
+          /^\/(?:(?:TauricResearch\/TradingAgents|microsoft\/(?:RD-Agent|qlib))\/[a-f0-9]{40}\/[^.]+\.py|TauricResearch\/TradingAgents\/[a-f0-9]{40}\/specs\/skills\/thesis-review\/SKILL\.md)$/u,
+        )
       if (url.pathname.startsWith('/microsoft/RD-Agent/')) return new Response('retry later', { status: 429 })
       return new Response(sourceInstruction, { headers: { 'content-type': 'text/plain' } })
     }

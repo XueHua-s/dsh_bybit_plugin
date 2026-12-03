@@ -7,11 +7,12 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BybitClient, formatQuantity, normalizeInterval, MARKET_ENDPOINTS } from '../dist/lib/bybit.js'
+import { BybitClient, BybitError, formatQuantity, normalizeInterval, MARKET_ENDPOINTS } from '../dist/lib/bybit.js'
 import { evaluateStrategy, rsi, runBacktest, sma } from '../dist/lib/strategies.js'
 import { createStore } from '../dist/lib/state.js'
 import { paperBuy, paperSell, paperStatus } from '../dist/lib/paper.js'
 import type { StrategyName } from '../src/lib/strategies.js'
+import { InvalidBybitReadResponse } from '../dist/lib/bybit-read-wire.js'
 
 let passed = 0
 const check = (label: string, fn: () => void): void => {
@@ -136,38 +137,150 @@ check('paper book buy, sell, reset', () => {
 
 console.log(`\n${passed} checks passed\n`)
 
-// Local runs may skip unavailable public requests; CI explicitly requires current network evidence.
+// An optional run may skip an observed access failure, never a successful-but-invalid response.
 const required = process.env.BYBIT_QUANT_REQUIRE_PUBLIC_TESTNET === '1'
 const client = new BybitClient({ env: 'testnet', marketEndpoint: MARKET_ENDPOINTS.testnet })
-async function publicObservation() {
+const endpoints = {
+  ticker: '/v5/market/tickers',
+  klines: '/v5/market/kline',
+  instrument: '/v5/market/instruments-info',
+  orderbook: '/v5/market/orderbook',
+  funding: '/v5/market/funding/history',
+} as const
+const temporaryHttp = new Set([403, 408, 429, 502, 503, 504])
+class InvalidPublicData extends Error {}
+const positive = (value: number) => Number.isFinite(value) && value > 0
+const clock = (value: number) => Number.isSafeInteger(value) && value > 0
+
+async function step<T>(operation: keyof typeof endpoints, read: () => Promise<T>, valid: (value: T) => boolean) {
   try {
-    const ticker = await client.ticker({ category: 'linear', symbol: 'BTCUSDT' })
-    const bars = await client.klines({ category: 'linear', symbol: 'BTCUSDT', interval: '60', limit: 50 })
-    const instrument = await client.instrument({ category: 'linear', symbol: 'BTCUSDT' })
-    const book = await client.orderbook({ category: 'linear', symbol: 'BTCUSDT', limit: 3 })
-    const funding = await client.funding({ category: 'linear', symbol: 'BTCUSDT', limit: 2 })
-    return { ticker, bars, instrument, book, funding }
-  } catch {
-    console.log(`public_testnet status=${required ? 'failed' : 'skipped'} category=request_unavailable`)
-    if (required) process.exitCode = 1
-    return undefined
+    const value = await read()
+    if (!valid(value)) throw new InvalidPublicData()
+    console.log(`public_testnet operation=${operation} status=passed`)
+    return true
+  } catch (error: unknown) {
+    const failure = error instanceof BybitError ? error : undefined
+    const http = failure?.status
+    const retCode = failure?.retCode
+    const fixedRead = failure?.endpoint === endpoints[operation]
+    const noResponse = fixedRead && http === undefined && retCode === undefined
+    const accessFailure = fixedRead && http !== undefined && temporaryHttp.has(http) && retCode === undefined
+    const skip = !required && (noResponse || accessFailure)
+    const category = noResponse
+      ? 'no_http_response'
+      : accessFailure
+        ? 'temporary_http_access'
+        : retCode !== undefined
+          ? 'venue_error'
+          : error instanceof InvalidPublicData
+            ? 'invalid_data'
+            : error instanceof InvalidBybitReadResponse || http === 200
+              ? 'invalid_response'
+              : http !== undefined
+                ? 'http_failure'
+                : 'unclassified_error'
+    const numericHttp =
+      Number.isInteger(http) && http !== undefined && http >= 100 && http <= 599 ? ` http=${http}` : ''
+    const numericCode =
+      Number.isSafeInteger(retCode) && retCode !== undefined && Math.abs(retCode) <= 999_999
+        ? ` retCode=${retCode}`
+        : ''
+    console.log(
+      `public_testnet operation=${operation} status=${skip ? 'skipped' : 'failed'} category=${category}${numericHttp}${numericCode}`,
+    )
+    console.log(
+      `public_testnet status=${skip ? 'skipped' : 'failed'} category=${noResponse || accessFailure ? 'request_unavailable' : category}`,
+    )
+    if (!skip) process.exitCode = 1
+    return false
   }
 }
-const observation = await publicObservation()
-if (observation !== undefined) {
-  // Data failures are outside the offline catch: they fail both local and strict runs.
-  const { ticker, bars, instrument, book, funding } = observation
-  assert.ok(ticker.last > 0)
-  assert.equal(bars.length, 50)
-  const oldest = bars[0]
-  const newest = bars.at(-1)
-  assert.ok(oldest !== undefined && newest !== undefined, 'expected non-empty candle response')
-  assert.ok(oldest.t < newest.t, 'bars must be oldest-first')
-  assert.equal(book.bids.length, 3)
-  assert.ok(Array.isArray(funding))
-  console.log('live ticker', ticker.symbol, ticker.last)
-  console.log('live klines', bars.length, new Date(newest.t).toISOString(), newest.c)
-  console.log('instrument', instrument.symbol, instrument.qtyStep, instrument.minNotionalUsd)
-  console.log('live orderbook + funding ok')
+
+async function publicChecks() {
+  if (
+    !(await step(
+      'ticker',
+      () => client.ticker({ category: 'linear', symbol: 'BTCUSDT' }),
+      (ticker) =>
+        ticker.symbol === 'BTCUSDT' &&
+        ticker.category === 'linear' &&
+        positive(ticker.last) &&
+        positive(ticker.high24h) &&
+        positive(ticker.low24h) &&
+        ticker.high24h >= ticker.low24h &&
+        positive(ticker.bid) &&
+        positive(ticker.ask) &&
+        ticker.ask >= ticker.bid &&
+        Number.isFinite(ticker.volume24h) &&
+        ticker.volume24h >= 0 &&
+        clock(ticker.time),
+    ))
+  )
+    return
+  if (
+    !(await step(
+      'klines',
+      () => client.klines({ category: 'linear', symbol: 'BTCUSDT', interval: '60', limit: 50 }),
+      (bars) =>
+        bars.length === 50 &&
+        bars.every(
+          (bar, index) =>
+            clock(bar.t) &&
+            (index === 0 || bars[index - 1]!.t < bar.t) &&
+            [bar.o, bar.h, bar.l, bar.c].every(positive) &&
+            bar.h >= Math.max(bar.o, bar.c) &&
+            bar.l <= Math.min(bar.o, bar.c) &&
+            bar.h >= bar.l &&
+            Number.isFinite(bar.v) &&
+            bar.v >= 0,
+        ),
+    ))
+  )
+    return
+  if (
+    !(await step(
+      'instrument',
+      () => client.instrument({ category: 'linear', symbol: 'BTCUSDT' }),
+      (instrument) =>
+        instrument.symbol === 'BTCUSDT' &&
+        instrument.category === 'linear' &&
+        instrument.baseCoin === 'BTC' &&
+        instrument.quoteCoin === 'USDT' &&
+        positive(Number(instrument.qtyStep)) &&
+        positive(Number(instrument.tickSize)) &&
+        positive(instrument.minOrderQty) &&
+        (instrument.minNotionalUsd === undefined || positive(instrument.minNotionalUsd)),
+    ))
+  )
+    return
+  if (
+    !(await step(
+      'orderbook',
+      () => client.orderbook({ category: 'linear', symbol: 'BTCUSDT', limit: 3 }),
+      (book) =>
+        book.symbol === 'BTCUSDT' &&
+        book.category === 'linear' &&
+        clock(book.time) &&
+        book.bids.length === 3 &&
+        book.asks.length === 3 &&
+        [...book.bids, ...book.asks].every(([price, quantity]) => positive(price) && positive(quantity)) &&
+        book.bids.every(([price], index) => index === 0 || book.bids[index - 1]![0] > price) &&
+        book.asks.every(([price], index) => index === 0 || book.asks[index - 1]![0] < price) &&
+        book.bids[0]![0] < book.asks[0]![0],
+    ))
+  )
+    return
+  if (
+    !(await step(
+      'funding',
+      () => client.funding({ category: 'linear', symbol: 'BTCUSDT', limit: 2 }),
+      (funding) =>
+        funding.length > 0 &&
+        funding.length <= 2 &&
+        funding.every((row) => row.symbol === 'BTCUSDT' && Number.isFinite(row.ratePct) && clock(row.time)),
+    ))
+  )
+    return
   console.log('public_testnet status=passed category=validated_public_responses')
 }
+await publicChecks()

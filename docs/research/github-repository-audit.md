@@ -1,6 +1,45 @@
 # GitHub 参考仓库审计
 
-下方初审保留 2026-11-17 的工程状态，后续章节记录新增的源码复核。 [架构验收记录](../../sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+本报告保留各次审核的历史状态。**当前索引见下表，逐库原许可文件与源码凭据见 [2026-12-03 原文证据](../../sdd/reports/evidence/upstream-reviewed-manifest-2026-12-03.json)**。证据将原始 §6 的 13 项与 freqtrade-strategies 共 14 库逐一覆盖，合并相同提交，不用源码摘要或 GitHub/PyPI 的 SPDX 标签代替许可证原文。[本轮取证与限制](../../sdd/reports/BUILD_REPORT_UPSTREAM_SOURCE_LICENSE_EVIDENCE_2026-12-03.md) · [既有架构验收](../../sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+
+**README 补证 revision**：[完整派生清单 readme-v2](../../sdd/reports/evidence/upstream-reviewed-manifest-2026-12-03-readme-v2.json) 在原 104 份记录之外，新增相同 26 个固定提交的 28 份真实根 README。原清单及摘要保留。全部实际入口为 `README.md`，VectorBT 两个快照另有 `README.zh-CN.md`。这些文件均已匿名精确读取，与同提交 Git blob 一致，大小为 4,588–44,277 字节，均未超过产品 128 KiB 上限。未将不存在的 `.rst` 或大小写别名冒称命中。[补证方法与仓库用途观察](../../sdd/reports/BUILD_REPORT_UPSTREAM_README_EVIDENCE_2026-12-03.md)
+
+README 说明仓库整体用途，核心实现与许可证仍使用各自独立凭据。TradingAgents 的旧 Python 图与 1.0.1 终端研究应用、Qlib 的开发分支与可选 0.9.7 继续按固定提交区分。上游对回测/实盘一致性、性能或收益的介绍没有在本次取证中得到运行验证。
+
+## 当前来源索引 · 2026-12-03
+
+默认分支读取请求开始于 `2026-12-03T07:46:17Z–07:46:28Z`，全部免凭证成功。以下固定提交是检查当时的快照，不表示自动采用新分支。许可证列只描述实际读取的原文件，摘要、字节数、HTTP 状态、检查时间、历史提交及元数据均在机器证据中分别列出。
+
+| 仓库 | 默认分支与固定提交 | 本次原许可文件 | 当前源码观察 / 本项目采用边界 |
+| --- | --- | --- | --- |
+| nautechsystems/nautilus_trader | `develop` · [cf778849f1e0](https://github.com/nautechsystems/nautilus_trader/tree/cf778849f1e0c5ec232f710adfb9570ead211c17) | [LICENSE](https://github.com/nautechsystems/nautilus_trader/blob/cf778849f1e0c5ec232f710adfb9570ead211c17/LICENSE)：LGPL v3 原文 | Rust 执行客户端与私有流。实际锁定运行 **1.231.0**，不是此 2.x 分支。 [核心文件](https://github.com/nautechsystems/nautilus_trader/blob/cf778849f1e0c5ec232f710adfb9570ead211c17/crates/adapters/bybit/src/execution.rs) |
+| bybit-exchange/pybit | `master` · [9253a5cc4dde](https://github.com/bybit-exchange/pybit/tree/9253a5cc4dde67293bd19da99c750edf4f769a1d) | [LICENSE](https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE)：MIT 许可原文 | HTTP 认证/重试和 WebSocket 重订阅。仅协议参考，未加入锁定依赖。 [核心文件](https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/pybit/_http_manager.py) |
+| hummingbot/hummingbot | `master` · [3351adad0a09](https://github.com/hummingbot/hummingbot/tree/3351adad0a09f6a57a202219d3e52fe794672421) | [LICENSE](https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/LICENSE)：Apache 2.0 原文 | 网格状态及 Bybit reduceOnly/positionIdx。借鉴生命周期，不导入执行器。 [核心文件](https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/hummingbot/strategy_v2/executors/grid_executor/grid_executor.py) |
+| TauricResearch/TradingAgents | `main` · [121265d18d46](https://github.com/TauricResearch/TradingAgents/tree/121265d18d467ac717f7af99cb0d669c15d2e73c) | [LICENSE](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE)：Apache 2.0 原文。另核两份字体 OFL 1.1 | 当前是 **1.0.1 TypeScript Skills**。旧 Python 图另有固定来源。仅参考研究编排，不接入其运行时或字体。 [核心文件](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/src/agents/skill-file.ts) |
+| microsoft/RD-Agent | `main` · [484776c211e4](https://github.com/microsoft/RD-Agent/tree/484776c211e4fbbeef03e0ec00d6bbee7362a4f4) | [LICENSE](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/LICENSE)：MIT 许可原文 | 假设、编码、运行、反馈分层。仅方法参考，不执行其代码生成/环境脚本。 [核心文件](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/app/qlib_rd_loop/quant.py) |
+| microsoft/qlib | `main` · [543552324638](https://github.com/microsoft/qlib/tree/54355232463878d2eebb91fe0ee5fa7fa1f5976c) | [LICENSE](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/LICENSE)：MIT 许可原文 | Alpha158 加载器及 LinearModel。可选研究实际固定 **pyqlib 0.9.7**，另保留独立公式实现。 [核心文件](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py) |
+| freqtrade/freqtrade | `develop` · [acd2f96ef87d](https://github.com/freqtrade/freqtrade/tree/acd2f96ef87d3759841b02168487a33fcb1e70ba) | [LICENSE](https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE)：GPL v3 原文 | CLI/交易主循环、FreqAI 数据切分与 LightGBM 接口。仅研究参考，未导入 GPL 交易运行时。 [核心文件](https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py) |
+| freqtrade/freqtrade-strategies | `main` · [f3340ce11f5b](https://github.com/freqtrade/freqtrade-strategies/tree/f3340ce11f5bdf62f598522e64d1f5638eaa13f5) | [LICENSE](https://github.com/freqtrade/freqtrade-strategies/blob/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/LICENSE)：GPL v3 原文 | 多周期策略样例。只读灵感，不复制策略文件。 [核心文件](https://github.com/freqtrade/freqtrade-strategies/blob/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/user_data/strategies/InformativeSample.py) |
+| polakowo/vectorbt | `master` · [16eae937db92](https://github.com/polakowo/vectorbt/tree/16eae937db92ce990db544af5ac9434b1b1f4226) | [LICENSE.md](https://github.com/polakowo/vectorbt/blob/16eae937db92ce990db544af5ac9434b1b1f4226/LICENSE.md)：Apache 2.0 正文 + Commons Clause 条件 | 订单/现金/费用内核。**可选 1.2.2** 初筛已接入，Nautilus 负责原生留出验证。 [核心文件](https://github.com/polakowo/vectorbt/blob/16eae937db92ce990db544af5ac9434b1b1f4226/vectorbt/portfolio/nb.py) |
+| AI4Finance-Foundation/FinRL-Trading | `master` · [4409abe925c9](https://github.com/AI4Finance-Foundation/FinRL-Trading/tree/4409abe925c904e570be78ebfb5e77ac3491dff8) | [LICENSE](https://github.com/AI4Finance-Foundation/FinRL-Trading/blob/4409abe925c904e570be78ebfb5e77ac3491dff8/LICENSE)：Apache 2.0 原文 | 目标权重矩阵。仅接口参考，不采用其运行时或模型权重。 [核心文件](https://github.com/AI4Finance-Foundation/FinRL-Trading/blob/4409abe925c904e570be78ebfb5e77ac3491dff8/src/strategies/execution_engine.py) |
+| AI4Finance-Foundation/FinRL | `master` · [d08e638dc7ca](https://github.com/AI4Finance-Foundation/FinRL/tree/d08e638dc7cafd374a631d48573ad354b37687ad) | [LICENSE](https://github.com/AI4Finance-Foundation/FinRL/blob/d08e638dc7cafd374a631d48573ad354b37687ad/LICENSE)：MIT 许可原文 | 加密环境现金/费用/奖励。仅研究参考，不作为 Bybit 行情或执行。 [核心文件](https://github.com/AI4Finance-Foundation/FinRL/blob/d08e638dc7cafd374a631d48573ad354b37687ad/finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py) |
+| AI4Finance-Foundation/FinRL-Meta | `master` · [fabd0077c1b6](https://github.com/AI4Finance-Foundation/FinRL-Meta/tree/fabd0077c1b6cb07d52d6de04315859705884696) | [LICENSE](https://github.com/AI4Finance-Foundation/FinRL-Meta/blob/fabd0077c1b6cb07d52d6de04315859705884696/LICENSE)：MIT 许可原文 | 环境与费用/奖励边界。Bybit 结算由本项目单独验证。 [核心文件](https://github.com/AI4Finance-Foundation/FinRL-Meta/blob/fabd0077c1b6cb07d52d6de04315859705884696/meta/env_crypto_trading/env_multiple_crypto.py) |
+| AI4Finance-Foundation/FinRL_Crypto | `master` · [495a4286e293](https://github.com/AI4Finance-Foundation/FinRL_Crypto/tree/495a4286e293e55d334680d821b93ac658abff80) | [LICENSE](https://github.com/AI4Finance-Foundation/FinRL_Crypto/blob/495a4286e293e55d334680d821b93ac658abff80/LICENSE)：MIT 许可原文 | Agent 注册与 SAC 更新。无 Binance 密钥、训练器或第三方脚本执行。 [核心文件](https://github.com/AI4Finance-Foundation/FinRL_Crypto/blob/495a4286e293e55d334680d821b93ac658abff80/drl_agents/elegantrl_models.py) |
+| AI4Finance-Foundation/ElegantRL | `master` · [24228304867b](https://github.com/AI4Finance-Foundation/ElegantRL/tree/24228304867bdc80165de435a598ef90b1893598) | [LICENSE](https://github.com/AI4Finance-Foundation/ElegantRL/blob/24228304867bdc80165de435a598ef90b1893598/LICENSE)：Apache 2.0 原文。rlsolver 另为 MIT | DQN/DoubleDQN 与本地独立表格算法对照。不导入其训练运行时。 [核心文件](https://github.com/AI4Finance-Foundation/ElegantRL/blob/24228304867bdc80165de435a598ef90b1893598/elegantrl/agents/AgentDQN.py) |
+
+### 版本与许可边界
+
+- Nautilus **v1.231.0** 的 peeled tag 是 `27a8e54e7ac3c57d6cbf8891f0283dfbaee97317`。根 LICENSE 为 LGPL v3 原文，版本内 pyproject 和 PyPI 元数据另声明 `LGPL-3.0-or-later`。旧 2.x 研究针 `ee28bfe123738d379166b123f1e142e8697c4bfb` 与本次 develop `cf778849f1e0c5ec232f710adfb9570ead211c17` 另列。当前 2.x 的 Python 元数据声明 `LGPL-3.0-only` 和 Python >=3.13。根许可正文相同不能替代版本声明，也不表明本项目已迁移运行时。[实际依赖](../../python/packages/quant-execution/pyproject.toml)
+- Qlib **v0.9.7** 固定 `da920b7f954f48ab1bb64117c976710de198373e`。当前可选适配器调用原版 Alpha158DL，选择五种算子的一组表达式，再用 LinearModel 的 ridge 分支拟合。它与早期依赖为空的五公式重写包分开，不能把当时“未导入 Qlib”当作当前结论。[当前适配器](../../python/apps/quant-engine/src/quant_engine/research_qlib_backend.py)
+- VectorBT **v1.2.2** 固定 `16eae937db92ce990db544af5ac9434b1b1f4226`。原 LICENSE.md 实际含 Commons Clause 条件和 Apache 2.0 正文，不能简化成没有附加条件的 Apache。可选研究扩展在锁文件中，不是默认 Bundle 或引擎 wheel 的运行依赖。此处记录采用范围，不对具体用途是否获许可作结论。[当前可选依赖](../../python/pyproject.toml) · [初筛适配器](../../python/apps/quant-engine/src/quant_engine/research_vectorbt.py)
+- TradingAgents 旧图 `9fa1196fffbcfd9de5146d2dd2869df84ab99838` 与 **1.0.1** 的 `121265d18d467ac717f7af99cb0d669c15d2e73c` 分开记录。两版本根 LICENSE 均实际读取。1.0.1 的 `licenses/` 还包含两份字体 OFL 1.1 文件，未由根 Apache 声明覆盖成同一种许可。[既有固定来源](../../apps/dsh-plugin/src/lib/repository-evidence.ts)
+- ElegantRL 根 LICENSE 的 Apache 原文与 `rlsolver/LICENSE` 的 MIT 原文分开。初表把两条路径并列为 Apache 的表述在本轮更正，不扩大到其他子树。
+
+26 个完整根树均没有根 NOTICE 命名项。此为根目录范围的缺失证据，不是全仓、发行 wheel、子模块或依赖闭包没有 NOTICE 的证明。另查 TradingAgents 1.0.1 的 `licenses/` 和 ElegantRL 的 `rlsolver/LICENSE`。现有四个 Host 核心源码摘要都重新匹配，但这些结果只证明源码身份，不证明许可、分发合规或交易资格。未执行上游代码、安装器、训练、测试或交易，也未展开所有发布 wheel。原始许可及源文件正文未收入本项目证据。
+
+## 2026-11-17 初审记录（历史）
+
+以下表格和其后各带日期分节描述当时的审核。后来的采用状态以上述索引、当前锁文件和对应分节为准。
 
 - 审计日期：2026-11-17（Asia/Shanghai）。
 - 来源：SDD `DESIGN_BYBIT_AI_QUANT.md` File Manifest 与此前项目 brief 中的参考清单。
@@ -24,14 +63,14 @@
 | [AI4Finance-Foundation/FinRL](https://github.com/AI4Finance-Foundation/FinRL) | `7e98df461cbc7772f16a545a2f13b521e5d0b8f4` | MIT（`LICENSE`） | 旧版教育/研究 DRL 框架；CCXT、Ray、Gymnasium、SB3、市场日历。README 指向 FinRL-X。 | 依赖较重、历史 Python 兼容范围宽；未做训练/数据供应链审计。 | **仅研究参考**；不引入，保持策略/风控与 DSH 隔离。 |
 | [AI4Finance-Foundation/FinRL-Meta](https://github.com/AI4Finance-Foundation/FinRL-Meta) | `286fef6c828a02a2ccf807c05b292d8cb28f8e95` | MIT（`LICENSE`） | 市场环境/基准层；requirements 含 CCXT、Gym、NumPy/Pandas、市场日历。 | 数据源和环境脚本需逐个验证，不能把 benchmark 当生产行情。 | **借鉴环境测试矩阵**；不引入环境代码。 |
 | [AI4Finance-Foundation/FinRL_Crypto](https://github.com/AI4Finance-Foundation/FinRL_Crypto) | `495a4286e293e55d334680d821b93ac658abff80` | MIT（`LICENSE`） | 面向 Binance 的加密 DRL 示例；`requirements*.txt`，固定 Torch 2.0.1、NumPy/Pandas 旧版本。 | README 要求 Binance API keys；存在密钥误配和过拟合风险，未运行任何脚本。 | **不引入**；仅参考防过拟合实验设计，Bybit 凭证永不交给模型/第三方脚本。 |
-| [AI4Finance-Foundation/ElegantRL](https://github.com/AI4Finance-Foundation/ElegantRL) | `24228304867bdc80165de435a598ef90b1893598` | Apache-2.0（`LICENSE`；`rlsolver/LICENSE`） | 轻量深度 RL；Torch、NumPy、Gymnasium；`rlsolver` 子树。 | 轻量不等于安全；训练代码、模型文件和环境仍需沙箱。 | **不引入**；只参考算法单元测试，保持生成算法隔离。 |
+| [AI4Finance-Foundation/ElegantRL](https://github.com/AI4Finance-Foundation/ElegantRL) | `24228304867bdc80165de435a598ef90b1893598` | 根 `LICENSE` 为 Apache-2.0。`rlsolver/LICENSE` 经本轮原文更正为 MIT | 轻量深度 RL；Torch、NumPy、Gymnasium；`rlsolver` 子树。 | 轻量不等于安全；训练代码、模型文件和环境仍需沙箱。 | **不引入**；只参考算法单元测试，保持生成算法隔离。 |
 
 ## 适配边界与安全决策
 
-1. 除下述 Nautilus 强制采用项，其他参考仓库仅吸收可独立验证的概念。原始附件 §6.1/12 要求 NautilusTrader 为唯一交易执行核心；不允许以复杂度或现有 TS 实现取代该要求。当前直接 TS 下单路径仍是未修复 drift，不能声称完成执行集成。
+1. 除下述 Nautilus 强制采用项，其他参考仓库仅吸收可独立验证的概念。原始附件 §6.1/12 要求 NautilusTrader 为唯一交易执行核心；不允许以复杂度或现有 TS 实现取代该要求。2026-11-17 审计时直接 TS 下单路径仍是未修复 drift，当时不能声称完成执行集成。
 2. 不复制不可信策略、提示词、模型权重或密钥脚本。Nautilus 采用官方原生 Adapter/OMS/Execution Engine 依赖，不重写为第二套 REST 执行器；其他参考项目保持只读研究。所有引入保留来源、精确版本/hash、许可证和供应链记录。
 3. Mainnet 默认关闭；第三方代码不得在 Harness 进程内执行，也不得读取凭证。所有真实订单仍受独立账户、余额、精度、名义额和风控门禁约束。
-4. GPL-3.0 仓库（Freqtrade 两项）和 Commons Clause（vectorbt）不进入本项目发行物；Apache/MIT/LGPL 不免除版权/NOTICE 和依赖审查。Nautilus 的 LGPL 组合发行、可替换性、对应源代码/重链接和安装信息等义务需按实际产物复核，独立进程不等于自动豁免；本报告不作法律结论。
+4. 2026-11-17 时未采用 GPL-3.0 仓库（Freqtrade 两项）和附 Commons Clause 的 vectorbt。后来的 VectorBT 可选扩展见顶部当前索引。Apache/MIT/LGPL 不免除版权/NOTICE 和依赖审查。Nautilus 的 LGPL 组合发行、可替换性、对应源代码/重链接和安装信息等义务需按实际产物复核，独立进程不等于自动豁免；本报告不作法律结论。
 
 ## 可复核命令与结果
 
@@ -49,13 +88,13 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 
 2026-11-17 已实际读取用户原始附件 §6.1、§12、§16，以及仓库 `host-tools-trade.ts`、Python workspace/engine pyproject、uv/pnpm lock。成功的只读浅克隆位于 `/tmp/bybit-nautilus-research`，`git rev-parse HEAD` 为 `ee28bfe123738d379166b123f1e142e8697c4bfb`。先前 SHA 本次 GitHub API/web 404，原因未确定，不继续宣称其已复核。上文其他 13 仓库的历史记录未在本轮重新验证。
 
-[执行 ADR](../adr/nautilus-execution.md) 记录本轮实际读取的 upstream 文件、官方 Bybit 文档 URL、工厂/环境/产品 API、部分成交与撤单确认限制、幂等恢复、Mock/Sandbox 表面、下一切片 file manifest 及未完成项。当前无 Nautilus lock/安装证据；当前 Python 3.12 与研究的 2.x >=3.13 需要明确迁移；未下载/核验具体 wheel、未运行测试、未连接账户、未发订单。采用方向已修正不等于运行时 gate 通过。
+[执行 ADR](../adr/nautilus-execution.md) 记录本轮实际读取的 upstream 文件、官方 Bybit 文档 URL、工厂/环境/产品 API、部分成交与撤单确认限制、幂等恢复、Mock/Sandbox 表面、下一切片 file manifest 及未完成项。该次研究时无 Nautilus lock/安装证据，当时的 Python 3.12 与研究的 2.x >=3.13 不兼容。后来运行时选择 1.231.0，并非迁移到 2.x。该次尚未下载/核验具体 wheel、未运行测试、未连接账户、未发订单。采用方向已修正不等于运行时 gate 通过。
 
 ## 2026-11-19 策略实现更新
 
 仓库随后增加了依赖为空的 `python/packages/quant-strategies`，内含本地重写的 SMA/EMA 交叉、Donchian、ADX、时序动量、Bollinger/Z-score/RSI 均值回归、ATR 突破、funding carry 信号，以及 Alpha158 的 ROC、MA、STD、RSV、SUMP 五个因子表达式。固定源文件是 [Qlib `Alpha158` loader](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py)；本地 `THIRD_PARTY_NOTICES.md` 记录 MIT 来源与独立重写边界。
 
-这不等于集成了 Qlib、Freqtrade/FreqAI、VectorBT、Hummingbot、TradingAgents、RD-Agent、FinRL、FinRL-Meta、FinRL-Crypto 或 ElegantRL，也没有把这些仓库的完整策略库、模型/训练框架、回测器或交易接口纳入运行时。内置算法目前只对规范化 OHLCV/资金费率快照输出有限目标敞口，元数据状态仍是 `research` / `not_started`；动态选择、持久版本、回测/OOS/走步验证、组合层和 Nautilus runtime 尚未连接。
+这不等于集成了 Qlib、Freqtrade/FreqAI、VectorBT、Hummingbot、TradingAgents、RD-Agent、FinRL、FinRL-Meta、FinRL-Crypto 或 ElegantRL，也没有把这些仓库的完整策略库、模型/训练框架、回测器或交易接口纳入运行时。2026-11-19 的内置算法只对规范化 OHLCV/资金费率快照输出有限目标敞口，元数据状态仍是 `research` / `not_started`；动态选择、持久版本、回测/OOS/走步验证、组合层和 Nautilus runtime 尚未连接。
 
 ## 2026-11-23 源码复核 · §6.2
 
@@ -71,7 +110,7 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 
 **RD-Agent。** `app/qlib_rd_loop/quant.py` 分离假设、因子/模型实验、代码生成、运行和反馈，使用历史实验轨迹与并行上限。`quant_proposal.py` 在因子和模型方向间使用 bandit、模型或随机选择。因子和模型各有独立的 proposal 与 evaluator，`test/qlib/test_model_factor_proposal.py` 检查历史过滤和代码检查边界。`pyproject.toml` 要求 Python 3.10 或更高，`requirements.txt` 声明 Docker、OpenAI、NumPy、Pandas 和 MLflow 等依赖。`utils/env.py` 提供本地和 Docker 环境，其中有默认 bridge 网络和 Conda 安装流程。当前项目借鉴阶段分离和定额对照实验，使用自己的凭证隔离、时间切分与不可变实验记录。隔离验证和审批需要独立完成，上游运行时及生成脚本未引入。[研究循环](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/app/qlib_rd_loop/quant.py) · [假设选择](https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/scenarios/qlib/proposal/quant_proposal.py)
 
-**Qlib。** `contrib/data/loader.py` 的 Alpha158/360 表达式构造器提供价格、成交量及滚动窗口特征，`contrib/data/handler.py` 和 `data/dataset/handler.py` 提供样本处理与标签边界。已读 LightGBM、XGBoost、PyTorch LSTM 接口、增强指数优化器、协方差收缩、在线管理器以及 DDGDA 滚动任务。`test_hist_workflow.py` 使用本地数据与模型权重检查工件信任边界，`test_handler.py` 覆盖数据处理。清单声明 Python 3.8 或更高、Cython、NumPy、Pandas 和 MLflow，模型及优化器引入 LightGBM、CVXPY、可选 PyTorch。原项目股票标签、市场日历和模型工件不能直接用于加密合约。当前仅独立实现五个公式，按 Bybit 闭合 K 线、可用时间、资金费率和费用验证。上游模型、pickle 工件、数据层和优化器未引入。[Alpha158 源码](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py) · [工件信任测试](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/tests/model/test_hist_workflow.py)
+**Qlib。** `contrib/data/loader.py` 的 Alpha158/360 表达式构造器提供价格、成交量及滚动窗口特征，`contrib/data/handler.py` 和 `data/dataset/handler.py` 提供样本处理与标签边界。已读 LightGBM、XGBoost、PyTorch LSTM 接口、增强指数优化器、协方差收缩、在线管理器以及 DDGDA 滚动任务。`test_hist_workflow.py` 使用本地数据与模型权重检查工件信任边界，`test_handler.py` 覆盖数据处理。清单声明 Python 3.8 或更高、Cython、NumPy、Pandas 和 MLflow，模型及优化器引入 LightGBM、CVXPY、可选 PyTorch。原项目股票标签、市场日历和模型工件不能直接用于加密合约。该次复核时仅独立实现五个公式，按 Bybit 闭合 K 线、可用时间、资金费率和费用验证。上游模型、pickle 工件、数据层和优化器未引入。[Alpha158 源码](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py) · [工件信任测试](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/tests/model/test_hist_workflow.py)
 
 | Host 引用 | 固定文件 | SHA-256 |
 | --- | --- | --- |
@@ -79,7 +118,7 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 | `rd_agent` | `rdagent/app/qlib_rd_loop/quant.py` | `f3e4d2f2bb74b12578860386ec96fc0d0c6f628105109a4d0db7091f254dbb2a` |
 | `qlib` | `qlib/contrib/data/loader.py` | `814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb` |
 
-`quant_get_research_reference` 返回来源、提交、许可、核对状态与本项目编写的审计笔记。团队中只有策略研究角色收到完整笔记。上游文件仅用于字节核对。其他仓库的源码层审计、第三方运行验证及候选算法的自动发现仍需完成。
+`quant_get_research_reference` 返回来源、提交、许可、核对状态与本项目编写的审计笔记。团队中只有策略研究角色收到完整笔记。上游文件仅用于字节核对。当时其他仓库的源码层审计仍需完成，后来分节与本次原文证据另行记录。第三方运行验证与候选算法自动发现不由此取证推定通过。
 
 ## §6.5 pybit 请求及连接边界复核 · 2026-11-24
 
@@ -116,7 +155,7 @@ $ find /tmp/bybit-ref-audit -maxdepth 2 -type d | wc -l
 
 ## Qlib 正式发布版接入离线研究 · 2026-11-29
 
-Qlib 的可选研究环境锁定 PyPI 的 0.9.7，对应上游提交 `da920b7f954f48ab1bb64117c976710de198373e`，按 MIT 许可使用。加载器通过公开接口从本地 Bybit 小时 K 线生成源版 Alpha158 因子。Qlib 的岭回归使用已到期标签拟合，预测数据集只含因子，Nautilus 负责留出段的合约回放。依赖及其传递闭包进入锁文件和 Python SBOM。 [上游源码及许可](https://github.com/microsoft/qlib/tree/da920b7f954f48ab1bb64117c976710de198373e) · [研究设计](../../sdd/features/DESIGN_RESEARCH_PURGED_MODEL.md#qlib-research-on-bybit-archives)
+Qlib 的可选研究环境锁定 PyPI 的 0.9.7，对应上游提交 `da920b7f954f48ab1bb64117c976710de198373e`，按 MIT 许可使用。加载器通过公开接口从本地 Bybit 小时 K 线生成所选的五个 Alpha158 表达式，不是完整 158 项因子。Qlib 的岭回归使用已到期标签拟合，预测数据集只含因子，Nautilus 负责留出段的合约回放。依赖及其传递闭包进入锁文件和 Python SBOM。 [上游源码及许可](https://github.com/microsoft/qlib/tree/da920b7f954f48ab1bb64117c976710de198373e) · [研究设计](../../sdd/features/DESIGN_RESEARCH_PURGED_MODEL.md#qlib-research-on-bybit-archives)
 
 
 ## TradingAgents 1.0.1 的独立评审

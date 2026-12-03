@@ -1,0 +1,74 @@
+{
+  "recorded_at_utc": "2026-12-03T08:43:43.437826+00:00",
+  "scope": "test runner colour inheritance only",
+  "source": {
+    "path": "apps/dsh-plugin/test/smoke-outcomes.ts",
+    "sha256": "sha256:b92567ec58120c6fa44e433f72a96625ae6c2686d235a3b2b52af973b972018c",
+    "lines": 85
+  },
+  "drift": {
+    "inherited_force_color_and_no_color": true,
+    "normal_before_command": "FORCE_COLOR=1 NO_COLOR=1 node apps/dsh-plugin/test/smoke-outcomes.ts",
+    "before_exit": 1,
+    "failed_case": "valid/false",
+    "assertion": "failures must not expose raw exceptions",
+    "original_nx_terminal_id": "7537013611429055955",
+    "original_nx_colour_conflict_warning_observed": true
+  },
+  "change": "Delete inherited FORCE_COLOR only in synthetic probe subprocess environment; retain complete stderr assertion and all data-redaction checks.",
+  "after_direct": {
+    "same_environment": true,
+    "exit": 0,
+    "subprocess_outcomes": 66
+  },
+  "nx": {
+    "command": "FORCE_COLOR=1 NO_COLOR=1 pnpm exec nx run @bybit-quant/dsh-plugin:test:unit --skip-nx-cache --excludeTaskDependencies",
+    "exit": 0,
+    "tasks_succeeded": 1,
+    "duration_seconds": 52.4,
+    "cache_skipped": true,
+    "normal_mandatory_unit_entry": true,
+    "build_dependencies_excluded_existing_dist_used": true,
+    "terminal_id": "1762037224569152787",
+    "terminal_sha256": "sha256:6201fc3cc25454f0954ce38e5ee22ef9112335fff5b3f6dcf93061df7f41f9f8",
+    "inner_66_marker": true,
+    "inner_stderr_assertion_failure": false
+  },
+  "targeted_checks": {
+    "oxlint_exit": 0,
+    "oxfmt_exit": 0,
+    "typecheck_tests_exit": 0,
+    "gitleaks_exit": 0,
+    "gitleaks_findings": 0,
+    "diff_check_exit": 0
+  },
+  "logs": [
+    {
+      "log": "before.log",
+      "sha256": "sha256:6180e60fbd4678cf3db7059b31823c5b5d4d83a89e4c63425e759891e26cf114"
+    },
+    {
+      "log": "after-direct.log",
+      "sha256": "sha256:a889d9003493dd945cb4f1357279d0ea65d080c441269092aa5744402aaec029"
+    },
+    {
+      "log": "nx-unit.log",
+      "sha256": "sha256:874a4fda0d93e0a34c351782a8b729518c145a809b76ded39cf3ede1e7d7ce0f"
+    },
+    {
+      "log": "lint.log",
+      "sha256": "sha256:09d99f6605a48bcb71485acbfe3efedaefad559303e59a183d36065e39c27210"
+    },
+    {
+      "log": "format.log",
+      "sha256": "sha256:1956d07f547c720dc09ea2a22006c1a19bbd4f74d4862120d041238ca1c1c5a3"
+    },
+    {
+      "log": "types.log",
+      "sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    }
+  ],
+  "no_product_dist_package_ci_release_change": true,
+  "no_account_or_order_activity": true,
+  "no_commit_or_push": true
+}

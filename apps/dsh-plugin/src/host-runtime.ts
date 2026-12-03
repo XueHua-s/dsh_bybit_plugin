@@ -41,6 +41,7 @@ import { BYBIT_QUANT_SYSTEM_PROMPT_V4 } from './prompts/bybit-quant/v4.js'
 import { createAiScheduler, type AgentServices } from './lib/ai-scheduler.js'
 import { agentTelemetryPort, startAgentTelemetry } from './lib/agent-telemetry.js'
 import type { ProductSkillService } from './lib/product-skills.js'
+import type { RepositoryTargetEvents } from './lib/repository-reference-target.js'
 import { createAiUniverseService, type AiUniverse } from './lib/ai-universe.js'
 import { dirname, join } from 'node:path'
 import { createResearchTeam } from './lib/research-team.js'
@@ -97,6 +98,7 @@ type OptionalHostServices = {
   authorization: BybitAuthorizationService
 }
 export type PluginContext = {
+  on?: NonNullable<RepositoryTargetEvents['on']>
   get?(name: 'approval'):
     | {
         request(input: {

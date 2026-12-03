@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.7.3 · Python engine 0.4.1
+Bundle 1.7.4 · Python engine 0.4.1
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -54,6 +54,8 @@ intact on narrow screens. Swipe within a table, or focus it with Tab and use the
 arrow keys, to read the remaining columns.
 
 The six installed skills have English and Chinese descriptions. Ask for market analysis, a strategy hypothesis, a backtest, a portfolio risk review, an algorithm repository review or an environment status check. You can also select a skill by its registered name in DSH.
+
+For a repository review, give the GitHub owner and repository, the version or commit, and the file you want checked. The review identifies the source and license files it could verify at that commit.
 
 ## Review a research decision
 
