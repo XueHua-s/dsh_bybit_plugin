@@ -93,6 +93,17 @@ try {
     const realSpawnSync=cp.spawnSync;
     ${realProcessProbe}
     Object.defineProperty(process,'platform',{value:'darwin'});
+    // Only this synthetic boundary maps the hosted macOS root into the test's physical directory.
+    const realMkdtempSync=fs.mkdtempSync;
+    const base=fs.realpathSync(require('node:path').dirname(process.env.SYNTHETIC_PREVIOUS_CHAIN));
+    let hostedRoot;
+    fs.mkdtempSync=(prefix,...options)=>{
+      assert.equal(prefix,'/private/tmp/bybit-keychain-ci-');
+      assert.equal(hostedRoot,undefined,'the hosted fixture creates exactly one temporary root');
+      hostedRoot=realMkdtempSync(base+'/bybit-keychain-ci-',...options);
+      return hostedRoot;
+    };
+    process.on('exit',()=>assert.ok(hostedRoot!==undefined&&!fs.existsSync(hostedRoot),'hosted temporary root is removed'));
     let selected=process.env.SYNTHETIC_PREVIOUS_CHAIN, search=[selected];
     const items=new Map();
     const empty=()=>({status:0,stdout:Buffer.alloc(0),stderr:Buffer.alloc(0)});
@@ -114,7 +125,7 @@ try {
         const words=input.trim().split(' '), command=words[0];
         assert.ok(!words.includes('-A')&&!words.includes('-U'));
         if(command==='create-keychain') {
-          const file=words.at(-1);assert.ok(file.startsWith('/private/tmp/bybit-keychain-ci-'));
+          const file=words.at(-1);assert.equal(file,hostedRoot+'/temporary.keychain-db');
           fs.writeFileSync(file,'synthetic keychain',{mode:0o600});
         } else if(command==='unlock-keychain') assert.ok(fs.existsSync(words.at(-1)));
         else {
@@ -140,7 +151,7 @@ try {
       }
       if(args[0]==='delete-generic-password') {items.delete(args[args.indexOf('-s')+1]);return empty()}
       if(args[0]==='delete-keychain') {
-        assert.ok(args[1].startsWith('/private/tmp/bybit-keychain-ci-'));fs.unlinkSync(args[1]);return empty();
+        assert.equal(args[1],hostedRoot+'/temporary.keychain-db');fs.unlinkSync(args[1]);return empty();
       }
       assert.equal(args[0],'set-keychain-settings');return empty();
     };
