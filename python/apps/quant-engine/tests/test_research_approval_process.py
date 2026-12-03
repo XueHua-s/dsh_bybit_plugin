@@ -7,7 +7,7 @@ import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import time_ns
 from uuid import uuid4
 
@@ -174,13 +174,80 @@ def _forward_report(database: Path | str, report: dict[str, object]) -> dict[str
             asyncio.Event(),
         )
     )
-    assert result["state"] == "complete", result
+    if result["state"] != "complete":
+        raise AssertionError(_failed_trial_diagnostic(database, proof_database, result))
     sealed = result["evaluation_sha256"]
     assert isinstance(sealed, str)
     _EVALUATION_ARCHIVES[sealed] = _EVALUATION_ARCHIVES[digest]
     _PAPER_SESSIONS[sealed] = session
     _PAPER_DATABASES[sealed] = proof_database
     return _receipt(_review("evaluation", "--database", str(proof_database), "--evaluation", sealed))
+
+
+def _failed_trial_diagnostic(database: Path | str, proof: Path, result: dict[str, object]) -> str:
+    details = json.dumps({key: result.get(key) for key in ("state", "reason", "market_issue")}, sort_keys=True)
+    if isinstance(database, Path):
+        retained: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                dir=database.parent, prefix="failed-paper-trial-", suffix=".sqlite", delete=False
+            ) as artifact:
+                retained = Path(artifact.name)
+            with (
+                closing(sqlite3.connect(proof.resolve().as_uri() + "?mode=ro", uri=True)) as source,
+                closing(sqlite3.connect(retained)) as destination,
+            ):
+                source.backup(destination)
+        except (OSError, sqlite3.Error) as error:
+            details += f"; proof_backup_failed={type(error).__name__}"
+            if retained is not None:
+                try:
+                    retained.unlink()
+                except OSError as cleanup_error:
+                    details += f"; proof_cleanup_failed={type(cleanup_error).__name__}"
+        else:
+            details += f"; proof_database={retained.name}"
+    return details
+
+
+def test_failed_forward_trial_reports_reason_and_retains_only_synthetic_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from test_research_paper_trial import _Market
+
+    database = _database(tmp_path)
+    monkeypatch.setattr("test_research_paper_trial._Market", lambda _: _Market("stale"))
+    with pytest.raises(AssertionError, match='"reason": "research_market_sample_unavailable"') as failed:
+        _forward_report(database, _synthetic_report("trend_up"))
+    assert '"state": "protected"' in str(failed.value)
+    assert '"market_issue": "paper_sample_nonadvancing"' in str(failed.value)
+    (retained,) = tmp_path.glob("failed-paper-trial-*.sqlite")
+    assert retained.stat().st_mode & 0o777 == 0o600
+    with closing(sqlite3.connect(retained.as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        event, payload = db.execute(
+            "SELECT event, payload_json FROM research_paper_events ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        terminal = json.loads(payload)
+        assert event == "protected" and terminal == {
+            "reason": "research_market_sample_unavailable",
+            "market_issue": "paper_sample_nonadvancing",
+        }
+        assert db.execute("SELECT count(*) FROM strategy_evaluations").fetchone() == (1,)
+        assert db.execute("SELECT count(*) FROM execution_commands").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM testnet_strategy_approvals").fetchone() == (0,)
+    protected = terminal | {"state": "protected"}
+    text_only = _failed_trial_diagnostic("synthetic-postgres-service", retained, protected)
+    assert json.loads(text_only) == protected
+    failed_backup = _failed_trial_diagnostic(tmp_path / "missing" / "operator.sqlite", retained, protected)
+    assert "proof_backup_failed=FileNotFoundError" in failed_backup
+    assert '"reason": "research_market_sample_unavailable"' in failed_backup
+    missing_proof = tmp_path / "missing-proof.sqlite"
+    failed_source = _failed_trial_diagnostic(database, missing_proof, protected)
+    assert "proof_backup_failed=OperationalError" in failed_source
+    assert '"reason": "research_market_sample_unavailable"' in failed_source
+    assert not missing_proof.exists()
+    assert list(tmp_path.glob("failed-paper-trial-*.sqlite")) == [retained]
 
 
 def _approved_policy(database: Path | str, *, regime: str = "trend_up") -> dict[str, object]:
@@ -275,6 +342,7 @@ def test_review_fences_stale_and_invalid_evidence_and_restores_prior_approval(tm
     receipt = upgrade_sqlite(database)
     recovered = restore_sqlite(receipt.backup, tmp_path / "recovered.sqlite", receipt.backup_sha256)
     assert _receipt(_review("status", *_scope_args(recovered))) == restored
+    assert not list(tmp_path.glob("failed-paper-trial-*.sqlite"))
 
 
 def test_record_rejects_lookahead_before_storing_evaluation(tmp_path: Path) -> None:
