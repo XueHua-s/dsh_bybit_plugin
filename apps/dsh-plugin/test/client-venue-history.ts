@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import { en } from '../src/client-assets.ts'
 import { venueHistoryPanel } from '../src/client-venue-history.ts'
 import { enVenueHistory } from '../src/client-venue-history-strings.ts'
 import { browserStatusHarness } from './client-fixtures.ts'
 
 const originalFetch = globalThis.fetch
-const t = (key: string) => enVenueHistory[key as keyof typeof enVenueHistory] ?? key
+const t = (key: string) => en[key as keyof typeof en] ?? key
 const view = browserStatusHarness((runtime) => {
   const Panel = venueHistoryPanel(runtime)
   return () => Panel({ t, environment: 'testnet' })
@@ -53,6 +54,37 @@ try {
   })
   await view.settle()
   assert.ok(view.summary().includes('demo-closed-order') && view.summary().includes('61000.123'))
+  function checkRegion(name: string, tokens: string[]) {
+    const region = view.inspect().find((node) => node.props.className === 'bq-account-scroll')
+    assert.ok(region)
+    assert.equal(region.props.role, 'region')
+    assert.equal(region.props.tabIndex, 0)
+    assert.equal(region.props['aria-label'], name)
+    assert.equal(view.inspect().find((node) => node.type === 'table')?.props['aria-label'], name)
+    const cells = view.inspect().filter((node) => node.type === 'td')
+    for (const financialToken of tokens)
+      assert.ok(
+        cells.some((cell) => cell.props.children === financialToken),
+        `complete financial token: ${financialToken}`,
+      )
+    assert.ok(
+      view
+        .inspect()
+        .filter((node) => node.type === 'th')
+        .every((node) => node.props.scope === 'col'),
+    )
+  }
+  checkRegion(enVenueHistory.venueOrders, ['BTCUSDT', en.sideBuy, '0.001', '61000.123'])
+  assert.ok(
+    view
+      .inspect()
+      .some(
+        (node) =>
+          node.type === 'code' &&
+          node.props.className === 'bq-account-id' &&
+          node.props.children === 'demo-closed-order',
+      ),
+  )
   const next = view.inspect().find((element) => element.type === 'button' && element.props.type === 'button')
   assert.ok(next)
   ;(next.props.onClick as () => void)()
@@ -74,12 +106,50 @@ try {
   const fills = view.requests[2]!
   assert.match(fills.input, /kind=fills/u)
   assert.doesNotMatch(fills.input, /page=/u)
+  const fillQuery = new URL(fills.input, 'http://localhost').searchParams
+  const orderId = 'fe0ae313-ecb1-4d5c-b4c6-9482b4c0e414'
+  const tradeId = 'c3232eae-6e5b-4c13-b1de-fc49561cf249'
+  fills.respond({
+    ok: true,
+    data: {
+      environment: 'testnet',
+      kind: 'fills',
+      start_ms: Number(fillQuery.get('start_ms')),
+      end_ms: Number(fillQuery.get('end_ms')),
+      next_page: null,
+      window_limit_reached: false,
+      rows: [
+        {
+          order_id: orderId,
+          trade_id: tradeId,
+          symbol: 'BTCUSDT',
+          side: 'Sell',
+          time_ms: Number(fillQuery.get('end_ms')),
+          quantity: '0.002',
+          price: '49500.25',
+          fee: '-0.00000080',
+          fee_currency: 'USDT',
+        },
+      ],
+    },
+  })
+  await view.settle()
+  checkRegion(enVenueHistory.venueFills, ['BTCUSDT', en.sideSell, '0.002', '49500.25', '-0.00000080 USDT'])
+  assert.deepEqual(
+    view
+      .inspect()
+      .filter((node) => node.type === 'code')
+      .map((node) => node.props.children),
+    [orderId, tradeId],
+  )
   const details = view.inspect().find((element) => element.type === 'details')
   assert.ok(details)
   ;(details.props.onToggle as (event: unknown) => void)({ currentTarget: { open: false } })
   view.render()
   assert.ok(fills.init.signal?.aborted)
-  console.log('ok venue history: explicit query, frozen pagination, filter cancellation and closing')
+  console.log(
+    'ok venue history: explicit query, full financial tokens and fees, named keyboard regions, frozen pagination, cancellation and closing',
+  )
 } finally {
   view.unmount()
   globalThis.fetch = originalFetch

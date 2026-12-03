@@ -102,7 +102,9 @@ jobs:
 
   macos-keychain:
     name: macOS Keychain credential round trip
-    runs-on: macos-15
+    # The locked CPython 3.12 ARM64 Nautilus wheel requires macOS 26.
+    # macOS 15 falls back to an sdist with a missing Cargo workspace manifest.
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

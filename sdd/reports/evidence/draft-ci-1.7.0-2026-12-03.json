@@ -1,0 +1,34 @@
+{
+  "head": "2ccf8bf91c1f8e61ad2f9e72ea7a8dcb2925b2f2",
+  "checkout": "adcb60deed56b37a773146fcd8cb317ea74b6d3a",
+  "checkoutParents": [
+    "aae92957f4cb67af190d0809caa3d475dcf13241",
+    "2ccf8bf91c1f8e61ad2f9e72ea7a8dcb2925b2f2"
+  ],
+  "run": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47008041899",
+  "status": "failure",
+  "jobs": {
+    "Nx, TypeScript, Python, Bundle, and security checks": "success",
+    "Bybit Testnet smoke (non-blocking)": "success",
+    "macOS Keychain credential round trip": "failure",
+    "PostgreSQL migration and execution ownership": "success"
+  },
+  "checkoutValidatedForJobs": [
+    "Bybit Testnet smoke (non-blocking)",
+    "Nx, TypeScript, Python, Bundle, and security checks",
+    "PostgreSQL migration and execution ownership",
+    "macOS Keychain credential round trip"
+  ],
+  "publicTestnetStep": "success",
+  "draftAtReview": true,
+  "verifiedUtc": "2026-12-03T01:33:57.604144+00:00",
+  "macos": {
+    "runnerImage": "macos-15-arm64",
+    "dependency": "nautilus-trader==1.231.0",
+    "failedStep": "uv sync --project python --locked --all-groups",
+    "reason": "Source distribution lacks examples/tutorials/Cargo.toml. The published macOS CPython 3.12 wheel targets macosx_26_0_arm64.",
+    "keychainStep": "skipped",
+    "job": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47008041899/job/143918325378"
+  },
+  "bundleSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1"
+}

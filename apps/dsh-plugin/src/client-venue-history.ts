@@ -124,7 +124,12 @@ export function venueHistoryPanel(react: Pick<typeof React, 'createElement' | 'u
               ? h('p', null, t('venueEmpty'))
               : h(
                   'div',
-                  { className: 'bq-account-scroll' },
+                  {
+                    className: 'bq-account-scroll',
+                    tabIndex: 0,
+                    role: 'region',
+                    'aria-label': t(orders ? 'venueOrders' : 'venueFills'),
+                  },
                   h(
                     'table',
                     { className: 'bq-table', 'aria-label': t(orders ? 'venueOrders' : 'venueFills') },
@@ -144,13 +149,13 @@ export function venueHistoryPanel(react: Pick<typeof React, 'createElement' | 'u
                         const detail =
                           'trade_id' in row
                             ? [
-                                row.trade_id,
+                                h('code', { className: 'bq-account-id' }, row.trade_id),
                                 [row.fee, row.fee_currency].filter((value) => value !== null).join(' ') || '—',
                               ]
                             : [t(`venueOrder${row.status}`), row.filled_quantity]
                         const cells = [
                           utcTime.format(row.time_ms),
-                          row.order_id,
+                          h('code', { className: 'bq-account-id' }, row.order_id),
                           row.symbol,
                           t(row.side === 'Buy' ? 'sideBuy' : 'sideSell'),
                           row.quantity,

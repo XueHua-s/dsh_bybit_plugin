@@ -60,7 +60,11 @@ export const CSS = `
 .bq-account-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .bq-account-values { margin: 14px 0; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .bq-account-table h3 { margin: 12px 0 4px; font-size: 12px; }
-.bq-account-scroll { overflow-x: auto; }
+.bq-account-scroll { min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.bq-account-scroll:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.bq-account-scroll .bq-table { overflow-wrap: normal; }
+.bq-account-scroll td { white-space: nowrap; }
+.bq-account-id { display: block; min-width: 12ch; max-width: 20ch; white-space: normal; overflow-wrap: anywhere; }
 .bq-instruments { margin-top: 12px; }
 .bq-instrument-title { font-size: 13px; font-weight: 600; cursor: pointer; }
 .bq-instrument-filters, .bq-instrument-pages { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin: 10px 0; }

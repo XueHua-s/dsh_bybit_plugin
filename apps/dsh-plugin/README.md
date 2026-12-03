@@ -10,6 +10,10 @@ Standalone credential and terminal OAuth commands now encrypt sensitive writes.
 Old files remain readable; explicit `protect` migrates them without re-entry.
 See [key storage, headless setup and rollback](docs/credential-storage.md).
 
+In 1.7.1, account and order/fill history tables keep symbols, sides and amounts
+intact on narrow screens. Swipe within a table, or focus it with Tab and use the
+arrow keys, to read the remaining columns.
+
 The six installed skills have English and Chinese descriptions. Ask for market analysis, a strategy hypothesis, a backtest, a portfolio risk review, an algorithm repository review or an environment status check. You can also select a skill by its registered name in DSH.
 
 ## Review a research decision

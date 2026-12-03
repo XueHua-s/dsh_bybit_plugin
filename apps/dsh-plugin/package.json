@@ -1,6 +1,6 @@
 {
   "name": "@bybit-quant/dsh-plugin",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Bybit quant toolkit for DeepSeek Harness",
   "homepage": "https://github.com/XueHua-s/dsh_bybit_plugin#readme",

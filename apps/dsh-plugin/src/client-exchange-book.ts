@@ -68,7 +68,7 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
     const label = t(environment === 'mainnet' ? 'envLive' : environment === 'testnet' ? 'envTestnet' : 'envDemo')
     const orderSide = (side: 'buy' | 'sell') => t(side === 'buy' ? 'sideBuy' : 'sideSell')
     const amount = (value: string | null | undefined, unit = '') => (value == null ? '—' : `${value}${unit}`)
-    const id = (value: string) => h('code', { style: { overflowWrap: 'anywhere' } }, value)
+    const id = (value: string) => h('code', { className: 'bq-account-id' }, value)
     const table = (
       title: string,
       headings: readonly string[],
@@ -83,7 +83,7 @@ export function exchangeBookPanel(react: Pick<typeof React, 'createElement' | 'u
           ? h('p', { className: 'bq-empty' }, t(empty))
           : h(
               'div',
-              { className: 'bq-account-scroll' },
+              { className: 'bq-account-scroll', tabIndex: 0, role: 'region', 'aria-label': t(title) },
               h(
                 'table',
                 { className: 'bq-table', 'aria-label': t(title) },

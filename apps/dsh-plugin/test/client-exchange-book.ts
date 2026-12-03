@@ -99,6 +99,30 @@ try {
   ]) {
     assert.ok(card.summary().includes(displayed), displayed)
   }
+  const scrollRegions = card.inspect().filter((node) => node.props.className === 'bq-account-scroll')
+  assert.deepEqual(
+    scrollRegions.map((node) => [node.props.role, node.props.tabIndex, node.props['aria-label']]),
+    [en.positions, en.exchangeOpenOrders, en.exchangeFills].map((name) => ['region', 0, name]),
+  )
+  const tables = card.inspect().filter((node) => node.type === 'table')
+  assert.deepEqual(
+    tables.map((node) => node.props['aria-label']),
+    [en.positions, en.exchangeOpenOrders, en.exchangeFills],
+  )
+  const cells = card.inspect().filter((node) => node.type === 'td')
+  for (const token of ['BTCUSDT', en.sideBuy, en.sideSell, '0.001', '9500.01', '9000'])
+    assert.ok(
+      cells.some((cell) => cell.props.children === token),
+      `complete financial token: ${token}`,
+    )
+  const ids = card.inspect().filter((node) => node.type === 'code')
+  assert.deepEqual(
+    ids.map((node) => [node.props.className, node.props.children]),
+    [
+      ['bq-account-id', 'order-fixture'],
+      ['bq-account-id', 'filled-order-fixture'],
+    ],
+  )
   mock.timers.tick(1_000)
   assert.ok(card.summary().includes(en.exchangeBookStale))
   assert.ok(!card.summary().includes('order-fixture'))
@@ -168,7 +192,7 @@ try {
   assert.ok(demo.summary().includes(en.exchangeBookUnavailable) && !demo.summary().includes(en.exchangeNoFills))
   demo.unmount()
   console.log(
-    'ok exchange book: isolated owner, read-only refresh, exact amounts, protected state, fill history and expiry',
+    'ok exchange book: isolated owner, read-only refresh, exact tokens, named keyboard regions, protected state, fills and expiry',
   )
 } finally {
   mock.timers.reset()
