@@ -69,9 +69,8 @@ conflict, its status is shown as **Activity unknown**.
 
 Only a completed job with a terminal proposal shows a **Final research proposal**.
 A **Frozen draft** remains readable during independent review or after a failed,
-timed-out or unsealed run. Its card states that it is not a final proposal or
-trading authority. A job without a terminal proposal states that no final proposal
-is available. Historical completed reports keep their original expiry and are marked
+timed-out or unsealed run. The card identifies the draft as retained for review.
+The panel also shows when a final proposal is unavailable. Historical completed reports keep their original expiry and are marked
 **Expired** when appropriate; reading them does not renew a suggestion.
 
 An ordinary

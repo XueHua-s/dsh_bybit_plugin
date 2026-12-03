@@ -477,5 +477,52 @@
     "retried_public_gets": 5,
     "scored": false,
     "eligible_sgt": "2026-12-05T01:00:08+08:00"
+  },
+  "documentation_revision": {
+    "scope": "Clarified the bilingual installation help: the frozen-draft card is retained for review. The published acceptance description distinguishes temporary test settings from the existing desktop profile.",
+    "bundle": {
+      "at": "2026-12-03T19:27:30.593123+00:00",
+      "version": "1.7.7",
+      "sha256": "ad4f8a83c79eecc34c1d13ad8ed626002da629658d1f6e684b42fc1abc765752",
+      "members": 533,
+      "built_js": 214,
+      "tracked_inputs_stable": 289,
+      "commands": [
+        "full Nx build with cache skipped",
+        "pnpm pack",
+        "bundle:check --archive"
+      ],
+      "exit": 0
+    },
+    "runtime_js_identical_to_first_build": 214,
+    "differing_nondeclaration_files": [
+      "package/README.md",
+      "package/README.zh-CN.md"
+    ],
+    "second_official_browser": {
+      "identical_decisions": 4,
+      "identical_views": 12,
+      "page_errors": 0
+    },
+    "second_manager_lifecycle": {
+      "rc5": {
+        "official_host": "0.2.2-rc.5",
+        "driver_exit": 0,
+        "stages": 14,
+        "state_files_per_stage": 17,
+        "configuration_keys_per_stage": 21,
+        "encrypted_restore": true
+      },
+      "alpha3": {
+        "official_host": "0.2.3-alpha.3",
+        "driver_exit": 0,
+        "stages": 14,
+        "state_files_per_stage": 17,
+        "configuration_keys_per_stage": 21,
+        "encrypted_restore": true
+      }
+    },
+    "independent_checks_passed": 41,
+    "independent_review_sha256": "79e86282cf11fa4fd41382a64e22f15d26f9debf9d01e71edc2100b2515797ed"
   }
 }
