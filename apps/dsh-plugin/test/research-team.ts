@@ -111,6 +111,7 @@ try {
   assert.ok(Array.isArray(running.roles))
   assert.equal(running.roles.map(record).find((role) => role.role === 'market')?.phase, 'running')
   assert.equal(running.roles.map(record).find((role) => role.role === 'technical')?.phase, 'complete')
+  assert.equal(record(running.roles.map(record).find((role) => role.role === 'market')?.activity).turns, 1)
   const telemetryDeadline = performance.now() + 8_000
   while (!delivered.some((batch) => activeMetric(batch, 'research.state', 'state', 'running'))) {
     assert.ok(performance.now() < telemetryDeadline, 'running Agent status did not reach the collector')
@@ -123,6 +124,10 @@ try {
   assert.equal(completed.state, 'completed', JSON.stringify({ reason: completed.reason, roles: agentsObserved }))
   assert.equal(completed.purpose, 'research_only')
   assert.equal(completed.prompt_version, 'research-team-v4')
+  const activity = record(completed.role_activity)
+  assert.equal(activity.version, 'research-role-activity-v1')
+  assert.ok(Array.isArray(activity.roles) && activity.roles.length === 9)
+  assert.ok(activity.roles.map(record).every((role) => role.state === 'finished' && role.accepted === 1))
   assert.deepEqual(completed.model, model)
   assert.deepEqual(
     agentsObserved.map((agent) => agent.role),
@@ -248,6 +253,10 @@ try {
   assert.equal(failedPanel.jobId, incomplete.jobId)
   assert.equal(failedPanel.reason, 'analyst_evidence_incomplete')
   assert.equal(failedPanel.proposal, null)
+  const failedRoles = failedPanel.roles
+  assert.ok(Array.isArray(failedRoles))
+  assert.equal(failedRoles.map(record).find((role) => role.role === 'technical')?.phase, 'attempted')
+  assert.equal(failedRoles.map(record).find((role) => role.role === 'risk')?.phase, 'not_started')
   assert.deepEqual(
     agentsObserved.slice(priorTurns).map((agent) => agent.role),
     ['market', 'technical', 'sentiment'],

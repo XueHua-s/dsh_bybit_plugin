@@ -1,6 +1,8 @@
 import type * as React from 'react'
 import type { Translate } from './client-types.js'
 import type { ChallengeView } from './lib/research-thesis-challenge.js'
+import type { ResearchRoleActivityView } from './lib/research-role-activity.js'
+import { renderResearchActivity } from './client-research-activity.ts'
 
 const format = (value: number) => `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(value)} bps`
 
@@ -10,8 +12,19 @@ export function renderResearchChallenge(
   t: Translate,
   lookup: (id: string) => void,
   running = false,
+  activity?: ResearchRoleActivityView | null,
 ): React.ReactNode {
-  if (review === undefined) return h('p', { className: 'bq-meta-label' }, t('researchChallengeLegacy'))
+  const phase = activity?.phase ?? (review?.challenge == null ? 'unknown' : 'complete')
+  const progress = h('p', { className: 'bq-meta-label' }, t(`researchStage_${phase}`))
+  if (review === undefined)
+    return h(
+      'div',
+      { className: 'bq-account-table' },
+      h('h3', null, t('researchChallengeTitle')),
+      progress,
+      renderResearchActivity(h, activity, t, phase),
+      h('p', { className: 'bq-meta-label' }, t('researchChallengeLegacy')),
+    )
   const { frozen, challenge, outcome, observation } = review
   const criterion = challenge?.criterion
   const code = (digest: string) => h('code', { title: digest }, digest.slice(0, 12))
@@ -19,6 +32,8 @@ export function renderResearchChallenge(
     'div',
     { className: 'bq-account-table bq-research-identity' },
     h('h3', null, t('researchChallengeTitle')),
+    progress,
+    renderResearchActivity(h, activity, t, phase),
     h('p', { className: 'bq-meta-label' }, `${frozen.version} · ${new Date(frozen.frozen_at_ms).toLocaleString()}`),
     h('p', null, t('researchChallengeProposalDigest'), ' · ', code(frozen.proposal_sha256)),
     h('p', null, t('researchChallengeEvidenceDigest'), ' · ', code(frozen.evidence_sha256)),

@@ -8,6 +8,7 @@ for (const acceptAt of [1, 2, 0]) {
     accept = resolve
   })
   let followups = 0
+  let observedTurns = 0
   let disposed = 0
   let idle = Promise.resolve()
   const services: AgentServices = {
@@ -44,8 +45,12 @@ for (const acceptAt of [1, 2, 0]) {
     accepted,
     signal: new AbortController().signal,
     markUncertain: () => assert.fail('cleanup must complete'),
+    observeTurn: () => {
+      observedTurns += 1
+    },
   })
   assert.equal(followups, acceptAt === 1 ? 1 : 2)
+  assert.equal(observedTurns, followups)
   assert.equal(disposed, 1)
 }
 console.log('ok independent challenge retries once only without a receipt and never repeats an accepted turn')

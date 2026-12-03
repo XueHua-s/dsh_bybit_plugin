@@ -43,7 +43,6 @@ function security(stage: string, args: string[], input?: string) {
   const result = spawnSync('/usr/bin/security', args, {
     input,
     env,
-    encoding: 'buffer',
     timeout: 15_000,
     maxBuffer: 4096,
   })

@@ -48,6 +48,7 @@ export async function runResearchTurn(input: {
   accepted: Promise<void>
   signal: AbortSignal
   markUncertain: () => void
+  observeTurn?: () => void
 }): Promise<void> {
   const {
     services,
@@ -104,6 +105,7 @@ export async function runResearchTurn(input: {
     })
     for (let attempt = 0; attempt < (role === 'challenge' ? 2 : 1); attempt += 1) {
       const content = attempt === 0 ? facts : researchChallengeRetryPrompt(ticket)
+      input.observeTurn?.()
       handle.agent.followup({ content: [{ type: 'text', text: content }], source: { kind: 'my-plugin' } })
       finished = await abortable(
         Promise.race([handle.agent.whenIdle().then(() => 'idle' as const), accepted.then(() => 'receipt' as const)]),

@@ -12,6 +12,7 @@ import {
 } from './lib/research-team-contract.js'
 import { readVerifiedFollowUpCitation, type VerifiedFollowUpCitation } from './lib/research-follow-up-evidence.js'
 import { normalizeUntrustedText } from './lib/trust.js'
+import { projectResearchRoleActivity, type ResearchRoleActivityView } from './lib/research-role-activity.js'
 import { readResearchFollowUp } from './lib/research-follow-up.js'
 import { readFollowUpResult, type ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
 import {
@@ -209,11 +210,16 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
         ? null
         : projectProposal(record(status.frozen_research).proposal)
   const active = list(status.runningRoles ?? [], roles.length, (role) => oneOf(role, roles))
+  const thesisReview = status.thesis_review === undefined ? undefined : projectChallengeView(status.thesis_review)
+  const published = new Set<ResearchRoleActivityView['role']>(reports.map((report) => report.role))
+  if (proposal !== null) published.add('portfolio')
+  if (thesisReview?.challenge != null) published.add('challenge')
+  const activities = projectResearchRoleActivity(status.role_activity, state, published)
   return {
     state,
     jobId: status.jobId,
     ...(trigger === undefined ? {} : { trigger }),
-    ...(status.thesis_review === undefined ? {} : { thesis_review: projectChallengeView(status.thesis_review) }),
+    ...(thesisReview === undefined ? {} : { thesis_review: thesisReview }),
     ...(followUpResult === undefined ? {} : { follow_up_result: followUpResult }),
     startedAt: status.startedAt === undefined ? null : timestamp(status.startedAt),
     instrument:
@@ -231,17 +237,21 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
             model: normalizeUntrustedText(selection.model, 160),
           },
     reason: reasons.find((code) => code === status.reason) ?? null,
+    challenge_activity: activities?.find((item) => item.role === 'challenge') ?? null,
     roles: roles.map((role) => {
       const report = reports.find((item) => item.role === role) ?? null
+      const activity = activities?.find((item) => item.role === role) ?? null
       const phase =
         report !== null || (role === 'portfolio' && proposal !== null)
           ? 'complete'
-          : active.includes(role)
-            ? 'running'
+          : activity !== null
+            ? activity.phase
             : state === 'running'
-              ? 'pending'
-              : 'missing'
-      return { role, report, phase }
+              ? active.includes(role)
+                ? 'running'
+                : 'pending'
+              : 'unknown'
+      return { role, report, phase, activity }
     }),
     proposal,
   }

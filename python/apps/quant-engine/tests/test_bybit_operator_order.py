@@ -270,7 +270,8 @@ def test_operator_order_fills_through_native_owner_and_cannot_replay(tmp_path: P
         _, errors = owner.communicate(timeout=8)
         assert owner.returncode == 0 and not errors
 
-    for approved, result in ((_approval(), "existing"), (_approval(limit="10000.1"), "refused")):
+    for limit, result in (("10000", "existing"), ("10000.1", "refused")):
+        approved = _approval(limit=limit)
         with _process(db, "--native-symbol", "BTCUSDT", order=approved, script=__file__) as owner:
             receipt = _until(
                 owner,

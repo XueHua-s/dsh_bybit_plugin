@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
-import { enResearch } from '../src/client-research-strings.ts'
+import { enResearch, zhResearch } from '../src/client-research-strings.ts'
+import { createRequire } from 'node:module'
 import { researchPanel } from '../src/client-research.ts'
 import type { ResearchPanelJob } from '../src/research-panel-contract.ts'
 import { browserStatusHarness } from './client-fixtures.ts'
 
 const t = (key: string) => enResearch[key as keyof typeof enResearch] ?? key
+const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/server') as {
+  renderToStaticMarkup(node: unknown): string
+}
 const originalFetch = globalThis.fetch
 const first = '394156cd-99e4-4832-bd76-79366904f281'
 const second = '114156cd-99e4-4832-bd76-79366904f281'
@@ -169,6 +173,11 @@ try {
   )
   assert.ok(view.inspect().some((node) => node.props.title === 'a'.repeat(64)))
   assert.ok(view.summary().includes('Bull case') && view.summary().includes(marker))
+  assert.equal(
+    view.summary().split(enResearch.researchActivityUnknownCounts).length - 1,
+    1,
+    'a completed legacy job shows one unknown-count note across accepted reports and challenge',
+  )
   assert.ok(view.summary().includes('Mean absolute forecast error') && view.summary().includes('47 paired forecasts'))
   assert.ok(view.summary().includes('Follow-up research check') && view.summary().includes('Earliest window end'))
   assert.ok(view.summary().includes('Model MAE below the training-mean baseline'))
@@ -199,3 +208,123 @@ try {
   view.unmount()
   globalThis.fetch = originalFetch
 }
+
+for (const language of [enResearch, zhResearch]) {
+  const translate = (key: string) => language[key as keyof typeof language] ?? key
+  const card = browserStatusHarness((runtime) => {
+    const Component = researchPanel(runtime)
+    return () => Component({ t: translate })
+  }, language.researchLatest)
+  try {
+    const details = card.inspect().find((node) => node.type === 'details')!
+    ;(details.props.onToggle as (event: unknown) => void)({ currentTarget: { open: true } })
+    card.render()
+    card.requests[0]!.respond({
+      ok: true,
+      environment: 'testnet',
+      job: {
+        ...job,
+        state: 'failed',
+        reason: 'analyst_evidence_incomplete',
+        roles: [
+          {
+            role: 'market',
+            phase: 'complete',
+            report: null,
+            activity: {
+              role: 'market',
+              phase: 'complete',
+              turns: 1,
+              submissions: 1,
+              accepted: 1,
+              rejected: 0,
+              capped: false,
+            },
+          },
+          {
+            role: 'bull',
+            phase: 'attempted',
+            report: null,
+            activity: {
+              role: 'bull',
+              phase: 'attempted',
+              turns: 1,
+              submissions: 2,
+              accepted: 0,
+              rejected: 2,
+              capped: false,
+            },
+          },
+          {
+            role: 'risk',
+            phase: 'not_started',
+            report: null,
+            activity: {
+              role: 'risk',
+              phase: 'not_started',
+              turns: 0,
+              submissions: 0,
+              accepted: 0,
+              rejected: 0,
+              capped: false,
+            },
+          },
+          {
+            role: 'sentiment',
+            phase: 'attempted',
+            report: null,
+            activity: {
+              role: 'sentiment',
+              phase: 'attempted',
+              turns: 1,
+              submissions: 0,
+              accepted: 0,
+              rejected: 0,
+              capped: false,
+            },
+          },
+          { role: 'strategy', phase: 'missing', report: null },
+          { role: 'technical', phase: 'complete', report: null },
+        ],
+        challenge_activity: {
+          role: 'challenge',
+          phase: 'not_started',
+          turns: 0,
+          submissions: 0,
+          accepted: 0,
+          rejected: 0,
+          capped: false,
+        },
+      },
+    })
+    await card.settle()
+    for (const expected of [
+      language.researchStage_complete,
+      language.researchStage_attempted,
+      language.researchStage_not_started,
+      language.researchStage_unknown,
+      language.researchActivityUnknownCounts,
+      language.researchActivityNoSubmission,
+      `${language.researchActivitySubmissions} 2`,
+      `${language.researchActivityRejected} 2`,
+    ])
+      assert.ok(card.summary().includes(expected), expected)
+    const firstRole = card.inspect().find((node) => node.type === 'li')!
+    assert.ok(
+      !renderToStaticMarkup(firstRole).includes(language.researchActivitySubmissions),
+      'ordinary accepted role has no redundant counts',
+    )
+    assert.ok(
+      !card.summary().includes(language.researchStage_missing),
+      'legacy missing cannot imply an unobserved attempt',
+    )
+    assert.equal(card.summary().split(language.researchActivityUnknownCounts).length - 1, 1)
+    assert.ok(!card.summary().includes(language.researchProposal))
+  } finally {
+    card.unmount()
+    globalThis.fetch = originalFetch
+  }
+}
+console.log(
+  'ok bilingual activity: accepted, attempted/rejected or silent, never started, legacy unknown, no extra first-pass counters',
+)

@@ -10,7 +10,7 @@ Standalone credential and terminal OAuth commands now encrypt sensitive writes.
 Old files remain readable; explicit `protect` migrates them without re-entry.
 See [key storage, headless setup and rollback](docs/credential-storage.md).
 
-In 1.7.1, account and order/fill history tables keep symbols, sides and amounts
+Account and order/fill history tables keep symbols, sides and amounts
 intact on narrow screens. Swipe within a table, or focus it with Tab and use the
 arrow keys, to read the remaining columns.
 
@@ -18,7 +18,13 @@ The six installed skills have English and Chinese descriptions. Ask for market a
 
 ## Review a research decision
 
-Open **Bybit → AI Research Team** and look up the job. In 1.5.1 an ordinary
+Open **Bybit → AI Research Team** and look up the job. Since 1.7.2, the job shows
+which roles produced accepted reports, which ran without an accepted report,
+and which never started. Recorded rejections appear beside the relevant role.
+Older jobs retain their accepted reports. If a role's records are missing or
+conflict, its status is shown as **Activity unknown**.
+
+An ordinary
 research run freezes the portfolio proposal and all seven analyst reports. A
 ninth researcher reads that snapshot, records an opposing case and gives a price
 threshold with an observation window. The panel links the later observation when

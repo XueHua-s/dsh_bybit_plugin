@@ -8,6 +8,7 @@ import { SCHEDULED_RESEARCH_PROMPT_VERSION } from '../prompts/bybit-quant/resear
 import { isAgentServices, safeSelection, type AgentServices, type ModelSelection } from './ai-agent-services.js'
 import { abortable, runResearchTurn } from './research-team-agent.js'
 import { createResearchStore } from './research-team-store.js'
+import { createResearchRoleActivity, type ResearchRoleRecorder } from './research-role-activity.js'
 import { scheduledFollowUpOptions, type ResearchFollowUpOption } from './research-follow-up.js'
 import { createResearchFollowUpTracker } from './research-follow-up-tracker.js'
 import type { VerifiedFollowUpEvidence } from './research-follow-up-evidence.js'
@@ -56,6 +57,7 @@ type Ticket = {
   complete(): void
   frozen?: FrozenResearch
   receipt?: Receipt
+  activity?: ResearchRoleRecorder
 }
 type ResearchJob = {
   id: string
@@ -64,6 +66,7 @@ type ResearchJob = {
   startedAt: number
   controller: AbortController
   reports: AnalystReport[]
+  activity?: ReturnType<typeof createResearchRoleActivity>
   trigger?: ScheduledResearchTrigger
   verifiedFollowUps: readonly VerifiedFollowUpEvidence[]
 }
@@ -112,6 +115,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     scheduled?: ScheduledReview,
     frozen?: FrozenResearch,
   ): Promise<Receipt> {
+    const activity = active?.activity?.role(role)
     const ticket = randomUUID()
     let complete!: () => void
     const accepted = new Promise<void>((resolve) => {
@@ -124,6 +128,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       signal,
       reports,
       complete,
+      ...(activity === undefined ? {} : { activity }),
       ...(frozen === undefined ? {} : { frozen }),
       ...(review === undefined ? {} : { review }),
     }
@@ -141,6 +146,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         directionalReady: supportsDirectionalReport(snapshot, reports),
         scheduled: scheduled !== undefined,
         accepted,
+        ...(activity === undefined ? {} : { observeTurn: activity.turn }),
         facts: JSON.stringify(
           role === 'challenge'
             ? frozen === undefined
@@ -167,6 +173,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       if (signal.aborted || slot.receipt === undefined) throw new Error('research_report_missing')
       return slot.receipt
     } finally {
+      activity?.finish()
       tickets.delete(ticket)
     }
   }
@@ -265,6 +272,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       ...(challenge === undefined ? {} : { thesis_challenge: challenge }),
       snapshot: snapshot ?? null,
       reports: job.reports,
+      ...(job.activity === undefined ? {} : { role_activity: job.activity.snapshot() }),
     }
     const result =
       proposal === undefined
@@ -320,6 +328,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       startedAt,
       controller: new AbortController(),
       reports: [],
+      ...(trigger === undefined ? { activity: createResearchRoleActivity() } : {}),
       verifiedFollowUps,
       ...(trigger === undefined ? {} : { trigger }),
     }
@@ -364,9 +373,11 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         )
       if (JSON.stringify(receipt).toLowerCase().includes(ticket)) throw new Error('research_ticket_in_report')
       slot.receipt = receipt
+      slot.activity?.submission(true)
       slot.complete()
       return { ok: true, state: 'accepted' }
     } catch {
+      slot.activity?.submission(false)
       return { ok: false, code: 'research_report_invalid' }
     }
   }
@@ -379,6 +390,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     try {
       return submit(ticket, flatResearchReport(value))
     } catch {
+      if (!slot.signal.aborted && slot.receipt === undefined) slot.activity?.submission(false)
       return { ok: false, code: 'research_report_invalid' }
     }
   }
@@ -437,6 +449,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         startedAt: active.startedAt,
         model: active.selection,
         reports: active.reports,
+        ...(active.activity === undefined ? {} : { role_activity: active.activity.snapshot() }),
         ...(active.trigger === undefined ? {} : { trigger: active.trigger }),
         ...(active.verifiedFollowUps.length === 0 ? {} : { verified_follow_ups: active.verifiedFollowUps }),
         runningRoles: [...tickets.values()]

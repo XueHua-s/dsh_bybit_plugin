@@ -1,0 +1,166 @@
+{
+  "recorded_at_utc": "2026-12-03T03:06:52.818880+00:00",
+  "finding": "P1 Node22 spawnSync string stdin with explicit buffer encoding",
+  "node": "v22.20.0",
+  "hosted_job": 143968834263,
+  "state": "two_deterministic_red_paths_then_green_pending_independent_real_hosted_ci",
+  "before_source_sha256": {
+    "apps/dsh-plugin/src/lib/credential-key-store.ts": "sha256:e1ce69217bf6d28002ff94abaec169c9aa94ee2b76e78c7923c071fd6fb3fcae",
+    "apps/dsh-plugin/test/fixtures/hosted-keychain.ts": "sha256:558ee4a2bc66230a130e7739067518fcf69f16036a83d7c37170bcff8f6e0806"
+  },
+  "after_sources": {
+    "apps/dsh-plugin/src/lib/credential-key-store.ts": {
+      "sha256": "sha256:1ba1570d8c1c798526df176796be21efc6a8173c6a5e2265977a0443c731eb70",
+      "lines": 149
+    },
+    "apps/dsh-plugin/test/fixtures/hosted-keychain.ts": {
+      "sha256": "sha256:f67724a2dc28cc5ecdad612e14c61331bec912607aa6fc459a2169e7316022ee",
+      "lines": 199
+    },
+    "apps/dsh-plugin/test/credential-keychain.ts": {
+      "sha256": "sha256:de0c4dbb7162b47e95876a7c4b17754f626d00e9438f47654dfa0e3711a90b1b",
+      "lines": 190
+    }
+  },
+  "checks": [
+    {
+      "command": "node apps/dsh-plugin/test/credential-keychain.ts",
+      "cwd": "$REPO",
+      "exit": 1,
+      "log": "$EVIDENCE/keychain-encoding-fix/red-product.log",
+      "sha256": "sha256:3d829eb9468c485b3e72d2611fcd8b151b94a084404e5af4205bf9a61ef8c369"
+    },
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/build-product-only.log",
+      "sha256": "sha256:bf61f9bbe743355a1f3d6500f0c8c1566a83d9a68683d521358a1a6ed8e67718"
+    },
+    {
+      "command": "node test/credential-keychain.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 1,
+      "log": "$EVIDENCE/keychain-encoding-fix/red-hosted.log",
+      "sha256": "sha256:7ad19af3d6d446499d5169310e859653b6c664d64ee07a69eb89b2f9d6ba0b96"
+    },
+    {
+      "command": "node test/credential-keychain.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/green-final.log",
+      "sha256": "sha256:415374af54ce5af09ce5d517b6be47e4901efe547c36b0967df1eb58bdd91e48"
+    },
+    {
+      "command": "node test/credential-vault.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/credential-vault.log",
+      "sha256": "sha256:c509c9ba48f6fa65d9ea51d798cf58568a609e45eefebdaf8659245d5491b04c"
+    },
+    {
+      "command": "node test/credential-host.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/credential-host.log",
+      "sha256": "sha256:8b4fea147fb670fe3ee04360066d83d0df43097959c0c60c8331efe4318fdd41"
+    },
+    {
+      "command": "node test/credential-actions.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/credential-actions.log",
+      "sha256": "sha256:9be3a792e0cd3c04be67aef6f69b5d6ca2e12a5699f444b088c02a4653a964d2"
+    },
+    {
+      "command": "node test/oauth-managed.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/oauth-managed.log",
+      "sha256": "sha256:77daf17df239183f93a55cf186322a5b7320e59dbc0aa3c3dbafbc8fd81862d2"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/types.log",
+      "sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/test-types.log",
+      "sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin/src/lib/credential-key-store.ts apps/dsh-plugin/test/credential-keychain.ts apps/dsh-plugin/test/fixtures/hosted-keychain.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/lint.log",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/src/lib/credential-key-store.ts apps/dsh-plugin/test/credential-keychain.ts apps/dsh-plugin/test/fixtures/hosted-keychain.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/keychain-encoding-fix/format-final.log",
+      "sha256": "sha256:e24adfe3ef6240a0966099207d7ddafb53be0f2a48152d25fa5da77405af4d33"
+    }
+  ],
+  "finite_harmless_runtime_matrix": {
+    "node": "v22.20.0",
+    "harmless_binary": "/usr/bin/true",
+    "results": [
+      {
+        "name": "explicit_buffer_string",
+        "error_code": "ERR_UNKNOWN_ENCODING"
+      },
+      {
+        "name": "default_binary_string",
+        "status": 0,
+        "binary_stdout": true,
+        "binary_stderr": true
+      },
+      {
+        "name": "explicit_buffer_bytes",
+        "status": 0,
+        "binary_stdout": true,
+        "binary_stderr": true
+      },
+      {
+        "name": "explicit_buffer_no_input",
+        "status": 0,
+        "binary_stdout": true,
+        "binary_stderr": true
+      }
+    ]
+  },
+  "assertions": {
+    "real_node_spawn_sync_option_parser_not_replaced": true,
+    "security_target_substituted_with_harmless_node_only": true,
+    "pipe_received_complete_input_bytes": true,
+    "non_utf8_stdout_remains_binary_buffer": true,
+    "four_real_creators_same_atomic_winner": true,
+    "read_only_cannot_create_missing_master": true,
+    "read_only_and_invalid_explicit_mount_preserve_bytes": true,
+    "no_production_master_preseed": true,
+    "hosted_mock_normal_main_setup_restore_cleanup": true,
+    "six_hosted_stages_all_required_and_duplicates_fail": true,
+    "arbitrary_child_output_not_forwarded": true
+  },
+  "archive_impact": {
+    "runtime_source": "apps/dsh-plugin/src/lib/credential-key-store.ts",
+    "affected_payload": "rebuilt crypto provider JS/source maps and bundled runtime callers",
+    "test_only_not_in_bundle_files": [
+      "apps/dsh-plugin/test/fixtures/hosted-keychain.ts",
+      "apps/dsh-plugin/test/credential-keychain.ts"
+    ],
+    "python_wheels_versions_permissions_wire_ui_models_trading_unchanged": true
+  },
+  "limits": [
+    "No real system Keychain call, ACL change, account read or trading action was performed.",
+    "Synthetic OS-boundary fixtures do not substitute for real hosted Keychain / native cross-language CI, which remain pending with the coordinator.",
+    "One no-target format invocation was rejected as evidence; the final correct-root three-file check exit0 is recorded."
+  ]
+}

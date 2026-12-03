@@ -90,7 +90,6 @@ function systemCommand(args: string[], input?: string): Buffer | undefined {
     env,
     timeout: 10_000,
     maxBuffer: 4096,
-    encoding: 'buffer',
   })
   if (result.error || result.status !== 0) return undefined
   return result.stdout

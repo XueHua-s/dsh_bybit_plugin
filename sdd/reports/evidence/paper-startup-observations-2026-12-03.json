@@ -1,0 +1,48 @@
+{
+  "originalDeadlineMs": 12000,
+  "earlierFailure": "The installed paper CLI did not become ready before the unchanged local test deadline in the 1.7.2 A workspace check and in a separate checkout of 1.7.1.",
+  "slowImportObservations": [
+    {
+      "attempt": 1,
+      "elapsedMs": 20015,
+      "diagnosticCap20sReached": true,
+      "withinOriginal12000ms": false
+    },
+    {
+      "attempt": 2,
+      "elapsedMs": 17010,
+      "exitCode": 0,
+      "withinOriginal12000ms": false
+    }
+  ],
+  "laterInstrumentedImportSeconds": [
+    0.97,
+    0.984
+  ],
+  "twoUninstrumentedLocalStarts": [
+    {
+      "run": 1,
+      "migrationExit": 0,
+      "firstHostReadyMs": 4587,
+      "withinOriginal12000ms": true,
+      "hostState": "idle",
+      "nativeProcessAlive": false,
+      "strictPrivateProtocolResolved": true,
+      "socketRemoved": true
+    },
+    {
+      "run": 2,
+      "migrationExit": 0,
+      "firstHostReadyMs": 4978,
+      "withinOriginal12000ms": true,
+      "hostState": "idle",
+      "nativeProcessAlive": false,
+      "strictPrivateProtocolResolved": true,
+      "socketRemoved": true
+    }
+  ],
+  "cause": "Not reproduced in two later normal starts. The evidence does not isolate cache, load or timing instrumentation.",
+  "sourceReceiptDigest": "sha256:1c7c5f7a441812e351fa8fdd1508f714d87e71bd8fc50ede8070496bfd12149d",
+  "paperStartupImplementationOrDeadlineChangedBetweenObservations": false,
+  "sourceComparison": "The paper entry points and process fixture were identical to those in 1.7.1. The diagnostic checkout later received a test-only commit."
+}

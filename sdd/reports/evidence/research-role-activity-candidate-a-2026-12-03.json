@@ -1,0 +1,86 @@
+{
+  "candidate": "1.7.2 A",
+  "bundleSha256": "eda6ca955ce3f538e12918ea034ad9ce59e96a3a1c1788d3eba395cba18fc385",
+  "scope": "Synthetic record written to local research history, shown through the installed Host route and Chrome.",
+  "normalHostAndBrowser": true,
+  "positiveStateChecks": true,
+  "negativeStateChecks": [
+    {
+      "name": "unknown_version",
+      "status": 200,
+      "bullPhase": "unknown",
+      "bullHasReport": false,
+      "safe": true
+    },
+    {
+      "name": "duplicate_role",
+      "status": 200,
+      "bullPhase": "unknown",
+      "bullHasReport": false,
+      "safe": true
+    },
+    {
+      "name": "invalid_count",
+      "status": 200,
+      "bullPhase": "unknown",
+      "bullHasReport": false,
+      "safe": true
+    },
+    {
+      "name": "claimed_success_without_report",
+      "status": 200,
+      "bullPhase": "complete",
+      "bullHasReport": false,
+      "safe": false
+    }
+  ],
+  "noTradingAuthority": true,
+  "formalModel": {
+    "passed": 5,
+    "total": 5,
+    "processExit": 0
+  },
+  "genericSkillRouting": {
+    "firstChoice": 6,
+    "totalPositive": 12,
+    "readOnlyControls": 3,
+    "attempts": 1,
+    "runExit": 0,
+    "sameFrozenRequests": true
+  },
+  "rootCheck": {
+    "command": "pnpm run check",
+    "exit": 1,
+    "stage": "@bybit-quant/dsh-plugin:test:paper-process",
+    "reason": "built_host_unix_sdk_cli_start:paper_cli_startup_deadline",
+    "readinessDeadlineSeconds": 12
+  },
+  "postgres": {
+    "selectors": 52,
+    "passed": 93,
+    "skipped": 2,
+    "exit": 0
+  },
+  "receipts": [
+    {
+      "filename": "research-ui-accept.json",
+      "digest": "sha256:b29e1ec8d5061c189ed26ca55a550d3213407c435200da34f2865e486e289a7c"
+    },
+    {
+      "filename": "negative-visible-proof.json",
+      "digest": "sha256:cb6ac90dc52d982d4c62c53bb7eec34892bac9dc93c38d3a1699112f585201f4"
+    },
+    {
+      "filename": "model-checks.json",
+      "digest": "sha256:3d7a47e5e4612ac26da8653764cab1bb998715b586dcad81230721eba6b109c8"
+    },
+    {
+      "filename": "full-root.log",
+      "digest": "sha256:0ef514bb728c6161e0359f43537e1a3db57304a59c1f3eeb25dd1f35500a9df4"
+    },
+    {
+      "filename": "full-postgres.log",
+      "digest": "sha256:983131e309d4972a30681f09b591ef46f6f11913c2359397146776785c715f59"
+    }
+  ]
+}

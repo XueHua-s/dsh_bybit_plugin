@@ -1,5 +1,6 @@
 import { renderResearchChallenge } from './client-research-challenge.ts'
 import type * as React from 'react'
+import { renderResearchActivity } from './client-research-activity.ts'
 import type { Translate } from './client-types.js'
 import type { ResearchFollowUp } from './lib/research-follow-up.js'
 import type { ResearchFollowUpResult, ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
@@ -199,16 +200,24 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
                   h('code', { title: job.trigger.evidenceSha256 }, job.trigger.evidenceSha256.slice(0, 12)),
                 ),
             job.reason === null ? null : h('p', { className: 'bq-meta-label' }, t(`researchReason_${job.reason}`)),
+            job.roles.some((role) => role.activity == null) || job.challenge_activity == null
+              ? h('p', { className: 'bq-meta-label' }, t('researchActivityUnknownCounts'))
+              : null,
             h(
               'ul',
               { className: 'bq-research-roles' },
-              job.roles.map(({ role, phase, report }) =>
+              job.roles.map(({ role, phase, report, activity }) =>
                 h(
                   'li',
                   { key: role },
                   h('strong', null, t(`researchRole_${role}`)),
                   ' · ',
-                  h('span', { className: 'bq-meta-label' }, t(`researchStage_${phase}`)),
+                  h(
+                    'span',
+                    { className: 'bq-meta-label' },
+                    t(`researchStage_${phase === 'missing' && activity == null ? 'unknown' : phase}`),
+                  ),
+                  renderResearchActivity(h, activity, t, phase),
                   report === null
                     ? null
                     : h(
@@ -285,7 +294,7 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
                 ),
               ),
             ),
-            renderResearchChallenge(h, job.thesis_review, t, lookup, job.state === 'running'),
+            renderResearchChallenge(h, job.thesis_review, t, lookup, job.state === 'running', job.challenge_activity),
             proposal === null
               ? null
               : h(

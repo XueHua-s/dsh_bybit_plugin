@@ -2,13 +2,15 @@ import type { ChallengeView } from './lib/research-thesis-challenge.js'
 import type { AnalystReport, ResearchInstrument, ResearchProposal, TeamRole } from './lib/research-team-contract.js'
 import type { ScheduledResearchTrigger } from './lib/research-team.js'
 import type { ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
+import type { ResearchRoleActivityView } from './lib/research-role-activity.js'
 
 export const RESEARCH_PANEL_PATH = '/api/bybit-quant/research-team'
 
 export type ResearchPanelRole = {
   role: TeamRole
-  phase: 'pending' | 'running' | 'complete' | 'missing'
+  phase: 'pending' | 'running' | 'complete' | 'missing' | 'attempted' | 'not_started' | 'unknown'
   report: AnalystReport | null
+  activity?: ResearchRoleActivityView | null
 }
 
 export type ResearchPanelProposal = Pick<
@@ -31,6 +33,7 @@ export type ResearchPanelJob = {
   startedAt: number | null
   reason: string | null
   roles: ResearchPanelRole[]
+  challenge_activity?: ResearchRoleActivityView | null
   proposal: ResearchPanelProposal | null
   thesis_review?: ChallengeView
   trigger?: ScheduledResearchTrigger
