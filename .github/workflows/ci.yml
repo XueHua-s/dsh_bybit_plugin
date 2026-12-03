@@ -207,6 +207,59 @@ jobs:
           'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[funding_credit-postgres]'
           'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[lease_loss-postgres]'
 
+  ci-artifacts:
+    name: Verified Bundle and native workspace downloads
+    needs: [verify, macos-keychain, postgres-schema]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project python --locked --all-groups --extra postgres --extra vectorbt --extra qlib
+      - name: Install pinned gitleaks with verified SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Build, unpack, inspect and scan the finite download set
+        run: node scripts/ci-artifacts.ts --output "$RUNNER_TEMP/bybit-quant-ci-download"
+      - name: Upload CI test artifacts after all required jobs passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bybit-quant-ci-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bybit-quant-ci-download/bybit-quant-dsh-plugin-*.tgz
+            ${{ runner.temp }}/bybit-quant-ci-download/bybit_quant_*.whl
+            ${{ runner.temp }}/bybit-quant-ci-download/sbom.cdx.json
+            ${{ runner.temp }}/bybit-quant-ci-download/sbom.python.cdx.json
+            ${{ runner.temp }}/bybit-quant-ci-download/native-runtime-requirements.txt
+            ${{ runner.temp }}/bybit-quant-ci-download/manifest.json
+            ${{ runner.temp }}/bybit-quant-ci-download/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: false
+
   network:
     # Read-only public Testnet smoke; allowed to fail without blocking a merge.
     name: Bybit Testnet smoke (non-blocking)

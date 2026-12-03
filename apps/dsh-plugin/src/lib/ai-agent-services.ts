@@ -1,10 +1,26 @@
+import { randomUUID } from 'node:crypto'
 import { backgroundLoopPrompt } from '../prompts/bybit-quant/background-loop-v5.js'
 import { backgroundPaperPrompt } from '../prompts/bybit-quant/background-paper-v1.js'
 import { backgroundTestnetPrompt } from '../prompts/bybit-quant/background-testnet-v2.js'
 
 /** Narrow, runtime-checked contract for the optional DSH Agent service. */
 export type ModelSelection = { provider: string; model: string; reasoningEffort?: string }
-type AgentMessage = { content: Array<{ type: 'text'; text: string }>; source: { kind: 'my-plugin' } }
+export type AgentMessage = {
+  readonly id: string
+  readonly role: 'user'
+  readonly content: readonly { readonly type: 'text'; readonly text: string }[]
+  readonly source: { readonly kind: 'my-plugin' }
+}
+
+/** Plugin-authored user-role turn; its immutable ID identifies this submission, never a human authorization. */
+export function createPluginUserMessage(text: string): AgentMessage {
+  return Object.freeze({
+    id: randomUUID(),
+    role: 'user',
+    content: Object.freeze([Object.freeze({ type: 'text', text })]),
+    source: Object.freeze({ kind: 'my-plugin' }),
+  })
+}
 export type ScopedAgentContext = {
   tools: { restrict(filter: { allow: readonly string[] }): unknown }
   systemPrompt: { section(section: { name: string; order: number; text: string }): unknown }

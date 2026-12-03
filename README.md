@@ -1,10 +1,10 @@
 # Bybit AI Quant
 
-**Bundle 1.7.5.** Install and enable the versioned archive in DeepSeek Harness **Plugins**. Open **Bybit → Settings → Connect with Bybit OAuth** and select your subaccount. New installations use Testnet. The desktop connection uses DSH's credential manager. For standalone use, the terminal commands and native owner encrypt new credentials with AES-256-GCM. macOS stores the master key in Keychain. On a headless host, the operator supplies a separate protected key file. Existing files remain readable and can be encrypted with the appropriate `protect` command. [Credential protection, backup and rollback](docs/runbooks/credential-storage.md) · [1.7.5 Bundle and interface acceptance](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
+**Bundle 1.7.6.** Download the CI artifact, extract the ZIP and select the `.tgz` in DeepSeek Harness **Plugins**. Enable the Bundle. Open **Bybit → Settings → Connect with Bybit OAuth** and select your subaccount. New installations use Testnet. The desktop connection uses DSH's credential manager. For standalone use, the terminal commands and native owner encrypt new credentials with AES-256-GCM. macOS stores the master key in Keychain. On a headless host, the operator supplies a separate protected key file. Existing files remain readable and can be encrypted with the appropriate `protect` command. [Credential protection, backup and rollback](docs/runbooks/credential-storage.md) · [Download and verify the Bundle](#install-the-bundle) · [1.7.6 acceptance](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 The Demo dashboard connects to its own account owner. Open **Bybit → Risk management** to see the selected account’s reconciled exposure and risk events. Choose **Internal paper** to inspect the simulated ledger. The Demo trading panel shows recent fills and lets you query order or execution history. On small screens, swipe within a table or focus it with Tab and use the arrow keys to see the remaining columns. A Demo emergency stop needs a separate control connection and one-time DSH approval. Its status shows how many managed orders still await cancellation. [Installed Bundle guide](apps/dsh-plugin/README.md) · [Demo connections and controls](docs/runbooks/demo-reconciliation-owner.md)
 
-The six bilingual skills cover research, backtesting, portfolio risk, market analysis, repository review and operations. To inspect a reviewed GitHub file, enable AI research in Testnet and open **Bybit → AI research team → Repository source evidence**. Paste the file URL and select **Check source**. The panel shows the selected commit and file, matched or unavailable proofs, and the excerpts actually displayed. Each license has its own result. For the TradingAgents thesis review, use revision `1.0.1` and path `specs/skills/thesis-review/SKILL.md`, or paste its pinned file link. The same verifier serves the chat tool `quant_get_research_reference`; its `reference.evidenceSummary` covers the selected source and related files. The index covers 14 repositories and 26 snapshots. [TradingAgents example](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [Reviewed sources](docs/research/github-repository-audit.md) · [Source and chat evaluation](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
+The six bilingual skills cover research, backtesting, portfolio risk, market analysis, repository review and operations. To inspect a reviewed GitHub file, enable AI research in Testnet and open **Bybit → AI research team → Repository source evidence**. Paste the file URL and select **Check source**. The panel shows the selected commit and file, matched or unavailable proofs, and the excerpts actually displayed. Each license has its own result. For the TradingAgents thesis review, use revision `1.0.1` and path `specs/skills/thesis-review/SKILL.md`, or paste its pinned file link. The same verifier serves the chat tool `quant_get_research_reference`; its `reference.evidenceSummary` covers the selected source and related files. The index covers 14 repositories and 26 snapshots. In the five-question Qwen3-4B check, ordinary chat fully substantiated none of the four positive cases. Use the panel to check which files the chat actually cites. [TradingAgents example](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [Reviewed sources](docs/research/github-repository-audit.md) · [Source and chat evaluation](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 In **Bybit → AI Research Team**, open a job to see which roles submitted an accepted report, where the team stopped, and whether a frozen proposal has an independent counterargument and a follow-up price observation. Engine 0.4.1 evaluates strategy admission from native out-of-sample fills, cash and passive benchmarks, and a sealed prospective paper record. Back up an existing engine database and migrate it to revision 0031 before starting its owner. [Strategy approval](docs/runbooks/strategy-research-approval.md#record-and-approve) · [Database backup and recovery](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
@@ -28,7 +28,28 @@ The native handoff checks the cached quote and funding timestamps, visible liqui
 
 ## Install the Bundle
 
-Use the official DSH Plugin Manager `install_bundle` flow with the built `apps/dsh-plugin` directory or its packed archive. Let the manager update the Harness profile files. Build the plugin before installation so the exported Host and browser entries exist:
+A successful [CI run](https://github.com/XueHua-s/dsh_bybit_plugin/actions/workflows/ci.yml), including a draft PR, provides a `bybit-quant-ci-<checkout SHA>-<attempt>` download under **Artifacts**. The artifact appears after the required verification, macOS Keychain and PostgreSQL jobs pass and the packaging job builds, unpacks and secret-scans its inputs. Fork PRs may first need a maintainer to approve the workflow. GitHub keeps the CI download for 14 days and requires sign-in.
+
+Extract the downloaded ZIP into a new directory. It contains one DSH `.tgz`, six `bybit_quant_*.whl` workspace packages, the two generated SBOMs, hash-pinned `native-runtime-requirements.txt`, `manifest.json` and `SHA256SUMS`. Verify every file from that directory:
+
+```sh
+sha256sum --check SHA256SUMS
+# macOS alternative:
+shasum -a 256 --check SHA256SUMS
+```
+
+Use **Plugins → Install Bundle** with the verified `bybit-quant-dsh-plugin-*.tgz`. Install the base native engine directly from the extracted directory using the [three native installation commands](#offline-native-execution-and-verification-limits); no source checkout is required. A PR normally builds its merge checkout; the manifest records the PR head separately. Product versions, file sizes and SHA-256 values come from this build, not from a release tag.
+
+If no successful, unexpired artifact is available, build from source. Node/pnpm/uv, `tar`, `unzip` and `gitleaks` must be on PATH. The following makes the same finite download set in a new directory outside the checkout, including a fresh source build and archive scan:
+
+```sh
+pnpm install --frozen-lockfile
+uv sync --project python --locked --all-groups --extra postgres --extra vectorbt --extra qlib
+artifact_dir="$(mktemp -d)/downloads"
+node scripts/ci-artifacts.ts --output "$artifact_dir"
+```
+
+The local manifest records whether the checkout has uncommitted changes. To install directly from `apps/dsh-plugin`, build the Host and browser entries with the commands below. Then select the built directory in the official Plugin Manager. Its `install_bundle` operation updates the Harness profile.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -392,14 +413,15 @@ For a native installation on Apple Silicon with CPython 3.12, the published Naut
 
 Use the locked `uv` workspace for native tests. NautilusTrader 1.231.0 pins fsspec 2026.2.0, which has a published vulnerability. The workspace resolves the patched 2026.6.0 dependency. Plain pip rejects the two version requirements. [Upstream metadata](https://pypi.org/pypi/nautilus_trader/1.231.0/json) · [Security advisory](https://osv.dev/vulnerability/PYSEC-2026-4217)
 
-To use the six built wheels, run these commands at the matching Git revision with the wheel files in `./wheels/`. The first command that calls uv installs the locked third-party dependencies in a dedicated environment. The next installs the six release packages into it.
+After verifying `SHA256SUMS`, install the base engine from the extracted CI artifact directory. It includes all six workspace wheels and exact public third-party requirements exported from the locked workspace, including the fsspec security override. No repository checkout is needed:
 
 ```sh
-native_env="$PWD/.venv/bybit-native"
-UV_PROJECT_ENVIRONMENT="$native_env" uv sync --project python --locked --no-dev --no-install-workspace
-uv pip install --python "$native_env/bin/python" --no-deps ./wheels/*.whl
-"$native_env/bin/quant-engine-research" --help
+uv venv --python 3.12 .venv/bybit-native
+uv pip install --python .venv/bybit-native/bin/python --no-deps --require-hashes -r native-runtime-requirements.txt
+uv pip install --python .venv/bybit-native/bin/python --no-deps ./bybit_quant_*.whl
 ```
+
+Check the installed commands with `.venv/bybit-native/bin/quant-engine-research --help`; installation does not start an engine or grant exchange access. Optional PostgreSQL, VectorBT and Qlib research extensions still use the matching source checkout and locked uv workspace described above. The downloaded requirements cover the base runtime.
 
 The current acceptance audit records the local workspace checks, official Profile tests and hosted baseline separately. [Current acceptance audit](sdd/reviews/FINAL_ACCEPTANCE_AUDIT.md) · [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 

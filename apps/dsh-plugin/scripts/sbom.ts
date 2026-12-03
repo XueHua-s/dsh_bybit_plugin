@@ -19,6 +19,10 @@ interface PnpmPackage {
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 const workspaceRoot = resolve(packageRoot, '../..')
+const [flag, destination, ...extra] = process.argv.slice(2)
+if ((flag !== undefined && (flag !== '--output' || !destination)) || extra.length)
+  throw new Error('Usage: sbom [--output FILE]')
+const output = destination ? resolve(destination) : resolve(workspaceRoot, 'sbom.cdx.json')
 const pnpm = (args: string[]) =>
   execFileSync('pnpm', args, {
     encoding: 'utf8',
@@ -93,5 +97,5 @@ const bom = {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([ref, dependencies]) => ({ ref, dependsOn: [...dependencies].sort() })),
 }
-await writeFile(resolve(workspaceRoot, 'sbom.cdx.json'), `${JSON.stringify(bom, null, 2)}\n`)
-console.log(`Wrote CycloneDX SBOM with ${components.size - 1} npm components to sbom.cdx.json`)
+await writeFile(output, `${JSON.stringify(bom, null, 2)}\n`)
+console.log(`Wrote CycloneDX SBOM with ${components.size - 1} npm components to the requested file`)

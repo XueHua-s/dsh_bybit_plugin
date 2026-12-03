@@ -10,7 +10,12 @@ import {
   SCHEDULED_RESEARCH_PROMPT_VERSION,
   scheduledResearchPrompt,
 } from '../prompts/bybit-quant/research-team-scheduled-v6.js'
-import type { AgentHandle, AgentServices, ModelSelection } from './ai-agent-services.js'
+import {
+  createPluginUserMessage,
+  type AgentHandle,
+  type AgentServices,
+  type ModelSelection,
+} from './ai-agent-services.js'
 import { researchSubmissionTool, type TeamRole } from './research-team-contract.js'
 
 export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -106,7 +111,7 @@ export async function runResearchTurn(input: {
     for (let attempt = 0; attempt < (role === 'challenge' ? 2 : 1); attempt += 1) {
       const content = attempt === 0 ? facts : researchChallengeRetryPrompt(ticket)
       input.observeTurn?.()
-      handle.agent.followup({ content: [{ type: 'text', text: content }], source: { kind: 'my-plugin' } })
+      handle.agent.followup(createPluginUserMessage(content))
       finished = await abortable(
         Promise.race([handle.agent.whenIdle().then(() => 'idle' as const), accepted.then(() => 'receipt' as const)]),
         signal,

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   configureBackgroundAgent,
+  createPluginUserMessage,
   isAgentServices,
   safeSelection,
   type AgentHandle,
@@ -386,17 +387,13 @@ export function createAiScheduler(options: SchedulerOptions) {
       if (options.entryGate !== undefined && !(await authorizeDecision(cycle.id, controller.signal))) return
       state = 'running'
       reason = 'agent_turn_in_progress'
-      handle.agent.followup({
-        content: [
-          {
-            type: 'text',
-            text: options.nativeTestnet
-              ? 'Start step 1 of the native Testnet cycle with quant_get_testnet_observation({}).'
-              : 'Start this simulated cycle with quant_brief({}) to discover current candidates.',
-          },
-        ],
-        source: { kind: 'my-plugin' },
-      })
+      handle.agent.followup(
+        createPluginUserMessage(
+          options.nativeTestnet
+            ? 'Start step 1 of the native Testnet cycle with quant_get_testnet_observation({}).'
+            : 'Start this simulated cycle with quant_brief({}) to discover current candidates.',
+        ),
+      )
       const turn = await withinCycleDeadline(
         handle.agent.whenIdle(),
         cycleDeadlineAt,

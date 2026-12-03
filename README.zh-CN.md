@@ -1,10 +1,10 @@
 # Bybit AI Quant
 
-**Bundle 1.7.5** 在 DeepSeek Harness 的「插件」中安装并启用版本归档，然后打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [1.7.5 安装包与界面验收](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
+**Bundle 1.7.6** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
-六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
+六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。固定的 Qwen3-4B 普通对话实测中，四道正例均未给出完整有据的回答。需要引用源码时，可在面板逐文件核对。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.4.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
@@ -60,7 +60,28 @@ Testnet 策略计划识别上涨、下跌、震荡、高波动、低波动、突
 
 ## 安装 Bundle
 
-通过官方 DSH Plugin Manager 的 `install_bundle` 安装已构建的 `apps/dsh-plugin` 目录或打包归档，由管理器更新 Harness Profile。先构建插件的 Host 和浏览器入口。
+成功的 [CI 运行](https://github.com/XueHua-s/dsh_bybit_plugin/actions/workflows/ci.yml)（包括草稿 PR）会在 **Artifacts** 提供 `bybit-quant-ci-<实际检出 SHA>-<重试序号>` 下载。必需验证、macOS Keychain 和 PostgreSQL 三项均通过后，打包任务从源码构建、实际解包并扫描输入，再上传。Fork PR 可能需维护者先批准工作流。GitHub 保留 CI 下载 14 天，下载时需要登录。
+
+将下载的 ZIP 解压到新目录，内含一个 DSH `.tgz`、六个 `bybit_quant_*.whl` workspace 包、两个当次生成的 SBOM、带哈希固定的 `native-runtime-requirements.txt`、`manifest.json` 和 `SHA256SUMS`。在该目录逐件校验：
+
+```sh
+sha256sum --check SHA256SUMS
+# macOS 可改用：
+shasum -a 256 --check SHA256SUMS
+```
+
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-*.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+
+没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
+
+```sh
+pnpm install --frozen-lockfile
+uv sync --project python --locked --all-groups --extra postgres --extra vectorbt --extra qlib
+artifact_dir="$(mktemp -d)/downloads"
+node scripts/ci-artifacts.ts --output "$artifact_dir"
+```
+
+本地清单会标明源码是否有未提交的修改。也可以运行下面的命令构建 Host 和浏览器入口，然后在官方插件管理器中选择 `apps/dsh-plugin` 目录。管理器通过 `install_bundle` 更新 Harness Profile。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -312,14 +333,15 @@ uv run --project python --locked quant-engine --database "$ENGINE_DB" \
 
 在 Apple Silicon 上以 CPython 3.12 安装原生引擎时，上游 NautilusTrader 1.231.0 提供的预编译 wheel 适用于 macOS 26 及以上版本。macOS 15 实测会转为源码编译，并因源码包缺少 Cargo 工作区成员而失败。[发布的 wheel 元数据](https://pypi.org/pypi/nautilus-trader/1.231.0/json) · [macOS 15 安装记录](https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47008041899/job/143918325378)
 
-单独安装引擎时，可在对应版本的仓库根目录将六个 wheel 放入 `./wheels/`，再运行以下命令。uv 先在独立环境安装锁定的第三方依赖，然后安装本次构建的六个包。NautilusTrader 1.231.0 声明的 fsspec 2026.2.0 有已知漏洞，项目锁定已修复的 2026.6.0，直接用 pip 解析两项版本要求会产生冲突。[上游依赖声明](https://pypi.org/pypi/nautilus_trader/1.231.0/json) · [安全公告](https://osv.dev/vulnerability/PYSEC-2026-4217)
+校验 `SHA256SUMS` 后，在 CI 产物解压目录即可安装基础引擎，无需克隆仓库。产物包含六个 workspace wheels，以及从锁定 workspace 导出的精确公共第三方依赖和哈希。NautilusTrader 1.231.0 声明的 fsspec 2026.2.0 有已知漏洞，导出清单保留项目修复后的 2026.6.0；分开按清单与 wheels 使用 `--no-deps` 安装，避免重新解析两项冲突要求。[上游依赖声明](https://pypi.org/pypi/nautilus_trader/1.231.0/json) · [安全公告](https://osv.dev/vulnerability/PYSEC-2026-4217)
 
 ```sh
-native_env="$PWD/.venv/bybit-native"
-UV_PROJECT_ENVIRONMENT="$native_env" uv sync --project python --locked --no-dev --no-install-workspace
-uv pip install --python "$native_env/bin/python" --no-deps ./wheels/*.whl
-"$native_env/bin/quant-engine-research" --help
+uv venv --python 3.12 .venv/bybit-native
+uv pip install --python .venv/bybit-native/bin/python --no-deps --require-hashes -r native-runtime-requirements.txt
+uv pip install --python .venv/bybit-native/bin/python --no-deps ./bybit_quant_*.whl
 ```
+
+可用 `.venv/bybit-native/bin/quant-engine-research --help` 检查命令；安装不会启动引擎或授予交易所权限。可选 PostgreSQL、VectorBT、Qlib 研究扩展仍走前述匹配源码版本的锁定 uv workspace 开发路径；下载的依赖清单只覆盖基础运行时。
 
 ## 历史参数敏感性
 

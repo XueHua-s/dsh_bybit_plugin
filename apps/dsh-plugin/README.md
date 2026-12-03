@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.7.5 · Python engine 0.4.1
+Bundle 1.7.6 · Python engine 0.4.1
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.

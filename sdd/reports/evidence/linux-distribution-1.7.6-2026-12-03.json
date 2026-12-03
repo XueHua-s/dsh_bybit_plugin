@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "kind": "independent_read_only_distribution_review",
+  "independence": "Distribution scripts and CI authored by another implementer. Reviewer does not independently certify their own Agent-envelope product change.",
+  "verdict": "no_reproducible_user_or_ci_blocker_found_in_reviewed_scope",
+  "archive": {
+    "version": "1.7.6",
+    "sha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+    "regular_members": 533
+  },
+  "linux": {
+    "architecture": "aarch64",
+    "distribution": "Debian 13, cached immutable image; not exact Ubuntu24.04 AMD64 CI runner",
+    "image_id": "sha256:0bb0e853c470a5226d6c32322c4acf37db1d13ec430f053b1967fa1b29e8210c",
+    "execution": "nonroot 65532, read-only root, temporary tmpfs, no network, one CPU",
+    "tool_versions": {
+      "node": "v22.20.0",
+      "tar": "tar (GNU tar) 1.35",
+      "unzip": "UnZip 6.00 of 20 April 2009, by Debian. Original by Info-ZIP."
+    },
+    "original_distribution_code_unmodified": true,
+    "formal_archive_and_six_wheels": [
+      {
+        "filename": "bybit-quant-dsh-plugin-1.7.6.tgz",
+        "sha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+        "members": 533,
+        "regular": 533,
+        "bundle_version": "1.7.6"
+      },
+      {
+        "filename": "bybit_quant_data-0.1.1-py3-none-any.whl",
+        "sha256": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+        "members": 100,
+        "regular": 100
+      },
+      {
+        "filename": "bybit_quant_engine-0.4.1-py3-none-any.whl",
+        "sha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+        "members": 187,
+        "regular": 187
+      },
+      {
+        "filename": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+        "sha256": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+        "members": 45,
+        "regular": 45
+      },
+      {
+        "filename": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+        "sha256": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+        "members": 6,
+        "regular": 6
+      },
+      {
+        "filename": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+        "sha256": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+        "members": 8,
+        "regular": 8
+      },
+      {
+        "filename": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+        "sha256": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586",
+        "members": 16,
+        "regular": 16
+      }
+    ],
+    "wheel_total_regular_members_including_metadata": 362,
+    "expanded_formal_artifact_secret_scan_exit": 0,
+    "original_test_ci_artifacts_exit": 0,
+    "original_test_coverage": "ordered PR base/head real Git graph, fresh output, archive and path/link rejection, exact runtime requirements, real default gitleaks positive/negative fixture",
+    "reader_scan_and_original_regression_outer_exit": 0
+  },
+  "workflow": {
+    "yaml_parser": "yaml@2.9.0 from locked existing pnpm install",
+    "read_only_permission": true,
+    "draft_pr_not_filtered": true,
+    "mandatory_needs": [
+      "verify",
+      "macos-keychain",
+      "postgres-schema"
+    ],
+    "nonblocking_network_excluded_from_needs": true,
+    "runner": "ubuntu-24.04",
+    "upload_action": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "upload_patterns": [
+      "bybit-quant-dsh-plugin-*.tgz",
+      "bybit_quant_*.whl",
+      "sbom.cdx.json",
+      "sbom.python.cdx.json",
+      "native-runtime-requirements.txt",
+      "manifest.json",
+      "SHA256SUMS"
+    ],
+    "all_12_intermediate_manifest_set_files_matched": true,
+    "archive_default_true_verified_in_pinned_official_action": true,
+    "retention_days": 14,
+    "ci_yaml_sha256": "58854d2b22b68cd2e4d35e8e4887638dd1c9adbab0a32f1b25fffbd2fe7f4802",
+    "initial_parser_attempt": {
+      "exit_code": 1,
+      "category": "private Python environment lacked optional yaml module; no tests ran; used existing locked Node YAML parser"
+    }
+  },
+  "source_binding": {
+    "base_git_commit": "89303a5fc8e156f39933c15a51451bee0f34a40c",
+    "source_scope": "read-only distribution files at current pre-commit working tree; no self-review of Agent product change",
+    "files": {
+      "scripts/ci-artifacts.ts": "41e4458a8f7c091b2e9f7a0e08b34072567680cb3308b8da365b56f89f3f0952",
+      "scripts/test-ci-artifacts.ts": "1c3777d8e91f5a3a277c6734709f58be65cd195a9ca635cd7f8f5a4265e0d496",
+      "apps/dsh-plugin/scripts/bundle-archive.ts": "107dd93c861051df907d737b7cead032903de1e7926c9661f9dcd230b0a3e288",
+      "apps/dsh-plugin/scripts/bundle-presentation.ts": "a3b48e4da41c14039ff256a4e3a9a591e937e17ee855e01518470c6e1dcd2358",
+      "apps/dsh-plugin/scripts/pnpm-environment.ts": "45b29ebf43a4daabecc102d85b25e3177de35877420955ddaf6461b9a77ee2f3",
+      ".github/workflows/ci.yml": "58854d2b22b68cd2e4d35e8e4887638dd1c9adbab0a32f1b25fffbd2fe7f4802",
+      "README.md": "2e92ce0ba3fcdcdbbf3a7c759019b71cbe5438650a7f7e0b79262325c815fb70",
+      "README.zh-CN.md": "f09e4e77594d3527326d462c4a370d787d4a34749d1cf5443e4a5b7916fdfd46",
+      "package.json": "f155a8618f1b1214706f9f763c5304c9d3bf336c386ceec931cfc179b1dcf88d",
+      "apps/dsh-plugin/scripts/sbom.ts": "17ba44794ac027d6e05922a89ec14d89816bad259178f3bcac9ea9b67c9ba095",
+      ".node-version": "a0e27aeeac42d6102f4ff2bce40d8fb011c07e5cb28eff3c9d77e68df29e5dd6",
+      "python/uv.lock": "eb0dd228d40bec74d19f1d4d50ff4c44ffa3b3267463bbd63840d944307df74f"
+    },
+    "linux_tested_script_bytes_still_match_W": true
+  },
+  "user_zip_check": {
+    "scope": "local intermediate 1.7.5 finite set, not actual Actions ZIP or final delivery",
+    "flat_files": 12,
+    "sha256sum_exit": 0,
+    "manifest_payloads": 10,
+    "dirty": true,
+    "source_commit": "89303a5fc8e156f39933c15a51451bee0f34a40c",
+    "bundle_version": "1.7.5"
+  },
+  "source_free_linux_workspace_install": {
+    "venv_exit": 0,
+    "workspace_install_exit": 0,
+    "metadata_exit": 0,
+    "help_exit": 0,
+    "source_checkout_present": false,
+    "network": "none",
+    "base_dependency_scope": "preinstalled locked dependencies from immutable image; workspace install itself fresh",
+    "metadata": {
+      "python": "3.12.16",
+      "six_fresh_workspace_packages": {
+        "data": {
+          "version": "0.1.1",
+          "from_fresh_venv": true
+        },
+        "engine": {
+          "version": "0.4.1",
+          "from_fresh_venv": true
+        },
+        "execution": {
+          "version": "0.1.0",
+          "from_fresh_venv": true
+        },
+        "portfolio": {
+          "version": "0.1.0",
+          "from_fresh_venv": true
+        },
+        "risk": {
+          "version": "0.1.0",
+          "from_fresh_venv": true
+        },
+        "strategies": {
+          "version": "0.1.0",
+          "from_fresh_venv": true
+        }
+      },
+      "base_dependency_source": "preinstalled image dependencies, not fresh network installation",
+      "active_hash_pinned_requirement_versions_match": 50,
+      "fsspec": "2026.6.0"
+    },
+    "help_stdout_bytes": 5156,
+    "help_stderr_bytes": 0
+  },
+  "scope_limits": [
+    "Actual Actions upload/authenticated remote download, final clean-commit 12-file artifact set, and official Plugin Manager installation are reserved for the coordinator; not claimed here.",
+    "The ZIP check uses the preserved intermediate local 1.7.5 dirty artifact set. It is not renamed or represented as final 1.7.6 or a real GitHub download.",
+    "Fresh installation of six workspace wheels and their CLI help is proven in a source-free Python3.12 venv using preinstalled third-party image dependencies; downloading/installing all third-party dependencies from scratch was not rerun.",
+    "The 50 Linux-active exported base requirement versions match the preinstalled dependency baseline, including fsspec2026.6.0. No engine service or trading operation was started.",
+    "Manifest and SHA256SUMS provide integrity and explicit source context, not a cryptographic source signature."
+  ],
+  "preserved_private_fixture_failures": [
+    {
+      "exit_code": 1,
+      "category": "initial temporary filesystem was noexec, so copied Linux Node could not execute; explicitly executable private tmpfs fixed reader setup"
+    },
+    {
+      "exit_code": 1,
+      "category": "same-version packages inherited through system-site-packages caused pip to skip fresh workspace install; ignore-installed corrected fixture while all local-origin assertions stayed strict"
+    },
+    {
+      "exit_code": 1,
+      "category": "optional Python YAML module absent; locked existing Node yaml2.9.0 parser used successfully"
+    },
+    {
+      "exit_code": 28,
+      "category": "two optional redundant curl transfers timed out; primary official download completed and passed release checksums before Linux gitleaks execution"
+    }
+  ],
+  "privacy_and_cleanup": {
+    "repository_product_dist_git_or_ci_modified": false,
+    "real_profile_or_desktop_access": false,
+    "account_or_credential_access": false,
+    "model_calls": 0,
+    "financial_operations": 0,
+    "containers_removed_and_tmpfs_discarded": true,
+    "raw_secrets_model_content_or_account_context_in_public_receipt": false
+  },
+  "primary_official_references": [
+    "https://raw.githubusercontent.com/actions/upload-artifact/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml",
+    "https://raw.githubusercontent.com/actions/upload-artifact/cf430e030ddbb5b0abf93d22962f4752f3646cd9/README.md"
+  ],
+  "private_evidence_manifest_sha256": "bc5735b7434323f4fe133b9b8db969a79de11b9a9eafc1f90527e1cbb1f31b6b"
+}

@@ -54,6 +54,50 @@ assert.ok(!AI_LOOP_TOOL_ALLOWLIST.join(',').includes('quant_watchlist'))
 
 {
   const timers = harness()
+  const first = fakeAgent()
+  const firstIdle = first.agent.whenIdle
+  let failTurn = true
+  first.agent.whenIdle = () => {
+    if (failTurn) {
+      failTurn = false
+      first.resolveIdle()
+      return Promise.reject(new Error('synthetic first-turn failure'))
+    }
+    return firstIdle()
+  }
+  const second = fakeAgent()
+  const waiting = [first, second]
+  const scheduler = createAiScheduler({
+    enabled: true,
+    aiEnabled: true,
+    environment: 'internal_paper',
+    intervalMs: 60_000,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+  })
+  scheduler.configure(
+    services(async () => {
+      const next = waiting.shift()
+      assert.ok(next)
+      return next.handle
+    }),
+  )
+  timers.runTimer()
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal(scheduler.snapshot().state, 'backoff')
+  assert.equal(scheduler.snapshot().reason, 'agent_creation_or_turn_failed')
+  assert.equal(first.messages.length, 1)
+  timers.runTimer()
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal(second.messages.length, 1, 'the next cycle submitted through the strict receiver')
+  assert.notEqual(first.messages[0]?.id, second.messages[0]?.id)
+  assert.deepEqual(first.messages[0]?.content, second.messages[0]?.content, 'retry preserves the start instruction')
+  second.resolveIdle()
+  await scheduler.dispose()
+}
+
+{
+  const timers = harness()
   const scheduler = createAiScheduler({
     enabled: true,
     aiEnabled: false,

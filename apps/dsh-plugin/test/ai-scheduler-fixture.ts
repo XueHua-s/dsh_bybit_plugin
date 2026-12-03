@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import type { AgentServices } from '../dist/lib/ai-scheduler.js'
+import type { AgentMessage } from '../src/lib/ai-agent-services.js'
+import { assertPluginUserMessage } from './agent-message-contract.ts'
 
 type Timer = ReturnType<typeof setTimeout>
 export type FakeAgent = {
   followups: number
+  messages: readonly AgentMessage[]
   cancelled: number
   disposed: number
   resolveIdle: () => void
-  agent: { followup: () => void; cancel: () => void; whenIdle: () => Promise<void> }
+  agent: { followup: (message: AgentMessage) => void; cancel: () => void; whenIdle: () => Promise<void> }
   handle: { agent: FakeAgent['agent']; dispose: () => Promise<void> }
 }
 
@@ -17,10 +20,13 @@ export function fakeAgent(cancelResolvesIdle = true): FakeAgent {
     resolveIdle = resolve
   })
   let followups = 0
+  const messages: AgentMessage[] = []
   let cancelled = 0
   let disposed = 0
   const agent: FakeAgent['agent'] = {
-    followup: () => {
+    followup: (message) => {
+      assertPluginUserMessage(message)
+      messages.push(message)
       followups += 1
     },
     cancel: () => {
@@ -30,6 +36,7 @@ export function fakeAgent(cancelResolvesIdle = true): FakeAgent {
     whenIdle: () => idle,
   }
   return {
+    messages,
     get followups() {
       return followups
     },

@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T10:57:33.781Z",
+    "timestamp": "2026-12-03T14:46:41.284Z",
     "tools": {
       "components": [
         {
@@ -25,9 +25,9 @@
     {
       "type": "library",
       "name": "@bybit-quant/dsh-plugin",
-      "version": "1.7.5",
-      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.5",
-      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.5"
+      "version": "1.7.6",
+      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.6",
+      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.6"
     },
     {
       "type": "library",
@@ -1684,7 +1684,7 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.5",
+      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.6",
       "dependsOn": [
         "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
         "pkg:npm/%40bybit-quant/quant-contracts@1.0.0",

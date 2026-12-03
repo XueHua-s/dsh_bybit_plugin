@@ -1,4 +1,5 @@
 import { assertAiResearchOutput } from './ai-research-tool-contracts.ts'
+import { assertPluginUserMessage } from './agent-message-contract.ts'
 import { isDirectReferenceFixturePath } from './research-reference-fixture-scope.ts'
 import { submitFixtureChallenge } from './research-challenge-fixture.ts'
 import { SUBMIT_CHALLENGE_TOOL } from '../dist/lib/research-thesis-challenge.js'
@@ -118,8 +119,7 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
             followup(message) {
               idle = (async () => {
                 if (role === 'market') await marketGate
-                assert.equal(message.source.kind, 'my-plugin')
-                assert.equal(message.content.length, 1)
+                assertPluginUserMessage(message)
                 const evidence = record(JSON.parse(message.content[0]?.text ?? ''))
                 if (!scheduledStrategy) assert.equal(evidence.verified_follow_ups, undefined)
                 if (role === 'challenge') return submitFixtureChallenge(evidence, call, ticket)

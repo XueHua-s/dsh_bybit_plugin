@@ -1,6 +1,6 @@
 # DeepSeek Harness 的 Bybit Quant 插件
 
-Bundle 1.7.5 · Python 引擎 0.4.1
+Bundle 1.7.6 · Python 引擎 0.4.1
 
 将归档保存在长期保留的目录，再从 DeepSeek Harness 的「插件」面板安装。Profile 会记录归档路径。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。主网交易需要独立的原生执行进程和明确审批。
 

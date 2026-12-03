@@ -17,6 +17,7 @@ import {
 } from '../dist/lib/research-thesis-challenge.js'
 import { record, RESEARCH_ROLES, type ResearchSnapshot } from '../dist/lib/research-team-contract.js'
 import type { AgentServices } from '../src/lib/ai-agent-services.ts'
+import { assertPluginUserMessage } from './agent-message-contract.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'bybit-thesis-challenge-'))
 let now = Date.now()
@@ -64,6 +65,7 @@ const challengeFor = (frozen: FrozenResearch) => ({
 })
 let team = createResearchTeam({ directory, now: () => now })
 let independentTurns = 0
+let challengeRetryTurns = 0
 const services: AgentServices = {
   agentDefaultModel: { currentSelection: () => ({ provider: 'fixture', model: 'fixture' }) },
   agents: {
@@ -89,12 +91,14 @@ const services: AgentServices = {
       return {
         agent: {
           followup(message) {
+            assertPluginUserMessage(message)
             idle = Promise.resolve().then(() => {
               const text = message.content[0]?.text ?? ''
               if (!text.startsWith('{')) {
                 assert.equal(role, 'challenge')
                 assert.equal(missingChallenge, true)
                 assert.match(text, /No accepted challenge receipt/u)
+                challengeRetryTurns += 1
                 return
               }
               const input = record(JSON.parse(text))
@@ -289,6 +293,7 @@ try {
   const incomplete = await run(snapshot())
   assert.equal(incomplete.state, 'failed')
   assert.equal(incomplete.reason, 'independent_challenge_unavailable')
+  assert.equal(challengeRetryTurns, 1, 'the bounded retry also passed the strict message contract with a fresh ID')
   assert.equal(incomplete.proposal, null)
   assert.ok(record(incomplete.frozen_research).proposal)
   assert.equal(projectChallengeView(incomplete.thesis_review).outcome, 'unavailable')

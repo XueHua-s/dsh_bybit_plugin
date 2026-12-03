@@ -36,7 +36,7 @@
     "sdk:check": "nx run @bybit-quant/quant-api-client:generate:check",
     "sdk:test": "nx run @bybit-quant/quant-api-client:test",
     "typecheck:tooling": "tsc -p scripts/tsconfig.json",
-    "test:tooling": "node scripts/test-git-hooks.ts",
+    "test:tooling": "node scripts/test-git-hooks.ts && node scripts/test-ci-artifacts.ts",
     "mainnet:owner": "uv run --project python --locked python -I -m quant_engine.bybit_mainnet_launcher"
   },
   "devDependencies": {
