@@ -1,0 +1,42 @@
+{
+  "previousBundle": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+  "bundle": "f75a1a0fd303635fe8c05908995b3d32fefaf91deb9ae85058155ef067283b12",
+  "archiveFiles": 533,
+  "runningJs": 214,
+  "priorRunningJs": 214,
+  "skills": {
+    "paths": 6,
+    "unchanged": 6
+  },
+  "packageScripts": {
+    "paths": 26,
+    "unchanged": 26
+  },
+  "identicalPythonWheels": 6,
+  "embeddedFirstPartySources": {
+    "previous": 174,
+    "current": 179,
+    "added": [
+      "package/src/client-repository-evidence.ts",
+      "package/src/client-repository-response.ts",
+      "package/src/client-repository-strings.ts",
+      "package/src/host-repository-panel.ts",
+      "package/src/repository-panel-contract.ts"
+    ],
+    "removed": [],
+    "changed": [
+      "package/src/client-assets.ts",
+      "package/src/client-research.ts",
+      "package/src/client-styles.ts",
+      "package/src/host-research-panel.ts",
+      "package/src/lib/research-output-check.ts",
+      "package/src/lib/research-team.ts"
+    ]
+  },
+  "archiveMembers": {
+    "added": 13,
+    "removed": 13,
+    "changedAtSamePath": 30
+  },
+  "note": "Source-map comparison describes first-party plugin TS. Atomic chunk filenames can change when their dependencies change. Exact C runtime and UI are verified separately."
+}

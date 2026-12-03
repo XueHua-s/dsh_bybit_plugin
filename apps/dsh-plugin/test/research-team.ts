@@ -1,4 +1,6 @@
+import { checkAiResearchToolContracts } from './ai-research-tool-contracts.ts'
 import assert from 'node:assert/strict'
+import { checkRepositoryPanel } from './repository-panel.ts'
 import { withDirectReferenceFiles } from './research-reference-fixture-scope.ts'
 import { checkRepositoryReferences } from './repository-reference.ts'
 import { randomUUID } from 'node:crypto'
@@ -92,6 +94,7 @@ function activeMetric(batch: string, name: string, attribute: string, value: str
 
 const host = mount({ telemetryPort: collectorAddress.port })
 try {
+  await checkRepositoryPanel()
   await checkRepositoryReferences()
   assert.equal((await host.call(startTool, { ...request, illicit: true })).code, 'invalid_research_arguments')
   assert.equal(
@@ -214,6 +217,14 @@ try {
       .slice(beforeReload)
       .some((batch) => activeMetric(batch, 'research.state', 'state', 'environment_rejected')),
   )
+  await checkAiResearchToolContracts(
+    host,
+    completed,
+    join(directory, 'research-team'),
+    () => networkRequests.length,
+    originalFetch,
+  )
+
   const beforeDisable = delivered.length
   const restored = mount({ aiEnabled: false, telemetryPort: collectorAddress.port })
   try {

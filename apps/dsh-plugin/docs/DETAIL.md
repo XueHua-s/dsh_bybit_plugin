@@ -12,6 +12,11 @@ run a simulated USDT book, and validate exchange-order intent as a preview. Sepa
 - **AI research team** displays Testnet research job progress, analyst reports and advisory
   conclusions. Open the latest job or look up an earlier report by its job ID. Stored job
   metadata identifies the provider and model used for each job.
+  Its **Repository source evidence** form directly checks a reviewed root/blob/raw
+  URL and optional revision/path without model routing (Testnet with AI enabled).
+  It shows the exact selected commit/file, independent source/implementation,
+  license and version proof outcomes, complete hashes and bounded plain-text
+  excerpts. A miss or unavailable file remains explicit; no account is accessed.
 - **Strategy center** reads installed strategy versions, completed replay reports and retained
   research candidates. With Testnet native observation configured, it shows authorized versions
   and up to 12 recorded strategy plans with their order receipts and planned portfolio weights.

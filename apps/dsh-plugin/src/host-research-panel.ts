@@ -22,6 +22,7 @@ import {
   type ResearchPanelResponse,
 } from './research-panel-contract.js'
 import type { HostRuntime } from './host-runtime.js'
+import { registerRepositoryPanel } from './host-repository-panel.js'
 
 const roles = [...RESEARCH_ROLES, 'portfolio'] as const
 const reasons = [
@@ -38,7 +39,9 @@ const reportFields = REPORT_FIELDS.properties
 const proposalFields = PROPOSAL_FIELDS.properties
 const digest = /^[a-f0-9]{64}$/u
 
-export function registerResearchPanel({ ctx, settings, researchTeam }: HostRuntime): void {
+export function registerResearchPanel(runtime: HostRuntime): void {
+  registerRepositoryPanel(runtime)
+  const { ctx, settings, researchTeam } = runtime
   ctx.inject(['webServer', 'connection'], (web) => {
     web.effect(
       () =>

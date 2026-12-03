@@ -24,6 +24,9 @@ import { persistAiDecision } from './lib/ai-decision-writer.js'
 import type { ScheduledDecisionReceipt } from './lib/ai-scheduler.js'
 import { buildInternalPaperBrief, runInternalPaperDecision } from './host-tools-ai-paper.js'
 import type { HostRuntime } from './host-runtime.js'
+import { aiToolOutput, aiToolRun, checkedAiOutput } from './lib/ai-tool-output.js'
+import { validToolArguments } from './lib/tool-arguments.js'
+import { briefParameters, reviewParameters, decisionParameters } from './lib/ai-tool-input.js'
 
 export function registerTools(runtime: HostRuntime): void {
   const { ctx, tool, settings, client, engine, testnet, store, getAiUniverse, aiTrack, aiLimits, aiScheduler } = runtime
@@ -34,21 +37,11 @@ export function registerTools(runtime: HostRuntime): void {
       description:
         'Build the AI decision brief: multi-timeframe trend and volatility for each symbol, funding, order-book imbalance, ' +
         'and the risk limits a decision must respect. First call without symbols to inspect the fresh candidate snapshot; then select up to four symbols for detailed evidence. Dashboard filters are not inputs.',
-      parameters: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          symbols: {
-            type: 'array',
-            items: { type: 'string' },
-            description:
-              'AI-selected candidate subset to analyze, up to 4. Omit this on the first call to get the candidate snapshot.',
-          },
-          category: { type: 'string', enum: ['linear', 'spot'], description: 'Defaults to linear.' },
-        },
-      },
-      async run(args, exec) {
+      parameters: briefParameters,
+      outputSchema: aiToolOutput('brief'),
+      run: aiToolRun('brief', briefParameters, async (args, exec) => {
         if (!settings.aiEnabled) throw new Error('the AI track is disabled (aiEnabled: false)')
+        if (Array.isArray(args.symbols)) for (const symbol of args.symbols) normalizeSymbol(symbol)
         if (settings.aiBackgroundEnvironment === 'internal_paper')
           return buildInternalPaperBrief(runtime, args.symbols, exec.signal)
         const category = normalizeCategory(args.category ?? settings.defaultCategory)
@@ -112,51 +105,13 @@ export function registerTools(runtime: HostRuntime): void {
           ...(strategySymbols.length ? { testnetStrategySymbols: strategySymbols } : {}),
           ...(nativePlan === undefined ? {} : { testnetAdvisoryPlan: nativePlan }),
         }
-      },
+      }),
     }),
   )
 
-  const decisionRequired = ['symbol', 'action', 'confidence', 'thesis', 'invalidation', 'horizonHours']
-  const decisionProperties: Record<string, unknown> = {
-    symbol: { type: 'string', description: 'One of the brief symbols.' },
-    action: { type: 'string', enum: ['long', 'short', 'flat'], description: 'Open long or short, or close with flat.' },
-    sizePct: { type: 'number', description: 'Required for a simulated long or short. Use 1-100 percent of AI equity.' },
-    stopPct: { type: 'number', description: 'Required for a simulated long or short. Use 0.2-20 percent from entry.' },
-    takePct: { type: 'number', description: 'Take-profit distance in percent, 0-50; 0 means no take-profit.' },
-    confidence: {
-      type: 'number',
-      description: 'Probability this decision makes money, 0-1. Used for calibration scoring.',
-    },
-    horizonHours: {
-      type: 'integer',
-      description: 'Hours the thesis stays valid, 1-240; the position closes at market when it expires.',
-    },
-    thesis: { type: 'string', description: 'One or two sentences a reviewer could falsify.' },
-    invalidation: { type: 'string', description: 'The observable event that proves the thesis wrong.' },
-    category: { type: 'string', enum: ['linear', 'spot'], description: 'Defaults to linear.' },
-  }
-
-  function decisionParameters(backgroundCycleRequired: boolean): Record<string, unknown> {
-    const cycleId = { type: 'string', description: 'Exact current background-cycle receipt correlation id.' }
-    if (backgroundCycleRequired && settings.aiBackgroundEnvironment === 'internal_paper') {
-      const properties = {
-        symbol: decisionProperties.symbol,
-        action: decisionProperties.action,
-        strategyId: { type: 'string', description: 'Copy strategy_id from the selected evidence.' },
-        strategyVersion: { type: 'string', description: 'Copy version from the selected evidence.' },
-        evidenceDigest: { type: 'string', description: 'Copy evidence_digest from the selected evidence.' },
-        targetExposure: { type: 'number', description: 'Signed fraction of equity in [-1, 1].' },
-        cycleId,
-      }
-      return { type: 'object', additionalProperties: false, required: Object.keys(properties), properties }
-    }
-    return {
-      type: 'object',
-      additionalProperties: false,
-      required: backgroundCycleRequired ? [...decisionRequired, 'cycleId'] : decisionRequired,
-      properties: backgroundCycleRequired ? { ...decisionProperties, cycleId } : decisionProperties,
-    }
-  }
+  const parameters = decisionParameters(settings.aiBackgroundEnvironment === 'internal_paper')
+  const ordinaryDecisionParameters = parameters(false)
+  const backgroundDecisionParameters = parameters(true)
 
   async function runDecision(
     args: Record<string, unknown>,
@@ -174,9 +129,27 @@ export function registerTools(runtime: HostRuntime): void {
       throw new Error('cycleId is accepted only by quant_decide_background')
     }
 
+    if (!validToolArguments(backgroundCycleRequired ? backgroundDecisionParameters : ordinaryDecisionParameters, args))
+      return { ok: false, code: 'invalid_arguments' }
+
     if (backgroundCycleRequired && settings.aiBackgroundEnvironment === 'internal_paper') {
+      normalizeSymbol(args.symbol)
+      if (
+        typeof args.targetExposure !== 'number' ||
+        !Number.isFinite(args.targetExposure) ||
+        Math.abs(args.targetExposure) > 1
+      )
+        throw new Error('targetExposure must be between -1 and 1')
+      if (
+        (args.action === 'long' && args.targetExposure <= 0) ||
+        (args.action === 'short' && args.targetExposure >= 0) ||
+        (args.action === 'flat' && args.targetExposure !== 0)
+      )
+        throw new Error('action and targetExposure do not agree')
       return runInternalPaperDecision(runtime, args, exec, cycleId as string)
     }
+
+    normalizeDecision(args, { symbols: [normalizeSymbol(args.symbol)] })
 
     let receipt: ScheduledDecisionReceipt | undefined
     try {
@@ -349,8 +322,9 @@ export function registerTools(runtime: HostRuntime): void {
       name: 'quant_decide',
       description:
         'Record one simulated AI decision. The code-owned risk gate checks per-trade risk, position cap, open positions, daily loss and drawdown. Use quant_decide_background only inside the scheduled loop.',
-      parameters: decisionParameters(false),
-      run: (args, exec) => runDecision(args, exec, false),
+      parameters: ordinaryDecisionParameters,
+      outputSchema: aiToolOutput('decision'),
+      run: async (args, exec) => checkedAiOutput('decision', await runDecision(args, exec, false)),
     }),
   )
   ctx.tools.register(
@@ -358,8 +332,9 @@ export function registerTools(runtime: HostRuntime): void {
       name: 'quant_decide_background',
       description:
         'Scheduled-loop-only simulated decision tool. Requires the exact current cycleId and returns an idempotent write receipt after persistence.',
-      parameters: decisionParameters(true),
-      run: (args, exec) => runDecision(args, exec, true),
+      parameters: backgroundDecisionParameters,
+      outputSchema: aiToolOutput('decision'),
+      run: async (args, exec) => checkedAiOutput('decision', await runDecision(args, exec, true)),
     }),
   )
 
@@ -369,15 +344,9 @@ export function registerTools(runtime: HostRuntime): void {
       description:
         'Score the AI track: hit rate, expectancy, average R, confidence calibration (Brier), max drawdown, recent and worst ' +
         'decisions with their results, and a buy-and-hold baseline over the same window. Use it to decide whether the process is working.',
-      parameters: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          category: { type: 'string', enum: ['linear', 'spot'], description: 'Defaults to linear.' },
-          decisions: { type: 'integer', description: 'How many recent decisions to include, 1-15; defaults to 6.' },
-        },
-      },
-      async run(args, exec) {
+      parameters: reviewParameters,
+      outputSchema: aiToolOutput('review'),
+      run: aiToolRun('review', reviewParameters, async (args, exec) => {
         if (!settings.aiEnabled) throw new Error('the AI track is disabled (aiEnabled: false)')
         const category = normalizeCategory(args.category ?? settings.defaultCategory)
         const track = aiTrack()
@@ -446,7 +415,7 @@ export function registerTools(runtime: HostRuntime): void {
           limits: aiLimits(),
           note: 'A positive delta over a few dozen decisions is noise, not skill. Watch the Brier score fall and the per-decision expectancy rise before trusting it.',
         }
-      },
+      }),
     }),
   )
 }

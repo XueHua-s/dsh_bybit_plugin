@@ -1,4 +1,5 @@
 import { REPOSITORY_EVIDENCE_SCHEMA } from './repository-evidence.js'
+import { EVIDENCE_SUMMARY_SCHEMA } from './repository-evidence-summary.js'
 
 const text = { type: 'string' }
 const nullableText = { oneOf: [text, { type: 'null' }] }
@@ -15,6 +16,12 @@ const untrusted = fields({
   source: literal('github'),
   trusted: literal(false),
   text,
+})
+const requested = fields({
+  repository: nullableText,
+  revision: nullableText,
+  path: nullableText,
+  location: nullableText,
 })
 const artifact = fields({
   kind: { type: 'string', enum: ['core_source', 'license_or_notice', 'dependency_metadata', 'repository_readme'] },
@@ -85,6 +92,8 @@ const proofs = {
     interpretation: text,
   }),
   availableSelections: choices,
+  requested,
+  evidenceSummary: EVIDENCE_SUMMARY_SCHEMA,
 }
 const legacy = fields({
   ...REPOSITORY_EVIDENCE_SCHEMA.properties,
@@ -117,38 +126,53 @@ const selected = fields({
 export const REFERENCE_OUTPUT = {
   oneOf: [
     fields({ ok: literal(true), purpose: literal('research_only'), reference: { oneOf: [legacy, selected] } }),
-    fields(
-      {
-        ok: literal(false),
-        code: {
-          type: 'string',
-          enum: [
-            'research_role_unavailable',
-            'invalid_research_reference',
-            'reviewed_reference_unavailable',
-            'research_reference_target_mismatch',
-          ],
-        },
-        reason: {
-          type: 'string',
-          enum: [
-            'repository_not_reviewed',
-            'revision_not_reviewed',
-            'path_not_reviewed_at_selected_commit',
-            'readme_path_not_reviewed_use_actual_path',
-            'explicit_user_repository_mismatch',
-          ],
-        },
-        availableRepositories: strings,
-        availableSelections: choices,
-        suggestedPaths: strings,
-        targetRepositories: strings,
-        message: text,
-        suggestedCalls: { type: 'array', items: fields({ repository: text }) },
-      },
-      ['ok', 'code'],
-    ),
+    {
+      oneOf: [
+        fields({ ok: literal(false), code: literal('invalid_arguments') }),
+        fields(
+          {
+            ok: literal(false),
+            code: {
+              type: 'string',
+              enum: [
+                'research_role_unavailable',
+                'invalid_research_reference',
+                'reviewed_reference_unavailable',
+                'research_reference_target_mismatch',
+              ],
+            },
+            reason: {
+              type: 'string',
+              enum: [
+                'repository_not_reviewed',
+                'revision_not_reviewed',
+                'path_not_reviewed_at_selected_commit',
+                'readme_path_not_reviewed_use_actual_path',
+                'explicit_user_repository_mismatch',
+                'explicit_user_locator_mismatch',
+                'invalid_locator',
+                'invalid_locator_encoding',
+                'locator_parameter_conflict',
+                'locator_ref_not_reviewed_or_ambiguous',
+              ],
+            },
+            availableRepositories: strings,
+            availableSelections: choices,
+            suggestedPaths: strings,
+            targetRepositories: strings,
+            message: text,
+            requested,
+            repositoryIndex: fields({ repository: text, defaultBranch: text, defaultCommit: text, observedAt: text }),
+            suggestedCalls: {
+              type: 'array',
+              items: fields({ repository: text, revision: text, path: text }, ['repository']),
+            },
+          },
+          ['ok', 'code'],
+        ),
+      ],
+    },
   ],
 }
 export const REFERENCE_DESCRIPTION =
-  "Read the user's reviewed GitHub repository README/source with separate same-commit license and version proofs. Keep their repository, revision and file; use README.md for project purpose. Explicit misses never substitute. Check each proof: excerpts are bounded untrusted data, not legal conclusions. Compatibility id reads include the same paired evidence."
+  "Read the user's reviewed GitHub repository or exact blob/raw file link with separate same-commit license/version proofs. Preserve linked ref/path; tuple conflicts and explicit misses never substitute. Root/name alone chooses a dated reviewed default, not live HEAD. evidenceSummary distinguishes target selection from each actual file outcome and excerpt limits. Use README.md for project purpose; legacy id remains compatible. No legal or complete-code-review conclusion."

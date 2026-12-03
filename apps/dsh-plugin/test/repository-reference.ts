@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { checkRepositoryTargetFence } from './repository-reference-target.ts'
+import { checkRepositoryLocators } from './repository-locator.ts'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -36,6 +37,7 @@ const Validator = module as SchemaCompiler
 
 /** Shared by the standalone focused run and the existing research-team unit gate. No public network. */
 export async function checkRepositoryReferences(): Promise<void> {
+  await checkRepositoryLocators()
   const originalFetch = globalThis.fetch
   const originalHome = process.env.DSH_HOME
   const directory = mkdtempSync(join(tmpdir(), 'bybit-reference-test-'))
@@ -125,6 +127,12 @@ export async function checkRepositoryReferences(): Promise<void> {
     const acceptsOutput = validator.compile(definition.output.schema)
     assert.ok(Array.isArray(definition.output.schema.oneOf))
     assert.equal(definition.output.schema.oneOf.length, 2)
+    for (const input of [null, []]) {
+      const refusal = await definition.execute(input as unknown as Record<string, unknown>, {})
+      assert.deepEqual(refusal, { ok: false, code: 'invalid_arguments' })
+      assert.equal(acceptsOutput(refusal), true)
+      assert.equal(acceptsOutput({ ...(refusal as Record<string, unknown>), requested: {} }), false)
+    }
     for (const input of [
       { id: 'qlib' },
       { repository: 'Freqtrade' },

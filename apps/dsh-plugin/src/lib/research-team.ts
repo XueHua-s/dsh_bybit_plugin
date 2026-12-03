@@ -1,3 +1,4 @@
+import { checkedResearchJobRead } from './research-output-check.js'
 import { challengePromptEvidence, validateChallengeForm } from './research-challenge-form.js'
 import { freezeResearch, type FrozenResearch, type ThesisChallenge } from './research-thesis-challenge.js'
 import { createResearchChallengeTracker } from './research-challenge-tracker.js'
@@ -402,16 +403,16 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
     try {
       const result = store.read(id, 'terminal')
       if (result !== undefined)
-        return {
+        return checkedResearchJobRead({
           ok: true,
           ...result,
           follow_up_result: followUps.result(id, result),
           thesis_review: challenges.view(id, result, clock()),
-        }
+        })
       const started = store.read(id, 'started')
       if (started !== undefined) {
         const provisional = store.read(id, 'provisional')
-        return {
+        return checkedResearchJobRead({
           ok: true,
           ...started,
           state: 'unsealed',
@@ -421,7 +422,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
                 frozen_research: provisional.frozen_research,
                 thesis_review: challenges.view(id, provisional, clock()),
               }),
-        }
+        })
       }
       return { ok: false, code: 'research_job_not_found' }
     } catch {
@@ -435,7 +436,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
       if (selected === undefined) return { ok: true, state: 'empty' }
       if (active?.id !== selected) return status(selected)
       const provisional = store.read(selected, 'provisional')
-      return {
+      return checkedResearchJobRead({
         ok: true,
         state: 'running',
         jobId: selected,
@@ -455,7 +456,7 @@ export function createResearchTeam(options: { directory: string; deadlineMs?: nu
         runningRoles: [...tickets.values()]
           .filter((ticket) => ticket.role !== 'challenge')
           .map((ticket) => ticket.role),
-      }
+      })
     } catch {
       return { ok: false, code: 'research_record_unavailable' }
     }

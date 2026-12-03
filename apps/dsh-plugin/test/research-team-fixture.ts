@@ -1,3 +1,4 @@
+import { assertAiResearchOutput } from './ai-research-tool-contracts.ts'
 import { isDirectReferenceFixturePath } from './research-reference-fixture-scope.ts'
 import { submitFixtureChallenge } from './research-challenge-fixture.ts'
 import { SUBMIT_CHALLENGE_TOOL } from '../dist/lib/research-thesis-challenge.js'
@@ -19,7 +20,6 @@ import { marketBroker } from './market-broker-fixture.ts'
 import type { PluginContext, ToolDefinition } from '../src/host-runtime.js'
 import type { ScheduledResearchReview } from '@bybit-quant/quant-api-client'
 import { checkScheduledSubmission } from './research-team-scheduled-submission.ts'
-
 export const directory = mkdtempSync(join(tmpdir(), 'bybit-research-team-'))
 const marketOrigin = 'http://127.0.0.1:8765'
 export const broker = await marketBroker(marketOrigin)
@@ -63,7 +63,6 @@ export const longProposal = {
   risk_summary: 'Position risk is bounded',
   reasoning_summary: 'Three horizons align',
 }
-
 export function mount(overrides: Record<string, unknown> = {}, withAgents = true) {
   const tools = new Map<string, ToolDefinition>()
   const routes = new Map<string, Route>()
@@ -298,7 +297,9 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
   async function call(name: string, args: Record<string, unknown>) {
     const tool = tools.get(name)
     assert.ok(tool)
-    return record(await tool.execute(args, {}))
+    const value = await tool.execute(args, {})
+    assertAiResearchOutput(tool, value)
+    return record(value)
   }
   async function panel(query = '') {
     const route = routes.get(panelPath)
@@ -309,6 +310,7 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
     return { status: response.status, body: record(await response.json()) }
   }
   return {
+    tools,
     call,
     panel,
     async dispose() {
@@ -316,7 +318,6 @@ export function mount(overrides: Record<string, unknown> = {}, withAgents = true
     },
   }
 }
-
 export const originalFetch = globalThis.fetch
 globalThis.fetch = async (input, init) => {
   try {
@@ -409,7 +410,7 @@ globalThis.fetch = async (input, init) => {
       })
     }
     assert.equal(http.method, 'GET')
-    assert.equal(url.origin, 'https://api-testnet.bybit.com')
+    assert.ok(['https://api-testnet.bybit.com', 'https://api.bybit.com'].includes(url.origin))
     assert.equal(url.searchParams.get('category'), 'linear')
     const now = Math.floor(Date.now() / 3600000) * 3600000
     const responses: Record<string, unknown> = {
@@ -466,7 +467,6 @@ globalThis.fetch = async (input, init) => {
     throw error
   }
 }
-
 export async function waitForTerminal(call: ReturnType<typeof mount>['call'], jobId: unknown) {
   assert.equal(typeof jobId, 'string')
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -476,13 +476,11 @@ export async function waitForTerminal(call: ReturnType<typeof mount>['call'], jo
   }
   assert.fail('research did not settle')
 }
-
 export function holdMarket(): void {
   marketGate = new Promise<void>((resolve) => {
     releaseMarket = resolve
   })
 }
-
 export function resumeMarket(): void {
   releaseMarket?.()
 }

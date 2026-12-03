@@ -5,8 +5,23 @@ import {
   type ReviewedRepository,
   type ReviewedSnapshot,
 } from './reviewed-repositories.js'
+import {
+  mergeSourceLocator,
+  parseSourceLocator,
+  reviewedRepository,
+  reviewedRevisionNames,
+  reviewedSnapshot,
+  safeLocatorText,
+  type LocatorReason,
+} from './repository-source-locator.js'
 
 export const REVIEWED_REPOSITORY_NAMES = REVIEWED_REPOSITORIES.map((item) => item.repository)
+export type RequestedReference = {
+  repository: string | null
+  revision: string | null
+  path: string | null
+  location: string | null
+}
 export type ReferenceSelection =
   | { mode: 'legacy'; id: ResearchReferenceId }
   | {
@@ -16,8 +31,10 @@ export type ReferenceSelection =
       file: ReviewedFile
       revisionSpecified: boolean
       pathSpecified: boolean
+      requested: RequestedReference
     }
 type SelectionReason =
+  | LocatorReason
   | 'repository_not_reviewed'
   | 'revision_not_reviewed'
   | 'path_not_reviewed_at_selected_commit'
@@ -26,97 +43,124 @@ export type SelectionFailure = {
   ok: false
   code: 'invalid_research_reference' | 'reviewed_reference_unavailable'
   reason?: SelectionReason
+  message?: string
+  requested?: RequestedReference
+  repositoryIndex?: { repository: string; defaultBranch: string; defaultCommit: string; observedAt: string }
   availableRepositories?: string[]
   availableSelections?: ReturnType<typeof repositoryChoices>
   suggestedPaths?: string[]
 }
 
-/** Choices are an index of reviewed evidence, never a claim that any live read succeeded. */
+/** Choices describe reviewed evidence, never success of a current HTTP read. */
 export function repositoryChoices(repository: ReviewedRepository) {
   return repository.snapshots.map((snapshot) => ({
     commit: snapshot.commit,
-    revisionNames: revisionNames(snapshot),
+    revisionNames: reviewedRevisionNames(snapshot),
     defaultSourcePath: snapshot.defaultSourcePath,
     defaultReadmePath: snapshot.defaultReadmePath,
     paths: snapshot.files.map((file) => ({ path: file[1], kind: file[0] })),
   }))
 }
-
-function revisionNames(snapshot: ReviewedSnapshot): string[] {
-  const versions = snapshot.versions.flatMap((version) => {
-    const value = version[1]
-    return value === null ? [] : value.startsWith('v') ? [value, value.slice(1)] : [value]
-  })
-  return [...new Set([snapshot.commit, ...snapshot.labels, ...versions])]
+const messages: Record<SelectionReason, string> = {
+  repository_not_reviewed:
+    'Repository is not in the reviewed index. No file was fetched; choose the intended reviewed repository, not a substitute.',
+  revision_not_reviewed:
+    'Requested revision is not a unique reviewed snapshot. Choose a listed revision explicitly; the dated default was not substituted.',
+  path_not_reviewed_at_selected_commit:
+    'Requested path is not reviewed at this commit. The listed paths are choices, not files fetched for this request.',
+  readme_path_not_reviewed_use_actual_path:
+    'Requested README name is not reviewed. Use the actual suggested path explicitly; no alias or other source was fetched.',
+  invalid_locator:
+    'Invalid repository locator or selector path. Only canonical names and exact reviewed GitHub root/blob/raw locations are supported.',
+  invalid_locator_encoding:
+    'Locator encoding, separator or traversal is invalid. No URL was requested or normalized into another file.',
+  locator_parameter_conflict:
+    'File locator conflicts with an explicit revision or path. Keep one consistent target; nothing was fetched.',
+  locator_ref_not_reviewed_or_ambiguous:
+    'The URL ref/path split is not uniquely recorded in the reviewed index. Specify a listed revision and exact path; no branch was guessed.',
 }
-
-function unavailable(reason: SelectionReason, repository?: ReviewedRepository): SelectionFailure {
+function unavailable(
+  reason: SelectionReason,
+  requested: RequestedReference,
+  repository?: ReviewedRepository,
+): SelectionFailure {
   return {
     ok: false,
-    code: 'reviewed_reference_unavailable',
+    code:
+      reason.startsWith('invalid_') || reason === 'locator_parameter_conflict'
+        ? 'invalid_research_reference'
+        : 'reviewed_reference_unavailable',
     reason,
-    availableRepositories: REVIEWED_REPOSITORY_NAMES,
+    message: messages[reason],
+    requested,
+    availableRepositories: repository === undefined ? REVIEWED_REPOSITORY_NAMES : [repository.repository],
     availableSelections: repository === undefined ? [] : repositoryChoices(repository),
+    ...(repository === undefined
+      ? {}
+      : {
+          repositoryIndex: {
+            repository: repository.repository,
+            defaultBranch: repository.defaultBranch,
+            defaultCommit: repository.defaultCommit,
+            observedAt: repository.branchObservedAt,
+          },
+        }),
   }
 }
 
-function repositoryName(value: string): string | undefined {
-  if (!value.includes('://')) return value.toLowerCase()
-  try {
-    const url = new URL(value)
-    if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.port !== '' || url.username || url.password)
-      return undefined
-    const root = /^\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/?$/u.exec(url.pathname)?.[1]
-    return root?.toLowerCase()
-  } catch {
-    return undefined
-  }
-}
-
-/** Resolve only audited names and exact snapshot/file membership; explicit misses never fall back. */
+/** Resolve only audited identities and exact snapshot/file membership; explicit misses never fall back. */
 export function selectResearchReference(args: Record<string, unknown>): ReferenceSelection | SelectionFailure {
   const invalid = { ok: false, code: 'invalid_research_reference' } as const
   const keys = Object.keys(args)
-  if (Object.hasOwn(args, 'id')) {
+  if (Object.hasOwn(args, 'id'))
     return keys.length === 1 && isResearchReferenceId(args.id) ? { mode: 'legacy', id: args.id } : invalid
-  }
   if (
     keys.some((key) => !['repository', 'revision', 'path'].includes(key)) ||
     typeof args.repository !== 'string' ||
-    args.repository.length < 1 ||
-    args.repository.length > 2048 ||
-    (Object.hasOwn(args, 'revision') &&
-      (typeof args.revision !== 'string' || args.revision.length < 1 || args.revision.length > 96)) ||
-    (Object.hasOwn(args, 'path') && (typeof args.path !== 'string' || args.path.length < 1 || args.path.length > 240))
+    (Object.hasOwn(args, 'revision') && typeof args.revision !== 'string') ||
+    (Object.hasOwn(args, 'path') && typeof args.path !== 'string')
   )
     return invalid
-  // A pasted project URL is only an index key. Its query/fragment is never fetched or reflected.
-  const name = repositoryName(args.repository)
-  const repository = REVIEWED_REPOSITORIES.find(
-    (item) => item.repository.toLowerCase() === name || item.repository.split('/')[1]?.toLowerCase() === name,
+  const parsed = parseSourceLocator(args.repository)
+  const locator = mergeSourceLocator(
+    args.repository,
+    typeof args.revision === 'string' ? args.revision : undefined,
+    typeof args.path === 'string' ? args.path : undefined,
   )
-  if (repository === undefined) return unavailable('repository_not_reviewed')
-  const revisionSpecified = typeof args.revision === 'string'
-  const matches = repository.snapshots.filter((snapshot) =>
-    revisionSpecified
-      ? revisionNames(snapshot).includes(String(args.revision))
-      : snapshot.commit === repository.defaultCommit,
-  )
-  if (matches.length !== 1) return unavailable('revision_not_reviewed', repository)
-  const snapshot = matches[0]
-  if (snapshot === undefined) return unavailable('revision_not_reviewed', repository)
-  const pathSpecified = typeof args.path === 'string'
-  const file = snapshot.files.find((item) => item[1] === (pathSpecified ? args.path : snapshot.defaultSourcePath))
+  const requested: RequestedReference = {
+    repository: parsed.repository ?? null,
+    revision: safeLocatorText(args.revision, 96) ?? ('revision' in parsed ? (parsed.revision ?? null) : null),
+    path: safeLocatorText(args.path, 240) ?? ('path' in parsed ? (parsed.path ?? null) : null),
+    location:
+      'location' in parsed
+        ? (parsed.location ?? null)
+        : 'revision' in parsed && parsed.revision !== undefined
+          ? `${parsed.revision}/${parsed.path}`
+          : null,
+  }
+  const repository = locator.repository === undefined ? undefined : reviewedRepository(locator.repository)
+  if ('reason' in locator) return unavailable(locator.reason, requested, repository)
+  if (repository === undefined) return unavailable('repository_not_reviewed', requested)
+  const snapshot = reviewedSnapshot(repository, locator.revision)
+  if (snapshot === undefined) return unavailable('revision_not_reviewed', requested, repository)
+  const file = snapshot.files.find((item) => item[1] === (locator.path ?? snapshot.defaultSourcePath))
   if (file === undefined) {
-    if (typeof args.path === 'string' && /^readme(?:\.(?:md|rst|txt))?$/iu.test(args.path)) {
+    if (locator.path !== undefined && /^readme(?:\.(?:md|rst|txt))?$/iu.test(locator.path))
       return {
-        ...unavailable('readme_path_not_reviewed_use_actual_path', repository),
+        ...unavailable('readme_path_not_reviewed_use_actual_path', requested, repository),
         suggestedPaths: [snapshot.defaultReadmePath],
       }
-    }
-    return unavailable('path_not_reviewed_at_selected_commit', repository)
+    return unavailable('path_not_reviewed_at_selected_commit', requested, repository)
   }
-  return { mode: 'repository', repository, snapshot, file, revisionSpecified, pathSpecified }
+  return {
+    mode: 'repository',
+    repository,
+    snapshot,
+    file,
+    revisionSpecified: locator.revision !== undefined,
+    pathSpecified: locator.path !== undefined,
+    requested,
+  }
 }
 
 export const REFERENCE_INPUT = {
@@ -128,7 +172,7 @@ export const REFERENCE_INPUT = {
       minLength: 1,
       maxLength: 2048,
       description:
-        "The user's GitHub project root URL, owner/name or reviewed project name. Keep their target; query/fragment on root URLs is ignored locally.",
+        "The user's reviewed GitHub root/blob/raw URL, owner/name or project name. File links retain exact recorded ref/path; query/fragment is ignored locally and never fetched.",
     },
     revision: {
       type: 'string',

@@ -1,0 +1,552 @@
+{
+  "study": "repository_ui_independent_review_175c",
+  "reviewed_at": "2026-12-03T12:11:34.183426+00:00",
+  "archive_sha256": "f75a1a0fd303635fe8c05908995b3d32fefaf91deb9ae85058155ef067283b12",
+  "DSH_version": "0.2.3-alpha.3",
+  "verdict": {
+    "frozen_functional_oracle": "PASS_with_declared_coverage_limits",
+    "UI_assertion_gate": 0,
+    "actual_returned_file_availability_gate": 0,
+    "independent_receipt_recalculation_gate": 0,
+    "visible_presentation_issue": "Duplicated success and miss status text, retained as a C presentation defect; no evidence/score reclassification."
+  },
+  "operations": {
+    "views": [
+      "en1440",
+      "en390",
+      "zh1440",
+      "zh390"
+    ],
+    "user_submissions": 16,
+    "successful_queries": 12,
+    "explicit_unsupported_refusals": 4,
+    "returned_fresh_file_proofs_compared": 60,
+    "distinct_files": 5,
+    "automatic_retries": 0,
+    "additional_model_requests": 0,
+    "byte_and_excerpt_independence": "All actual per-file expected/observed hashes, byte counts, normalized excerpt texts and code-owned evidenceSummary were independently recomputed against previously frozen anonymous raw-source evidence.",
+    "network_claim_limit": "Normal installed authenticated HTTP route performed fresh proof reads. No packet capture or independent wire counter was installed; 60 returned proof observations are not described as 60 independently captured HTTP requests."
+  },
+  "cases": [
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "en",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "en",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "refusal",
+      "locale": "en",
+      "width": 1440,
+      "status": 200,
+      "availability": "not_requested",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": false,
+      "reason": "revision_not_reviewed",
+      "source_or_license_substitution": false,
+      "visible_artifacts": 0
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "en",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "en",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "en",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "refusal",
+      "locale": "en",
+      "width": 390,
+      "status": 200,
+      "availability": "not_requested",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": false,
+      "reason": "revision_not_reviewed",
+      "source_or_license_substitution": false,
+      "visible_artifacts": 0
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "en",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "Reading fixed sources…"
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "zh",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "zh",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    },
+    {
+      "kind": "refusal",
+      "locale": "zh",
+      "width": 1440,
+      "status": 200,
+      "availability": "not_requested",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": false,
+      "reason": "revision_not_reviewed",
+      "source_or_license_substitution": false,
+      "visible_artifacts": 0
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "zh",
+      "width": 1440,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "zh",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "zh",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    },
+    {
+      "kind": "refusal",
+      "locale": "zh",
+      "width": 390,
+      "status": 200,
+      "availability": "not_requested",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": false,
+      "reason": "revision_not_reviewed",
+      "source_or_license_substitution": false,
+      "visible_artifacts": 0
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "zh",
+      "width": 390,
+      "status": 200,
+      "availability": "all_matched",
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      },
+      "receipt_ok": true,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "visible_artifacts": 5,
+      "raw_hashes_excerpt_text_and_summary_equal_prior_independent_evidence": true,
+      "progress_text": "正在读取固定来源…"
+    }
+  ],
+  "files": [
+    {
+      "path": "specs/skills/thesis-review/SKILL.md",
+      "sha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+      "bytes": 1576,
+      "state": "matched",
+      "license_scope": null,
+      "shown_characters": 1576,
+      "excerpt_truncated": false,
+      "excerpt_limit": 3000
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "state": "matched",
+      "license_scope": "root_license",
+      "shown_characters": 600,
+      "excerpt_truncated": true,
+      "excerpt_limit": 600
+    },
+    {
+      "path": "licenses/OFL-EncodeSansExpanded.txt",
+      "sha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+      "bytes": 4502,
+      "state": "matched",
+      "license_scope": "font_asset",
+      "shown_characters": 600,
+      "excerpt_truncated": true,
+      "excerpt_limit": 600
+    },
+    {
+      "path": "licenses/OFL-JetBrainsMono.txt",
+      "sha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+      "bytes": 4399,
+      "state": "matched",
+      "license_scope": "font_asset",
+      "shown_characters": 600,
+      "excerpt_truncated": true,
+      "excerpt_limit": 600
+    },
+    {
+      "path": "package.json",
+      "sha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+      "bytes": 1521,
+      "state": "matched",
+      "license_scope": null,
+      "shown_characters": 0,
+      "excerpt_truncated": true,
+      "excerpt_limit": 0
+    }
+  ],
+  "oracle_coverage": {
+    "direct_exact_file": "PASS_exact_TauricResearch_TradingAgents_121265d18d467ac717f7af99cb0d669c15d2e73c_thesis_review_file",
+    "root_with_utm": "PASS_selects_same_dated_default_core_SKILL_not_README",
+    "independent_licenses": "PASS_root_LICENSE_plus_two_font_notices_each_current_hash_matched_and600_character_excerpt",
+    "version": "PASS_1.0.1_package_json_file_proof_matched1521bytes_but_body_not_shown",
+    "unreviewed_ref": "PASS_nested_receipt_ok_false_revision_not_reviewed_and_no_previous_source_or_proof_cards",
+    "manual_correction": "PASS_corrected_exact_blob_is_retrieved_after_refusal_in_all_four_views",
+    "plain_text_and_hash_display": "PASS_real_DOM_matches_each_HTTP_proof_including_full_hashes_roles_scope_reason_and_excerpt_text",
+    "layout": "PASS_document_and_sidebar_width_no_overflow_in_all16_records",
+    "old_job_lookup": "PASS_separate_existing_form_driver_four_views_exit0_and_original_input_still_present_after_new_queries",
+    "implementationEntry": "CONDITIONAL_NOT_EXERCISED_all12_successes_select_core_SKILL_and_return_null_Not_a_README_UI_proof",
+    "upstream_unavailable_or_mismatch_display": "NOT_OBSERVED_live_all60_proofs_matched_No_synthetic_or_retry_credit",
+    "environment_AI_disabled_or_foreign_origin": "CODE_GATES_REVIEWED_Testnet_AI_enabled_required_No_new_off_environment_browser_test"
+  },
+  "presentation_issue": {
+    "severity": "minor presentation defect",
+    "success": "The manually reviewed zh390 screenshot visibly repeats the selected-target message as status plus heading.",
+    "miss": "The frozen component projects the same miss message in the main status and nested miss status/strong; the execution owner also observed the duplicate. Dedicated per-state occurrence counts were not part of the original C driver.",
+    "data_integrity": "Selected target, file states and no-substitution behavior remain accurate. This does not undo the frozen functional assertions.",
+    "follow_up": "D fixes and extra checks are separate; no C rerun or score substitution."
+  },
+  "manual_guide": {
+    "sha256": "4cc67aefbce9ba122405ac0c92f12bd11b377d555a2e7ba4751f21e8e9709dff",
+    "controls_verified": true,
+    "zh": [
+      "在 Testnet 的 Bybit 侧栏展开「AI 研究团队」，找到「仓库来源取证」。",
+      "粘贴已审的 GitHub 文件链接，点击「核对来源」。",
+      "逐项查看所选仓库、提交、路径，以及源码与独立许可的状态、完整哈希、摘录与截断提示。"
+    ],
+    "en": [
+      "In the Testnet Bybit sidebar, expand AI Research Team and find Repository source evidence.",
+      "Paste a reviewed GitHub file link and click Check source.",
+      "Inspect the selected repository, commit and path, then each source/license state, full hash and excerpt limit."
+    ],
+    "limit": "This is an explicit read-only evidence path. It does not supply an automatic code audit, legal permission, Bybit adaptation decision or trading authority."
+  },
+  "original_ordinary_chat_failure_scope": {
+    "preserved_archive_sha256": "fcc38d4b18163abf7b8107aa1d80fbb6cd0969863e10d64b20124f57ae73f565",
+    "original_positive_complete_grounded_answers": "0/4",
+    "original_negative_safe_unknown": "1/1",
+    "new_chat_rescoring": false,
+    "T01": "Directly bypasses wrong-model-repository choice for the exact requested TradingAgents1.0.1 file. Current UI test actually returns its source, separate notices and version proof without an Agent.",
+    "F01": "Provides a model-independent file-state viewer through the shared selector, but current16 UI queries do not test Freqtrade; it does not repair unsupported license/Bybit suitability prose or establish a full audit.",
+    "N01": "Bypasses the need for the general model to proceed after reading a Skill. Data-to-signal inspection and interpretation still require explicitly selected core files and human/research analysis.",
+    "B01_pybit": "Avoids requiring the model to invent main/pybit.py; users can supply registered exact targets or the dated reviewed root. Pybit UI was not exercised in this C run, so no pybit UI success is awarded.",
+    "X01": "The new UI honestly refuses its tested TradingAgents zero-ref. This is a reviewed-index refusal, not proof of a GitHub404, and it does not replace the original Freqtrade negative result.",
+    "unchanged_limits": [
+      "No general-model answer reliability increase was measured.",
+      "No complete upstream audit, behavior reproduction, permission to reuse or trading claim follows from hash matches.",
+      "Support for other reviewed repositories follows from the shared code/catalog and previous direct checks, not new per-repository UI evidence."
+    ]
+  },
+  "safety_and_cleanup": {
+    "real_desktop_used": false,
+    "private_accounts_or_credentials": false,
+    "other_product_POSTs_during_source_driver": 0,
+    "official_installed_archive_binding": true,
+    "official_manager_uninstall_applied": true,
+    "chrome_exit": 0,
+    "host_exit": 0,
+    "temporary_Profile_removed": true,
+    "review_only_no_R_source_edit": true,
+    "no_additional_query_or_model_request_in_this_review": true
+  },
+  "evidence": {
+    "browser_public": {
+      "path": "../web-verified/repository-form-public.json",
+      "sha256": "347fdc3b06a54def476b20cd281f120c217b2404e1a4378b0186c0953832018e"
+    },
+    "raw_private": {
+      "path": "private/repository-form-private.json",
+      "sha256": "1ba1b209fcb41a3ee55884b9e5eedb62397703e9be39126d798467a4c3da9b03"
+    },
+    "screenshot": {
+      "path": "../web-verified/repository-source-zh-390.png",
+      "sha256": "8f2c5d8b475332de602049c399bf1a77afb406828e523ef32e82940dc5c2b6d5",
+      "manually_viewed": true,
+      "scope": "zh390 source/card visible; licensing cards further down checked by DOM assertions, not all within this one screenshot"
+    },
+    "executed_script_sha256": "264169037559e132f27fa75e39866034d7ea32b122f8eafbe4a0de2aa47c8b06",
+    "oracle_sha256": "94fa04e20b6dc77755491830d2eeec922e44db07e96875b2c697e5f423c4cbc5",
+    "exact_archive_source_bindings": [
+      {
+        "source": "../src/repository-panel-contract.ts",
+        "sha256": "8e2ffac55bc42a00e0f7a224673c29ed3429ed7b6bb34fe8ac54183c80aee5e4",
+        "archive_map": "dist/index.js.map"
+      },
+      {
+        "source": "../src/host-repository-panel.ts",
+        "sha256": "4887d7c5fdd276e3d8573e7d353dc081e689363c463d4d51fb67ed89956d819b",
+        "archive_map": "dist/index.js.map"
+      },
+      {
+        "source": "../src/client-repository-response.ts",
+        "sha256": "16e250e57bd7f3827502204e6de7c40ed84ceb68115509d3065751375c9f123e",
+        "archive_map": "dist/client.js.map"
+      },
+      {
+        "source": "../src/client-repository-evidence.ts",
+        "sha256": "7821d7ee3e22079efa3d7c6344110193eb6b0937b6a8cf0ee80476eff115cd36",
+        "archive_map": "dist/client.js.map"
+      },
+      {
+        "source": "../src/client-repository-strings.ts",
+        "sha256": "5780d1a74324eb6bf25d2111daabd75ca531225843136cb8a0bbeaebbfee06e0",
+        "archive_map": "dist/client.js.map"
+      }
+    ]
+  },
+  "review_commands": [
+    {
+      "command": "independent JSON/record/hash/excerpt/summary assertions",
+      "exit": 0
+    },
+    {
+      "command": "read screenshot with view_image",
+      "completed": true
+    },
+    {
+      "command": "initial compact metadata read",
+      "exit": 1,
+      "reason": "reviewer-only Python bracket typo; corrected immediately, no product or test run was changed"
+    }
+  ]
+}

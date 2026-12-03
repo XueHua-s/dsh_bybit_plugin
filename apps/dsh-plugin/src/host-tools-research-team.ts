@@ -19,6 +19,8 @@ import {
   REFERENCE_OUTPUT,
 } from './lib/repository-reference.js'
 import { createRepositoryTargetGuard } from './lib/repository-reference-target.js'
+import { researchToolOutput, researchToolRun } from './lib/research-tool-output.js'
+import { validToolArguments } from './lib/tool-arguments.js'
 import {
   RESEARCH_ID,
   RESEARCH_ABSTENTION_PARAMETERS,
@@ -46,6 +48,12 @@ const instrumentOutput = {
 const instrumentParameters = {
   ...instrumentOutput,
   properties: { ...instrumentOutput.properties, symbol: { type: 'string', pattern: SYMBOL.source } },
+}
+const jobParameters = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['jobId'],
+  properties: { jobId: { type: 'string', pattern: RESEARCH_ID.source } },
 }
 
 function researchInstrument(args: Record<string, unknown>): ResearchInstrument {
@@ -183,15 +191,17 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
       name: 'quant_start_research_team',
       description: 'Start a DSH analyst team for an eligible public Testnet instrument and return its research job ID.',
       parameters: instrumentParameters,
-      async run(args, execution) {
+      outputSchema: researchToolOutput('start'),
+      run: researchToolRun('start', async (args, execution) => {
         if (settings.env !== 'testnet' || !settings.aiEnabled || execution.signal?.aborted) return unavailable
         try {
+          if (!validToolArguments(instrumentParameters, args)) throw new Error('invalid_research_arguments')
           const request = researchInstrument(args)
           return researchTeam.start(request, (signal) => publicResearchSnapshot(runtime, request, signal))
         } catch {
           return { ok: false, code: 'invalid_research_arguments' }
         }
-      },
+      }),
     }),
   )
 
@@ -206,6 +216,7 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
         if (settings.env !== 'testnet' || !settings.aiEnabled || execution.signal?.aborted) return unavailable
         let request: ResearchInstrument
         try {
+          if (!validToolArguments(instrumentParameters, args)) throw new Error('invalid_research_arguments')
           request = researchInstrument(args)
         } catch {
           return { ok: false, code: 'invalid_research_arguments' }
@@ -263,21 +274,18 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
       name: 'quant_get_research_team',
       description: 'Read a research team job, specialist receipts and its advisory proposal by job ID.',
       concurrent: true,
-      parameters: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['jobId'],
-        properties: { jobId: { type: 'string', pattern: RESEARCH_ID.source } },
-      },
-      async run(args) {
+      parameters: jobParameters,
+      outputSchema: researchToolOutput('get'),
+      run: researchToolRun('get', async (args) => {
         try {
+          if (!validToolArguments(jobParameters, args)) throw new Error('invalid_research_id')
           exactKeys(args, ['jobId'])
           if (typeof args.jobId !== 'string' || !RESEARCH_ID.test(args.jobId)) throw new Error('invalid_research_id')
           return researchTeam.status(args.jobId)
         } catch {
           return { ok: false, code: 'invalid_research_id' }
         }
-      },
+      }),
     }),
   )
 
@@ -314,15 +322,17 @@ export function registerResearchTeamTools(runtime: HostRuntime): void {
         description: target.description,
         concurrent: true,
         parameters: target.parameters,
-        async run(args, execution) {
+        outputSchema: researchToolOutput('submit'),
+        run: researchToolRun('submit', async (args, execution) => {
           if (execution.signal?.aborted) return unavailable
           try {
             const { ticket, report } = readResearchSubmission(args)
+            if (!validToolArguments(target.parameters, args)) return { ok: false, code: 'research_report_invalid' }
             return target.submit(ticket, report)
           } catch {
             return { ok: false, code: 'invalid_research_arguments' }
           }
-        },
+        }),
       }),
     )
   }

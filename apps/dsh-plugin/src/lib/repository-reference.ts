@@ -1,10 +1,9 @@
 import { researchReferenceMetadata } from './repository-evidence.js'
-import {
-  repositoryChoices,
-  selectResearchReference,
-  REVIEWED_REPOSITORY_NAMES,
-} from './repository-reference-selection.js'
+import { repositoryChoices, selectResearchReference } from './repository-reference-selection.js'
 import { readReviewedSelection } from './repository-source-evidence.js'
+import { repositoryTargetMismatch, withTargetHints } from './repository-reference-intent.js'
+import { repositoryEvidenceSummary } from './repository-evidence-summary.js'
+import type { RepositoryTargets } from './repository-source-locator.js'
 
 export { REFERENCE_INPUT } from './repository-reference-selection.js'
 export { REFERENCE_DESCRIPTION, REFERENCE_OUTPUT } from './repository-reference-contract.js'
@@ -13,10 +12,10 @@ export { REFERENCE_DESCRIPTION, REFERENCE_OUTPUT } from './repository-reference-
 export async function readRepositoryReference(
   args: Record<string, unknown>,
   signal?: AbortSignal,
-  targetRepositories?: ReadonlySet<string>,
+  targetRepositories?: RepositoryTargets,
 ) {
   const requested = selectResearchReference(args)
-  if (!('mode' in requested)) return requested
+  if (!('mode' in requested)) return withTargetHints(requested, targetRepositories)
   const legacy = requested.mode === 'legacy' ? researchReferenceMetadata(requested.id) : null
   const selected =
     legacy === null
@@ -26,24 +25,11 @@ export async function readRepositoryReference(
           revision: legacy.commit,
           path: legacy.sourcePath,
         })
-  if (!('mode' in selected) || selected.mode !== 'repository') return selected
+  if (!('mode' in selected)) return withTargetHints(selected, targetRepositories)
+  if (selected.mode !== 'repository') return { ok: false as const, code: 'invalid_research_reference' as const }
   const { repository, snapshot, file } = selected
-  if (
-    targetRepositories !== undefined &&
-    targetRepositories.size > 0 &&
-    !targetRepositories.has(repository.repository.toLowerCase())
-  ) {
-    const targets = REVIEWED_REPOSITORY_NAMES.filter((name) => targetRepositories.has(name.toLowerCase()))
-    return {
-      ok: false,
-      code: 'research_reference_target_mismatch',
-      reason: 'explicit_user_repository_mismatch',
-      targetRepositories: targets,
-      suggestedCalls: targets.map((name) => ({ repository: name })),
-      message:
-        'The current user named a different repository. Retry their repository and preserve any revision/path they named, or report it is not reviewed. Suggestions select only the repository, not a user-named file. No files were fetched.',
-    }
-  }
+  const mismatch = repositoryTargetMismatch(selected, targetRepositories)
+  if (mismatch !== undefined) return mismatch
   const reference = await readReviewedSelection(repository, snapshot, file, signal)
   const proofs = {
     source: reference.source,
@@ -53,10 +39,18 @@ export async function readRepositoryReference(
     implementationBasis: reference.implementationBasis,
     limits: reference.limits,
     availableSelections: repositoryChoices(repository),
+    requested: selected.requested,
+    evidenceSummary: repositoryEvidenceSummary(
+      repository.repository,
+      snapshot.commit,
+      reference.source,
+      reference.implementationEntry,
+      reference.licenses,
+    ),
   }
   if (legacy !== null)
     return {
-      ok: true,
+      ok: true as const,
       purpose: 'research_only',
       reference: {
         ...legacy,
@@ -73,10 +67,12 @@ export async function readRepositoryReference(
       },
     }
   return {
-    ok: true,
+    ok: true as const,
     purpose: 'research_only',
     reference: {
       ...reference,
+      requested: proofs.requested,
+      evidenceSummary: proofs.evidenceSummary,
       selection: {
         revision: selected.revisionSpecified ? 'explicit_reviewed_revision' : 'dated_reviewed_default_snapshot',
         path: selected.pathSpecified ? 'explicit_reviewed_path' : 'reviewed_default_source_path',

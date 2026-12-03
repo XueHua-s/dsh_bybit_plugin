@@ -1,0 +1,37 @@
+{
+  "before": {
+    "platform": "Linux",
+    "image": "node:22.20.0-alpine",
+    "imageId": "sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af",
+    "bundleSha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+    "fixtureSha256": "2e287754d5e2a4643502b83f152c14169e7433cdaa582e719a779f1e567a28d9",
+    "archiveEntryByteMatched": true,
+    "normalEntry": "checkPaperToolContracts(globalThis.fetch), using the shipped Host runtime, isolated loopback synthetic HTTP and Unix capability socket",
+    "hostMount": false,
+    "fixtureTransport": "only shipped dist and synthetic fixture sent by stdin to ephemeral tmpfs",
+    "credentialMount": false,
+    "externalNetwork": false,
+    "returnCode": 1,
+    "missingMacTmp": true
+  },
+  "after": {
+    "platform": "Linux",
+    "image": "node:22.20.0-alpine",
+    "imageId": "sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af",
+    "bundleSha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+    "fixtureSha256": "674b49c71c4af36596a010507b7f7f10a1720df9ea6715841512aad94b017d90",
+    "archiveEntryByteMatched": true,
+    "normalEntry": "checkPaperToolContracts(globalThis.fetch), using the shipped Host runtime, isolated loopback synthetic HTTP and Unix capability socket",
+    "hostMount": false,
+    "fixtureTransport": "only shipped dist and synthetic fixture sent by stdin to ephemeral tmpfs",
+    "credentialMount": false,
+    "externalNetwork": false,
+    "returnCode": 0,
+    "missingMacTmp": false
+  },
+  "initialContainerSetup": {
+    "exit": 125,
+    "observed": "The Colima daemon could not mount the macOS private temporary directory. The same container image received only the verified distribution and test fixture through a pipe for both recorded executions."
+  },
+  "normalFixtureAssertions": "The same Host, simulated paper owner and capability socket succeeded after selecting the supported platform temporary directory. No exchange account or external network was present."
+}

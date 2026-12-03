@@ -305,16 +305,34 @@ try {
     frozen.frozen_at_ms,
   )
   const unpairedId = randomUUID()
-  store.append(unpairedId, 'terminal', {
+  // A historical missing quote-time field does not remove the producer's original request/terminal metadata.
+  const legacyTerminal = structuredClone(terminal)
+  delete legacyTerminal.record_sha256
+  Object.assign(legacyTerminal, {
     jobId: unpairedId,
-    purpose: 'research_only',
-    state: 'completed',
+    snapshot: legacySnapshot,
     proposal: legacyFrozen.proposal,
     frozen_research: legacyFrozen,
     thesis_challenge: validateChallenge(challengeFor(legacyFrozen), legacyFrozen),
   })
-  assert.equal(record(team.status(unpairedId)).state, 'completed')
-  assert.equal(projectChallengeView(record(team.status(unpairedId)).thesis_review).outcome, 'unavailable')
+  store.append(unpairedId, 'terminal', legacyTerminal)
+  const unpairedPath = join(directory, `${unpairedId}.terminal.json`)
+  const unpairedBytes = readFileSync(unpairedPath)
+  const unpaired = record(team.status(unpairedId))
+  assert.equal(unpaired.state, 'completed')
+  assert.deepEqual(unpaired.request, request)
+  assert.equal(unpaired.record_sha256, store.read(unpairedId, 'terminal')?.record_sha256)
+  assert.equal(projectChallengeView(unpaired.thesis_review).outcome, 'unavailable')
+  assert.deepEqual(readFileSync(unpairedPath), unpairedBytes)
+  const requestlessId = randomUUID()
+  const requestless: Record<string, unknown> = { ...legacyTerminal, jobId: requestlessId }
+  delete requestless.request
+  store.append(requestlessId, 'terminal', requestless)
+  const requestlessPath = join(directory, `${requestlessId}.terminal.json`)
+  const requestlessBytes = readFileSync(requestlessPath)
+  assert.deepEqual(team.status(requestlessId), { ok: false, code: 'research_record_unavailable' })
+  assert.deepEqual(team.panelStatus(requestlessId), { ok: false, code: 'research_record_unavailable' })
+  assert.deepEqual(readFileSync(requestlessPath), requestlessBytes)
   const legacyId = randomUUID()
   store.append(legacyId, 'terminal', {
     jobId: legacyId,

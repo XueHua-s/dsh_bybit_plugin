@@ -1,5 +1,6 @@
 import { enInstruments, zhInstruments } from './client-instrument-strings.ts'
 import { enResearch, zhResearch } from './client-research-strings.ts'
+import { enRepository, zhRepository } from './client-repository-strings.ts'
 import { enStrategyCenter, zhStrategyCenter } from './client-strategy-strings.ts'
 import { enRisk, zhRisk } from './client-risk-strings.ts'
 import { enSettings, zhSettings } from './client-settings-strings.ts'
@@ -9,6 +10,7 @@ import { enVenueHistory, zhVenueHistory } from './client-venue-history-strings.t
 export const zh = {
   ...zhInstruments,
   ...zhResearch,
+  ...zhRepository,
   ...zhStrategyCenter,
   ...zhRisk,
   ...zhSettings,
@@ -222,6 +224,7 @@ export const zh = {
 export const en = {
   ...enInstruments,
   ...enResearch,
+  ...enRepository,
   ...enStrategyCenter,
   ...enRisk,
   ...enSettings,

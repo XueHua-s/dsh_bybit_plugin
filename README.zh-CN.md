@@ -1,10 +1,10 @@
 # Bybit AI Quant
 
-**Bundle 1.7.4** 在 DeepSeek Harness 的「插件」中安装并启用版本归档，然后打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [1.7.4 安装包与界面验收](sdd/reports/ACCEPTANCE_1_7_4_2026-12-03.md)
+**Bundle 1.7.5** 在 DeepSeek Harness 的「插件」中安装并启用版本归档，然后打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [1.7.5 安装包与界面验收](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
-六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在启用 AI 研究的 Testnet 对话中，粘贴项目链接并指定版本和文件即可请求审查。来源工具覆盖 14 个仓库、26 个提交快照。要复查 TradingAgents 的论点审查技能，可调用 `quant_get_research_reference`，参数为 `{"repository":"TauricResearch/TradingAgents","revision":"1.0.1","path":"specs/skills/thesis-review/SKILL.md"}`。采用聊天结论前，请核对提交、文件链接和验证结果。在 Qwen3-4B 的三道固定正例中，两道取回正确的源码和许可，三道最终答案均缺乏充分依据。[仓库与来源索引](docs/research/github-repository-audit.md) · [逐题审查](sdd/reports/evidence/repository-chat-1.7.4b-2026-12-03/RESULT.json)
+六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_5_2026-12-03.md)
 
 在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.4.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 

@@ -79,6 +79,18 @@ export const CSS = `
 .bq-strategy-center details { margin: 8px 0; }
 .bq-research-form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .bq-research-identity { overflow-wrap: anywhere; }
+.bq-repository-evidence { min-width: 0; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.bq-repository-evidence .bq-field { display: flex; flex-direction: column; align-items: stretch; margin-bottom: 8px; }
+.bq-repository-evidence .bq-input { box-sizing: border-box; width: 100%; min-width: 0; }
+.bq-repository-selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+.bq-repository-proof { min-width: 0; margin: 8px 0; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; }
+.bq-repository-proof summary { cursor: pointer; }
+.bq-repository-fact { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; min-width: 0; }
+.bq-repository-evidence code, .bq-repository-evidence a { white-space: normal; overflow-wrap: anywhere; }
+.bq-repository-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
+.bq-repository-choices { margin: 12px 0; }
+.bq-repository-files { display: flex; flex-wrap: wrap; gap: 6px; }
+.bq-repository-files button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .bq-research-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 8px; list-style: none; padding: 0; }
 .bq-research-roles li { padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; overflow-wrap: anywhere; }
 .bq-research-roles p { margin: 6px 0 0; }

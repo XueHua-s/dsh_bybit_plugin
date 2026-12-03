@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkRepositoryEvidenceUi } from './client-repository-evidence.ts'
 import { enResearch, zhResearch } from '../src/client-research-strings.ts'
 import { createRequire } from 'node:module'
 import { researchPanel } from '../src/client-research.ts'
@@ -328,3 +329,4 @@ for (const language of [enResearch, zhResearch]) {
 console.log(
   'ok bilingual activity: accepted, attempted/rejected or silent, never started, legacy unknown, no extra first-pass counters',
 )
+await checkRepositoryEvidenceUi()

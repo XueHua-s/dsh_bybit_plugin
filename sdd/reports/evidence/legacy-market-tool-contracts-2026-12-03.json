@@ -1,0 +1,144 @@
+{
+  "recorded_at_utc": "2026-12-03T10:56:43.645973+00:00",
+  "baseline": "ca7d4979b5de647a3be3f6c5d1d3998732388448",
+  "scope": "seven legacy compatibility tool input/output contracts",
+  "source": [
+    {
+      "path": "apps/dsh-plugin/src/host-tools-account.ts",
+      "sha256": "sha256:abbed4868362dc480947ff9d299c2e4ad085a2c7ad3166c9185517758c1af65a",
+      "lines": 99
+    },
+    {
+      "path": "apps/dsh-plugin/src/host-tools-trade.ts",
+      "sha256": "sha256:90ff58bc25c291f4a5c2a59554884d94fd0928390e94ce693476d66fa12352b7",
+      "lines": 164
+    },
+    {
+      "path": "apps/dsh-plugin/src/host-tools-backtest.ts",
+      "sha256": "sha256:9bd0ae27b4cdbe5d13714cdcff27803c1c941b9f8f9ddee301a0d4e91a4215a0",
+      "lines": 288
+    },
+    {
+      "path": "apps/dsh-plugin/src/host-tools-watchlist.ts",
+      "sha256": "sha256:07715894c6e96ff937ef2b16f1729c22435b63def8a70075f12adc4d73fe7a5b",
+      "lines": 210
+    },
+    {
+      "path": "apps/dsh-plugin/src/lib/legacy-market-tool-schema.ts",
+      "sha256": "sha256:72f403dc92796ad36799da2208923bd3725abe4323de2d5cb6fc672f0e351edd",
+      "lines": 189
+    },
+    {
+      "path": "apps/dsh-plugin/src/lib/legacy-analysis-tool-schema.ts",
+      "sha256": "sha256:ee0a8405c08a985e1a2105b9876283b1af4e9f6b02630b9d4194ecc965688874",
+      "lines": 208
+    },
+    {
+      "path": "apps/dsh-plugin/src/lib/legacy-tool-contract.ts",
+      "sha256": "sha256:257010feffd0d98b95c493ef4ddf9c66dab65352681c3a1bf5b52cad1873015d",
+      "lines": 70
+    },
+    {
+      "path": "apps/dsh-plugin/test/legacy-market-tool-contracts.ts",
+      "sha256": "sha256:62a216a5289fe851cea2c5b57a4c923dc9e006297d4bfa356dc7ee149011a79c",
+      "lines": 253
+    },
+    {
+      "path": "apps/dsh-plugin/test/legacy-market-tool-fixture.ts",
+      "sha256": "sha256:f1d0be0e15954e1ba2f3e0ba72539a41a5c333a5ec68848b8e3d017423f1c169",
+      "lines": 155
+    },
+    {
+      "path": "apps/dsh-plugin/test/integration.ts",
+      "sha256": "sha256:b0a0e06c74d1d7ce8824de940dfe655ac69ef11d1dfc7ad204b0b5f02a9f7cd3",
+      "lines": 494
+    }
+  ],
+  "shared_argument_validator_readonly_sha256": "sha256:e43fafdbb2b5e382762d7048d3684b77ca3fe6ecf14200495541b928e7b46e6e",
+  "before": {
+    "exit": 1,
+    "genericSchema": true,
+    "unknownKeyReadCount": 1,
+    "returnedTicker": true,
+    "private_log_name": "legacy-before.log",
+    "sha256": "sha256:54e2add5ffe6528f87d6c963d89de0677375e02802fc31765762c1f803204768"
+  },
+  "regression": {
+    "real_entry_cases": 109,
+    "rejected_output_mutations": 1589,
+    "closed_schemas": 7,
+    "no_live_network": true,
+    "old_state_bytes_preserved_on_read": true,
+    "invalid_inputs_no_reads_no_mutations": true,
+    "demo_mainnet_protected_no_requests_or_credential_reads": true,
+    "tuple_constraints_checked_in_domain": true
+  },
+  "checks": [
+    {
+      "command": "node apps/dsh-plugin/test/legacy-market-tool-contracts.ts",
+      "exit": 0,
+      "private_log_name": "legacy-contracts-final.log",
+      "sha256": "sha256:eb73dd9e206a7294b2f70d2e3527a9625e3931fae4c1a1d4d5d7a3516f5b2bbd"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/bybit-read-tools.ts",
+      "exit": 0,
+      "private_log_name": "legacy-regression-bybit-read.log",
+      "sha256": "sha256:39e91050a706bcb35beb9bf54e012ecc32e6c4918a70a5640a32d02e6253a73e"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/trade-cutover.ts",
+      "exit": 0,
+      "private_log_name": "legacy-regression-trade-cutover.log",
+      "sha256": "sha256:df8cf8b5749cc2a574a9464dbf9c8905c6e660b19fa041c02be98f40c5ba7e21"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/signals.ts",
+      "exit": 0,
+      "private_log_name": "legacy-regression-signals.log",
+      "sha256": "sha256:a0e9282601e94dd61dc5f1a7d784261dbda3a670b6eb300222f1362ad5e3d655"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/ai-universe.ts",
+      "exit": 0,
+      "private_log_name": "legacy-regression-universe.log",
+      "sha256": "sha256:171ddd0981b30535a61e60e0e80f837c51c6571482906ff4d66f306267e9dcd9"
+    },
+    {
+      "command": "pnpm exec oxlint [nine owned source/test files]",
+      "exit": 0,
+      "private_log_name": "legacy-lint-final.log",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm exec oxfmt --check [ten owned source/test files]",
+      "exit": 0,
+      "private_log_name": "legacy-format-final.log",
+      "sha256": "sha256:edf4928e2c394fd4526bb9d4753f3ddbb609db3e4c37c7b37ae3cc96bb14b624"
+    },
+    {
+      "command": "pnpm exec tsc -p apps/dsh-plugin/tsconfig.json --noEmit",
+      "exit": 0,
+      "private_log_name": "legacy-product-types-final.log",
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm exec tsc -p apps/dsh-plugin/tsconfig.tests.json --noEmit",
+      "exit": 2,
+      "scope": "concurrent repository-locator tests outside ownership; final coordinator check pending",
+      "private_log_name": "legacy-test-types-final.log",
+      "sha256": "sha256:4f93ef84732bd4703b51febaaa7e87963bc16d32e6d1876bf6a997cb36b5f033"
+    }
+  ],
+  "final_omit_type_only_change_requires_coordinator_final_build": true,
+  "full_integration_not_run_because_public_network": true,
+  "unknown_future_paper_trade_fields_not_assumed_known": true,
+  "no_account_orders_database_model_package_ci_version_changes": true,
+  "no_commit_or_push": true,
+  "delivery_checks": {
+    "gitleaks_exit": 0,
+    "gitleaks_findings": 0,
+    "gitleaks_log_sha256": "sha256:088df1ecbdf98004493a54ce54b83e1aae45a469b524ef0f0367bc943b4f0d8b",
+    "git_diff_check_exit": 0
+  }
+}

@@ -6,6 +6,7 @@ import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import { apply } from '../dist/index.js'
 import { createPaperEngine } from '../dist/lib/engine-paper.js'
+import { assertNativeOutput } from './native-tool-contract-check.ts'
 import type { PaperCommand, PaperStatus, TradingBook } from '@bybit-quant/quant-api-client'
 import type { PluginContext, ToolDefinition, ToolExecution } from '../src/host-runtime.ts'
 
@@ -393,6 +394,7 @@ export async function call(
   const tool = host.tools.get(name)
   assert.ok(tool)
   const result = (await tool.execute(args, signal === undefined ? {} : { signal })) as Record<string, unknown>
+  assertNativeOutput(tool, result)
   assert.ok(!JSON.stringify(result).includes(capability), 'Tool result must not expose capability content')
   return result
 }

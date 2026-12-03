@@ -1,32 +1,33 @@
 import { REVIEWED_REPOSITORIES } from './reviewed-repositories.js'
+import { parseSourceLocator, type RepositoryTargets, type SourceLocator } from './repository-source-locator.js'
 
 /** Public Cordis/DSH post-commit event subset; no history reader or private Agent fields. */
 export type RepositoryTargetEvents = {
   on?(name: 'session/event' | 'session/disposed', listener: (session: object, event?: unknown) => void): () => void
   effect(effect: () => void | (() => void), label?: string): void
 }
-type Scope = { targets: Set<string> }
+type Scope = { targets: RepositoryTargets }
 const MAX_USER_CHARACTERS = 16_000
 const object = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
-/** Extract only repository identity. No symbols, strategy parameters, authorizations or messages are retained. */
-export function explicitRepositoryTargets(text: string): Set<string> {
+/** Parse identity and reliable file targets once; retain no URL query or conversation text. */
+function sourceTargets(text: string): RepositoryTargets {
   const targets = new Set<string>()
+  const locators: Array<SourceLocator & { location?: string }> = []
   if (text.length > MAX_USER_CHARACTERS) return targets
   const withoutUrls = text.replace(/https?:\/\/[^\s<>"'`]+/giu, (raw) => {
-    try {
-      const url = new URL(raw.replace(/[),.;。；，）]+$/u, ''))
-      if (url.protocol === 'https:' && url.hostname === 'github.com' && !url.port && !url.username && !url.password) {
-        const owner = /^\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/|$)/u.exec(url.pathname)?.[1]
-        if (owner !== undefined) targets.add(owner.toLowerCase())
-      }
-    } catch {
-      /* An unparseable URL cannot establish a target. */
+    const parsed = parseSourceLocator(raw.replace(/[),.;。；，）]+$/u, ''))
+    if (parsed.repository !== undefined) {
+      targets.add(parsed.repository.toLowerCase())
+      if ('revision' in parsed && parsed.revision !== undefined) locators.push(parsed)
+      else if ('location' in parsed && parsed.location !== undefined)
+        locators.push({ repository: parsed.repository, location: parsed.location })
     }
     return ' '
   })
+  if (locators.length > 32) return new Set()
   for (const repository of REVIEWED_REPOSITORIES) {
     const canonical = repository.repository.toLowerCase()
     const short = repository.repository.split('/')[1]
@@ -36,7 +37,12 @@ export function explicitRepositoryTargets(text: string): Set<string> {
     )
       targets.add(canonical)
   }
-  return targets
+  return Object.assign(targets, { locators })
+}
+
+/** Compatibility identity view; exact file constraints are carried privately by the guard. */
+export function explicitRepositoryTargets(text: string): Set<string> {
+  return new Set(sourceTargets(text))
 }
 
 /** A current user-message intent fence for this read-only tool, not an execution-authorization service. */
@@ -67,7 +73,7 @@ export function createRepositoryTargetGuard(ctx: RepositoryTargetEvents) {
           if (text.length > MAX_USER_CHARACTERS) break
         }
         // Latest actual user steering replaces intent. Skill/tool/system contexts never update it.
-        scopes.set(session, { targets: explicitRepositoryTargets(text) })
+        scopes.set(session, { targets: sourceTargets(text) })
       })
       const stopDisposed = ctx.on?.('session/disposed', (session) => {
         scopes.delete(session)
@@ -80,14 +86,16 @@ export function createRepositoryTargetGuard(ctx: RepositoryTargetEvents) {
       }
     }, 'repository-reference user target')
   return {
-    forAgent(agent: unknown): ReadonlySet<string> | undefined {
+    forAgent(agent: unknown): RepositoryTargets | undefined {
       if (!active) return undefined
       const handle = object(agent),
         session = object(handle?.session)
       if (handle === null || session === null || typeof handle.id !== 'string' || handle.id !== session.id)
         return undefined
       const targets = scopes.get(session)?.targets
-      return targets === undefined || targets.size === 0 ? undefined : new Set(targets)
+      return targets === undefined || targets.size === 0
+        ? undefined
+        : Object.assign(new Set(targets), { locators: targets.locators ?? [] })
     },
   }
 }

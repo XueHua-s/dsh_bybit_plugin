@@ -7,6 +7,8 @@ import { apply } from '../dist/index.js'
 import type { PluginContext, ToolDefinition } from '../src/host-runtime.ts'
 import type { HealthResponse, MarketResponse, RecentTradesResponse } from '@bybit-quant/quant-api-client'
 import { marketBroker } from './market-broker-fixture.ts'
+import { assertNativeOutput } from './native-tool-contract-check.ts'
+import { checkNativeToolContracts } from './native-tool-contracts.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'bybit-engine-host-'))
 const health: HealthResponse = {
@@ -244,7 +246,20 @@ const server = createServer((request, response) => {
     )
   } else {
     response.statusCode = mode === 'degraded' ? 503 : 200
-    response.end(JSON.stringify(mode === 'degraded' ? { ...health, ready: false, status: 'degraded' } : health))
+    const healthData =
+      mode === 'health_symbol_map'
+        ? {
+            ...health,
+            market: { ...health.market, freshness_seconds: { SOLUSDT: 0.25 }, exchange_lag_seconds: { SOLUSDT: null } },
+          }
+        : mode === 'health_bad_freshness'
+          ? { ...health, market: { ...health.market, freshness_seconds: { SOLUSDT: '0.25' } } }
+          : mode === 'health_bad_lag'
+            ? { ...health, market: { ...health.market, exchange_lag_seconds: { SOLUSDT: { forged: true } } } }
+            : mode === 'degraded'
+              ? { ...health, ready: false, status: 'degraded' }
+              : health
+    response.end(JSON.stringify(healthData))
   }
 })
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -315,9 +330,12 @@ async function call(
 ) {
   const tool = host.tools.get(name)
   assert.ok(tool)
-  return (await tool.execute(args, signal ? { signal } : {})) as Record<string, unknown>
+  const result = (await tool.execute(args, signal ? { signal } : {})) as Record<string, unknown>
+  assertNativeOutput(tool, result)
+  return result
 }
 try {
+  await checkNativeToolContracts()
   const unconfigured = harness('testnet', { engineCapabilitySocket: undefined })
   assert.equal((await call(unconfigured, 'quant_get_engine_status')).code, 'capability_unavailable')
   unconfigured.close()
@@ -328,6 +346,14 @@ try {
   assert.equal(result.ok, true)
   assert.equal(result.executionReady, false)
   assert.equal((result.data as HealthResponse).execution.status, 'unknown')
+  mode = 'health_symbol_map'
+  result = await call(host, 'quant_get_engine_status')
+  assert.deepEqual((result.data as HealthResponse).market?.freshness_seconds, { SOLUSDT: 0.25 })
+  assert.deepEqual((result.data as HealthResponse).market?.exchange_lag_seconds, { SOLUSDT: null })
+  for (const invalid of ['health_bad_freshness', 'health_bad_lag']) {
+    mode = invalid
+    assert.equal((await call(host, 'quant_get_engine_status')).code, 'invalid_response')
+  }
   mode = 'degraded'
   result = await call(host, 'quant_get_engine_status')
   assert.equal(result.ok, true)

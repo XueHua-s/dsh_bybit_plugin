@@ -239,3 +239,110 @@ request. The latter was corrected by an exact-path callback scope, without
 expanding team or scheduled reads. Full workspace/release gates and ordinary
 DSH model judgments are owned by separate agents. No model judgment, account,
 trade, commit, push or release was performed by this implementation author.
+
+## Repository locator and evidence presentation correction
+
+The independent 1.7.4B boundary review confirmed two local gaps: reviewed
+blob/raw file links lose their already known identity when used as input, and
+the current-turn repository-only fence permits a different file or snapshot of
+the same repository. These are interface/intent drift, not false raw hashes or
+an obligation to make every free-form model statement correct. Old archives,
+model results and independent review evidence remain immutable.
+
+One `repository-source-locator.ts` module will parse canonical names, project
+root URLs and reviewed GitHub blob/raw locators. It owns authority, encoding,
+size and exact ref/path resolution. Only known fixed commits or recorded
+revision aliases select a snapshot; unknown/ambiguous refs produce a recoverable
+miss, never a guessed branch. Explicit tuple fields must agree with a file
+locator, allowing two recorded names only when they identify the same commit.
+No input URL is sent to the network. The existing fixed raw origin, allowlist,
+read limits, auxiliary licenses and scheduled four-anchor reader stay intact.
+
+The selector and `repository-reference-target.ts` use that parser. The existing
+set-compatible current-turn interface carries parsed file constraints as
+private metadata; no registrar/runtime changes are needed. A reliable actual
+user file link binds repository, resolved commit and exact path, including
+legacy-ID requests. Multiple links permit only their individual tuples. A root
+URL or plain repository name does not infer a version or file. Fresh human
+steering replaces prior intent; external contexts, absent context and disposal
+retain their existing boundaries. An unresolved fixed link cannot silently
+become a repository-only grant.
+
+Selection errors retain the original failure, safely describe the recognized
+repository/requested tuple or unresolved locator tail, and return bounded
+reviewed versions/files and dated default metadata. A new
+`repository-evidence-summary.ts` derives readable structured evidence state
+from actual proofs: selected target, source/implementation/license outcomes,
+full bounded raw-byte hash versus displayed normalized excerpt, truncation and
+no legal/complete-workflow conclusion. Existing receipt fields stay compatible.
+The output schema uses the two official DSH versions' supported subset.
+
+File scope: new parser/summary modules; `repository-reference-selection.ts`,
+`repository-reference-target.ts`, `repository-reference.ts`,
+`repository-reference-contract.ts`; same-domain tests and the two existing
+repository/research Skills. `host-tools-research-team.ts` is outside this edit.
+Tests will exercise actual Host registration with synthetic user events and
+mocked fixed-file reads, including known links, conflicts, encoded traversal,
+same-repo substitutions, multiple links/steering, recovery diagnostics and
+independent source/license failures. No model, account or exchange action is
+part of implementation verification.
+
+### Locator correction implementation checks
+
+After the coordinator's second normal build (exit 0),
+`node apps/dsh-plugin/test/repository-locator.ts` and
+`node apps/dsh-plugin/test/repository-reference.ts` both exited 0. They cover
+393 blob/GitHub-raw/raw-origin identities across all 131 reviewed files, recorded
+ref aliases, conflicting tuple fields, encoded separators/traversal, bad
+authorities, unknown refs, accurate no-read diagnostics and independent proof
+summaries. Actual registered Host tests additionally cover null/array shared
+refusals, exact current-user file targets, same-repository substitutions and
+legacy IDs, multiple links, genuine steering, external-context rejection,
+agentless compatibility and disposal. The existing research-team mandatory
+entry invokes this entire focused group; no package script was changed.
+
+Final source/test typechecks, focused lint/format and diff checks exited 0.
+The first source typecheck rejected exact-optional-property construction and
+the first lint check rejected control-character regex syntax. Those failures
+were retained; explicit local narrowing and character-code checks corrected
+them. The last character-filter lint correction is source-checked; rebuilding
+and retesting its final bytes belongs to the coordinator's final joint build.
+Both Skill changes are usage text only: the five formal evaluation fixture
+definitions, original questions and model configuration were not changed.
+The implementation author ran no model or account and did not replace any
+independent score or historical evidence. Final official two-host/archive
+acceptance remains with the coordinator and independent reviewer.
+
+## Explicit Research-page evidence entry
+
+Ordinary chat did not reliably preserve the requested source target, and the
+official Tools UI has no manual tool-name/JSON Run form. The existing read-only
+facade therefore is not itself a deterministic end-user entry. Add a small form
+inside the existing Research card, beside the preserved task lookup. It accepts
+the same repository/root/blob/raw input and optional reviewed revision/path,
+without a new repository directory, arbitrary URL fetcher or model routing.
+
+`host-repository-panel.ts` registers a bounded POST bridge route through the
+existing authenticated DSH `connection` service. It shares the current Tool's
+Testnet/AI-enabled fence, local source selector and fixed-origin facade. The
+browser sends an explicit read header, same-origin credentials, no query and a
+bounded JSON body. The route checks Origin, limits concurrent reads to one,
+propagates cancellation/disposal and does not store input or receipts. HTTP
+transport success may contain an explicitly failed selector receipt; it does
+not imply a matched source. Existing task GET routes and projections stay intact.
+
+New pure shared panel contract/client decoding and a separate React component
+keep backend/source acquisition out of the browser. The form displays actual
+selected identity, complete expected/observed digests, source/implementation,
+each license/notice scope and each version proof, with independent outcomes,
+bytes, check time and bounded normalized excerpts/truncation. All external
+content is React text, never HTML or executable instructions. Narrow layouts
+use stacked cards and wrapped hashes. Changing input or closing the card
+invalidates and cancels the old request; an old result cannot label a new query.
+
+File scope adds the Host/contract/client/locale modules, focused HTTP/UI tests,
+minimal Research registration/component hooks, scoped styles and packaged EN/ZH
+guides. Tests cover normal registered routes, environment/AI fences, body/origin
+rejection, exact target/miss/partial proof outcomes, stale response cancellation,
+inert text, bilingual rendering and preserved task lookup. Implementation does
+not score chat results or self-sign independent installed-browser acceptance.

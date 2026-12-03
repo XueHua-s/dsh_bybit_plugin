@@ -235,7 +235,12 @@ export function sentimentToolOutput(instrument: Record<string, unknown>) {
         ok: literal(false),
         code: {
           type: 'string',
-          enum: ['research_role_unavailable', 'invalid_research_arguments', 'sentiment_market_unavailable'],
+          enum: [
+            'invalid_arguments',
+            'research_role_unavailable',
+            'invalid_research_arguments',
+            'sentiment_market_unavailable',
+          ],
         },
       }),
     ],

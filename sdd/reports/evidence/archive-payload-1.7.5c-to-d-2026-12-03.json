@@ -1,0 +1,65 @@
+{
+  "previousBundle": "f75a1a0fd303635fe8c05908995b3d32fefaf91deb9ae85058155ef067283b12",
+  "bundle": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "archiveFiles": 533,
+  "runningJs": 214,
+  "priorRunningJs": 214,
+  "skills": {
+    "paths": 6,
+    "unchanged": 6
+  },
+  "packageScripts": {
+    "paths": 26,
+    "unchanged": 26
+  },
+  "identicalPythonWheels": 6,
+  "embeddedFirstPartySources": {
+    "previous": 179,
+    "current": 179,
+    "added": [],
+    "removed": [],
+    "changed": [
+      "package/src/client-repository-evidence.ts",
+      "package/src/client-repository-strings.ts"
+    ]
+  },
+  "archiveMembers": {
+    "added": 5,
+    "removed": 5,
+    "changedAtSamePath": 16
+  },
+  "note": "Source-map comparison describes first-party plugin TS. Atomic chunk filenames can change when their dependencies change. Exact C runtime and UI are verified separately.",
+  "changedJsMembers": [
+    "package/dist/client.js"
+  ],
+  "identicalHostEntry": true,
+  "sameMemberSet": false,
+  "changedPackageFiles": [
+    "package/dist/ai-market-C_sTuLlU.d.ts",
+    "package/dist/ai-market-i2qnLfVb.d.ts",
+    "package/dist/bybit-1h1n1e2d.d.ts",
+    "package/dist/bybit-CK7wIHtL.d.ts",
+    "package/dist/bybit-read-account-C8FVXOgD.d.ts",
+    "package/dist/bybit-read-account-CZ73VHR4.d.ts",
+    "package/dist/client.js",
+    "package/dist/client.js.map",
+    "package/dist/host-config-BTLY-qWv.d.ts",
+    "package/dist/host-config-Bkk3sJuv.d.ts",
+    "package/dist/host-runtime-CYlWk1cm.d.ts",
+    "package/dist/host-runtime-DaWo7SgR.d.ts",
+    "package/dist/index.d.ts",
+    "package/dist/lib/ai-market.d.ts",
+    "package/dist/lib/ai-tool-output.d.ts",
+    "package/dist/lib/ai.d.ts",
+    "package/dist/lib/bybit-read-account.d.ts",
+    "package/dist/lib/bybit.d.ts",
+    "package/dist/lib/demo-entry-control.d.ts",
+    "package/dist/lib/engine-demo.d.ts",
+    "package/dist/lib/engine-testnet.d.ts",
+    "package/dist/lib/host-config.d.ts",
+    "package/dist/lib/legacy-tool-contract.d.ts",
+    "package/dist/lib/market-research-snapshot.d.ts",
+    "package/dist/lib/research-tool-output.d.ts",
+    "package/dist/lib/trading-approval.d.ts"
+  ]
+}

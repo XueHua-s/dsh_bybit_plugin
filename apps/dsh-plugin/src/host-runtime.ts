@@ -48,19 +48,11 @@ import { createResearchTeam } from './lib/research-team.js'
 import type { PaperFixtureSnapshot } from '@bybit-quant/quant-api-client'
 import manifest from '../package.json' with { type: 'json' }
 
-/** Authenticated exact Fetch route the Web panel polls (`?view=health` for facts). */
-
 /** Cooperative tool budget in ms. */
 const TOOL_TIMEOUT_MS = 20_000
 
-/** Panel market data is reused for this long so a 5s poll stays cheap. */
-
-/** Output declaration shared by every tool: one formatted JSON text block. */
-const TEXT_OUTPUT = {
-  schema: { type: 'object', additionalProperties: true as const },
-  render: (_args: Record<string, unknown>, value: unknown) => [
-    { type: 'text' as const, text: JSON.stringify(value, null, 2) },
-  ],
+function renderToolValue(_args: Record<string, unknown>, value: unknown) {
+  return [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }]
 }
 
 export type ToolExecution = { signal?: AbortSignal; agent?: unknown; callId?: string }
@@ -69,13 +61,13 @@ export type ToolSpec = {
   name: string
   description: string
   parameters: Record<string, unknown>
-  outputSchema?: Record<string, unknown>
+  outputSchema: Record<string, unknown>
   run: ToolRun
   concurrent?: boolean
   timeoutMs?: number
 }
 export type ToolDefinition = Omit<ToolSpec, 'run' | 'concurrent' | 'outputSchema' | 'timeoutMs'> & {
-  output: { schema: Record<string, unknown>; render: typeof TEXT_OUTPUT.render }
+  output: { schema: Record<string, unknown>; render: typeof renderToolValue }
   timeoutMs: number
   isConcurrencySafe?: () => true
   execute(args: Record<string, unknown> | undefined, exec: ToolExecution): Promise<unknown>
@@ -130,7 +122,7 @@ function tool(definition: ToolSpec): ToolDefinition {
     name: definition.name,
     description: definition.description,
     parameters: definition.parameters,
-    output: definition.outputSchema === undefined ? TEXT_OUTPUT : { ...TEXT_OUTPUT, schema: definition.outputSchema },
+    output: { schema: definition.outputSchema, render: renderToolValue },
     timeoutMs: definition.timeoutMs ?? TOOL_TIMEOUT_MS,
     ...(definition.concurrent === true ? { isConcurrencySafe: () => true } : {}),
     async execute(args, exec) {

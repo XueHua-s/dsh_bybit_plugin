@@ -1,0 +1,433 @@
+{
+  "study": "repository_ui_independent_review_175d",
+  "at": "2026-12-03T12:31:07.213060+00:00",
+  "archive_sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "DSH_version": "0.2.3-alpha.3",
+  "frozen_original_functional_oracle": "PASS_with_limits",
+  "D_supplement": "PASS",
+  "original16_queries": 16,
+  "additional_queries": 2,
+  "each_trials": 1,
+  "returned_fresh_matched_proofs_compared": 68,
+  "distinct_files": 8,
+  "source_form_or_extra_automatic_retries": 0,
+  "model_requests": 0,
+  "views": [
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "en",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "en",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "refusal",
+      "locale": "en",
+      "width": 1440,
+      "reason": "revision_not_reviewed",
+      "proofs": 0,
+      "single_visible_status": true
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "en",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "en",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "en",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "refusal",
+      "locale": "en",
+      "width": 390,
+      "reason": "revision_not_reviewed",
+      "proofs": 0,
+      "single_visible_status": true
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "en",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "zh",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "zh",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "refusal",
+      "locale": "zh",
+      "width": 1440,
+      "reason": "revision_not_reviewed",
+      "proofs": 0,
+      "single_visible_status": true
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "zh",
+      "width": 1440,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "rootWidth": 1160,
+        "rootScrollWidth": 1160
+      }
+    },
+    {
+      "kind": "exact_reviewed_blob",
+      "locale": "zh",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "root_with_utm",
+      "locale": "zh",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "refusal",
+      "locale": "zh",
+      "width": 390,
+      "reason": "revision_not_reviewed",
+      "proofs": 0,
+      "single_visible_status": true
+    },
+    {
+      "kind": "correct_exact_blob_after_refusal",
+      "locale": "zh",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "R01_explicit_reviewed_README",
+      "locale": "zh",
+      "width": 390,
+      "selected": {
+        "repository": "freqtrade/freqtrade",
+        "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+        "path": "README.md"
+      },
+      "implementationEntry": "freqtrade/main.py",
+      "proofs": 3,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    },
+    {
+      "kind": "U01_actual_raw_URL",
+      "locale": "zh",
+      "width": 390,
+      "selected": {
+        "repository": "TauricResearch/TradingAgents",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "implementationEntry": null,
+      "proofs": 5,
+      "all_returned_file_states": "matched",
+      "single_visible_status": true,
+      "fresh_hashes_excerpt_text_and_summary_equal_independent_raw_evidence": true,
+      "screen": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "rootWidth": 390,
+        "rootScrollWidth": 390
+      }
+    }
+  ],
+  "presentation": {
+    "original16_single_visible_success_or_miss_status": true,
+    "single_polite_atomic_live_region": true,
+    "C_duplicate_status_issue": "fixed in observed D views; C defect/history not rewritten"
+  },
+  "conditional_implementation": {
+    "actual_UI_case": "R01_explicit_reviewed_README,zh390",
+    "repository": "freqtrade/freqtrade",
+    "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+    "source": "README.md",
+    "additional_entry": "freqtrade/main.py",
+    "source_excerpt_characters": 2000,
+    "entry_excerpt_characters": 2000,
+    "both_truncated": true,
+    "license": "same_commit_LICENSE_raw_hash_matched_600_character_excerpt",
+    "version": "fixed_commit_only_no_independent_version_file_proof",
+    "limit": "Bounded README plus CLI entry, not full algorithm/data-to-signal execution or complete code review. Additional implementation card EN rendering was not tested."
+  },
+  "root_default": "The original root+utm cases select the dated TradingAgents thesis-review SKILL, not README, and implementationEntry is null. Only an explicit reviewed README selection produces the separately labeled bounded implementation entry.",
+  "raw_URL_case": {
+    "repository": "TauricResearch/TradingAgents",
+    "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+    "path": "specs/skills/thesis-review/SKILL.md",
+    "raw_input_preserved": true,
+    "source_and_three_notices_plus_version_proof_matched": true,
+    "limit": "One reviewed exact raw URL, not arbitrary URL/branch admission."
+  },
+  "network_limits": "Actual installed user DOM -> authenticated same-origin read-only Host -> fresh bounded anonymous source proof reads; compared to frozen independent raw bytes/excerpts. No independent packet capture; do not equate68 returned proof observations to independently captured68wire requests. No live unavailable/mismatch was observed.",
+  "preserved_pre_source_attempts": [
+    {
+      "directory": "web-retry-1",
+      "execution_exit": 1,
+      "commands": [
+        {
+          "entry": "verify-visible-ui.mjs",
+          "exit": 1
+        }
+      ],
+      "source_driver_result_present": false,
+      "extra_driver_result_present": false,
+      "classification": "retained_pre_source_official_UI_sidebar_readiness_failure"
+    },
+    {
+      "directory": "web-verified",
+      "execution_exit": 1,
+      "commands": [
+        {
+          "entry": "verify-visible-ui.mjs",
+          "exit": 0
+        },
+        {
+          "entry": "review-research-form.mjs",
+          "exit": 1
+        }
+      ],
+      "source_driver_result_present": false,
+      "extra_driver_result_present": false,
+      "classification": "retained_pre_source_old_job_GET_wait_timeout"
+    }
+  ],
+  "ordinary_chat_scope": {
+    "old_A_positive_complete_grounded_answers": "0/4_preserved",
+    "new_D_ordinary5": "separate independent single-trial result; no UI score transfer",
+    "manual_path_gain": "Users can bypass model repository guessing/Skill-only stopping through the explicit source form and inspect real file evidence. It does not automatically supply source interpretation, a correct final answer, legal permission or Bybit suitability."
+  },
+  "guide": "Testnet -> Bybit -> AI Research Team -> Repository source evidence -> paste reviewed blob/raw or explicit repository/revision/path -> Check source -> inspect each file state/hash/excerpt. AI must be enabled. The root chooses a dated registered default; enter README.md explicitly for project purpose.",
+  "cleanup": {
+    "manager_uninstall": "applied",
+    "Chrome_exit": 0,
+    "Host_exit": 0,
+    "temporary_Profile_removed": true,
+    "real_desktop_used": false
+  },
+  "evidence": {
+    "source_dir": "../web-retry-2",
+    "browser_main_receipt_sha256": "c6f1e98159343db25203e6f1a5564726eb3b738031476f1a0ed981dd2b562156",
+    "browser_extra_receipt_sha256": "a85c3bbf11d07cc5cde2272958f33b23da95c1472418695550831b5cd29eef6f",
+    "original_driver_sha256": "1df4e3e56e5070eb150e02c33caf7e6e3a63330d72842135befc7bfa8c53aa9a",
+    "extra_driver_sha256": "598df020e5cdb2a92105c625cdc3c2c29c50bba4f1e81ea8c2de228d46c0521b",
+    "mobile_source_screenshot_sha256": "62db5bfe271034b4d6dfeabfaba890ad2514e8ea17148e2a48faa7a531c6fd26",
+    "mobile_implementation_screenshot_sha256": "897e35c2df96896cc1d97b715a0408f381adfd282ed53aa3542a291db9104de3"
+  },
+  "independent_read_gate_exit": 0,
+  "no_source_config_credential_model_or_publication_change": true,
+  "visual_review": {
+    "screenshot_manually_viewed": true,
+    "mobile_source": "One visible success message, canonical commit/path and full hashes wrap within390px; no extra success heading.",
+    "mobile_implementation": "The additional main.py card and its matched full hash are visible, with a2000-character truncated plain-text CLI excerpt and separate license card below.",
+    "no_new_browser_or_model_actions_in_review": true
+  }
+}

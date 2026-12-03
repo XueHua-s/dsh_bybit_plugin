@@ -1,17 +1,10 @@
-/**
- * End-to-end integration test for the Host half.
- *
- * `index.js` imports nothing from the dsh installation, so a plain Node process
- * can mount it with a stand-in Cordis context: the tools register, the panel
- * routes register, and every call runs against the real Bybit public API and a
- * throwaway paper book. No credentials, no orders.
- *
- * Run from the bundle directory: `node test/integration.ts`
- */
+/** Exercise the built Host, panel routes and simulated journal on one isolated public-market fixture. */
 import assert from 'node:assert/strict'
-import { readFileSync, rmSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { apply } from '../dist/index.js'
+import manifest from '../package.json' with { type: 'json' }
+import { installIntegrationMarket } from './integration-market.ts'
 import { call, ctx, directory, disposers, routes, sectionText, stateFile, tools } from './integration-host-fixture.ts'
 
 let passed = 0
@@ -21,8 +14,10 @@ const check = async (label: string, fn: () => void | Promise<void>): Promise<voi
   console.log(`ok ${label}`)
 }
 
+const restoreMarket = installIntegrationMarket(directory)
 apply(ctx, {
-  env: 'demo',
+  env: 'testnet',
+  aiSymbols: ['BTCUSDT', 'ETHUSDT', 'XRPUSDT'],
   paperBalanceUsd: 1000,
   defaultSymbol: 'BTCUSDT',
   defaultCategory: 'linear',
@@ -31,7 +26,7 @@ apply(ctx, {
   credentialsFile: join(directory, 'credentials.json'),
 })
 
-check('registers the expected tools and a prompt note', () => {
+await check('registers the expected tools and a prompt note', () => {
   const bybitReadNames = [
     'bybit_test_connection',
     'bybit_get_account',
@@ -107,19 +102,23 @@ check('registers the expected tools and a prompt note', () => {
   for (const definition of tools.values()) {
     assert.equal(definition.parameters.type, 'object')
     assert.ok(definition.parameters.properties !== undefined)
-    if (['quant_analyze_sentiment', 'quant_get_research_reference'].includes(definition.name))
-      assert.equal(definition.output.schema.oneOf.length, 2)
-    else if (
-      [...bybitReadNames, ...marketAnalysisNames, ...strategyNames, ...labNames, ...tradingNames].includes(
-        definition.name,
-      )
-    )
-      assert.ok(Array.isArray(definition.output.schema.oneOf))
-    else assert.equal(definition.output.schema.type, 'object')
+    const branches: Record<string, unknown>[] = [definition.output.schema]
+    while (branches.length > 0) {
+      const branch = branches.pop()
+      assert.ok(branch)
+      if (branch.oneOf !== undefined) {
+        assert.ok(Array.isArray(branch.oneOf) && branch.oneOf.length > 0, `${definition.name}: empty union`)
+        branches.push(...(branch.oneOf as Record<string, unknown>[]))
+        continue
+      }
+      assert.equal(branch.type, 'object', `${definition.name}: output envelope must be an object`)
+      assert.equal(branch.additionalProperties, false, `${definition.name}: output envelope must be closed`)
+      assert.ok(Object.keys(branch.properties as object).length > 0, `${definition.name}: output fields required`)
+    }
   }
 })
 
-check('ordinary and scheduled decision tools enforce separate cycle contracts', async () => {
+await check('ordinary and scheduled decision tools enforce separate cycle contracts', async () => {
   const ordinary = tools.get('quant_decide')
   const scheduled = tools.get('quant_decide_background')
   assert.ok(ordinary !== undefined && scheduled !== undefined)
@@ -136,7 +135,7 @@ check('ordinary and scheduled decision tools enforce separate cycle contracts', 
   await assert.rejects(() => call('quant_decide_background', {}), /cycleId is required for background decisions/)
 })
 
-await check('reads a live ticker', async () => {
+await check('reads a quoted ticker', async () => {
   const value = await call('bybit_market', { kind: 'ticker', symbol: 'BTCUSDT' })
   assert.equal(value.symbol, 'BTCUSDT')
   assert.ok(value.last > 0)
@@ -188,7 +187,7 @@ await check('opens a paper book at the configured balance', async () => {
   assert.equal(value.book.positions.length, 0)
 })
 
-await check('buys at the live mark without losing JSON fidelity', async () => {
+await check('buys at the fixture mark without losing JSON fidelity', async () => {
   const value = await call('quant_paper', { action: 'buy', symbol: 'ETHUSDT', notionalUsd: 100 })
   assert.ok(value.filled.qty > 0)
   assert.ok(value.filled.notionalUsd > 0)
@@ -263,7 +262,11 @@ await check('requires a valid side and quantity', async () => {
 })
 
 await check('builds the AI brief for the configured symbols', async () => {
-  const value = await call('quant_brief', {})
+  const discovery = await call('quant_brief', {})
+  assert.equal(discovery.brief, null)
+  const selected = discovery.candidateUniverse.candidates.map((item: { symbol: string }) => item.symbol)
+  assert.deepEqual(selected, ['BTCUSDT', 'ETHUSDT', 'XRPUSDT'])
+  const value = await call('quant_brief', { symbols: selected.slice(0, 2) })
   assert.equal(value.brief.symbols.length, 2)
   for (const item of value.brief.symbols) {
     assert.ok(item.price > 0)
@@ -338,7 +341,7 @@ await check('reviews the AI track with a baseline', async () => {
   assert.equal(value.recent[0].evidence.thesis.kind, 'untrusted-evidence')
   assert.equal(value.recent[0].evidence.invalidation.source, 'agent')
   assert.ok(value.baseline === null || typeof value.baseline.buyHoldPct === 'number')
-  assert.ok(value.limits.symbols.length === 2)
+  assert.deepEqual(value.limits.symbols, ['BTCUSDT', 'ETHUSDT', 'XRPUSDT'])
 })
 
 await check('flattens the AI position and scores the closed decision', async () => {
@@ -377,8 +380,8 @@ await check('discovers what Bybit lists, including USDC perpetuals', async () =>
 
 await check('lists the configured watchlist before the user sets one', async () => {
   const value = await call('quant_watchlist', { action: 'list' })
-  assert.equal(value.source, 'plugin config default')
-  assert.deepEqual(value.symbols, ['BTCUSDT', 'ETHUSDT'])
+  assert.equal(value.source, 'plugin config allow-list')
+  assert.deepEqual(value.symbols, ['BTCUSDT', 'ETHUSDT', 'XRPUSDT'])
 })
 
 await check("sets, extends, and trims the user's watchlist", async () => {
@@ -445,7 +448,7 @@ await check('dashboard filters do not replace the AI candidate boundary', async 
         thesis: 'display-only filter must not grant decision eligibility',
         invalidation: 'not applicable',
       }),
-    /eligible|watchlist|universe/i,
+    /symbol must be one of BTCUSDT, XRPUSDT/u,
   )
 })
 
@@ -480,11 +483,11 @@ await check('serves the panel snapshot and health views on the bridge route', as
   assert.ok(payload.ai === null || typeof payload.ai.equityUsd === 'number')
   if (payload.ai !== null) assert.ok(typeof payload.ai.limits.riskPerTradePct === 'number')
   const healthPayload = await (await route.fetch(new Request('http://localhost/api/bybit-quant?view=health'))).json()
-  assert.equal(healthPayload.version, '1.4.5')
+  assert.equal(healthPayload.version, manifest.version)
   assert.equal(healthPayload.executionAuthority, 'unavailable')
   assert.equal(healthPayload.stateFile, stateFile)
 })
 
 for (const dispose of disposers.reverse()) dispose()
-rmSync(directory, { recursive: true, force: true })
+restoreMarket()
 console.log(`\n${passed} integration checks passed\n`)

@@ -1,33 +1,6 @@
-import { researchSchema } from '@bybit-quant/quant-api-client'
 import type { HostRuntime } from './host-runtime.js'
 import { object } from './lib/bybit-read-schema.js'
-
-const marketScope = {
-  source: { type: 'string', const: 'quant-engine' },
-  environment: { type: 'string', const: 'testnet' },
-  category: { type: 'string', const: 'linear' },
-  executionReady: { type: 'boolean', const: false },
-}
-
-function marketOutputSchema(schema: 'RecentTradesResponse' | 'VenueEvidenceResponse' | 'InstrumentMetadataResponse') {
-  const scope =
-    schema === 'InstrumentMetadataResponse'
-      ? { ...marketScope, category: { type: 'string', enum: ['linear', 'spot'] } }
-      : marketScope
-  const failure = { ok: { type: 'boolean', const: false }, code: { type: 'string' } }
-  return {
-    oneOf: [
-      object({
-        ...scope,
-        ok: { type: 'boolean', const: true },
-        status: { type: 'integer', const: 200 },
-        data: researchSchema(schema),
-      }),
-      object({ ...scope, ...failure, status: { type: 'integer' } }, [...Object.keys(scope), 'ok', 'code']),
-      object({ ok: failure.ok, code: { type: 'string', const: 'invalid_arguments' } }),
-    ],
-  }
-}
+import { engineToolOutput, testnetToolOutput } from './lib/native-tool-output-schema.js'
 
 /** Read-only service tools remain separate from account, candles and execution. */
 export function registerTools(runtime: HostRuntime): void {
@@ -38,6 +11,7 @@ export function registerTools(runtime: HostRuntime): void {
   ctx.tools.register(
     tool({
       name: 'quant_get_testnet_strategy_receipt',
+      outputSchema: testnetToolOutput('receipt'),
       description:
         'Read a durable Testnet strategy request by its original request ID. For a reversal, the top-level command describes the close and reverse_entry describes the separate opening order.',
       parameters: {
@@ -57,6 +31,7 @@ export function registerTools(runtime: HostRuntime): void {
   ctx.tools.register(
     tool({
       name: 'quant_get_testnet_strategy_plan',
+      outputSchema: testnetToolOutput('plan'),
       description:
         'Compute an advisory Testnet target portfolio for selected symbols from the native worker roster. Use quant_get_testnet_observation to see its strategy_symbols. The engine selects reviewed strategies and sizes targets from its own evidence.',
       parameters: {
@@ -90,6 +65,7 @@ export function registerTools(runtime: HostRuntime): void {
   ctx.tools.register(
     tool({
       name: 'quant_get_testnet_observation',
+      outputSchema: testnetToolOutput('observation'),
       description:
         'Read the configured native Testnet worker status, or an original durable Testnet order receipt by request ID.',
       parameters: {
@@ -114,6 +90,7 @@ export function registerTools(runtime: HostRuntime): void {
   ctx.tools.register(
     tool({
       name: 'quant_get_engine_status',
+      outputSchema: engineToolOutput('HealthResponse'),
       description:
         'Read the independent public linear Testnet engine status. Market readiness does not imply account, reconciliation or execution readiness.',
       parameters: { type: 'object', additionalProperties: false, properties: {} },
@@ -162,8 +139,17 @@ export function registerTools(runtime: HostRuntime): void {
           properties: { symbol: { type: 'string', pattern: '^[A-Z0-9]{2,32}$', minLength: 2, maxLength: 32 } },
         },
         concurrent: true,
-        ...(read === 'trades' ? { outputSchema: marketOutputSchema('RecentTradesResponse') } : {}),
-        ...(read === 'venueEvidence' ? { outputSchema: marketOutputSchema('VenueEvidenceResponse') } : {}),
+        outputSchema: engineToolOutput(
+          (
+            {
+              market: 'MarketResponse',
+              orderBook: 'OrderBookResponse',
+              liquidations: 'LiquidationsResponse',
+              trades: 'RecentTradesResponse',
+              venueEvidence: 'VenueEvidenceResponse',
+            } as const
+          )[read],
+        ),
         async run(args, exec) {
           if (
             Object.keys(args).some((key) => key !== 'symbol') ||
@@ -186,7 +172,7 @@ export function registerTools(runtime: HostRuntime): void {
         symbol: { type: 'string', pattern: '^[A-Z0-9]{2,32}$' },
         category: { type: 'string', enum: ['linear', 'spot'] },
       }),
-      outputSchema: marketOutputSchema('InstrumentMetadataResponse'),
+      outputSchema: engineToolOutput('InstrumentMetadataResponse'),
       concurrent: true,
       async run(args, exec) {
         if (
@@ -206,6 +192,7 @@ function registerStrategySubmission({ ctx, tool, testnet, aiScheduler }: HostRun
   ctx.tools.register(
     tool({
       name: 'quant_request_testnet_strategy',
+      outputSchema: testnetToolOutput('submit'),
       description:
         'Request one entry from selected reviewed symbols during the current explicitly authorized Testnet background cycle. The native owner evaluates the plan and risk and records the result.',
       parameters: {

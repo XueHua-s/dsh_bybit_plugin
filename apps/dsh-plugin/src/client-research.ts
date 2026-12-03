@@ -1,6 +1,7 @@
 import { renderResearchChallenge } from './client-research-challenge.ts'
 import type * as React from 'react'
 import { renderResearchActivity } from './client-research-activity.ts'
+import { repositoryEvidencePanel } from './client-repository-evidence.ts'
 import type { Translate } from './client-types.js'
 import type { ResearchFollowUp } from './lib/research-follow-up.js'
 import type { ResearchFollowUpResult, ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
@@ -50,6 +51,7 @@ function followUpObservation(observation: ResearchFollowUpResult['observation'],
 
 export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEffect' | 'useState'>) {
   const h = react.createElement
+  const RepositoryEvidencePanel = repositoryEvidencePanel(react)
 
   function renderOutcome(result: ResearchFollowUpResultView | undefined, t: Translate) {
     const label = t(`researchFollowUpResult_${result?.outcome ?? 'pending'}`)
@@ -171,6 +173,7 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
         ),
       ),
       h('p', { role: 'status', className: 'bq-meta-label' }, t(status)),
+      h(RepositoryEvidencePanel, { t, active: open }),
       job === null
         ? null
         : h(

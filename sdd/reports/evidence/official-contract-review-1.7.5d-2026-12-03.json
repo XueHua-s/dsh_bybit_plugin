@@ -1,0 +1,78 @@
+{
+  "candidate": "1.7.5D",
+  "archive_sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "hosts": {
+    "rc5": {
+      "official_version": "0.2.2-rc.5",
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5D": 533
+      },
+      "manager_operations": 12,
+      "state_checkpoints": 14,
+      "files_per_checkpoint": 17,
+      "configuration_checkpoints": 4,
+      "effective_settings_per_checkpoint": 21,
+      "actual_Host_exits": [
+        0,
+        0
+      ],
+      "registered_distinct": 67,
+      "invalid_input_callbacks": 3762,
+      "original27_callbacks": 324,
+      "old_record_cases": 12,
+      "additional_binding_cases": 4,
+      "problems": {
+        "unsupported": [],
+        "unrelated_output_accepted": [],
+        "invalid_input_io": [],
+        "output_mismatch": [],
+        "original27_mismatch": [],
+        "old_record_mismatch": [],
+        "additional_binding_mismatch": [],
+        "approval_aperture_mismatch": []
+      }
+    },
+    "alpha": {
+      "official_version": "0.2.3-alpha.3",
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5D": 533
+      },
+      "manager_operations": 12,
+      "state_checkpoints": 14,
+      "files_per_checkpoint": 17,
+      "configuration_checkpoints": 4,
+      "effective_settings_per_checkpoint": 21,
+      "actual_Host_exits": [
+        0,
+        0
+      ],
+      "registered_distinct": 67,
+      "invalid_input_callbacks": 3762,
+      "original27_callbacks": 324,
+      "old_record_cases": 12,
+      "additional_binding_cases": 4,
+      "problems": {
+        "unsupported": [],
+        "unrelated_output_accepted": [],
+        "invalid_input_io": [],
+        "output_mismatch": [],
+        "original27_mismatch": [],
+        "old_record_mismatch": [],
+        "additional_binding_mismatch": [],
+        "approval_aperture_mismatch": []
+      }
+    }
+  },
+  "all_frozen_oracles_pass": true,
+  "failures": [],
+  "fresh_approval_aperture_run": true,
+  "scope": "Actual Manager lifecycle plus pristine apply/callback and actual public official schema validator; no full executeToolBatch claimed. Approval aperture is separate synthetic owner-port observation.",
+  "limits": [
+    "No real Profile/Desktop/Keychain/credential/account/model/order/economic acceptance.",
+    "Source Git binding remains pending final HEAD.",
+    "Probe exit0 alone is never an oracle pass."
+  ],
+  "temporary_state_directories_left": []
+}
