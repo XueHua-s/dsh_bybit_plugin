@@ -123,33 +123,9 @@ jobs:
       - run: pnpm build
       - run: uv sync --project python --locked --all-groups
       - name: Write and read through an isolated runner Keychain
-        shell: bash
         env:
           BYBIT_QUANT_TEST_VAULT_BACKEND: hosted-keychain
-        run: |
-          set -euo pipefail
-          test "$RUNNER_ENVIRONMENT" = github-hosted
-          test -z "${BYBIT_QUANT_VAULT_KEY_FILE:-}"
-          umask 077
-          temporary_chain="$RUNNER_TEMP/bybit-quant-ci.keychain-db"
-          previous_list="$RUNNER_TEMP/bybit-quant-ci-keychains.txt"
-          /usr/bin/security list-keychains -d user > "$previous_list"
-          previous_default=$(/usr/bin/security default-keychain -d user | sed -E 's/^[[:space:]]*"//;s/"[[:space:]]*$//')
-          test -n "$previous_default"
-          chain_password=$(openssl rand -hex 24)
-          printf 'create-keychain -p %s "%s"\nunlock-keychain -p %s "%s"\n' \
-            "$chain_password" "$temporary_chain" "$chain_password" "$temporary_chain" | /usr/bin/security -i >/dev/null 2>&1
-          unset chain_password
-          test -f "$temporary_chain"
-          restore_keychains() {
-            /usr/bin/security default-keychain -d user -s "$previous_default"
-            python -c 'import pathlib, shlex, subprocess, sys; subprocess.run(["/usr/bin/security", "list-keychains", "-d", "user", "-s", *shlex.split(pathlib.Path(sys.argv[1]).read_text())], check=True)' "$previous_list"
-            /usr/bin/security delete-keychain "$temporary_chain"
-          }
-          trap restore_keychains EXIT
-          /usr/bin/security list-keychains -d user -s "$temporary_chain"
-          /usr/bin/security default-keychain -d user -s "$temporary_chain"
-          uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_credential_store_interop.py
+        run: node apps/dsh-plugin/test/fixtures/hosted-keychain.ts
 
   postgres-schema:
     name: PostgreSQL migration and execution ownership
