@@ -1,0 +1,116 @@
+{
+  "recorded_at_utc": "2026-12-03T05:44:17.066929+00:00",
+  "candidate": "1.7.3C",
+  "comparison": {
+    "b_sha256": "sha256:c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+    "c_sha256": "sha256:4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+    "regular_files": 420,
+    "changed_members": [
+      "dist/client.js",
+      "dist/client.js.map"
+    ],
+    "unchanged_member_count": 418,
+    "compiled_bytes_equal_normal_build": true,
+    "changed_source_map_sources": [
+      "../src/client-assets.ts"
+    ],
+    "source_change_exactly_two_hint_strings": true,
+    "bytes": 1048075,
+    "client_sha256": "sha256:f2592f2cf7ce1e168e05132a8ac10d60d421bfd87d1e4b35cf8f01c67144f75f",
+    "client_map_sha256": "sha256:771f40308b2433bf0b684e8ba4813ea1e84db11ea60defb237b8205ce3f67cc1"
+  },
+  "normal_build_comparison": {
+    "runtime_or_map_changed": [
+      "dist/client.js",
+      "dist/client.js.map"
+    ],
+    "runtime_or_map_missing": [],
+    "runtime_or_map_extra": [],
+    "built_client_sha256": "sha256:f2592f2cf7ce1e168e05132a8ac10d60d421bfd87d1e4b35cf8f01c67144f75f",
+    "built_client_map_sha256": "sha256:771f40308b2433bf0b684e8ba4813ea1e84db11ea60defb237b8205ce3f67cc1"
+  },
+  "checks": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "log": "pnpm-install.log",
+      "exit": 0,
+      "log_sha256": "sha256:d1a37280377678392f0364e8276bf15a891c6de1cca3fe6aab36b2e13382ae0c"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/render.ts [exact B Client]",
+      "log": "hint-red.log",
+      "exit": 1,
+      "log_sha256": "sha256:3437c2e93249e796271418d1aa3cc9360f3c51b73d67bd0bedfdf4304e154f58"
+    },
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache",
+      "log": "build.log",
+      "exit": 0,
+      "log_sha256": "sha256:1237a4ec608a4598b970ef23b8a78308890b8a1f05ce9209e8fe2d450346d390"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/render.ts [normally built C Client]",
+      "log": "hint-green.log",
+      "exit": 0,
+      "log_sha256": "sha256:887b63d8be175f304e6d601141c5ef91a52c7ec41b63b54b248222e18652f7bc"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "log": "test-types.log",
+      "exit": 0,
+      "log_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "log": "types.log",
+      "exit": 0,
+      "log_sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin/src/client-assets.ts apps/dsh-plugin/test/render.ts",
+      "log": "lint.log",
+      "exit": 0,
+      "log_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/src/client-assets.ts apps/dsh-plugin/test/render.ts",
+      "log": "format.log",
+      "exit": 0,
+      "log_sha256": "sha256:08541a45e91ad3f348ac6df971c39b2c6bbf4f9941ec0406594c1756e6f5a77c"
+    }
+  ],
+  "pack": {
+    "command": "pnpm pack --pack-destination [C delivery]",
+    "cwd": "safe exact-B package stage",
+    "exit": 0
+  },
+  "archive_check_exit": 0,
+  "gitleaks_exit": 0,
+  "gitleaks_findings": [],
+  "source_scope": [
+    {
+      "path": "apps/dsh-plugin/src/client-assets.ts",
+      "sha256": "sha256:bf52b39090d00c0a2d944854ac6f2680d8d4c92e87e7ee311800ea72ed4804a6",
+      "lines": 438,
+      "synced_to_main_source": true
+    },
+    {
+      "path": "apps/dsh-plugin/test/render.ts",
+      "sha256": "sha256:1af26057cf227d8a229a9ef74b4dcb201081cf65b4ec3697f435bdf569681a6d",
+      "lines": 431,
+      "synced_to_main_source": true
+    }
+  ],
+  "negative_fixture": "B evidence/independent-ui-173b/optional-mode-replay.json retained unchanged",
+  "generic_hint": {
+    "zh": "后台循环默认关闭。模拟模式记录模拟决策。仅观察连接可通过「检查引擎」查看开仓控制和对账状态。原生策略请求仍需独立授权。",
+    "en": "The background loop is off by default. Simulation mode records simulated decisions. An observation-only connection lets Check engine show entry control and reconciliation status. Native strategy requests still require separate authorization."
+  },
+  "unchanged": "all B documentation, locale, YAML, versions, declarations, Host, skill bodies, controls, model and execution logic",
+  "main_dist_touched": false,
+  "pending": [
+    "independent main-worktree rebuild cross-check",
+    "independent installed C UI verification"
+  ],
+  "no_commit_push_real_account_or_orders": true
+}

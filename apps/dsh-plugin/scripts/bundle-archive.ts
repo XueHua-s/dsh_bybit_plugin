@@ -1,5 +1,6 @@
 /** Validate the packaged metadata before handing a local archive to DSH. */
 import { spawnSync } from 'node:child_process'
+import { validateBundlePresentation } from './bundle-presentation.ts'
 
 const coreFiles = [
   'cordis.patch.yml',
@@ -85,6 +86,11 @@ export function inspectBundleArchive(archive: string): string {
   )
   const patch = readTar(['-xOzf', archive, 'package/cordis.patch.yml'])
   if (!patch.includes("name: '@bybit-quant/dsh-plugin'")) throw new Error('Bundle patch does not select the Host')
+  validateBundlePresentation(version, (file) => {
+    const path = `package/${file}`
+    requireRegularMembers(archive, entries, [path])
+    return readTar(['-xOzf', archive, path])
+  })
   return version
 }
 

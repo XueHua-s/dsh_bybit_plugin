@@ -2,8 +2,7 @@
 
 A Bybit toolkit for DeepSeek Harness: the agent can read live market data, backtest a
 strategy on real candles, run an **AI decision track** whose views are journaled and scored,
-run a simulated USDT book, and validate exchange-order intent as a preview. An independently
-launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** entry in the sidebar opens a dashboard with the candle chart, the AI decision card, the paper book, and the last backtest. Chart symbol, market, and timeframe controls change the displayed market data.
+run a simulated USDT book, and validate exchange-order intent as a preview. Separately configured native Testnet and Mainnet owners can submit orders only within their current operator authorization, account identity, reconciliation and risk limits. New installations use Testnet. The background loop and Mainnet execution are disabled by default. OAuth alone does not authorize execution, and an accepted request does not guarantee a fill. A **Bybit** entry in the sidebar opens a dashboard with the candle chart, the AI decision card, the paper book, and the last backtest. Chart symbol, market, and timeframe controls change the displayed market data.
 
 - **Instruments and watchlist** shows spot and USDT perpetual listings, trading status,
   price ticks, quantity steps and minimums. Search covers the entire category, including
@@ -16,7 +15,7 @@ launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** e
 - **Strategy center** reads installed strategy versions, completed replay reports and retained
   research candidates. With Testnet native observation configured, it shows authorized versions
   and up to 12 recorded strategy plans with their order receipts and planned portfolio weights.
-- **Risk management** reads the configured Testnet or Mainnet owner's policy, signed exposure,
+- **Risk management** reads the selected Demo, Testnet or Mainnet owner's policy and signed exposure (limits remain unknown when not supplied),
   order reservations and up to 20 recent risk, emergency or authorization events. Account evidence
   expires after 30 seconds. AI simulation limits have their own section. The emergency button prepares
   a scoped DSH conversation draft for the operator to send and review through the one-time approval flow.
@@ -28,8 +27,7 @@ launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** e
   omits duplicated records from later pages. Run a fresh search after the page handle expires.
 
 - **Market data** — ticker, candles, order book, funding history, and instrument rules for
-  USDT perpetuals (`linear`) and spot. Public data is always read from the live venue, so a
-  demo or testnet account still sees real prices.
+  USDT perpetuals (`linear`) and spot. The ordinary chart, bybit_market, backtest and local paper/AI tools use public Mainnet prices even in a Testnet or Demo Profile. The instruments/watchlist panel and research-team evidence use public Testnet data in Testnet. That panel uses public Mainnet data in Demo/Live. These are separate from signed account observations.
 - **Backtests** — `ma_cross`, `rsi_reversion`, and `breakout`, single asset, long-only, full
   notional per trade, fees and slippage on both sides. Returns total return, buy & hold,
   max drawdown, win rate, profit factor, Sharpe, fee drag, and the strategy's current signal.
@@ -37,7 +35,7 @@ launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** e
   price, realized and unrealized PnL, and keeps a trade journal. It never touches the
   exchange.
 - **AI candidate universe** — `quant_watchlist` sets the symbols the AI is allowed to analyze
-  and choose from; it is not a command to trade every listed symbol. It can set, add, or remove
+  and choose from. It is not a command to trade every listed symbol. It can set, add, or remove
   an optional allow-list, and each name is verified against the exchange. With no configured or
   saved allow-list, AI tools discover candidates from Bybit's complete Instrument Info catalogue
   and a current ticker snapshot. They keep active USDT Spot or linear perpetual instruments
@@ -51,22 +49,23 @@ launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** e
   score, and the weighted consensus is deliberately conservative: a squeeze that is still
   compressing casts no vote.
 - **AI simulation track** — `quant_brief` assembles multi-timeframe trend, volatility regime,
-  funding, order-book imbalance, and the risk limits; `quant_decide` records a strict
+  funding, order-book imbalance, and the risk limits. `quant_decide` records a strict
   decision (action, size, confidence, stop, take, horizon, thesis, invalidation) and opens a
-  hypothetical position only when the **code-owned risk gate** accepts it; `quant_review` scores the journal
+  hypothetical position only when the **code-owned risk gate** accepts it. `quant_review` scores the journal
   (hit rate, expectancy, R, Brier calibration, drawdown, buy-and-hold baseline). The model
   supplies the thesis, the code supplies the arithmetic and the veto.
-- **Runtime boundary** — the shipped Bundle defaults to conversation-triggered operation.
-  An optional background AI scheduler can wake simulated-decision cycles in Testnet or
-  internal-paper mode; it is disabled by default, exposes no exchange-write or paper-process
-  controls, and does not verify that a completed Agent turn wrote a decision. The browser panel
-  is read-only, and its readiness card reports unavailable exchange writes. Healthy public
-  market data is therefore not evidence that account, reconciliation, recovery, or execution is
-  ready.
-  OAuth/API keys and healthy market data do not imply account, reconciliation, or execution readiness.
-- **Exchange writes** — unavailable. `bybit_trade` validates create, cancel, cancel-all, and close
-  intent as a local preview. `dryRun: false` returns `execution_authority_unavailable` before any
-  Bybit request; only a separately reviewed native execution authority may add writes.
+- **Runtime boundary** — conversation-triggered operation is the default. The optional background
+  AI loop is disabled by default. In ordinary Testnet mode it records simulated decisions.
+  Internal-paper mode uses the separately configured synthetic service. With a matching native
+  Testnet owner, `testnetProposalSocket`, current operator strategy grant and eligible reviewed
+  evidence, it can instead request a bounded native Testnet strategy plan. The owner recomputes
+  and risk-checks the plan. A running cycle or an accepted request is not a fill. The loop rejects
+  Demo and Mainnet. Independently authorized Mainnet execution uses its own owner path.
+- **Execution boundary** — `bybit_trade` only previews create, cancel, cancel-all and close intent.
+  `dryRun: false` returns `execution_authority_unavailable` before any Bybit request. It does not
+  become an execution tool after OAuth or owner setup. Native execution uses separate scoped
+  capabilities, operator authorization and durable owner receipts. Healthy prices, OAuth, or a
+  connection do not prove account, reconciliation, admission or execution readiness.
 
 ## Tools
 
@@ -74,11 +73,11 @@ launched Mainnet owner can accept operator-authorized IOC entries. A **Bybit** e
 |---|---|---|
 | `bybit_market` | ticker / candles / order book / funding / instrument rules | no |
 | `bybit_account` | wallet balance, open positions, open orders | yes, read |
-| `bybit_trade` | create, cancel, cancel-all, close preview; exchange writes unavailable | optional, read-only previews |
+| `bybit_trade` | create, cancel, cancel-all, close preview. This tool never submits | optional, read-only previews |
 | `quant_backtest` | backtest a strategy on real candles and return metrics plus the current signal | no |
 | `quant_paper` | status, buy, sell, reset the simulated book | no |
 | `bybit_instruments` | discover listed instruments (spot / USDT-USDC perpetuals), filter by quote, contract type, name | no |
-| `quant_watchlist` | list / set / add / remove eligible AI candidates; does not request trades | no |
+| `quant_watchlist` | list / set / add / remove eligible AI candidates. Does not request trades | no |
 | `quant_signals` | Supertrend, Squeeze, Ichimoku, Donchian, ADX + consensus on eligible candidates | no |
 | `quant_brief` | multi-timeframe brief plus the risk limits | no |
 | `quant_decide` | journal one decision, risk-gate it, update the simulated AI track | no |
@@ -93,19 +92,27 @@ Ask in the conversation:
 - 「按刚才的信号，模拟盘买 500 USDT 的 ETH」 → `quant_paper`
 - 「先生成简报，再明确记录一条模拟观点」 → `quant_brief` → `quant_decide`
 - 「这套 AI 决策现在表现如何？」 → `quant_review`
-- 「看一眼我的模拟盘」 → `quant_paper` status；或点侧边栏的 **Bybit**
+- 「看一眼我的模拟盘」 → `quant_paper` status。或点侧边栏的 **Bybit**
 
 ## Configuration
 
-Set values in the plugin row's `config` (**Plugins → Bybit quant → Configure**, or the
-profile's `cordis.patch.yml`).
+For the standard account connection, open **Bybit → Settings → Connect with Bybit OAuth** and select the subaccount. No configuration Bundle is needed for this connection.
+
+Native services and advanced nonsecret settings use a separate configuration-only Bundle:
+
+1. Preserve the complete current Host config and check higher-priority overrides. The patch replaces the config object rather than merging omitted fields.
+2. Give the configuration Bundle its own package name and version. Declare `dsh.bundle.patch` in its manifest. Target `bybit-quant` with the complete config and no secret values.
+3. Install and enable the product first. Install the configuration archive through the official **Plugin Manager** after the product. Choose **Enable now** when offered.
+4. For upgrade or rollback, retain the config archive and remove its layer before replacing the product. Reinstall and enable that layer after the chosen product. Check the effective settings and service observations.
+
+Do not edit managed Profile files. [Configuration Bundle steps](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle) · [Install and replace](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace)
 
 | Field | Default | Meaning |
 |---|---|---|
 | `env` | `testnet` in the Bundle patch | `demo`, `testnet`, or `live` (real money) |
-| `apiKey` / `apiSecret` | — | Prefer OAuth or environment variables; raw values in plugin config are plain text |
-| environment variables | — | Testnet: `BYBIT_API_KEY` / `BYBIT_API_SECRET`; Mainnet: `BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`; each pair must be complete and from one environment |
-| `credentialsFile` | `$DSH_HOME/bybit-quant/credentials.json` | Selected OAuth credentials; for `env: live`, default is `$DSH_HOME/bybit-quant/live/credentials.json` |
+| `apiKeyEnv` / `apiSecretEnv` | Environment-specific names below | Names of a complete environment pair. Prefer the DSH-managed OAuth connection. Do not put credential values in plugin configuration |
+| environment variables | — | Testnet: `BYBIT_API_KEY` / `BYBIT_API_SECRET`. Demo: `BYBIT_DEMO_API_KEY` / `BYBIT_DEMO_API_SECRET`. Mainnet: `BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`. Each pair must be complete and from one environment |
+| `credentialsFile` | `$DSH_HOME/bybit-quant/credentials.json` | Standalone encrypted credentials. DSH OAuth normally uses its credential manager. Demo uses `demo/credentials.json`. Mainnet uses `live/credentials.json`. Testnet selects `testnet/` if the root belongs to another environment or an isolated target already exists |
 | `maxOrderNotionalUsd` | `24` in the Bundle patch | Preview-only ceiling for one proposed order (`price × quantity`) |
 | `paperBalanceUsd` | `10000` | Starting cash of the simulated book |
 | `defaultSymbol` | `BTCUSDT` | Symbol used when a tool call omits one |
@@ -113,43 +120,43 @@ profile's `cordis.patch.yml`).
 | `backtestFeeBps` | `6` | Default fee per side used by `quant_backtest` |
 | `recvWindowMs` | `5000` | Signed-request receive window |
 | `timeoutMs` | `15000` | Per-request HTTP timeout |
-| `stateFile` | `$DSH_HOME/bybit-quant/state.json` | Testnet/demo paper book and journal; `env: live` defaults to `$DSH_HOME/bybit-quant/live/state.json` |
+| `stateFile` | `$DSH_HOME/bybit-quant/state.json` | Local simulated book and journal, not the venue ledger. Demo uses `demo/state.json`, Mainnet `live/state.json`. Testnet may select `testnet/` as above. Owner databases are separate |
 | `mainnetStatusBaseUrl` | `http://127.0.0.1:8768` | Loopback origin for the independently configured Mainnet owner |
 | `mainnetSessionId`, `mainnetObservationSocket` | — | Owner session and private observation socket |
 | `mainnetControlSocket` | — | Separate private socket for Mainnet activation, stop, emergency cancellation and position reduction, backed by DSH one-time approval |
 | `aiEnabled` | `true` | Turns the AI decision track on or off |
 | `aiStartEquity` | `paperBalanceUsd` | Starting equity of the AI track |
-| `aiRiskPerTradePct` | `1` | A stop hit may cost at most this share of equity; enforced in code |
+| `aiRiskPerTradePct` | `1` | A stop hit may cost at most this share of equity. Enforced in code |
 | `aiMaxPositionPct` | `50` | Largest single position as a share of AI equity |
 | `aiMaxOpenPositions` | `2` | Concurrent AI positions |
 | `aiMaxDailyLossPct` | `3` | Trading stops for the day after this loss |
 | `aiMaxDrawdownPct` | `20` | Trading stops after this drawdown from peak equity |
-| `aiSymbols` | `[]` | Empty enables dynamic discovery; a non-empty list narrows eligible AI candidates, independent of panel filters |
+| `aiSymbols` | `[]` | Empty enables dynamic discovery. A non-empty list narrows eligible AI candidates, independent of panel filters |
 | `aiTimeframes` | `[240, 60, D]` | Brief timeframes, primary first |
-| `aiBackgroundLoopEnabled` | `false` | Opt in to periodic simulated-decision Agent cycles; never enables exchange orders |
+| `aiBackgroundLoopEnabled` | `false` | Opt in to periodic bounded Agent cycles. Native Testnet strategy requests additionally require the separate owner, proposal scope and grant described above |
+| `testnetProposalSocket` | — | Separate native Testnet strategy-request capability. Observation or OAuth alone grants no execution |
 | `aiBackgroundLoopIntervalMs` | `900000` | Cycle cadence, clamped to 1 minute–24 hours |
-| `aiBackgroundEnvironment` | `testnet` | `testnet` or `internal_paper`; Demo and Mainnet are rejected |
+| `aiBackgroundEnvironment` | `testnet` | `testnet` or `internal_paper`. Demo and Mainnet are rejected |
 
 Authorize an AI sub-account from the repository root with `pnpm --filter @bybit-quant/dsh-plugin oauth -- start`
 for Testnet, or add `--env=live` for Mainnet. Keep `start` running through the Bybit browser
 authorization, then use the same environment flag with `exchange`, `accounts`, and `select`.
 The separate `create` action creates a new AI sub-account only when explicitly requested.
-The selected key pair is stored in the environment-specific credentials file above; Mainnet
+The standalone selected pair is encrypted in the environment-specific credentials file above. See [key protection and rollback](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/credential-storage.md). In DSH use the managed OAuth connection without copying its keys into configuration. Separately, Mainnet
 tokens and keys never overwrite Testnet files. Mainnet OAuth grant, code exchange, and a
-read-only account-list request succeeded against Bybit on 2026-11-19; the list was empty, so
-no Mainnet AI sub-account was selected. The plugin uses selected credentials only for its
-current read operations; OAuth does not enable exchange writes, and no Mainnet order was sent.
+read-only account-list request succeeded against Bybit on 2026-11-19. The list was empty, so
+no Mainnet AI sub-account was selected. That dated observation is not a current account discovery or execution result. OAuth by itself does not grant execution. Native owner setup and independent operator approval remain required.
 
 Existing profiles may retain former allowLiveTrading, allowTestnetTrading, or allowMainAccount
-keys after an update. The plugin ignores those keys; no configuration option enables exchange writes.
+keys after an update. The plugin ignores those legacy flags. They cannot enable bybit_trade submissions or replace a native owner authorization.
 
 ## Safety
 
-- Trading state lives under `$DSH_HOME/bybit-quant/`, never in your workspace. Mainnet credentials and state use the separate `live/` subdirectory by default; explicit `credentialsFile` or `stateFile` settings override those paths.
-- The panel is **read-only**: no browser path can place an order or move the paper book.
-- In Testnet and live Profiles, **Account and trading** reads the Profile's reconciled owner and shows USD equity, USDT balances and P&L, signed positions and working orders, and recent managed-order fills.
+- Default local state lives under `$DSH_HOME/bybit-quant/` (`~/.dsh/bybit-quant/` if DSH_HOME is unset), not the workspace. Demo uses `demo/`, Mainnet `live/`, and Testnet normally the root or its isolated `testnet/` target. Explicit paths take precedence. [Credential isolation and rollback](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/credential-storage.md) explains read-only legacy sources. Unmarked history is not a Demo venue ledger.
+- Market and account observations are read-only. Protective actions prepare a scoped DSH conversation draft and still require its one-time approval and an independently configured control principal. Optional native-paper controls are separate from exchange execution. An observation socket cannot authorize a stop, resume or order.
+- In Demo, Testnet and live Profiles, **Account and trading** reads the Profile's reconciled owner and shows USD equity, USDT balances and P&L, signed positions and working orders, and recent managed-order fills.
 - The plugin validates preview quantities against the instrument step, minimum quantity,
-  minimum notional, and `maxOrderNotionalUsd`; this ceiling is preview-only and grants no
+  minimum notional, and `maxOrderNotionalUsd`. This ceiling is preview-only and grants no
   exchange execution capability.
 - The shipped Bundle uses `[TESTNET]`. Mainnet requires a live Profile and separate credentials.
   Mainnet order admission defaults to protected. `quant_enable_live_trading` requests bounded activation,
@@ -157,8 +164,8 @@ keys after an update. The plugin ignores those keys; no configuration option ena
   `quant_emergency_stop` also authorizes cancellation of tracked working orders.
   `quant_reduce_mainnet_position` requests independent approval for one reduce-only IOC limit order and revokes entry at confirmation.
   In a live Profile, **System and runtime status** includes a read-only **Check Mainnet** action.
-  The separate operator order socket belongs to the owner process.
-- Credential loading fails closed: a missing or malformed file, environment mismatch, partial
+  The separate operator order socket belongs to the owner process. Testnet orders likewise need a separately launched native owner and current operator authorization. Its strategy requests also require admitted strategy evidence. Owner rejection, pending reconciliation and missing evidence remain visible. This installation guide does not establish venue fill acceptance.
+- Missing credentials leave signed account reads unavailable. Credential loading fails closed for a malformed selected file, environment mismatch, partial
   environment pair, or partial Harness Credential Store pair is rejected. Key and secret halves
   are never combined across sources.
 
@@ -166,7 +173,7 @@ keys after an update. The plugin ignores those keys; no configuration option ena
 
 1. The model first calls `quant_brief` without symbols to receive a fresh candidate snapshot,
    then chooses up to four eligible candidates for detailed `quant_brief` and `quant_signals`
-   evidence. It decides which eligible symbol or symbols merit a decision, or abstains; panel
+   evidence. It decides which eligible symbol or symbols merit a decision, or abstains. Panel
    filters never enter this choice.
 2. For each symbol it actually selects, the model may call `quant_decide` with a falsifiable
    thesis and an invalidation. `quant_signals` gives it objective signal facts (which signal
@@ -181,8 +188,8 @@ keys after an update. The plugin ignores those keys; no configuration option ena
    replay what the model saw.
 
 These steps run when an Agent calls the tools in a conversation or in an explicitly enabled
-background simulation cycle. A cycle is a bounded Agent turn, not a persistent trading process;
-an ended turn does not prove that `quant_decide` wrote a journal entry. The loop does not turn
+ordinary background simulation cycle. The separately authorized native Testnet mode uses owner strategy requests instead of these local simulated writes. A cycle is a bounded Agent turn, not a persistent trading process.
+An ended turn does not prove that `quant_decide` wrote a journal entry. The loop does not turn
 the Bundle into an unattended exchange trader.
 
 ## Supported instruments
@@ -191,12 +198,12 @@ Nothing is hard-coded: `bybit_instruments` reads Bybit's live catalogue
 (`/v5/market/instruments-info`) and the watchlist verifies every symbol against it.
 AI candidate discovery is also automatic: each refresh reads the complete catalogue and current
 ticker snapshot, applies the eligibility and liquidity rules above, and fails closed if discovery
-is unavailable. A configured or saved allow-list can narrow candidates; an empty list does not
+is unavailable. A configured or saved allow-list can narrow candidates. An empty list does not
 fall back to fixed symbols. The AI still selects the instruments it analyzes or decides on.
 
 | Type | Category | Status |
 |---|---|---|
-| Spot | `spot` | supported (incl. tokenised stocks such as `AAPLXUSDT`) |
+| Spot | `spot` | supported (incl. Tokenised stocks such as `AAPLXUSDT`) |
 | USDT perpetual | `linear` | supported |
 | USDC perpetual | `linear` | supported (`BTCUSDC` and friends) |
 | Equity perpetual | `linear` | supported (e.g. `AAPLUSDT`, `MSFTUSDT`, `SPYUSDT`) |
@@ -212,7 +219,7 @@ formula is readable and testable here:
 |---|---|
 | Supertrend | ATR band trend, popularised on TradingView and re-implemented across freqtrade strategies |
 | Squeeze Momentum | LazyBear's TradingView indicator (Bollinger inside Keltner + momentum histogram) |
-| Ichimoku | Goichi Hosoda's cloud; standard TradingView drawing |
+| Ichimoku | Goichi Hosoda's cloud. Standard TradingView drawing |
 | Donchian | The Turtle channel rule |
 | ADX / DI | J. Welles Wilder, *New Concepts in Technical Trading Systems* (1978) |
 
@@ -230,16 +237,13 @@ it belongs here as a readable, tested function with its own backtest.
   worse in a gap.
 - The AI track is a paper book. It is not evidence of skill until the journal has enough
   closed decisions and the Brier score and expectancy hold up out of sample.
-- Market data is REST polling; the panel polls every 5 seconds and the Host caches a
+- Market data is REST polling. The panel polls every 5 seconds and the Host caches a
   snapshot for 4 seconds. The panel reads the authenticated bridge route
   `GET /api/bybit-quant` (`?view=health` for diagnostics), so it answers only a signed-in
   browser of this Host, exactly like the rest of the Web GUI.
-- The signed read endpoints (account, open orders, balances) use Bybit's v5
-  documentation but cannot be exercised without your API keys, so only public endpoints are
-  covered by the bundle's own smoke test.
-- The plugin supports USDT perpetuals and spot only; no options, no inverse contracts, no
-  copy trading, no WebSocket streams.
-- Verification covered in this bundle: public market data, the panel route over the
-  authenticated connection bridge, every tool through a stand-in Host context, and the panel
-  components server-rendered with real data. The signed account and order endpoints follow
-  Bybit v5 but need your keys, so they are not exercised by the bundle's tests.
+- Local account, authorization and lifecycle regressions use synthetic fixtures and native sandboxes.
+  They do not prove that a particular real account can submit or fill an order. Check the owner’s
+  current signed preflight, grant, reconciliation and request receipt. Do not infer these from OAuth.
+- The ordinary Host market views use REST polling. The separately installed Python market/owner services use their configured public/private WebSocket streams and expose reconciliation and reconnect status. Installing this Bundle does not launch those services. No options, inverse-contract execution or copy-trading flow is provided here.
+- Historical acceptance and research results retain the version and conditions of their original
+  reports. This documentation update does not re-run or improve those results and grants no trading authority.

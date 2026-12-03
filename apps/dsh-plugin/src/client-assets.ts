@@ -185,6 +185,8 @@ export const zh = {
   readinessLoopEnvironmentRejected: '环境不允许后台循环',
   readinessLoopStarting: '正在启动 Agent',
   readinessLoopRunning: 'AI 决策中（仅模拟）',
+  readinessLoopRunningNative: 'AI 周期运行中（Testnet 策略请求）',
+  readinessLoopRunningUnknown: 'AI 决策中（执行模式未知）',
   readinessLoopIdle: '等待下一周期',
   readinessLoopBackoff: '故障退避中',
   readinessTestnetGateClosed: '等待 Testnet 调度许可',
@@ -215,7 +217,7 @@ export const zh = {
   readinessZeroEquity: '权益为零',
   readinessNotChecked: '尚未检查',
   readinessHint:
-    '后台循环默认关闭，开启后仅记录模拟决策。连接 Testnet 执行进程后，可通过「检查引擎」查看开仓冻结和对账状态。',
+    '后台循环默认关闭。模拟模式记录模拟决策。仅观察连接可通过「检查引擎」查看开仓控制和对账状态。原生策略请求仍需独立授权。',
 }
 export const en = {
   ...enInstruments,
@@ -400,6 +402,8 @@ export const en = {
   readinessLoopEnvironmentRejected: 'Environment rejects background loop',
   readinessLoopStarting: 'Starting Agent',
   readinessLoopRunning: 'AI decision cycle (simulated only)',
+  readinessLoopRunningNative: 'AI cycle running (Testnet strategy requests)',
+  readinessLoopRunningUnknown: 'AI decision cycle (execution mode unknown)',
   readinessLoopIdle: 'Waiting for next cycle',
   readinessLoopBackoff: 'Backing off after failure',
   readinessTestnetGateClosed: 'Waiting for Testnet scheduling permission',
@@ -430,5 +434,5 @@ export const en = {
   readinessZeroEquity: 'Zero equity',
   readinessNotChecked: 'Not checked',
   readinessHint:
-    'The background loop is off by default and records simulated decisions when enabled. With Testnet observation configured, Check engine shows entry control and reconciliation status.',
+    'The background loop is off by default. Simulation mode records simulated decisions. An observation-only connection lets Check engine show entry control and reconciliation status. Native strategy requests still require separate authorization.',
 }

@@ -16,6 +16,18 @@ export function readinessPanel(react: ReactSubset) {
     const loopEnvironment = data?.backgroundLoopEnvironment ?? 'testnet'
     const loopIntervalMs = data?.backgroundLoopIntervalMs ?? 15 * 60_000
     const lastRun = data?.backgroundLoopLastRun
+    const nativeLoop =
+      data?.env === 'testnet' &&
+      data.backgroundLoopEnvironment === 'testnet' &&
+      data.automation === 'background_testnet_requests' &&
+      data.backgroundLoopMode === 'native_testnet_requests' &&
+      data.executionAuthority === 'native_testnet_owner'
+    const simulatedLoop =
+      data?.env === 'testnet' &&
+      (data.backgroundLoopEnvironment === 'testnet' || data.backgroundLoopEnvironment === 'internal_paper') &&
+      data.automation === 'background_simulated_decisions' &&
+      data.backgroundLoopMode === 'simulated_decisions_only' &&
+      data.executionAuthority === 'unavailable'
     const testnetGatePaused =
       data?.backgroundLoopReason === 'testnet_entry_gate_closed' ||
       data?.backgroundLoopReason === 'testnet_entry_gate_changed'
@@ -49,7 +61,13 @@ export function readinessPanel(react: ReactSubset) {
       not_configured: t('readinessLoopNotConfigured'),
       environment_rejected: t('readinessLoopEnvironmentRejected'),
       starting: t('readinessLoopStarting'),
-      running: t('readinessLoopRunning'),
+      running: t(
+        nativeLoop
+          ? 'readinessLoopRunningNative'
+          : simulatedLoop
+            ? 'readinessLoopRunning'
+            : 'readinessLoopRunningUnknown',
+      ),
       idle: t('readinessLoopIdle'),
       backoff: t(
         testnetGatePaused

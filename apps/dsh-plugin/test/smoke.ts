@@ -136,27 +136,38 @@ check('paper book buy, sell, reset', () => {
 
 console.log(`\n${passed} checks passed\n`)
 
-// Public Testnet endpoints: skip when offline so the smoke test still verifies logic.
+// Local runs may skip unavailable public requests; CI explicitly requires current network evidence.
+const required = process.env.BYBIT_QUANT_REQUIRE_PUBLIC_TESTNET === '1'
 const client = new BybitClient({ env: 'testnet', marketEndpoint: MARKET_ENDPOINTS.testnet })
-try {
-  const ticker = await client.ticker({ category: 'linear', symbol: 'BTCUSDT' })
+async function publicObservation() {
+  try {
+    const ticker = await client.ticker({ category: 'linear', symbol: 'BTCUSDT' })
+    const bars = await client.klines({ category: 'linear', symbol: 'BTCUSDT', interval: '60', limit: 50 })
+    const instrument = await client.instrument({ category: 'linear', symbol: 'BTCUSDT' })
+    const book = await client.orderbook({ category: 'linear', symbol: 'BTCUSDT', limit: 3 })
+    const funding = await client.funding({ category: 'linear', symbol: 'BTCUSDT', limit: 2 })
+    return { ticker, bars, instrument, book, funding }
+  } catch {
+    console.log(`public_testnet status=${required ? 'failed' : 'skipped'} category=request_unavailable`)
+    if (required) process.exitCode = 1
+    return undefined
+  }
+}
+const observation = await publicObservation()
+if (observation !== undefined) {
+  // Data failures are outside the offline catch: they fail both local and strict runs.
+  const { ticker, bars, instrument, book, funding } = observation
   assert.ok(ticker.last > 0)
-  console.log('live ticker', ticker.symbol, ticker.last)
-  const bars = await client.klines({ category: 'linear', symbol: 'BTCUSDT', interval: '60', limit: 50 })
   assert.equal(bars.length, 50)
   const oldest = bars[0]
   const newest = bars.at(-1)
   assert.ok(oldest !== undefined && newest !== undefined, 'expected non-empty candle response')
   assert.ok(oldest.t < newest.t, 'bars must be oldest-first')
-  console.log('live klines', bars.length, new Date(newest.t).toISOString(), newest.c)
-  const instrument = await client.instrument({ category: 'linear', symbol: 'BTCUSDT' })
-  console.log('instrument', instrument.symbol, instrument.qtyStep, instrument.minNotionalUsd)
-  const book = await client.orderbook({ category: 'linear', symbol: 'BTCUSDT', limit: 3 })
   assert.equal(book.bids.length, 3)
-  const funding = await client.funding({ category: 'linear', symbol: 'BTCUSDT', limit: 2 })
   assert.ok(Array.isArray(funding))
+  console.log('live ticker', ticker.symbol, ticker.last)
+  console.log('live klines', bars.length, new Date(newest.t).toISOString(), newest.c)
+  console.log('instrument', instrument.symbol, instrument.qtyStep, instrument.minNotionalUsd)
   console.log('live orderbook + funding ok')
-} catch (error: unknown) {
-  const detail = error instanceof Error ? error.message : String(error)
-  console.log('live endpoint checks skipped:', detail)
+  console.log('public_testnet status=passed category=validated_public_responses')
 }

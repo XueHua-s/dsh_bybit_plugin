@@ -53,7 +53,7 @@
         aiMaxDrawdownPct: 20
         # Starting default only: quant_watchlist owns the list afterwards.
         aiSymbols: []
-        # Background AI wake-ups are opt-in and record simulated decisions only.
+        # AI wake-ups are opt-in. Default cycles simulate. Authorized native Testnet strategy requests need separate setup.
         # Dashboard chart filters never change the AI candidate universe.
         aiBackgroundLoopEnabled: false
         aiBackgroundLoopIntervalMs: 900000

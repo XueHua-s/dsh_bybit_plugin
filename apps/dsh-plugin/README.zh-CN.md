@@ -1,8 +1,33 @@
 # DeepSeek Harness 的 Bybit Quant 插件
 
+Bundle 1.7.3 · Python 引擎 0.4.1
+
 将归档保存在长期保留的目录，再从 DeepSeek Harness 的「插件」面板安装。Profile 会记录归档路径。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。主网交易需要独立的原生执行进程和明确审批。
 
-独立凭证和终端 OAuth 命令的新敏感写入改为加密。旧文件继续可读，只有显式 `protect` 才无需重输地迁移。参见[密钥保管、headless 配置与回滚](docs/credential-storage.md)。
+上述 OAuth 连接不需要额外的配置 Bundle。安装、启用、替换和移除均由官方 **Plugin Manager** 管理。不要手改受管理的 Profile 文件。
+
+## 高级非秘密配置
+
+只有连接原生服务或修改高级设置时，才需要单独的 configuration-only Bundle。
+
+1. 由部署操作员保留当前 `bybit-quant` Host 的完整 config，并检查优先级更高的覆盖项。配置层会替换整个 config 对象，不能假设遗漏字段会自动合并。
+2. 准备有独立名称和版本的本地配置 Bundle。在清单中声明 `dsh.bundle.patch`，补丁指定 `bybit-quant` 和完整 config。只包含非秘密设置和路径。
+3. 先安装并启用 Bybit Quant 产品，再从「插件」面板安装配置 Bundle。安装回执出现「立即启用」时选择它。把两个归档保存在长期目录。
+4. 若 DSH 提示重启，先重启。打开「Bybit → 设置」核对环境。连接公开行情引擎后，可在「系统与运行状态」选择「检查引擎」。
+
+升级或回退时先保留配置归档，再通过管理器移除配置层。替换并启用目标产品后，重新安装并启用保留的配置 Bundle。核对生效设置后再恢复服务。
+
+[配置 Bundle 步骤](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle) · [安装、替换与回退手册](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace)
+
+## 执行与调度边界
+
+`bybit_trade` 在所有环境都仅作预演，`dryRun: false` 返回 `execution_authority_unavailable`，不会交单。独立配置且获授权的 Testnet 或 Mainnet 原生执行进程，仍须通过账户身份、当前授权、对账和风控检查，才能在核准范围内交单。OAuth 本身不授权执行。Mainnet 默认保护，连接成功或受理请求均不保证成交。观察连接不能代替控制或下单权限。
+
+`aiBackgroundLoopEnabled` 默认关闭。普通 Testnet 周期记录模拟决策，internal-paper 模式使用独立的合成服务。原生 Testnet 策略请求另需 `testnetProposalSocket`、匹配的执行进程、有效操作员授权及已准入的策略证据。后台循环拒绝 Demo 和 Mainnet。Mainnet 走单独授权的原生路径。周期运行不代表已交单或成交。
+
+普通图表、回测和本机模拟/AI 工具使用公开主网价格。Testnet 的品种/观察列表面板及研究团队使用公开 Testnet 行情。Demo/Live 的该面板使用主网公开行情。签名账户视图来自所选原生进程。安装 Bundle 不会自动启动独立 Python 行情或账户服务。
+
+独立凭证和终端 OAuth 命令的新敏感写入改为加密。旧文件继续可读，只有显式 `protect` 才无需重输地迁移。参见[密钥保管、headless 配置与回滚](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/credential-storage.md)。
 
 窄屏上的账户及订单、成交历史表会完整显示品种、方向和金额。在表格内横滑，或用 Tab 聚焦表格后按方向键，可查看其余列。
 
@@ -29,9 +54,11 @@ npm run backup -- create "$STATE_FILE" "$BACKUP_FILE"
 npm run backup -- restore "${BACKUP_FILE}.manifest.json"
 ```
 
-省略 `BACKUP_FILE` 会保存到 `$STATE_FILE.bak`。恢复命令会先校验内容，再替换清单中记录的状态文件。面板上一次保存的内容位于 `$STATE_FILE.previous`。如果备份中断，请将清单与旁边的 `.manifest.json.work` 目录一起保留，直到下一次备份成功。原生交易数据库使用单独的迁移和恢复流程。[平台使用手册](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/README.zh-CN.md) · [English guide](README.md)
+省略 `BACKUP_FILE` 会保存到 `$STATE_FILE.bak`。恢复命令会先校验内容，再替换清单中记录的状态文件。面板上一次保存的内容位于 `$STATE_FILE.previous`。如果备份中断，请将清单与旁边的 `.manifest.json.work` 目录一起保留，直到下一次备份成功。原生交易数据库使用单独的迁移和恢复流程。[备份与升级手册](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md)
 
 ## Demo 与旧 Profile 文件隔离
+
+Host 默认文件位于 `$DSH_HOME/bybit-quant/`。未设置 DSH_HOME 时为 `~/.dsh/bybit-quant/`。本机模拟历史与各原生所有者的数据库分开。
 
 Demo 新默认使用 `$DSH_HOME/bybit-quant/demo/credentials.json` 和
 `demo/state.json`，环境变量为 `BYBIT_DEMO_API_KEY` / `BYBIT_DEMO_API_SECRET`。
@@ -39,18 +66,18 @@ Demo 新默认使用 `$DSH_HOME/bybit-quant/demo/credentials.json` 和
 和 `apiSecretEnv` 继续优先，且必须与所选环境一致。
 
 Testnet 保留原根路径及 `BYBIT_API_KEY` / `BYBIT_API_SECRET`。根文件有明确的
-其他环境归属时，Testnet 使用 `bybit-quant/testnet/`；凭证 CLI、旧 OAuth CLI
+其他环境归属时，Testnet 使用 `bybit-quant/testnet/`。凭证 CLI、旧 OAuth CLI
 与 Host 使用同一目标。Mainnet 仍用 `bybit-quant/live/`。文件凭证命令支持
 `--env=demo`、`--env=testnet`、`--env=live`，省略时为 Testnet。
 
 旧文件始终保留。根凭证自身标记 `env: demo` 时，在新 Demo 凭证文件建立前
-可只读使用；凭证标记不能证明旁边历史文件属于 Demo。状态只有自身的 `env`
+可只读使用。凭证标记不能证明旁边历史文件属于 Demo。状态只有自身的 `env`
 或 `environment` 明确且一致地匹配 Profile 才自动兼容：加载只读旧源，后续首次
 仪表盘写入落到新环境目标，不复制覆盖或修改旧源。已有新目标始终优先，刻意
 清空的新凭证文件也不会使旧凭证复活。
 
-未标记的旧状态保留为独立本机模拟历史。如需打开，在 Profile 中显式将
+未标记的旧状态保留为独立本机模拟历史。如需打开，按上文的配置 Bundle 步骤将
 `stateFile` 设为旧文件的绝对路径，例如 `/absolute/path/to/legacy/state.json`，
 再调用 `quant_paper`（`action: status`）读取本机模拟账簿及保留成交。这不会导入交易所成交，也不构成 Demo 账户账本。显式路径
-沿用正常可写状态文件语义；若需保留原字节，请在修改前备份。矛盾或跨环境标记
+沿用正常可写状态文件语义。若需保留原字节，请在修改前备份。矛盾或跨环境标记
 会拒绝加载，不会把文件改名为损坏文件后替换。不自动移动旧文件或猜测其归属。

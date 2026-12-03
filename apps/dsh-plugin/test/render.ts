@@ -43,11 +43,18 @@ const plugin = loaded.factory((specifier) => {
 })
 
 const registrations: Registration[] = []
+let dictionaries: { zh: Record<string, string>; en: Record<string, string> } | undefined
 const context: PluginContext = {
   effect: (factory) => {
     factory()
   },
-  locale: { register: () => () => {}, bind: () => (key) => key },
+  locale: {
+    register: (namespace, values) => {
+      if (namespace === 'bybitQuant') dictionaries = values
+      return () => {}
+    },
+    bind: () => (key) => key,
+  },
   slots: {
     inject: (_key, factory) => factory(),
     register: (options, component) => {
@@ -63,10 +70,10 @@ assertDefined(main, 'main panel was not registered')
 const Panel = main.component
 
 /** Render the panel with one injected snapshot. */
-function render(initial: ClientSnapshot): string {
+function render(initial: ClientSnapshot, translate = testTranslate): string {
   return renderToStaticMarkup(
     React.createElement(Panel, {
-      t: testTranslate,
+      t: translate,
       initial,
     }),
   )
@@ -121,6 +128,79 @@ function testTranslate(key: string): string {
       aiEquity: 'AI simulated equity',
     }[key] ?? key
   )
+}
+
+// Exercise the installed Client's real main slot and registered bilingual dictionaries.
+assertDefined(dictionaries, 'client dictionaries were not registered')
+for (const locale of ['en', 'zh'] as const) {
+  const dictionary = dictionaries[locale]
+  const conditionalHint =
+    locale === 'zh'
+      ? '后台循环默认关闭。模拟模式记录模拟决策。仅观察连接可通过「检查引擎」查看开仓控制和对账状态。原生策略请求仍需独立授权。'
+      : 'The background loop is off by default. Simulation mode records simulated decisions. An observation-only connection lets Check engine show entry control and reconciliation status. Native strategy requests still require separate authorization.'
+  const translate = (key: string) => dictionary[key] ?? key
+  const native = {
+    ...snapshot(),
+    env: 'testnet',
+    automation: 'background_testnet_requests',
+    backgroundLoop: 'running',
+    backgroundLoopEnvironment: 'testnet',
+    backgroundLoopMode: 'native_testnet_requests',
+    executionAuthority: 'native_testnet_owner',
+  }
+  const panel = (data: Record<string, unknown>) => {
+    const markup = render({ data, error: null, at: Date.now() }, translate)
+    const result = [...markup.matchAll(/<section class="bq-card bq-readiness"[\s\S]*?<\/section>/gu)].find((match) =>
+      match[0].includes(`aria-label="${translate('readinessTitle')}"`),
+    )
+    assert.ok(result, 'normal panel must include readiness')
+    return result[0]
+  }
+  const active = panel(native)
+  const nativeLabel =
+    locale === 'zh' ? 'AI 周期运行中（Testnet 策略请求）' : 'AI cycle running (Testnet strategy requests)'
+  assert.ok(active.includes(nativeLabel), `${locale}: native running mode must describe Testnet strategy requests`)
+  assert.ok(!active.includes(translate('readinessLoopRunning')), `${locale}: native mode must not say simulated only`)
+  const simulated = panel({
+    ...native,
+    automation: 'background_simulated_decisions',
+    backgroundLoopMode: 'simulated_decisions_only',
+    executionAuthority: 'unavailable',
+    backgroundLoopEnvironment: 'internal_paper',
+  })
+  assert.ok(simulated.includes(translate('readinessLoopRunning')))
+  assert.ok(!simulated.includes(nativeLabel))
+  assert.ok(active.includes(translate('readinessNativeHint')), `${locale}: native grant hint is retained`)
+  for (const key of ['backgroundLoopMode', 'executionAuthority', 'backgroundLoopEnvironment', 'env']) {
+    const partial = { ...native, [key]: undefined }
+    const unknown = panel(partial)
+    const unknownLabel = locale === 'zh' ? 'AI 决策中（执行模式未知）' : 'AI decision cycle (execution mode unknown)'
+    assert.ok(unknown.includes(unknownLabel), `${locale}: incomplete ${key} must stay unknown`)
+    assert.ok(!unknown.includes(nativeLabel) && !unknown.includes(translate('readinessLoopRunning')))
+    if (key === 'backgroundLoopMode')
+      assert.ok(
+        unknown.includes(conditionalHint),
+        `${locale}: missing mode needs conditional help instead of unconditional simulation`,
+      )
+  }
+  assert.ok(
+    panel({ ...native, backgroundLoopMode: 'simulated_decisions_only' }).includes(
+      translate('readinessLoopRunningUnknown'),
+    ),
+  )
+  const observationOnly = panel({
+    ...native,
+    automation: 'background_simulated_decisions',
+    backgroundLoopMode: 'simulated_decisions_only',
+    executionAuthority: 'unavailable',
+  })
+  assert.ok(simulated.includes(conditionalHint) && observationOnly.includes(conditionalHint))
+  const contradictory = panel({ ...native, backgroundLoopMode: 'simulated_decisions_only' })
+  assert.ok(contradictory.includes(conditionalHint))
+  const liveReadiness = panel({ ...native, env: 'live' })
+  assert.ok(liveReadiness.includes(translate('mainnetApprovalBound')))
+  assert.ok(!liveReadiness.includes(conditionalHint) && !liveReadiness.includes(translate('readinessNativeHint')))
+  assert.ok(panel(snapshot()!).includes(translate('readinessLoopDisabled')))
 }
 
 const populated = render({ data: snapshot(), error: null, at: Date.now() })

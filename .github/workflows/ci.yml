@@ -223,4 +223,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec nx run @bybit-quant/dsh-plugin:build
-      - run: pnpm exec nx run @bybit-quant/dsh-plugin:test:network
+      - name: Require current public Testnet responses
+        env:
+          BYBIT_QUANT_REQUIRE_PUBLIC_TESTNET: '1'
+        run: pnpm exec nx run @bybit-quant/dsh-plugin:test:network --skip-nx-cache

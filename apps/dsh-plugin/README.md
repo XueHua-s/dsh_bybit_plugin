@@ -1,14 +1,53 @@
 # Bybit Quant for DeepSeek Harness
 
+Bundle 1.7.3 · Python engine 0.4.1
+
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
 Open **Bybit → Settings → Connect with Bybit OAuth** and select your
 subaccount. New installations start on Testnet. Mainnet execution requires
 a separate native owner and explicit approval.
 
+The OAuth connection above needs no extra configuration Bundle.
+The official **Plugin Manager** manages installation, enabling, replacement and removal.
+Keep its managed Profile files unchanged.
+
+## Advanced nonsecret configuration
+
+Use a separate configuration-only Bundle only when connecting a native service or changing advanced settings.
+
+1. Have the deployment operator preserve the complete current `bybit-quant` Host config and check higher-priority overrides. The configuration patch replaces the config object. Omitted settings are not automatically merged.
+2. Prepare a separate local Bundle with its own name and version. Its manifest declares `dsh.bundle.patch`. Its patch targets `bybit-quant` and supplies the complete config. Include only nonsecret settings and paths.
+3. Install and enable the Bybit Quant product first. Then install the configuration Bundle through the Plugins panel and select **Enable now** when offered. Keep both archives in persistent storage.
+4. Restart DSH if requested. Open **Bybit → Settings** to check the environment. Use **System and runtime status → Check engine** for a connected public engine.
+
+For upgrade or rollback, retain the configuration archive. Remove its layer through the manager before replacing the product. Install and enable the chosen product archive. Reinstall and enable the retained configuration Bundle after it. Verify the resulting settings before resuming services.
+
+[Prepare a configuration-only Bundle](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle) · [Install, replace and roll back](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace)
+
+## Execution and scheduling boundary
+
+`bybit_trade` is preview-only in every environment. `dryRun: false` returns
+`execution_authority_unavailable` without submitting. Separately configured and authorized
+native Testnet or Mainnet owners can submit scoped orders only after account, grant,
+reconciliation and risk checks. OAuth alone does not authorize execution. Mainnet is protected
+by default, and a connection or accepted request does not guarantee a fill. See the
+[Testnet owner guide](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/testnet-reconciliation-owner.md) and [Mainnet owner guide](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/mainnet-reconciliation-owner.md) for their separate controls.
+
+`aiBackgroundLoopEnabled` defaults to false. Ordinary Testnet cycles record simulated decisions.
+Internal-paper mode uses its separate synthetic service. Native Testnet strategy requests require
+`testnetProposalSocket`, the matching owner, an active operator grant and admitted strategy evidence.
+The loop rejects Demo and Mainnet. Mainnet execution has its own independently authorized path.
+A running cycle is not an order or a fill.
+
+Ordinary charts, backtests and local paper/AI tools use public Mainnet prices. The Testnet
+instruments/watchlist panel and research team use public Testnet data. That panel uses Mainnet
+data in Demo/Live. Signed account views come from the selected owner. Installing the Bundle
+does not start the independent Python market or account services.
+
 Standalone credential and terminal OAuth commands now encrypt sensitive writes.
-Old files remain readable; explicit `protect` migrates them without re-entry.
-See [key storage, headless setup and rollback](docs/credential-storage.md).
+Old files remain readable. Explicit `protect` migrates them without re-entry.
+See [key storage, headless setup and rollback](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/credential-storage.md).
 
 Account and order/fill history tables keep symbols, sides and amounts
 intact on narrow screens. Swipe within a table, or focus it with Tab and use the
@@ -42,7 +81,7 @@ Unknown records differ from a confirmed empty result.
 
 Demo observation is read-only. A local operator must separately configure
 `demoEntryControlSocket` for that Demo session to enable protective control.
-**Prepare emergency stop** only prepares a conversation draft; send it and review
+**Prepare emergency stop** only prepares a conversation draft. Send it and review
 the one-time DSH approval. A stop freezes new entries. Cancellation applies only
 to the separately configured managed-order scope. Accepted requests are not
 confirmed cancellations, and pending/unknown orders remain visible. Positions
@@ -64,9 +103,11 @@ and replaces the state file recorded in the manifest. The Host keeps the
 previous dashboard save in `$STATE_FILE.previous`. If a backup is interrupted,
 keep the adjacent `.manifest.json.work` directory with its manifest until
 the next successful backup. Native trading databases have a separate migration and recovery
-procedure. [Platform guide](https://github.com/XueHua-s/dsh_bybit_plugin#readme) · [中文说明](README.zh-CN.md)
+procedure. [Backup and upgrade procedure](https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md)
 
 ## Separate Demo files from older Profiles
+
+Default Host files live under `$DSH_HOME/bybit-quant/`, or `~/.dsh/bybit-quant/` when DSH_HOME is unset. The local simulated history is separate from each native owner database.
 
 Demo defaults now use `$DSH_HOME/bybit-quant/demo/credentials.json` and
 `demo/state.json`, with `BYBIT_DEMO_API_KEY` and `BYBIT_DEMO_API_SECRET`.
@@ -76,24 +117,24 @@ precedence and must match the selected environment.
 
 Testnet keeps its original root paths and `BYBIT_API_KEY` / `BYBIT_API_SECRET`.
 When root files explicitly belong to another environment, Testnet uses
-`bybit-quant/testnet/`; its credential CLI and legacy OAuth CLI use that same
+`bybit-quant/testnet/`. Its credential CLI and legacy OAuth CLI use that same
 target. Mainnet continues to use `bybit-quant/live/`. File credential commands
-accept `--env=demo`, `--env=testnet` or `--env=live`; the default is Testnet.
+accept `--env=demo`, `--env=testnet` or `--env=live`. The default is Testnet.
 
 Old files are preserved. A root credential pair marked `env: demo` can be read
 for Demo until a new Demo credential file exists. That marker does not establish
 the ownership of the adjacent dashboard history. State is reused automatically
 only when its own `env` or `environment` marker unambiguously matches the
-Profile. Loading reads the old source; the first subsequent dashboard write goes
+Profile. Loading reads the old source. The first subsequent dashboard write goes
 to the new environment target. It never copies over or edits the old source.
 Existing environment targets always win, including an intentionally empty
 credential file.
 
 Unmarked older state remains separate local simulation history. To open it,
-set the Profile's `stateFile` explicitly to that file's absolute path, for
+use the configuration-only Bundle procedure above to set `stateFile` explicitly to that file's absolute path, for
 example `/absolute/path/to/legacy/state.json`, then use `quant_paper` with `action: status` to read the local simulation
 book and its retained trades. This does not import venue fills or establish a Demo account ledger.
-The explicit path is a normal writable dashboard state target; back it up before
+The explicit path is a normal writable dashboard state target. Back it up before
 making changes if you need to preserve its original bytes. Contradictory or
 foreign environment markers are rejected instead of renaming or replacing the
 file. No legacy file is moved or assigned an environment by guesswork.

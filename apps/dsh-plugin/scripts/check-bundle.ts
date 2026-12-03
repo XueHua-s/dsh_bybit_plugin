@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { pnpmEnvironment } from './pnpm-environment.ts'
 import { bundleFiles, inspectBundleArchive, validateBundleManifest } from './bundle-archive.ts'
 import { checkInstalledCommands } from './bundle-operator-smoke.ts'
+import { validateBundlePresentation } from './bundle-presentation.ts'
 
 const [mode, archivePath, ...rest] = process.argv.slice(2)
 if (mode !== undefined) {
@@ -21,31 +22,11 @@ for (const version of Object.values(manifest.dependencies ?? {})) {
   if (typeof version === 'string' && version.startsWith('workspace:'))
     throw new Error('runtime bundle dependencies must not use workspace protocol')
 }
-validateBundleManifest(manifest)
+const version = validateBundleManifest(manifest)
 for (const file of bundleFiles) {
   if (!existsSync(resolve(root, file))) throw new Error(`missing bundle artifact: ${file}`)
 }
-for (const locale of ['en', 'zh']) {
-  const dictionary = JSON.parse(readFileSync(resolve(root, `locale/${locale}.json`), 'utf8')) as {
-    meta?: { detail?: unknown; description?: unknown }
-  }
-  const detail = dictionary.meta?.detail
-  if (typeof detail !== 'string' || detail !== 'docs/DETAIL.md') {
-    throw new Error(`locale/${locale}.json meta.detail must be docs/DETAIL.md`)
-  }
-  if (!existsSync(resolve(root, detail))) throw new Error(`locale/${locale}.json detail target is missing: ${detail}`)
-  const description = dictionary.meta?.description
-  if (typeof description !== 'string') throw new Error(`locale/${locale}.json meta.description must be a string`)
-  const requiredCopy =
-    locale === 'zh'
-      ? ['默认关闭', '模拟决策循环', '不支持向交易所提交订单']
-      : ['opt-in background AI loop', 'simulated decisions', 'order submission is currently unavailable']
-  for (const phrase of requiredCopy) {
-    if (!description.toLowerCase().includes(phrase.toLowerCase())) {
-      throw new Error(`locale/${locale}.json meta.description must include “${phrase}”`)
-    }
-  }
-}
+validateBundlePresentation(version, (file) => readFileSync(resolve(root, file), 'utf8'))
 const patch = readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8')
 if (!patch.includes(`name: '${manifest.name}'`)) throw new Error('cordis.patch.yml does not insert the Host plugin row')
 if (patch.includes('apiKey:') || patch.includes('apiSecret:'))
@@ -80,19 +61,7 @@ try {
     throw new Error('Host dist must not require external runtime dependencies')
   const parserNotice = readFileSync(join(packedRoot, 'docs/LICENSE-parse-xml.txt'), 'utf8')
   if (!parserNotice.startsWith('ISC License\n')) throw new Error('packed XML parser license notice is invalid')
-  for (const locale of ['en', 'zh']) {
-    const dictionary = JSON.parse(readFileSync(join(packedRoot, `locale/${locale}.json`), 'utf8')) as {
-      meta?: { description?: unknown }
-    }
-    const description = dictionary.meta?.description
-    if (
-      typeof description !== 'string' ||
-      description.includes('gated live orders') ||
-      description.includes('实盘下单')
-    ) {
-      throw new Error(`packed locale/${locale}.json contains a stale or invalid order-availability claim`)
-    }
-  }
+  validateBundlePresentation(version, (file) => readFileSync(join(packedRoot, file), 'utf8'))
   const distFiles = readdirSync(join(packedRoot, 'dist'), { recursive: true })
     .filter((file): file is string => typeof file === 'string' && file.endsWith('.js'))
     .map((file) => join(packedRoot, 'dist', file))
