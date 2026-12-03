@@ -114,6 +114,8 @@ try {
   const running = record((await host.panel()).body.job)
   assert.equal(running.jobId, started.jobId)
   assert.equal(running.state, 'running')
+  assert.equal(running.proposal, null)
+  assert.equal(running.provisional_proposal, null)
   assert.ok(Array.isArray(running.roles))
   assert.equal(running.roles.map(record).find((role) => role.role === 'market')?.phase, 'running')
   assert.equal(running.roles.map(record).find((role) => role.role === 'technical')?.phase, 'complete')
@@ -152,6 +154,7 @@ try {
   assert.deepEqual(displayed.model, { provider: model.provider, model: model.model })
   assert.ok(Array.isArray(displayed.roles) && displayed.roles.map(record).every((role) => role.phase === 'complete'))
   assert.equal(record(displayed.proposal).reasoning_summary, longProposal.reasoning_summary)
+  assert.equal(displayed.provisional_proposal, null)
   assert.ok(!Object.hasOwn(displayed, 'snapshot'))
   const serialized = JSON.stringify(displayed)
   assert.ok(

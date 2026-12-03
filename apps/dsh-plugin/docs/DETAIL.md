@@ -12,6 +12,10 @@ run a simulated USDT book, and validate exchange-order intent as a preview. Sepa
 - **AI research team** displays Testnet research job progress, analyst reports and advisory
   conclusions. Open the latest job or look up an earlier report by its job ID. Stored job
   metadata identifies the provider and model used for each job.
+  Only completed jobs with a terminal proposal have a **Final research proposal**.
+  A **Frozen draft** is separately labeled while review is pending or after an
+  unfinished run. It remains audit evidence and grants no trading authority.
+  Missing final proposals stay explicit; historical expiry is retained and labeled.
   Its **Repository source evidence** form directly checks a reviewed root/blob/raw
   URL and optional revision/path without model routing (Testnet with AI enabled).
   It shows the exact selected commit/file, independent source/implementation,

@@ -1,6 +1,6 @@
 # Bybit AI Quant
 
-**Bundle 1.7.6.** Download the CI artifact, extract the ZIP and select the `.tgz` in DeepSeek Harness **Plugins**. Enable the Bundle. Open **Bybit → Settings → Connect with Bybit OAuth** and select your subaccount. New installations use Testnet. The desktop connection uses DSH's credential manager. For standalone use, the terminal commands and native owner encrypt new credentials with AES-256-GCM. macOS stores the master key in Keychain. On a headless host, the operator supplies a separate protected key file. Existing files remain readable and can be encrypted with the appropriate `protect` command. [Credential protection, backup and rollback](docs/runbooks/credential-storage.md) · [Download and verify the Bundle](#install-the-bundle) · [1.7.6 acceptance](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.7.7.** Download the CI artifact, extract the ZIP and select the `.tgz` in DeepSeek Harness **Plugins**. Enable the Bundle. Open **Bybit → Settings → Connect with Bybit OAuth** and select your subaccount. New installations use Testnet. The desktop connection uses DSH's credential manager. For standalone use, the terminal commands and native owner encrypt new credentials with AES-256-GCM. macOS stores the master key in Keychain. On a headless host, the operator supplies a separate protected key file. Existing files remain readable and can be encrypted with the appropriate `protect` command. [Credential protection, backup and rollback](docs/runbooks/credential-storage.md) · [Download and verify the Bundle](#install-the-bundle) · [1.7.7 acceptance](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [Previous 1.7.6 acceptance](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 The Demo dashboard connects to its own account owner. Open **Bybit → Risk management** to see the selected account’s reconciled exposure and risk events. Choose **Internal paper** to inspect the simulated ledger. The Demo trading panel shows recent fills and lets you query order or execution history. On small screens, swipe within a table or focus it with Tab and use the arrow keys to see the remaining columns. A Demo emergency stop needs a separate control connection and one-time DSH approval. Its status shows how many managed orders still await cancellation. [Installed Bundle guide](apps/dsh-plugin/README.md) · [Demo connections and controls](docs/runbooks/demo-reconciliation-owner.md)
 
@@ -38,7 +38,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-Use **Plugins → Install Bundle** with the verified `bybit-quant-dsh-plugin-*.tgz`. Install the base native engine directly from the extracted directory using the [three native installation commands](#offline-native-execution-and-verification-limits); no source checkout is required. A PR normally builds its merge checkout; the manifest records the PR head separately. Product versions, file sizes and SHA-256 values come from this build, not from a release tag.
+Use **Plugins → Install Bundle** with the verified `bybit-quant-dsh-plugin-1.7.7.tgz`. Install the base native engine directly from the extracted directory using the [three native installation commands](#offline-native-execution-and-verification-limits); no source checkout is required. A PR normally builds its merge checkout; the manifest records the PR head separately. Product versions, file sizes and SHA-256 values come from this build, not from a release tag.
 
 If no successful, unexpired artifact is available, build from source. Node/pnpm/uv, `tar`, `unzip` and `gitleaks` must be on PATH. The following makes the same finite download set in a new directory outside the checkout, including a fresh source build and archive scan:
 
@@ -76,6 +76,8 @@ macOS application locations and `PATH`.
 The disposable CLI and Host checks also passed on DSH `0.2.3-alpha.2` with Node.js `24.22.3`. [Alpha lifecycle results](sdd/reports/BUILD_REPORT_DSH_ALPHA_LIFECYCLE.md)
 
 ## Dashboard
+
+A completed research job with a terminal proposal shows a **Final research proposal**. Independent review in progress and failed, timed-out or unsealed jobs can retain a separately labeled **Frozen draft**, which is audit evidence without final-decision or trading authority. Jobs without a terminal proposal have no final proposal. Historical completed reports keep their original validity times and show **Expired** after expiry.
 
 Open **Instruments and watchlist** in the Bybit dashboard to search spot and USDT perpetuals and inspect their trading rules. Select up to 24 instruments across markets and pages, then save the selection. The list is stored beside the configured Host state file, with a separate list for each environment. The panel uses unsigned public Testnet data in a Testnet Profile and public Mainnet data in Demo or Live. The `quant_watchlist` tool separately manages the AI candidate allow-list.
 

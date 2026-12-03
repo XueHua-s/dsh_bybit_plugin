@@ -9,6 +9,7 @@ import { createTrack } from '../dist/lib/ai.js'
 import { recordDecision } from '../dist/lib/ai-accounting.js'
 import { createResearchStore } from '../dist/lib/research-team-store.js'
 import { initialState } from '../dist/lib/state.js'
+import { checkResearchDecisionProjection } from './research-decision-projection.ts'
 
 const root = mkdtempSync(join(tmpdir(), 'bq-agent-api-'))
 const origin = 'http://127.0.0.1:3020'
@@ -132,6 +133,7 @@ try {
     new Request(origin + '/api/v1/agents/status', { headers: { Origin: 'https://foreign.invalid' } }),
   )
   assert.equal(foreign.status, 403)
+  await checkResearchDecisionProjection(api, routes, join(root, 'research-team'), origin)
 } finally {
   api.close()
   for (const dispose of disposers.reverse()) await dispose()

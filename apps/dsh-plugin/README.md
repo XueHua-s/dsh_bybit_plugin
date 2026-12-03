@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.7.6 · Python engine 0.4.1
+Bundle 1.7.7 · Python engine 0.4.1
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -66,6 +66,13 @@ which roles produced accepted reports, which ran without an accepted report,
 and which never started. Recorded rejections appear beside the relevant role.
 Older jobs retain their accepted reports. If a role's records are missing or
 conflict, its status is shown as **Activity unknown**.
+
+Only a completed job with a terminal proposal shows a **Final research proposal**.
+A **Frozen draft** remains readable during independent review or after a failed,
+timed-out or unsealed run. Its card states that it is not a final proposal or
+trading authority. A job without a terminal proposal states that no final proposal
+is available. Historical completed reports keep their original expiry and are marked
+**Expired** when appropriate; reading them does not renew a suggestion.
 
 An ordinary
 research run freezes the portfolio proposal and all seven analyst reports. A

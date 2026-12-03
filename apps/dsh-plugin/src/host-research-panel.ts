@@ -206,16 +206,16 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
     followUpResult =
       source.outcome === 'unavailable' ? { outcome: 'unavailable' } : readFollowUpResult(source, followUp)
   }
-  const proposal =
-    state === 'completed'
-      ? projectProposal(status.proposal)
-      : status.frozen_research === undefined
-        ? null
-        : projectProposal(record(status.frozen_research).proposal)
+  // A frozen portfolio receipt survives failed/interrupted review; it is never a terminal decision.
+  const proposal = state === 'completed' && status.proposal != null ? projectProposal(status.proposal) : null
+  const provisional =
+    state !== 'completed' && status.frozen_research !== undefined
+      ? projectProposal(record(status.frozen_research).proposal)
+      : null
   const active = list(status.runningRoles ?? [], roles.length, (role) => oneOf(role, roles))
   const thesisReview = status.thesis_review === undefined ? undefined : projectChallengeView(status.thesis_review)
   const published = new Set<ResearchRoleActivityView['role']>(reports.map((report) => report.role))
-  if (proposal !== null) published.add('portfolio')
+  if (proposal !== null || provisional !== null) published.add('portfolio')
   if (thesisReview?.challenge != null) published.add('challenge')
   const activities = projectResearchRoleActivity(status.role_activity, state, published)
   return {
@@ -245,7 +245,7 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
       const report = reports.find((item) => item.role === role) ?? null
       const activity = activities?.find((item) => item.role === role) ?? null
       const phase =
-        report !== null || (role === 'portfolio' && proposal !== null)
+        report !== null || (role === 'portfolio' && (proposal !== null || provisional !== null))
           ? 'complete'
           : activity !== null
             ? activity.phase
@@ -257,5 +257,6 @@ export function projectJob(status: Record<string, unknown>): ResearchPanelJob {
       return { role, report, phase, activity }
     }),
     proposal,
+    provisional_proposal: provisional,
   }
 }

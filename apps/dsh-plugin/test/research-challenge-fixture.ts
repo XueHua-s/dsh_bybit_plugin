@@ -34,3 +34,32 @@ export async function submitFixtureChallenge(
     assert.equal((await submit({ ...report, ...bad })).code, 'research_report_invalid')
   assert.equal((await submit(report)).ok, true)
 }
+
+/** Observe the real running job after freeze, before the deterministic challenge is submitted. */
+export async function submitPendingChallenge(
+  evidence: Record<string, unknown>,
+  call: (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>,
+  ticket: string | undefined,
+  host: {
+    panel(): Promise<{ status: number; body: Record<string, unknown> }>
+    routes: ReadonlyMap<string, { fetch(request: Request): Response | Promise<Response> }>
+  },
+) {
+  const shown = record((await host.panel()).body.job)
+  assert.equal(shown.state, 'running')
+  assert.equal(shown.proposal, null)
+  assert.equal(record(shown.provisional_proposal).direction, record(record(evidence.frozen).proposal).direction)
+  const route = host.routes.get('/api/v1/decisions')
+  assert.ok(route)
+  for (const explicit of [true, false]) {
+    const query = new URLSearchParams({ source: 'research_team' })
+    if (explicit) query.set('job_id', String(shown.jobId))
+    const result = await route.fetch(new Request(`http://127.0.0.1:8765/api/v1/decisions?${query}`))
+    assert.equal(result.status, explicit ? 409 : 200)
+    assert.deepEqual(
+      await result.json(),
+      explicit ? { code: 'not_ready' } : { source: 'research_team', environment: 'testnet', decision: null },
+    )
+  }
+  return submitFixtureChallenge(evidence, call, ticket)
+}

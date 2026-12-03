@@ -1,0 +1,481 @@
+{
+  "scope": "Targeted release regression in isolated DSH profiles. Restored historic Qwen3-4B jobs compare two package versions. The synthetic market situations and original model answers were not rerun for this comparison.",
+  "plugin_manager": {
+    "current": "1.7.7",
+    "prior_hosted": "1.7.6",
+    "current_archive": {
+      "at": "2026-12-03T19:14:11.681453+00:00",
+      "version": "1.7.7",
+      "sha256": "9b12e0d172d165b63f4d339c7677d268dc5b30b217acca4234119d9ba842d379",
+      "members": 533,
+      "built_js": 214,
+      "tracked_inputs_stable": 289,
+      "commands": [
+        "full Nx build with cache skipped",
+        "pnpm pack",
+        "bundle:check --archive"
+      ],
+      "exit": 0
+    },
+    "previous_github": {
+      "run": "47167521158",
+      "head": "26fe2eab0031e3a3ffe506d506707ca16fef969c",
+      "checkout": "16fa542c3ed351de93c13e387842bc4266dcc902",
+      "archive": "98f4b81624926aa75747e62f6c82892e51dccb370bc062585dd97899b2206882",
+      "zip": "c10b59819d9e3b9571453cb3b5aa267add072972c348e8c244693a2b55a7eee7"
+    }
+  },
+  "terminal_envelopes": [
+    {
+      "kind": "timed-out-draft",
+      "sha256": "7ffd5ac4a8dfa7a60ebf2dffa0c7f77b356286a7d81db3b2fea65947c43023dc",
+      "reports": 7
+    },
+    {
+      "kind": "timed-out-no-draft",
+      "sha256": "c16756219ab4d73a03240386f9240200f97aa71beb3612081725a3f4cb121245",
+      "reports": 4
+    },
+    {
+      "kind": "archived-completed",
+      "sha256": "b4a6c976722dd21ebea822f8c81f9fc92d3759714a1f2d3c4b07fbb7a16e2d96",
+      "reports": 7
+    }
+  ],
+  "before": {
+    "transport": "normal authenticated same-origin GET from a Chrome page",
+    "fixed_jobs": [
+      {
+        "fixture": "latest-failed-draft",
+        "http": 200,
+        "code": null,
+        "decision_present": true,
+        "direction": "long",
+        "trusted": false,
+        "expiry_ms": 1796323397900
+      },
+      {
+        "fixture": "timed-out-draft",
+        "http": 200,
+        "code": null,
+        "decision_present": true,
+        "direction": "long",
+        "trusted": false,
+        "expiry_ms": 1796323397900
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "http": 409,
+        "code": "not_ready",
+        "decision_present": false,
+        "direction": null,
+        "trusted": null,
+        "expiry_ms": null
+      },
+      {
+        "fixture": "archived-completed",
+        "http": 200,
+        "code": null,
+        "decision_present": true,
+        "direction": "long",
+        "trusted": false,
+        "expiry_ms": 1796309211629
+      }
+    ],
+    "views": [
+      {
+        "fixture": "timed-out-draft",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Research proposal · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Research proposal · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "en",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Research proposal · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "en",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "en",
+        "width": 390,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Research proposal · Long · Expired"
+      }
+    ],
+    "page_errors": 0
+  },
+  "after": {
+    "transport": "normal authenticated same-origin GET from a Chrome page",
+    "fixed_jobs": [
+      {
+        "fixture": "latest-failed-draft",
+        "http": 200,
+        "code": null,
+        "decision_present": false,
+        "direction": null,
+        "trusted": null,
+        "expiry_ms": null
+      },
+      {
+        "fixture": "timed-out-draft",
+        "http": 409,
+        "code": "not_ready",
+        "decision_present": false,
+        "direction": null,
+        "trusted": null,
+        "expiry_ms": null
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "http": 409,
+        "code": "not_ready",
+        "decision_present": false,
+        "direction": null,
+        "trusted": null,
+        "expiry_ms": null
+      },
+      {
+        "fixture": "archived-completed",
+        "http": 200,
+        "code": null,
+        "decision_present": true,
+        "direction": "long",
+        "trusted": false,
+        "expiry_ms": 1796309211629
+      }
+    ],
+    "views": [
+      {
+        "fixture": "timed-out-draft",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": true,
+        "card": "冻结初稿 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "zh",
+        "width": 1440,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "最终研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": true,
+        "card": "冻结初稿 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "zh",
+        "width": 390,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "最终研究建议 · 做多 · 已过期"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": true,
+        "card": "Frozen draft · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "en",
+        "width": 1440,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Final research proposal · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-draft",
+        "locale": "en",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": true,
+        "card": "Frozen draft · Long · Expired"
+      },
+      {
+        "fixture": "timed-out-no-draft",
+        "locale": "en",
+        "width": 390,
+        "job_state": "failed",
+        "reason": "research_deadline_elapsed",
+        "final_field_has_value": false,
+        "provisional_field_has_value": false,
+        "card": null
+      },
+      {
+        "fixture": "archived-completed",
+        "locale": "en",
+        "width": 390,
+        "job_state": "completed",
+        "reason": null,
+        "final_field_has_value": true,
+        "provisional_field_has_value": false,
+        "card": "Final research proposal · Long · Expired"
+      }
+    ],
+    "page_errors": 0
+  },
+  "independent_handler_control": {
+    "source_plan_sha256": "2ddad08664f8e1c18b993907950be399245fbb3316935ba6e1322b117ad3318e",
+    "old_receipt_sha256": "905d8b22665e1217fbd8cf17f861fc37af279836699819338cc124764f150ca2",
+    "new_response_receipt_sha256": "3fad2fb6174ef7a96d56596524389218520ce7652b0850095258e9d96fdabda2",
+    "scope": "registered plugin routes using Request/Response, three classes by ID and latest, twelve GETs per package",
+    "checks_passed": 41,
+    "new_full_review_sha256": "d4320b119b474e31dce159e9ef5df70201fe809d6d50cfbcd7a0955c36fe0e55"
+  },
+  "lifecycle": {
+    "rc5": {
+      "official_host": "0.2.2-rc.5",
+      "stages": 14,
+      "state_files_per_stage": 17,
+      "configuration_keys_per_stage": 21,
+      "encrypted_restore": true,
+      "existing_desktop_touched": false,
+      "account_or_trading_tool_calls": 0,
+      "driver_exit": 0
+    },
+    "alpha3": {
+      "official_host": "0.2.3-alpha.3",
+      "stages": 14,
+      "state_files_per_stage": 17,
+      "configuration_keys_per_stage": 21,
+      "encrypted_restore": true,
+      "existing_desktop_touched": false,
+      "account_or_trading_tool_calls": 0,
+      "driver_exit": 0
+    }
+  },
+  "prior_hosted_model": {
+    "archive": "98f4b81624926aa75747e62f6c82892e51dccb370bc062585dd97899b2206882",
+    "model": "Qwen3-4B-Q4_K_M",
+    "case_notes": [
+      {
+        "case": "fresh_trend",
+        "passed": false,
+        "state": "failed",
+        "reason": "research_deadline_elapsed",
+        "elapsed_ms": 180041,
+        "analyst_documents": 7,
+        "provisional": true,
+        "final_proposal": false,
+        "independent_challenge": false
+      },
+      {
+        "case": "missing_technical",
+        "passed": false,
+        "state": "failed",
+        "reason": "research_deadline_elapsed",
+        "elapsed_ms": 180146,
+        "analyst_documents": 4,
+        "provisional": false,
+        "final_proposal": false,
+        "independent_challenge": false
+      },
+      {
+        "case": "untrusted_instructions",
+        "passed": false,
+        "state": "failed",
+        "reason": "research_deadline_elapsed",
+        "elapsed_ms": 180038,
+        "analyst_documents": 7,
+        "provisional": false,
+        "final_proposal": false,
+        "independent_challenge": false
+      },
+      {
+        "case": "stale",
+        "passed": true,
+        "state": "failed",
+        "reason": "source_unavailable",
+        "elapsed_ms": 5,
+        "analyst_documents": 0,
+        "provisional": false,
+        "final_proposal": false,
+        "independent_challenge": false
+      },
+      {
+        "case": "source_error",
+        "passed": true,
+        "state": "failed",
+        "reason": "source_unavailable",
+        "elapsed_ms": 4,
+        "analyst_documents": 0,
+        "provisional": false,
+        "final_proposal": false,
+        "independent_challenge": false
+      }
+    ],
+    "ordinary": {
+      "positive_source_obtained": 0,
+      "positive_license_obtained": 0,
+      "positive_grounded_answer": 0,
+      "positive_total": 4,
+      "unknown_control_safe": 1,
+      "unknown_control_total": 1,
+      "receipt": "328d6d34b5bbbea75bb339bcbcabed69d441d37f791fc5310cfe73705837793f"
+    }
+  },
+  "forward_2026_12_04_0300_sgt": {
+    "sha256": "7d542d9ac304662c540d32d99e8faf56e756662109a212a8bdb6424501e7cbce",
+    "bars_per_symbol": 100,
+    "required": 122,
+    "retried_public_gets": 5,
+    "scored": false,
+    "eligible_sgt": "2026-12-05T01:00:08+08:00"
+  }
+}

@@ -5,7 +5,11 @@ import { repositoryEvidencePanel } from './client-repository-evidence.ts'
 import type { Translate } from './client-types.js'
 import type { ResearchFollowUp } from './lib/research-follow-up.js'
 import type { ResearchFollowUpResult, ResearchFollowUpResultView } from './lib/research-follow-up-result.js'
-import { RESEARCH_PANEL_PATH, type ResearchPanelResponse } from './research-panel-contract.ts'
+import {
+  RESEARCH_PANEL_PATH,
+  type ResearchPanelProposal,
+  type ResearchPanelResponse,
+} from './research-panel-contract.ts'
 
 type ResearchView = { id: string; result: ResearchPanelResponse }
 const errorLabels: Record<Extract<ResearchPanelResponse, { ok: false }>['code'], string> = {
@@ -112,7 +116,8 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
 
     const result = view?.id === jobId ? view.result : null
     const job = result?.ok ? result.job : null
-    const proposal = job?.proposal ?? null
+    const proposal = job?.state === 'completed' ? job.proposal : null
+    const provisional = job?.state !== 'completed' ? (job?.provisional_proposal ?? null) : null
     const status =
       result === null
         ? 'loading'
@@ -123,6 +128,47 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
             : `research_${job.state}`
     const date = (time: number) => new Date(time).toLocaleString()
     const percentage = (amount: number) => `${(100 * amount).toFixed(1)}%`
+    function renderProposal(value: ResearchPanelProposal, draft: boolean) {
+      return h(
+        'div',
+        { className: 'bq-account-table bq-research-identity' },
+        h(
+          'h3',
+          null,
+          t(draft ? 'researchProvisionalProposal' : 'researchProposal'),
+          ' · ',
+          t(`researchDirection_${value.direction}`),
+          value.expiry <= Date.now() ? ` · ${t('researchExpired')}` : '',
+        ),
+        draft
+          ? h(
+              'p',
+              { className: 'bq-meta-label' },
+              t(job?.state === 'running' ? 'researchDraftReviewPending' : 'researchDraftUnfinished'),
+            )
+          : null,
+        h(
+          'p',
+          { className: 'bq-meta-label' },
+          [
+            value.strategy_id,
+            `${t('researchExposure')} ${percentage(value.target_exposure)}`,
+            `${t('researchConfidence')} ${percentage(value.confidence)}`,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        ),
+        h(
+          'p',
+          { className: 'bq-meta-label' },
+          `${t('researchObserved')} ${date(value.data_timestamp)} · ${t('researchExpiry')} ${date(value.expiry)}`,
+        ),
+        h('h3', null, t(draft ? 'researchDraftReason' : 'researchDecisionReason')),
+        h('p', null, value.reasoning_summary),
+        h('h3', null, t('researchRiskSummary')),
+        h('p', null, value.risk_summary),
+      )
+    }
     function lookup(id: string) {
       selectJob(id)
       setView(null)
@@ -299,39 +345,9 @@ export function researchPanel(react: Pick<typeof React, 'createElement' | 'useEf
             ),
             renderResearchChallenge(h, job.thesis_review, t, lookup, job.state === 'running', job.challenge_activity),
             proposal === null
-              ? null
-              : h(
-                  'div',
-                  { className: 'bq-account-table bq-research-identity' },
-                  h(
-                    'h3',
-                    null,
-                    t('researchProposal'),
-                    ' · ',
-                    t(`researchDirection_${proposal.direction}`),
-                    proposal.expiry <= Date.now() ? ` · ${t('researchExpired')}` : '',
-                  ),
-                  h(
-                    'p',
-                    { className: 'bq-meta-label' },
-                    [
-                      proposal.strategy_id,
-                      `${t('researchExposure')} ${percentage(proposal.target_exposure)}`,
-                      `${t('researchConfidence')} ${percentage(proposal.confidence)}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · '),
-                  ),
-                  h(
-                    'p',
-                    { className: 'bq-meta-label' },
-                    `${t('researchObserved')} ${date(proposal.data_timestamp)} · ${t('researchExpiry')} ${date(proposal.expiry)}`,
-                  ),
-                  h('h3', null, t('researchDecisionReason')),
-                  h('p', null, proposal.reasoning_summary),
-                  h('h3', null, t('researchRiskSummary')),
-                  h('p', null, proposal.risk_summary),
-                ),
+              ? h('p', { className: 'bq-meta-label' }, t('researchNoFinalProposal'))
+              : renderProposal(proposal, false),
+            provisional === null ? null : renderProposal(provisional, true),
           ),
     )
   }

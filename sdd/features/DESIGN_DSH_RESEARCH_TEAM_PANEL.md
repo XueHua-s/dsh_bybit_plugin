@@ -17,3 +17,7 @@
 | Verify Gate | 团队夹具、Client 与 SSR、临时官方 Web Profile、Bundle 生命周期、双语 README 和 Build Report |
 
 同一团队服务负责报告事实，Browser 只消费固定显示契约。用确定性 DSH 测试角色验证活跃状态、八个角色和终止回执，以官方临时 Profile 验证登录边界、实际 Bundle 面板和已有研究记录读取。保持原 Model 与 Tool 入口的兼容性。本增量无新数据库迁移或模型提示。
+
+## 1.7.7 终态建议与冻结初稿
+
+`proposal` 只投影已完成任务的实际终态提案；运行中、失败或未封存任务返回 null。独立的 `provisional_proposal` 投影这些未完成任务中已校验的冻结初稿，供审查中或中断后的核查；不能回填到最终建议或统一 decision。已完成但缺失终态提案的任务同样没有最终建议。中英卡片分开命名，初稿明确不构成最终建议或交易授权，历史有效期原样保留。组合经理的草案回执可显示已接受，但不代表整个任务完成。[本轮设计与兼容规则](DESIGN_RESEARCH_FINAL_DECISION.md)

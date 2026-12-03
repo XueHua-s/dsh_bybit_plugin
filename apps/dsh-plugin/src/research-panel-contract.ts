@@ -35,6 +35,8 @@ export type ResearchPanelJob = {
   roles: ResearchPanelRole[]
   challenge_activity?: ResearchRoleActivityView | null
   proposal: ResearchPanelProposal | null
+  /** Frozen portfolio draft retained for audit; never a final suggestion or trading authority. */
+  provisional_proposal?: ResearchPanelProposal | null
   thesis_review?: ChallengeView
   trigger?: ScheduledResearchTrigger
   follow_up_result?: ResearchFollowUpResultView

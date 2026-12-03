@@ -320,7 +320,12 @@ for (const language of [enResearch, zhResearch]) {
       'legacy missing cannot imply an unobserved attempt',
     )
     assert.equal(card.summary().split(language.researchActivityUnknownCounts).length - 1, 1)
-    assert.ok(!card.summary().includes(language.researchProposal))
+    assert.ok(
+      !card
+        .inspect()
+        .filter((node) => node.type === 'h3')
+        .some((node) => renderToStaticMarkup(node).includes(language.researchProposal)),
+    )
   } finally {
     card.unmount()
     globalThis.fetch = originalFetch
@@ -328,5 +333,68 @@ for (const language of [enResearch, zhResearch]) {
 }
 console.log(
   'ok bilingual activity: accepted, attempted/rejected or silent, never started, legacy unknown, no extra first-pass counters',
+)
+for (const language of [enResearch, zhResearch]) {
+  const proposal = {
+    direction: 'long',
+    strategy_id: 'sma_cross',
+    target_exposure: 0.1,
+    confidence: 0.5,
+    reasoning_summary: 'Synthetic retained portfolio reasoning',
+    risk_summary: 'Synthetic bounded risk',
+    expiry: now - 1,
+    data_timestamp: now - 300001,
+  } as const
+  for (const state of ['running', 'failed', 'unsealed', 'completed'] as const) {
+    for (const hasDraft of [false, true]) {
+      const translate = (key: string) => language[key as keyof typeof language] ?? key
+      const card = browserStatusHarness((runtime) => {
+        const Component = researchPanel(runtime)
+        return () => Component({ t: translate })
+      }, language.researchLatest)
+      try {
+        const details = card.inspect().find((node) => node.type === 'details')!
+        ;(details.props.onToggle as (event: unknown) => void)({ currentTarget: { open: true } })
+        card.render()
+        card.requests[0]!.respond({
+          ok: true,
+          environment: 'testnet',
+          job: {
+            ...job,
+            state,
+            // Also reject the old inconsistent response shape as a final card on unfinished jobs.
+            proposal: hasDraft ? proposal : null,
+            provisional_proposal: hasDraft ? proposal : null,
+          },
+        })
+        await card.settle()
+        const headings = card
+          .inspect()
+          .filter((node) => node.type === 'h3')
+          .map(renderToStaticMarkup)
+          .join(' ')
+        const isFinal = hasDraft && state === 'completed'
+        const isDraft = hasDraft && state !== 'completed'
+        assert.equal(headings.includes(language.researchProposal), isFinal)
+        assert.equal(headings.includes(language.researchProvisionalProposal), isDraft)
+        assert.equal(card.summary().includes(language.researchNoFinalProposal), !isFinal)
+        if (hasDraft) assert.ok(headings.includes(language.researchExpired), 'historical expiry is never renewed')
+        if (isDraft) {
+          assert.ok(
+            card
+              .summary()
+              .includes(state === 'running' ? language.researchDraftReviewPending : language.researchDraftUnfinished),
+          )
+          assert.ok(headings.includes(language.researchDraftReason))
+        }
+      } finally {
+        card.unmount()
+        globalThis.fetch = originalFetch
+      }
+    }
+  }
+}
+console.log(
+  'ok bilingual final/draft cards: 16 state/presence cases, missing final, retained expired draft and inconsistent unfinished proposal',
 )
 await checkRepositoryEvidenceUi()

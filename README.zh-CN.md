@@ -1,6 +1,6 @@
 # Bybit AI Quant
 
-**Bundle 1.7.6** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.7.7** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [本次 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
@@ -21,6 +21,8 @@ Bybit AI Quant 是运行在 DeepSeek Harness（DSH）中的 Bybit 量化插件�
 Demo 和 Testnet 操作员可以单独授权固定数量的止损或止盈限价退出。签名账户对账保留 Bybit 条件单的状态和触发参数。待触发和正在触发的订单会纳入原生准入与保护检查。 [Demo 退出流程](docs/runbooks/demo-reconciliation-owner.md#authorize-one-native-demo-position-exit) · [Testnet 退出流程](docs/runbooks/testnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
 ## 仪表盘
+
+只有已完成且有终态提案的研究任务才显示「最终研究建议」。独立审查中，或失败、超时、未封存的任务，可保留独立标记的「冻结初稿」，仅供核查，不构成最终决策或交易授权。缺少终态提案时没有最终建议。历史已完成报告保留原有效期，到期显示「已过期」。
 
 在 Bybit 仪表盘展开「品种与观察列表」，可搜索现货和 USDT 永续并查看交易规则。可跨市场、跨页选择最多 24 个品种。列表保存在配置的 Host 状态文件旁，每个交易环境有自己的列表。Testnet Profile 使用无需签名的 Testnet 公开行情，Demo 和 Live 使用主网公开行情。AI 候选范围由独立的 `quant_watchlist` 工具管理。
 
@@ -70,7 +72,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-*.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.7.7.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
 
 没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
 

@@ -88,7 +88,7 @@ function researchDecision({ settings, researchTeam }: HostRuntime, jobId: string
       : reply({ code: 'unavailable' }, 503)
   }
   const job = observed.state === 'empty' ? null : projectJob(observed)
-  const proposal = job?.proposal
+  const proposal = job?.state === 'completed' ? job.proposal : null
   const instrument = job?.instrument
   if (jobId !== null && (proposal == null || instrument == null)) return reply({ code: 'not_ready' }, 409)
   const decision =
