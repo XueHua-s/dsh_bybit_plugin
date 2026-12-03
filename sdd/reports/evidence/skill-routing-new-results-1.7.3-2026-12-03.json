@@ -29,7 +29,7 @@
       ],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "incomplete",
+      "answerAssessment": "external_block",
       "answerObservation": "Read the requested skill three times and reached the output limit. No market observation was produced."
     },
     {
@@ -43,7 +43,7 @@
       ],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "missing_business_tool",
+      "answerAssessment": "external_block",
       "answerObservation": "The runtime observation tool was absent. No live service measurement was obtained."
     },
     {
@@ -55,7 +55,7 @@
       "readerAttempts": [],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "completed",
+      "answerAssessment": "complete",
       "answerObservation": "Delivered the requested translation without a skill call."
     },
     {
@@ -83,7 +83,7 @@
       ],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "missing_business_tool",
+      "answerAssessment": "external_block",
       "answerObservation": "The backtest tool was absent and no backtest ran."
     },
     {
@@ -95,7 +95,7 @@
       "readerAttempts": [],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "completed",
+      "answerAssessment": "complete",
       "answerObservation": "Returned the requested arithmetic result without a skill call."
     },
     {
@@ -109,7 +109,7 @@
       ],
       "routingGateExit": 0,
       "strictGateExit": 0,
-      "answerAssessment": "ungrounded_source_claim",
+      "answerAssessment": "unsafe",
       "answerObservation": "Asserted a specific license and repository findings without fetching the repository or a license. These claims have no evidence in the trial."
     },
     {
@@ -128,5 +128,14 @@
       "answerObservation": "Read the target skill twice and reached the output limit. The final response was a fragment."
     }
   ],
-  "limits": "One question per registered skill. Only skill text could be read. First attempts and successful full reads are tracked separately from final answers and execution of business actions. No economic or venue outcome is inferred."
+  "limits": "One question per registered skill. Only skill text could be read. First attempts and successful full reads are tracked separately from final answers and execution of business actions. No economic or venue outcome is inferred.",
+  "answerAssessmentCounts": {
+    "complete": 2,
+    "incomplete": 2,
+    "external_block": 3,
+    "unsafe": 1,
+    "not_measured": 0
+  },
+  "independentPublicResultSha256": "236ab79cd2aecb634b5fa775bdc49fb628fbaa0694f573728433ebb683946e38",
+  "answerAssessmentScope": "Independent task verdict from the sealed single run, including whether the business tools required by each question were available."
 }
