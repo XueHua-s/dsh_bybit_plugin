@@ -1,0 +1,184 @@
+{
+  "bundleSha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+  "dsh": "0.2.3-alpha.3",
+  "manager": "applied",
+  "installedFiles": 533,
+  "officialDefault": {
+    "source": "real normal Host GET; public market only; no private binding",
+    "version": "1.7.5",
+    "env": "testnet",
+    "automation": "conversation_only",
+    "backgroundLoop": "disabled",
+    "executionAuthority": "unavailable",
+    "accountReadiness": "unknown",
+    "hasKeys": false
+  },
+  "managerViews": 4,
+  "statusViews": 20,
+  "missingOrContradictory": 4,
+  "manualClicksHttp": [
+    [
+      "zh",
+      200
+    ],
+    [
+      "zh",
+      200
+    ],
+    [
+      "en",
+      200
+    ],
+    [
+      "en",
+      200
+    ]
+  ],
+  "pageErrors": 0,
+  "browserCommands": [
+    {
+      "entry": "verify-visible-ui.mjs",
+      "exit": 0
+    },
+    {
+      "entry": "review-research-form.mjs",
+      "exit": 0
+    },
+    {
+      "entry": "verify-final-controls.mjs",
+      "exit": 0
+    },
+    {
+      "entry": "finish-and-clean.mjs",
+      "exit": 0
+    }
+  ],
+  "uninstall": {
+    "officialRemoveApplication": "applied",
+    "sidebarAbsentAfterReload": true,
+    "chromeClosed": true,
+    "realDesktopUsed": false,
+    "externalManualTabsClosed": true
+  },
+  "scope": "New isolated Testnet Profile, real installed Manager and Chrome, real default and anonymous manual clicks. Active status variants use historical fixed synthetic responses. No private account action.",
+  "researchLookup": {
+    "scope": "Officially installed package, actual unseeded isolated Testnet Profile and same-origin requests; no intercept or third-party account",
+    "views": [
+      {
+        "locale": "zh",
+        "width": 1440,
+        "first": {
+          "status": 200,
+          "view": "暂无研究任务。可在对话中发起研究，或输入已有任务 ID。",
+          "request": "GET"
+        },
+        "invalid": {
+          "status": 422,
+          "view": "请输入有效的研究任务 ID。",
+          "request": "GET"
+        },
+        "missing": {
+          "status": 404,
+          "view": "未找到该研究任务。",
+          "request": "GET"
+        },
+        "reset": {
+          "status": 200,
+          "view": "暂无研究任务。可在对话中发起研究，或输入已有任务 ID。",
+          "request": "GET"
+        },
+        "screen": {
+          "viewport": 1440,
+          "width": 1440
+        }
+      },
+      {
+        "locale": "zh",
+        "width": 390,
+        "first": {
+          "status": 200,
+          "view": "暂无研究任务。可在对话中发起研究，或输入已有任务 ID。",
+          "request": "GET"
+        },
+        "invalid": {
+          "status": 422,
+          "view": "请输入有效的研究任务 ID。",
+          "request": "GET"
+        },
+        "missing": {
+          "status": 404,
+          "view": "未找到该研究任务。",
+          "request": "GET"
+        },
+        "reset": {
+          "status": 200,
+          "view": "暂无研究任务。可在对话中发起研究，或输入已有任务 ID。",
+          "request": "GET"
+        },
+        "screen": {
+          "viewport": 390,
+          "width": 390
+        }
+      },
+      {
+        "locale": "en",
+        "width": 1440,
+        "first": {
+          "status": 200,
+          "view": "No research job yet. Start one in the conversation or enter an existing job ID.",
+          "request": "GET"
+        },
+        "invalid": {
+          "status": 422,
+          "view": "Enter a valid research job ID.",
+          "request": "GET"
+        },
+        "missing": {
+          "status": 404,
+          "view": "Research job not found.",
+          "request": "GET"
+        },
+        "reset": {
+          "status": 200,
+          "view": "No research job yet. Start one in the conversation or enter an existing job ID.",
+          "request": "GET"
+        },
+        "screen": {
+          "viewport": 1440,
+          "width": 1440
+        }
+      },
+      {
+        "locale": "en",
+        "width": 390,
+        "first": {
+          "status": 200,
+          "view": "No research job yet. Start one in the conversation or enter an existing job ID.",
+          "request": "GET"
+        },
+        "invalid": {
+          "status": 422,
+          "view": "Enter a valid research job ID.",
+          "request": "GET"
+        },
+        "missing": {
+          "status": 404,
+          "view": "Research job not found.",
+          "request": "GET"
+        },
+        "reset": {
+          "status": 200,
+          "view": "No research job yet. Start one in the conversation or enter an existing job ID.",
+          "request": "GET"
+        },
+        "screen": {
+          "viewport": 390,
+          "width": 390
+        }
+      }
+    ],
+    "errors": [],
+    "exit": 0
+  },
+  "scopeForResearch": "The research lookup used the real request path without response interception in an isolated Testnet Profile."
+}

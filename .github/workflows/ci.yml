@@ -10,31 +10,273 @@ permissions:
 
 jobs:
   verify:
-    name: build, lint, typecheck, unit tests
-    runs-on: ubuntu-latest
+    name: Nx, TypeScript, Python, Bundle, and security checks
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run test:unit
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - name: Install pinned gitleaks with verified SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Scan repository history and checkout for secrets
+        run: node scripts/git-hooks.ts check-secrets
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project python --locked --all-groups
+      - name: Workspace build, Oxlint, Oxfmt, type checks, and SDK
+        run: pnpm run verify
+      - name: Verify the DSH and native credential readers with an external secret
+        env:
+          BYBIT_QUANT_TEST_VAULT_BACKEND: file
+        run: uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_credential_store_interop.py
+      - name: VectorBT calibration and Nautilus holdout
+        run: >-
+          uv run --project python --locked --extra vectorbt pytest -q
+          python/apps/quant-engine/tests/test_research_parameter_sensitivity.py
+          -k vectorbt_shortlist
+      - name: Qlib factors, model fits, and purged holdout
+        run: |
+          uv run --project python --locked --extra qlib python -c 'import qlib'
+          uv run --project python --locked --extra qlib pytest -q \
+            python/apps/quant-engine/tests/test_research_qlib_study.py
+      - name: Build projects affected by the change
+        env:
+          VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          VERIFY_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$VERIFY_BASE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "${VERIFY_BASE}^{commit}" 2>/dev/null; then
+            pnpm exec nx affected -t build --base="$VERIFY_BASE" --head="$VERIFY_HEAD"
+          else
+            pnpm exec nx run-many -t build
+          fi
+      - name: Verify pinned algorithm sandbox
+        run: |
+          docker pull node:22.20.0-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af
+          node --experimental-strip-types apps/dsh-plugin/test/sandbox.ts
+      - name: Validate the local Compose manifest
+        env:
+          BYBIT_QUANT_POSTGRES_PASSWORD_FILE: ${{ runner.temp }}/compose-postgres-password
+        run: |
+          docker compose config --quiet
+          docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus \
+            check config /etc/prometheus/bybit-quant.yml
+          docker compose run --rm --no-deps --entrypoint /bin/promtool \
+            --volume "$PWD/infra/prometheus/alerts.test.yml:/etc/prometheus/alerts.test.yml:ro" \
+            prometheus test rules /etc/prometheus/alerts.test.yml
+      - name: Built Host to native internal-paper process
+        run: pnpm exec nx run @bybit-quant/dsh-plugin:test:paper-process --skip-nx-cache
+      - name: Built Host to native Testnet observation
+        run: pnpm exec nx run @bybit-quant/dsh-plugin:test:testnet-status-process --skip-nx-cache
+      - name: Built Host to isolated Demo observation, order, and cancellation
+        run: pnpm exec nx run @bybit-quant/dsh-plugin:test:demo-process --skip-nx-cache
+      - run: pnpm run typecheck:tests
+      - run: pnpm exec nx run-many -p quant-data quant-engine quant-execution quant-risk quant-portfolio quant-strategies -t lint typecheck test --parallel=1
+      - run: pnpm exec nx run quant-risk:build
+      - run: pnpm exec nx run quant-engine:openapi-check
+      - run: uv run --project python --locked ruff format --check python/packages python/apps
+      - run: pnpm run security:deps
+      - run: pnpm run sbom
+      - run: pnpm exec nx run quant-data:sbom
+
+  macos-keychain:
+    name: macOS Keychain credential round trip
+    # The locked CPython 3.12 ARM64 Nautilus wheel requires macOS 26.
+    # macOS 15 falls back to an sdist with a missing Cargo workspace manifest.
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: uv sync --project python --locked --all-groups
+      - name: Write and read through an isolated runner Keychain
+        env:
+          BYBIT_QUANT_TEST_VAULT_BACKEND: hosted-keychain
+        run: node apps/dsh-plugin/test/fixtures/hosted-keychain.ts
+
+  postgres-schema:
+    name: PostgreSQL migration and execution ownership
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get install -y libpq5
+      - name: Verify PostgreSQL schema and native Sandbox ownership
+        env:
+          BYBIT_TEST_POSTGRES_URL: postgresql+psycopg://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: >-
+          uv run --project python --locked --extra postgres pytest -q
+          python/packages/quant-data/tests/test_postgresql_migrations.py
+          python/packages/quant-data/tests/test_native_protection.py
+          python/packages/quant-data/tests/test_native_protection_migration.py
+          python/apps/quant-engine/tests/test_native_protection_session.py
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_risk_fills_and_scope_use_its_reconciliation[postgres]'
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_control_api_has_separate_authority_and_durable_identity[postgres]'
+          'python/apps/quant-engine/tests/test_demo_dashboard.py::test_demo_stop_serializes_with_entry_and_is_scoped[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_stop_process.py::test_demo_stop_cancels_only_managed_orders_and_recovers_without_replay[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_stop_process.py::test_demo_stop_without_cancel_scope_reports_managed_pending[postgres]'
+          python/apps/quant-engine/tests/test_paper_process.py::test_postgres_ownership_loss_fences_running_process_and_preserves_receipt
+          'python/apps/quant-engine/tests/test_operator_telemetry.py::test_brokered_paper_process_exports_actual_native_order_observation[postgres]'
+          python/apps/quant-engine/tests/test_bybit_operator_order.py::test_postgres_testnet_owner_freezes_and_recovers_original_native_fill
+          python/apps/quant-engine/tests/test_bybit_operator_order.py::test_postgres_owner_loss_after_native_prepare_never_sends
+          'python/apps/quant-engine/tests/test_bybit_operator_cancel.py::test_cancel_worker_hands_off_through_nautilus_and_reconciles_terminal_order[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_conditional_exit.py::test_conditional_replay_and_separate_cancellation_keep_original_identity[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_operator_exit.py::test_operator_exit_settles_against_remaining_signed_position[postgres-reduce_only-reduce_only-0.001-0.001]'
+          'python/apps/quant-engine/tests/test_bybit_operator_exit.py::test_operator_exit_settles_against_remaining_signed_position[postgres-close_position-close_positions-0.002-0]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py::test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_performance_process.py::test_native_position_cash_mark_funding_and_restore[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_adjustment_process.py::test_adjusted_weight_reaches_native_fill_and_recovers_the_authorized_plan[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_strategy_adjustment_process.py::test_parameter_variant_uses_approved_configuration_and_old_pin_is_refused_after_rollback[postgres]'
+          'python/apps/quant-engine/tests/test_testnet_market_regimes_process.py::test_unhealthy_market_records_abstention_without_creating_an_order[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_order_process.py::test_demo_order_recovers_original_fill_without_rearming[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_order_process.py::test_demo_owner_loss_after_prepare_fences_send_and_recovers_receipt[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_cancel_process.py::test_demo_cancel_recovers_signed_terminal_status_without_resending[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_demo_exit_process.py::test_demo_conditional_exit_cancel_after_restart[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py::test_mainnet_control_activation_order_revoke_and_restart[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py::test_mainnet_lease_loss_after_prepare_retires_unsent_claim[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_emergency_process.py::test_emergency_stop_cancels_original_order_and_holds_until_signed_settlement[postgres]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py::test_mainnet_position_exit_uses_one_approval_and_original_native_id[postgres-reduce-partial-0.001-True-filled-0.001-0.001]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py::test_mainnet_position_exit_uses_one_approval_and_original_native_id[postgres-reduce-full-0.002-False-filled-0.002-0]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py::test_mainnet_position_exit_uses_one_approval_and_original_native_id[postgres-reduce-partial-ioc-0.002-False-cancelled-0.001-0.001]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_conditional_exit.py::test_mainnet_conditional_exit_persists_approval_and_native_identity[postgres-stop-loss]'
+          'python/apps/quant-engine/tests/test_bybit_mainnet_conditional_exit.py::test_mainnet_conditional_exit_persists_approval_and_native_identity[postgres-take-profit]'
+          'python/apps/quant-engine/tests/test_research_lab_api.py::test_postgres_model_registry_deduplicates_and_serves_evidence_read_only[postgres]'
+          'python/apps/quant-engine/tests/test_research_lab_api.py::test_postgres_research_artifacts_reject_same_database_alias_and_retain_receipts[postgres]'
+          'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_native_reports_survive_restart_and_scope_changed_costs[postgres]'
+          'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_recorded_comparison_replays_by_id_without_the_original_configuration[postgres]'
+          'python/apps/quant-engine/tests/test_durable_strategy_backtests.py::test_result_store_fences_duplicate_and_conflicting_comparisons[postgres]'
+          'python/apps/quant-engine/tests/test_trading_read_api.py::test_native_sse_delivers_committed_order_and_resumes_in_order[postgres]'
+          'python/apps/quant-engine/tests/test_pair_strategy_center.py::test_pair_center_keeps_ordered_legs_and_reopens_native_evidence[postgres]'
+          'python/apps/quant-engine/tests/test_market_instrument_metadata.py::test_instrument_metadata_versions_survive_restart_and_reject_rewrites[postgres]'
+          'python/apps/quant-engine/tests/test_research_candidate_paper.py::test_frozen_candidate_paper_seals_the_original_validation_and_native_fills[postgres]'
+          'python/apps/quant-engine/tests/test_candidate_strategy_approval.py::test_candidate_review_resolves_delayed_approved_settings_and_rolls_back[postgres]'
+          'python/apps/quant-engine/tests/test_research_model_paper.py::test_postgres_model_paper_keeps_native_receipt_linked_to_frozen_training[postgres]'
+          'python/apps/quant-engine/tests/test_research_model_schedule.py::test_postgres_schedule_loses_owner_before_publication_and_restarts_on_same_window[postgres]'
+          'python/apps/quant-engine/tests/test_research_model_schedule.py::test_scheduled_experiment_measures_disjoint_holdout_once_after_restart[postgres]'
+          'python/apps/quant-engine/tests/test_research_model_schedule_service.py::test_research_watch_reports_retry_and_recovers_after_a_process_is_killed[postgres]'
+          'python/apps/quant-engine/tests/test_research_scheduled_review_api.py::test_scheduled_review_reads_pinned_public_and_signed_evidence_without_positions[postgres]'
+          'python/apps/quant-engine/tests/test_research_testnet_feedback.py::test_scheduled_testnet_feedback_is_bounded_durable_and_scoped[postgres]'
+          'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[funding_credit-postgres]'
+          'python/apps/quant-engine/tests/test_research_paper_trial.py::test_postgres_research_trial_preserves_native_evidence_and_fences_publication[lease_loss-postgres]'
+
+  ci-artifacts:
+    name: Verified Bundle and native workspace downloads
+    needs: [verify, macos-keychain, postgres-schema]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project python --locked --all-groups --extra postgres --extra vectorbt --extra qlib
+      - name: Install pinned gitleaks with verified SHA256
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Build, unpack, inspect and scan the finite download set
+        run: node scripts/ci-artifacts.ts --output "$RUNNER_TEMP/bybit-quant-ci-download"
+      - name: Upload CI test artifacts after all required jobs passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bybit-quant-ci-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bybit-quant-ci-download/bybit-quant-dsh-plugin-*.tgz
+            ${{ runner.temp }}/bybit-quant-ci-download/bybit_quant_*.whl
+            ${{ runner.temp }}/bybit-quant-ci-download/sbom.cdx.json
+            ${{ runner.temp }}/bybit-quant-ci-download/sbom.python.cdx.json
+            ${{ runner.temp }}/bybit-quant-ci-download/native-runtime-requirements.txt
+            ${{ runner.temp }}/bybit-quant-ci-download/manifest.json
+            ${{ runner.temp }}/bybit-quant-ci-download/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: false
 
   network:
-    # Hits the live Bybit public API; allowed to fail without blocking a merge.
-    name: live Bybit smoke (non-blocking)
+    # Read-only public Testnet smoke; allowed to fail without blocking a merge.
+    name: Bybit Testnet smoke (non-blocking)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:network
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx run @bybit-quant/dsh-plugin:build
+      - name: Require current public Testnet responses
+        env:
+          BYBIT_QUANT_REQUIRE_PUBLIC_TESTNET: '1'
+        run: pnpm exec nx run @bybit-quant/dsh-plugin:test:network --skip-nx-cache

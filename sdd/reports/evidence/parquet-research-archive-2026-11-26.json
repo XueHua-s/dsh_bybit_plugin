@@ -1,0 +1,46 @@
+{
+  "scope": "public_testnet_research",
+  "duckdb_version": "2.0.1",
+  "wheel_installed": true,
+  "local_queries_and_replays_network_denied": true,
+  "registered_training_input_sha256": "8eeb7381db4c2a2b52cbad1e4b38bd2a6dc3ea45ee7a44120f49c647d5ff5f6c",
+  "training_parquet_sha256": "7b9a28e2035f7b9aeaf870c4a2f4a7031841ed79afc39068d24d81da0f35fe38",
+  "frozen_model_version_sha256": "32fbb8ef79fe988f8737aeb7251085cb542b961a347fc223d66c9f23881c38f8",
+  "new_review_end_utc": "2026-11-26T00:00:00+00:00",
+  "review_evidence_sha256": "d58f04f278e89c981369abb382b1724dc864cf57e572ffcfed37f559c7c97539",
+  "archive": {
+    "archive_format": "bybit-quant-historical-v1",
+    "parquet_sha256": "dd630f477fbcc3999af294c162f764e8f2c390cc09574e0d86581f03e7b56047",
+    "original_sha256": "81c5da4928dd94e83df071a46f4245e39ad8387c7ae69a617c97dd3dd3df6dc6",
+    "dataset_version": "bybit-testnet-btcusdt-1794535200000-1795665600000",
+    "symbol": "BTCUSDT",
+    "source": "bybit_testnet_public",
+    "funding_interval_hours": 8
+  },
+  "candles_in_archive": 314,
+  "settled_funding_events_in_archive": 39,
+  "original_json_exactly_recovered": true,
+  "native_replay_sha256": "298b05b8ce65d924c54e351907fa188aacfeaa40593835fd2187b225d7b67dd5",
+  "model_study_sha256": "7a754ce4375a7a4c4124b517bcd01c0b213b7395f7651cf987394fe399a26b06",
+  "json_and_parquet_reports_identical": true,
+  "latest_day_summary": {
+    "candles": 24,
+    "funding_events": 3,
+    "first_bar_ms": 1795579200000,
+    "last_bar_ms": 1795662000000,
+    "first_open": "57649.800000000000",
+    "last_close": "59327.500000000000",
+    "low": "55400.000000000000",
+    "high": "60630.000000000000",
+    "volume": "270.148000000000",
+    "funding_rate_sum": "-0.009990000000"
+  },
+  "linux_wheel": {
+    "platform": "linux_arm64",
+    "offline": true,
+    "unprivileged": true,
+    "duckdb_version": "2.0.1",
+    "replay_report_matches_macos": true,
+    "model_study_report_matches_macos": true
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "format_version": 1,
+  "state": "passed_for_declared_disposable_scope",
+  "reviewer_role": "independent",
+  "created_at_utc": "2026-12-02T19:28:37.582563+00:00",
+  "final_archive_sha256": "sha256:957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+  "previous_archive_sha256": "sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+  "final_version": "1.5.2",
+  "previous_version": "1.5.1",
+  "archive_regular_members": 379,
+  "managers": [
+    "0.2.2-rc.5",
+    "0.2.3-alpha.3"
+  ],
+  "exact_lifecycles": [
+    {
+      "manager": "0.2.2-rc.5",
+      "host_node": "v24.21.0",
+      "driver_node": "v22.20.0",
+      "versions": [
+        null,
+        "1.5.1",
+        "1.5.2",
+        "1.5.1",
+        null
+      ],
+      "payload_files": [
+        0,
+        379,
+        379,
+        379,
+        0
+      ],
+      "private_synthetic_files": 12,
+      "all_payload_member_hashes_verified_at_every_installed_stage": true,
+      "six_skill_bodies_catalog_and_official_loader_verified": true,
+      "registered_tools_verified": true,
+      "testnet_strategy_execution_tool_absent": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "sqlite_pre_migrated_during_fixture_setup": true,
+      "state_private_and_byte_identical_at_every_stage": true,
+      "observed_bybit_fetch_calls": 0,
+      "account_and_trading_tool_executions": 0,
+      "exit_code": 0,
+      "temporary_home_removed": true,
+      "private_receipt_filename": "exact-lifecycle-desktop.json"
+    },
+    {
+      "manager": "0.2.3-alpha.3",
+      "host_node": "v22.20.0",
+      "driver_node": "v22.20.0",
+      "versions": [
+        null,
+        "1.5.1",
+        "1.5.2",
+        "1.5.1",
+        null
+      ],
+      "payload_files": [
+        0,
+        379,
+        379,
+        379,
+        0
+      ],
+      "private_synthetic_files": 12,
+      "all_payload_member_hashes_verified_at_every_installed_stage": true,
+      "six_skill_bodies_catalog_and_official_loader_verified": true,
+      "registered_tools_verified": true,
+      "testnet_strategy_execution_tool_absent": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "sqlite_pre_migrated_during_fixture_setup": true,
+      "state_private_and_byte_identical_at_every_stage": true,
+      "observed_bybit_fetch_calls": 0,
+      "account_and_trading_tool_executions": 0,
+      "exit_code": 0,
+      "temporary_home_removed": true,
+      "private_receipt_filename": "exact-lifecycle-alpha.json"
+    }
+  ],
+  "existing_package_lifecycles": [
+    {
+      "manager": "0.2.2-rc.5",
+      "declared_package_script": "bundle:lifecycle",
+      "declared_script_body": "node scripts/plugin-manager-smoke.ts",
+      "executed_unchanged_from_exact_archive": true,
+      "shipped_script_sha256": "aca9fbecc60f59a2265463ea82e0ba38341225ef5a4c8bdfc825da56ee91a323",
+      "observed_actual_base_sha256": "sha256:957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+      "synthetic_versions": {
+        "installed": "1.5.2",
+        "upgraded": "1.5.3",
+        "downgraded": "1.5.2"
+      },
+      "broken_version": {
+        "version": "1.5.4",
+        "code": "not-bundle"
+      },
+      "restored_version": "1.5.3",
+      "linked_automatic_update_refused": true,
+      "packed_source_cutover_and_previous_version_restore_verified": true,
+      "state_oauth_fixture_privacy_cooldown_and_skill_loader_verified": true,
+      "account_tool_boundary_checks_use_synthetic_authorization_and_invalid_arguments": true,
+      "cooldown_fetch_is_mocked": true,
+      "real_exchange_requests": 0,
+      "exit_code": 0,
+      "temporary_homes_and_stage_removed": true,
+      "private_receipt_filename": "shipped-lifecycle-desktop.stdout.json"
+    },
+    {
+      "manager": "0.2.3-alpha.3",
+      "declared_package_script": "bundle:lifecycle",
+      "declared_script_body": "node scripts/plugin-manager-smoke.ts",
+      "executed_unchanged_from_exact_archive": true,
+      "shipped_script_sha256": "aca9fbecc60f59a2265463ea82e0ba38341225ef5a4c8bdfc825da56ee91a323",
+      "observed_actual_base_sha256": "sha256:957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+      "synthetic_versions": {
+        "installed": "1.5.2",
+        "upgraded": "1.5.3",
+        "downgraded": "1.5.2"
+      },
+      "broken_version": {
+        "version": "1.5.4",
+        "code": "not-bundle"
+      },
+      "restored_version": "1.5.3",
+      "linked_automatic_update_refused": true,
+      "packed_source_cutover_and_previous_version_restore_verified": true,
+      "state_oauth_fixture_privacy_cooldown_and_skill_loader_verified": true,
+      "account_tool_boundary_checks_use_synthetic_authorization_and_invalid_arguments": true,
+      "cooldown_fetch_is_mocked": true,
+      "real_exchange_requests": 0,
+      "exit_code": 0,
+      "temporary_homes_and_stage_removed": true,
+      "private_receipt_filename": "shipped-lifecycle-alpha.stdout.json"
+    }
+  ],
+  "skills": [
+    "bybit-quant-operations",
+    "quantitative-market-analysis",
+    "quantitative-strategy-research",
+    "quantitative-backtesting",
+    "portfolio-risk-management",
+    "algorithm-repository-audit"
+  ],
+  "sanitized_commands": [
+    "node \"$LIFECYCLE_DRIVER\" \"$REPO\" \"$DESKTOP_DSH\" \"$BASELINE_TGZ\" \"$FINAL_TGZ\" \"$EVIDENCE/exact-lifecycle-desktop.json\"",
+    "node \"$LIFECYCLE_DRIVER\" \"$REPO\" \"$ALPHA_DSH\" \"$BASELINE_TGZ\" \"$FINAL_TGZ\" \"$EVIDENCE/exact-lifecycle-alpha.json\"",
+    "\"$REPO/python/.venv/bin/python\" \"$EVIDENCE/run-shipped-lifecycle.py\" \"$DELIVERY\" desktop \"$DESKTOP_DSH\"",
+    "\"$REPO/python/.venv/bin/python\" \"$EVIDENCE/run-shipped-lifecycle.py\" \"$DELIVERY\" alpha \"$ALPHA_DSH\""
+  ],
+  "commands_all_exit_code": 0,
+  "private_evidence_sha256": {
+    "exact-lifecycle-driver.ts": "74b16f966b5b93c71c8bbe2629148777249318c99f501ff955ba90b0680c5a61",
+    "exact-lifecycle-probe.ts": "2909c774d4a05d663f2e60c889c536d7e56d95f9853aafaba3f3e85e8a7d5b78",
+    "lifecycle-pack-observer.mjs": "52009773f796f33c356a20c62a1245c398e868b69a720473f781a51ed3f1f291",
+    "run-shipped-lifecycle.py": "94b03fd1fccd83f7691c367afc8cda516d3455f0ece81b7ff96bf309fa313cfd",
+    "exact-lifecycle-desktop.json": "f208124eec0d65ecfc055ca4f6ec31e5ea0c0de416e94ff98ea7ccbac022cf50",
+    "shipped-lifecycle-desktop-invocation.json": "510466af35b4a82334fc0acd8af637046e18d38ba1c4923a3e590f2c5f082517",
+    "shipped-lifecycle-desktop.stdout.json": "8e0ca439ade119ddfaa15d85bf0b52ba6853e7f87c24dd1b08b97e0552367f08",
+    "shipped-lifecycle-desktop.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "shipped-lifecycle-desktop-identity.jsonl": "345752d7f40fe4eed838a76794b25bc7e852c0cac1706dd222c38c1d8b3874bf",
+    "exact-lifecycle-alpha.json": "24b4aeeea2ddcbd197ec7dd5619bba537616c49ae578cf7098f90ca20cda520f",
+    "shipped-lifecycle-alpha-invocation.json": "f6624c7eefebe5e455d47fe045cc677179b8409914c163aa88d6bede6a91696d",
+    "shipped-lifecycle-alpha.stdout.json": "f1d92a533f36517ec560c6fa9ef209852888bbacb1f388521fff1feb94643cc0",
+    "shipped-lifecycle-alpha.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "shipped-lifecycle-alpha-identity.jsonl": "db744ce19003ce9ac13efea063a90d85c3128ffc3657eb5c4f2231db95262441"
+  },
+  "current_desktop_profile_modified": false,
+  "repository_product_source_modified": false,
+  "all_owned_temporary_profiles_and_stages_removed": true,
+  "limits": [
+    "Exact lifecycle uses synthetic state and an isolated SQLite already migrated to 0031 during fixture setup. Bundle rollback preserves that database; it does not downgrade its schema.",
+    "The three SQLite fixture rows represent strategy, trade_history and audit placeholders; no actual operator data, credentials, venue fills, native session database upgrade or current Desktop UI was exercised.",
+    "The extra shipped-script 1.5.3/1.5.4 cases are synthetic upgrade/failure cases, separate from the retained 1.5.1 to 1.5.2 to 1.5.1 sequence.",
+    "Exact lifecycle made zero account/trading Tool calls. The extra shipped-script suite invokes invalid arguments and mock authorization/account/cooldown fixtures; it is not a live account or model evaluation.",
+    "No PostgreSQL, live order, fill, recovery after a live fill, new model evaluation or forward trading observation is certified by this lifecycle receipt."
+  ],
+  "path_sanitization": "Public receipt uses path placeholders and evidence basenames; private delivery retains actual argv and local paths. No real account or credential values are included."
+}

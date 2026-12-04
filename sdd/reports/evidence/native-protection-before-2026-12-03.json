@@ -1,0 +1,27 @@
+{
+  "observed_on": "bybit-quant-data 0.1.0 and engine 0.2.0 in the DSH 1.5.1 delivery",
+  "scope": "local synthetic native account and SQLite; no private account, live credentials or venue requests",
+  "source_receipt_sha256": "620496d824e6b1db7d28c6c1b0b071373851928df926b1b533941c69e4f54b48",
+  "states": {
+    "before": {
+      "account_status": "running",
+      "reason": null,
+      "emergency_rows": 4,
+      "current_state_updated_at_ns": 1796236500162411105
+    },
+    "after_first": {
+      "account_status": "protected",
+      "reason": "native_order_preparation_failed",
+      "emergency_rows": 4,
+      "current_state_updated_at_ns": 1796236500162411105
+    },
+    "after_second": {
+      "account_status": "protected",
+      "reason": "testnet_reconciliation_read_failed",
+      "emergency_rows": 4,
+      "current_state_updated_at_ns": 1796236500162411105
+    }
+  },
+  "first_reason_retrievable_after_second": false,
+  "runtime_repetitions": 2
+}

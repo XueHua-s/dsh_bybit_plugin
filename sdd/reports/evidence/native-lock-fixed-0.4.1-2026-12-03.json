@@ -1,0 +1,268 @@
+{
+  "kind": "independent_final_SEC14_and_native_lock_0_4_1_retest",
+  "state": "scoped_checks_passed_pending_exact_git_binding",
+  "reviewed_commit": null,
+  "scope": "Original section 14 local credential storage and related scope/clear integrity. This is not a new review of all 38 requirements, Chrome, financial acceptance, or release approval.",
+  "at_utc": "2026-12-03T00:30:13.997913+00:00",
+  "exact_artifacts": {
+    "plugin_version": "1.7.0",
+    "engine_version": "0.4.1",
+    "plugin_bundle_sha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+    "engine_wheel_sha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+    "five_other_wheels_identical_to_previous_distribution": true,
+    "wheel_sha256": {
+      "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+      "bybit_quant_engine-0.4.1-py3-none-any.whl": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+      "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    },
+    "reviewedSource": {
+      "packageMember": "quant_engine/credential_files.py",
+      "digest": "sha256:69bbdfcca4b25f865dc3411fb531224ca3be49ff0473411eb47ec881cd2c87c1"
+    }
+  },
+  "source_binding": {
+    "handwritten_bundle_sources": 150,
+    "bundle_dist_files": 373,
+    "six_wheel_payload_files": 339,
+    "source_and_fixture_manifest_files": 498,
+    "artifact_vs_checkout_mismatches": 0,
+    "pending_exact_git_commit": true,
+    "git_source_mismatches": []
+  },
+  "frozen_0_4_0_comparison": {
+    "finding_id": "NATIVE-LOCK-01",
+    "priority": "P2",
+    "baseline_engine_wheel_sha256": "e4079742869e9710f9b83b0ed0a8fc0e8fcd63af898bdb1d04c24377bb045c14",
+    "baseline_phases": {
+      "process-cli-cold": {
+        "rounds": 6,
+        "calls": 24,
+        "failures": 1,
+        "all_final_payloads_intact": true,
+        "observed_error_types": {
+          "CLI_exit_2": 1
+        }
+      },
+      "thread-cli-cold": {
+        "rounds": 7,
+        "calls": 56,
+        "failures": 3,
+        "all_final_payloads_intact": true,
+        "observed_error_types": {
+          "SystemExit": 3
+        }
+      },
+      "thread-cold": {
+        "rounds": 12,
+        "calls": 96,
+        "failures": 4,
+        "all_final_payloads_intact": true,
+        "observed_error_types": {
+          "FileNotFoundError": 4
+        }
+      },
+      "thread-warm": {
+        "rounds": 30,
+        "calls": 240,
+        "failures": 0,
+        "all_final_payloads_intact": true,
+        "observed_error_types": {}
+      }
+    },
+    "same_probe_script_bytes": true,
+    "same_boundary_script_bytes": true,
+    "same_predeclared_plan_without_product_monkeypatch": true,
+    "early_stop_rule": "Baseline cold thread phases stopped after three or more failures; corrected 0.4.1 reached every predeclared maximum.",
+    "baseline_failure_evidence_preserved": true,
+    "current_phases": {
+      "thread-cold": {
+        "rounds": 300,
+        "calls": 2400,
+        "unexpected_failures": 0,
+        "all_final_payloads_intact": true
+      },
+      "thread-warm": {
+        "rounds": 30,
+        "calls": 240,
+        "unexpected_failures": 0,
+        "all_final_payloads_intact": true
+      },
+      "thread-cli-cold": {
+        "rounds": 60,
+        "calls": 480,
+        "unexpected_failures": 0,
+        "all_final_payloads_intact": true
+      },
+      "process-cli-cold": {
+        "rounds": 6,
+        "calls": 24,
+        "unexpected_failures": 0,
+        "all_final_payloads_intact": true
+      }
+    },
+    "normal_calls": 3144,
+    "unexpected_failures": 0,
+    "interpretation": "The reproduced cold-lock defect was not observed in the bounded corrected-wheel runs; this is not a proof against every possible race."
+  },
+  "negative_and_recovery_controls": {
+    "wrong_key_calls": 8,
+    "all_wrong_keys_refused": true,
+    "wrong_key_original_ciphertext_preserved": true,
+    "original_key_recovers_payload": true,
+    "lock_types_refused_preserving_originals": [
+      "symlink",
+      "directory",
+      "hardlink",
+      "public-mode"
+    ],
+    "warm_critical_section_entries": 64,
+    "maximum_simultaneous": 1,
+    "lock_inode_stable_over_16_normal_migrations": true,
+    "same_thread_failure_recovery_and_directory_or_lock_swap_refusal": true,
+    "system_alias_matrix_cases": 12,
+    "both_implementations_all_expected": true
+  },
+  "SEC14_normal_entry_retest": {
+    "native_terminal_configure_environments": [
+      "demo",
+      "testnet"
+    ],
+    "native_terminal_hidden_input_ciphertext_roundtrip_and_refused_repeat": true,
+    "built_host_managed_oauth_to_native_terminal_link_and_persist": "1 passed; real local loopback/PTY, mocked external transport",
+    "initial_unenabled_host_test": "1 skipped; explicitly enabled and passed subsequently",
+    "standalone_cli_environments": [
+      "testnet",
+      "demo",
+      "live"
+    ],
+    "standalone_oauth_environments": [
+      "testnet",
+      "live"
+    ],
+    "new_pair_token_pkce_callback_ciphertext_and_log_no_material_checks": true,
+    "legacy_passive_read_without_key_or_rewrite": true,
+    "explicit_protect_and_idempotent_repeat": true,
+    "failed_missing_or_wrong_key_wrong_profile_or_refresh_preserve_original": true,
+    "wrong_environment_status_and_clear_refuse": true,
+    "single_bad_record_multifile_clear_cases": 8,
+    "all_four_originals_preserved_in_every_bad_record_case": true,
+    "crosslanguage_purpose_environment_scopes": 15,
+    "actual_node_to_python_and_python_to_node": true,
+    "rebound_environment_wrong_purpose_duplicate_fields_refused": true,
+    "public_vectors": 2,
+    "actual_node_and_python_vector_open_and_independent_AESGCM_exact": true,
+    "public_vector_fixture_sha256": "aa0396559153ee1ba853cce0c2d467c28c89ffc576bdac92d21294832be6b957"
+  },
+  "limitations": [
+    "Legacy plaintext is passively readable and is encrypted only by explicit protect or new write. No existing user credential store was migrated by this review.",
+    "Local actual execution used macOS with dedicated owner-only random external key files. Login Keychain was never accessed. Actual hosted macOS Keychain and native Linux platform acceptance belong to separate evidence.",
+    "Managed DSH credential service remains distinct from standalone fallback storage. No real exchange request, trade, account, or user database was used.",
+    "Chrome duplicate-panel repair and wider user-state UX acceptance are owned by the separate browser reviewer; their prior results are not represented as fresh execution here."
+  ],
+  "no_product_modification_staging_commit_push_or_real_user_resources": true,
+  "public_field_policy": "Whitelisted version, hash, count, boolean, clean relative source names and evidence basenames only. No fixture identity, absolute runtime path, credential value, key, token or record body is copied.",
+  "verifiedReceipts": [
+    {
+      "file": "RESULT_0.4.1.json",
+      "digest": "sha256:0e9ce2c12ff397b39178ae670b009a32e788f0e52cb36088e52dbf740d003c92"
+    },
+    {
+      "file": "BOUNDARIES_final-0.4.1.json",
+      "digest": "sha256:0b7773b2ff555db4c00cd85df50c6895dcb0d525aaac440282ccfc7bde72207e"
+    },
+    {
+      "file": "python-normal-receipt.json",
+      "digest": "sha256:42989a5523372a564528890650f9b6ef357ec2699704562aa4d6a5ca04069b0e"
+    },
+    {
+      "file": "ts-normal-receipt.json",
+      "digest": "sha256:efc5b3271fbb7bc1d8326578a1cfa95078d596ffe380bfa15df969d304ef307f"
+    },
+    {
+      "file": "oauth-normal-receipt.json",
+      "digest": "sha256:7099209ac4fc3ad71763af5d51c539f7291a502118c24c2865ce3ad081748b67"
+    },
+    {
+      "file": "crosslanguage-receipt.json",
+      "digest": "sha256:495d08df42cda49cf27060d3b3014a9669bfe997e43c95b1f1450b22bb44d559"
+    },
+    {
+      "file": "foreign-scope-final-0.4.1.json",
+      "digest": "sha256:7837e09fc3df0aea57252d8a6ca75aa3fd6c70ebfc0d23bd3437175574a1e9c2"
+    },
+    {
+      "file": "mount-alias-final-0.4.1.json",
+      "digest": "sha256:4d9e495fb071673a0f1283c42856d2855ddae611922be803fd773fbcdbbe4b0a"
+    },
+    {
+      "file": "read-pin-recovery-receipt.json",
+      "digest": "sha256:015cb0a88fe12b344497c2fc46c3be00ea424e141983b9ab7233d46208d680e1"
+    },
+    {
+      "file": "source-and-installed-payload-binding.json",
+      "digest": "sha256:6c8ac79e39c1647864f248e1e9278923479cc75b06492da30d8a1e0fa0ce655b"
+    },
+    {
+      "file": "isolated-environment.json",
+      "digest": "sha256:8b3789eb7ded531b42949be724aceea39aa4e5aaff0e96a1b005b0ca3bb3dc23"
+    },
+    {
+      "file": "exact-distribution-execution.json",
+      "digest": "sha256:456a935cf0ddbf5c7bf5e6569ed96e1df7a70e71275a8a77d5b182fbd48da255"
+    },
+    {
+      "file": "native-link-enabled-pytest.stdout.log",
+      "digest": "sha256:1d6c3167169db3573eb9f3bc35bbead03f7ae838d8b6355aa2d12c0fa317d60a"
+    }
+  ],
+  "verifiedReviewPrograms": [
+    {
+      "file": "probe_frozen_wheel.py",
+      "digest": "sha256:daf81a106859765339196c2591151c0bd16ace1ac4e3128f666dec819bc04dca"
+    },
+    {
+      "file": "lock_boundaries.py",
+      "digest": "sha256:82bb98ce2cb74a5b606e69c37596c6ec83d2e53fab0cf7d6aff4b3650e0aa7ba"
+    },
+    {
+      "file": "python_normal_probe.py",
+      "digest": "sha256:9d9d078cbe2ec4db6a5a88e51b21a37780c6b554265fb31b42fe040448a860d6"
+    },
+    {
+      "file": "ts_normal_probe.py",
+      "digest": "sha256:5371c89fe3f378ae0c99afa7bb1fb3c1c6ce97f57af0234fc58138056d5597e7"
+    },
+    {
+      "file": "oauth_normal_probe.mjs",
+      "digest": "sha256:460dd6ff78b63877052f7ff209ad1588d8bb7b15ed5c9742a295600970a201d5"
+    },
+    {
+      "file": "crosslanguage_probe.py",
+      "digest": "sha256:cbff1bad182a597cf217a23863b0bfde098eb0fb651a5c9ba645a27164f1dca8"
+    },
+    {
+      "file": "envelope_interop.mjs",
+      "digest": "sha256:c3b87d6e679aa1e93fc76a0f2d431cd2d3268f9963a99c5fe491eeab752f3e33"
+    },
+    {
+      "file": "foreign_scope_probe.mjs",
+      "digest": "sha256:a3035b332e75411ad60522c18bb6120d9a476682599487688df3fd8d4b7b677d"
+    },
+    {
+      "file": "alias_mount_probe.py",
+      "digest": "sha256:dcd349ef845a39bf45ade4390c3755c50918107a0f312bbf6e39646c2c2cc3e5"
+    },
+    {
+      "file": "read_pin_recovery_probe.py",
+      "digest": "sha256:580ff18b35e518a317d057bdebdf773c05150dd22bfcf957b3b76fa2d7062444"
+    },
+    {
+      "file": "bind_distribution.py",
+      "digest": "sha256:aba4fc59e6f191ca58850e443657ed3962008cbe5ef6863af25573b7b29ec52f"
+    }
+  ],
+  "originalReviewDigest": "sha256:31130e15d9c78efcfa714da8a9e8fba024eeda0110764de2091a09cf5bf2811c"
+}

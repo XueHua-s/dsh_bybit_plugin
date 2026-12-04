@@ -1,0 +1,113 @@
+{
+  "outcome": "passed_scoped_installed_ui_acceptance",
+  "version": "1.7.0",
+  "engineVersion": "0.4.1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "archiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+  "unavailableAndMissingOwnerWithholdFacts": true,
+  "noPaperFallback": true,
+  "recoveredSameLedger": true,
+  "actualUnsentComposerDraftEnvironment": "demo",
+  "noStopSubmitted": true,
+  "realChrome": true,
+  "officialManagerInstall": true,
+  "installedNativeOwnerSeparatePaper": true,
+  "onlyBybitBoundarySynthetic": true,
+  "locales": [
+    {
+      "locale": "en",
+      "sizes": [
+        {
+          "viewport": 1440,
+          "documentWidth": 1440,
+          "rootWidth": 1160,
+          "rootScrollWidth": 1160
+        },
+        {
+          "viewport": 390,
+          "documentWidth": 390,
+          "rootWidth": 390,
+          "rootScrollWidth": 390
+        }
+      ],
+      "twoOrdinarySnapshotRefreshesWithoutDuplicateRisk": true,
+      "riskRemainedOpenAndObserved": true,
+      "explicitPaperThenBack": true,
+      "positionsAndReconciledRecentFill": true,
+      "orderHistoryAndPagination": true,
+      "fillHistoryAndFee": true,
+      "emergencyDraftControlPresent": true
+    },
+    {
+      "locale": "zh",
+      "sizes": [
+        {
+          "viewport": 1440,
+          "documentWidth": 1440,
+          "rootWidth": 1160,
+          "rootScrollWidth": 1160
+        },
+        {
+          "viewport": 390,
+          "documentWidth": 390,
+          "rootWidth": 390,
+          "rootScrollWidth": 390
+        }
+      ],
+      "twoOrdinarySnapshotRefreshesWithoutDuplicateRisk": true,
+      "riskRemainedOpenAndObserved": true,
+      "explicitPaperThenBack": true,
+      "positionsAndReconciledRecentFill": true,
+      "orderHistoryAndPagination": true,
+      "fillHistoryAndFee": true,
+      "emergencyDraftControlPresent": true
+    }
+  ],
+  "riskResponses": 11,
+  "observedProductResponses": 27,
+  "pageErrors": 0,
+  "operatorControlsWritten": 0,
+  "independentReviewDigest": "sha256:50177453e52874ff0ef5ba018d2eabca572e399faad3e68a95e948dad29adb06",
+  "officialRemoveApplied": true,
+  "sidebarAbsentAfterReload": true,
+  "chromeHostDemoPaperExitedCleanly": true,
+  "allOwnWebPrivateRuntimesRemoved": true,
+  "actualLegacy152ObserverToEngine041ExitCode": 0,
+  "actualNew170ObserverAndHostToEngine021ExitCode": 0,
+  "all415FilesSixSkillsAnd339WheelPayloadFilesMatch": true,
+  "retainedHarnessFailure": "Risk response expansion moved book button during initial post-restart click; retained unclickable-node failure, synchronized normal risk response/render/scroll and reran complete unchanged business assertions.",
+  "verifiedReceipts": [
+    {
+      "file": "final-ui-accept.json",
+      "digest": "sha256:9769ffe7409232b6963a1cfbcfecf41c8d2d8322f74610052a105b3ac49c3e5c"
+    },
+    {
+      "file": "install-binding.json",
+      "digest": "sha256:f581eddaa6e55948057b1f82c315a5160493eaed1f046ef5e585f48cb918706a"
+    },
+    {
+      "file": "final-owner-wheel-binding.json",
+      "digest": "sha256:c9247be4879a0c4c9fe218878d6c5388f7c71444818d41f1b43b7ee23b1c66e6"
+    },
+    {
+      "file": "final-defaults-review.json",
+      "digest": "sha256:f98e85b8deab68fef1cc616c67d003038cd77b8aa2a6cb222d4b43fe0248085d"
+    },
+    {
+      "file": "compat-old-observer-new-owner.json",
+      "digest": "sha256:8d47dd2cf2d646f1c9fe7faf326bc406cee7c3f9134732a2e0fcc331acfdedc7"
+    },
+    {
+      "file": "combined-old-engine-compat.json",
+      "digest": "sha256:45e3ca898d89ff583e8a82568ea50c5e88c2a6f961b9c7d101dec5b57f5fd148"
+    },
+    {
+      "file": "native-cleanup.json",
+      "digest": "sha256:dd8e548f82a51ba2ea95376bb0bd68c013ddbac752b520ed7f6e0fe1d497d63d"
+    },
+    {
+      "file": "old-engine-cleanup.json",
+      "digest": "sha256:92a0781b421e66e40bd7235e41bea5e8ee25e8c51033e975f556525430ece4fc"
+    }
+  ]
+}

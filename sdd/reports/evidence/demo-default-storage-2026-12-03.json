@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "purpose": "offline source implementation evidence; independent final archive acceptance pending",
+  "source_freeze_observed_at_utc": "2026-12-02T22:12:43.594438+00:00",
+  "source_sha256": {
+    "apps/dsh-plugin/src/lib/environment-storage.ts": "sha256:da50d5b7ecde1944f7189a9f4bfde28de67637e060221e0da3635132aa66d8a6",
+    "apps/dsh-plugin/src/lib/host-config.ts": "sha256:d8ce7f9af11178aeb9a6737a69308da4f45956c127760a4089a2573139f550a3",
+    "apps/dsh-plugin/src/lib/state.ts": "sha256:c34070edffe7364f1f0de8e521197612fcbba7fe6aa41f1f6538e3837b2cc591",
+    "apps/dsh-plugin/src/lib/bybit-oauth.ts": "sha256:f3a3793905798115a7abea2e185703459410eac27c5027b1c8037d19aa12509e",
+    "apps/dsh-plugin/src/host-runtime.ts": "sha256:1d14e482042c7271372967945f3f12ebf1b935afd4d4de2903f5a3562a76cf44",
+    "apps/dsh-plugin/scripts/credentials.ts": "sha256:c7179b0d3bce9e55073a45e08cc0e01c59d1912d58c8a1b32828f8fd857dfea2",
+    "apps/dsh-plugin/scripts/bundle-operator-smoke.ts": "sha256:cf8b5ace77a191db9d3408a2acee7ed634e0f88d38e140962f224a5d29c44fbc",
+    "apps/dsh-plugin/README.md": "sha256:a1d22cba3e025b8acfbf4c07eb49bda98524b898f2f1dc4a3bbe4522255af011",
+    "apps/dsh-plugin/README.zh-CN.md": "sha256:a948fffb621db6514a8150d8854bb482856375461fcf60e47ce9b91a959920ac",
+    "apps/dsh-plugin/test/demo-profile-defaults.ts": "sha256:4c9720d0c6e8a49aef44c6307fc213d711fd0a74f92db0fed3067dbca299732c"
+  },
+  "checks": [
+    {
+      "command": "node apps/dsh-plugin/test/demo-profile-defaults.ts",
+      "exit": 0,
+      "groups_passed": 8,
+      "network_requests": 0
+    },
+    {
+      "command": "node apps/dsh-plugin/test/oauth.ts",
+      "exit": 0,
+      "passed": 9,
+      "real_external_requests": 0
+    },
+    {
+      "command": "node apps/dsh-plugin/test/backup.ts",
+      "exit": 0
+    },
+    {
+      "command": "pnpm exec tsc --noEmit -p apps/dsh-plugin/tsconfig.json",
+      "exit": 0
+    },
+    {
+      "command": "pnpm exec tsc --noEmit -p apps/dsh-plugin/tsconfig.tests.json",
+      "exit": 0
+    },
+    {
+      "command": "checkInstalledCommands(resolve(\"apps/dsh-plugin\"), isolatedTemporaryDirectory)",
+      "exit": 0,
+      "entrypoint_exact_shell": "see BUILD_REPORT_DEMO_DEFAULT_STORAGE_2026-12-03.md"
+    },
+    {
+      "command": "(cd apps/dsh-plugin && node test/demo-profile-defaults.ts)",
+      "exit": 0,
+      "groups_passed": 8,
+      "network_requests": 0
+    }
+  ],
+  "retained_failure": {
+    "command": "bundle:check",
+    "exit": 1,
+    "cause": "old synthetic credential object assertion did not expect explicit env:testnet",
+    "log": "/private/tmp/bq-final-150.s8qwrrih/demo-bundle-check-final.log",
+    "synthetic_values_not_republished": true
+  },
+  "source_default_matrix": [
+    "fresh Demo",
+    "root Testnet credentials",
+    "unmarked root state",
+    "explicit Demo credentials and state",
+    "explicit state only",
+    "root marked Demo credentials",
+    "unmarked root credentials"
+  ],
+  "additional_checks": [
+    "mixed ownership both directions",
+    "strict unknown/conflicting state markers",
+    "authoritative empty target",
+    "read-only fallback until atomic new-target write",
+    "restart selects new target",
+    "normal Host apply and tool read",
+    "OAuth/credential CLI shared target"
+  ],
+  "user_files_touched": false,
+  "real_network_requests": 0,
+  "final_archive_verified_here": false,
+  "research_behavior_dependencies": {
+    "frozen_v4": 96,
+    "current": 96,
+    "changed_keys": []
+  },
+  "additional_retained_failure": {
+    "command": "pnpm --dir apps/dsh-plugin run test:unit",
+    "reported_by": "research_challenge",
+    "exit": 1,
+    "cause": "new test assumed repository-root cwd for CLI path",
+    "resolution": "test-only import.meta.url absolute CLI path; app cwd 8 groups rerun exit0; full unit independent rerun pending"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "profile": "desktop",
+  "product_bundle": "1.4.6",
+  "configuration_bundle": "@local/bybit-quant-public-markets@1.0.0",
+  "configuration_archive_sha256": "142de925b167135207fde897351f52fcd0afe66499a2cf4730b240f228169a1d",
+  "official_desktop_manager": true,
+  "configuration_selected_after_product": true,
+  "disposable_composition_verified": true,
+  "desktop_readiness_before_recovery": true,
+  "desktop_readiness_after_recovery": true,
+  "engine_provider": "public_linear_testnet",
+  "desktop_user_state_entries_preserved": 4,
+  "dsh_background_scheduler_state": "disabled",
+  "telemetry": {
+    "ready_series": true,
+    "dsh_agent_state_series": true,
+    "published_interfaces": [
+      "127.0.0.1"
+    ]
+  },
+  "compose_image_digests": [
+    "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+    "sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334",
+    "sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9"
+  ],
+  "verified_cached_oci_objects": 38,
+  "database": {
+    "postgres_revision": "0026_candidate_validation",
+    "fresh_migration_ran": true,
+    "market_role_checked": true,
+    "market_role_can_delete": false,
+    "market_role_can_migrate": false
+  },
+  "host_engine": {
+    "ready": true,
+    "instruments": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "launchd": true,
+    "public_testnet": true,
+    "earlier_probe_outcomes": [
+      "probe_timeout",
+      "exit_2",
+      "exit_1"
+    ]
+  },
+  "recovery": {
+    "crash_replaced_process": true,
+    "legacy_capability_refused": true,
+    "broker_lease_reused": true,
+    "graceful_stop_cleaned_socket": true,
+    "worker_reloaded_and_ready": true,
+    "backup_retained": true,
+    "backup_sha256": "f87e43afff07367b144eba74646b36b55ea62e20d07bf7ee1499258ec160d84a",
+    "restore_equal_rows": 2,
+    "restored_schema_revision": "0026_candidate_validation",
+    "restore_used_separate_database": true
+  },
+  "order_operations_invoked": 0
+}

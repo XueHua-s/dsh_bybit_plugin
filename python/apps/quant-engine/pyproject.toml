@@ -1,0 +1,57 @@
+[project]
+name = "bybit-quant-engine"
+version = "0.4.1"
+description = "Long-running lifecycle and health boundary for Bybit AI Quant"
+requires-python = ">=3.12"
+dependencies = [
+  "bybit-quant-data>=0.1.1",
+  "bybit-quant-risk",
+  "bybit-quant-execution",
+  "bybit-quant-portfolio",
+  "bybit-quant-strategies",
+  "websockets>=15,<16",
+  "fastapi>=0.115,<1",
+  "pydantic>=2.10,<3",
+  "uvicorn>=0.34,<1",
+  "psutil>=6,<8",
+  "cryptography==50.0.2",
+  "duckdb==2.0.1",
+  "pyarrow>=26.0.1,<27",
+  "pandas>=3.0.3,<4",
+  "opentelemetry-api==1.45.2",
+  "opentelemetry-sdk==1.45.2",
+  "opentelemetry-exporter-otlp-proto-common==1.45.2",
+]
+
+[project.scripts]
+quant-engine = "quant_engine.bootstrap:main"
+quant-engine-health = "quant_engine.market_health_cli:main"
+quant-engine-paper = "quant_engine.paper_bootstrap:main"
+quant-engine-demo = "quant_engine.bybit_demo_owner:main"
+quant-engine-testnet = "quant_engine.bybit_owner_bootstrap:main"
+quant-engine-testnet-control = "quant_engine.bybit_control_cli:main"
+quant-engine-bybit-owner = "quant_engine.bybit_operator_launcher:main"
+quant-engine-mainnet-preflight = "quant_engine.bybit_mainnet_bootstrap:main"
+quant-engine-mainnet-owner = "quant_engine.bybit_mainnet_owner:main"
+quant-engine-research = "quant_engine.research_cli:main"
+quant-engine-margin-replay = "quant_engine.research_margin_cli:main"
+quant-engine-rl-study = "quant_engine.research_rl_cli:main"
+quant-engine-openapi = "quant_engine.bootstrap:export_openapi"
+
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+bybit-quant-data = { workspace = true }
+bybit-quant-risk = { workspace = true }
+bybit-quant-execution = { workspace = true }
+bybit-quant-portfolio = { workspace = true }
+bybit-quant-strategies = { workspace = true }
+
+[tool.uv]
+package = true
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quant_engine"]

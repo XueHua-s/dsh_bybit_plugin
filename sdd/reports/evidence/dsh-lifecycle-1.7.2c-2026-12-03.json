@@ -1,0 +1,57 @@
+{
+  "candidate": "1.7.2 C",
+  "bundleSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "previousBundleSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "previousResearchCandidate": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+  "archiveFiles": 419,
+  "runtimeJavascriptFiles": 161,
+  "verifiedNativeWheelFiles": 339,
+  "sixWheelsMatchPrior": true,
+  "precommitFrozenSources": 494,
+  "allActualProcessExitsZero": true,
+  "hostRuns": {
+    "desktop": {
+      "dsh_version": "0.2.2-rc.5",
+      "exact_versions": [
+        null,
+        "1.7.1",
+        "1.7.2",
+        "1.7.1",
+        null
+      ],
+      "exact_exit": 0,
+      "shipped_script_exit": 0,
+      "all_recorded_child_exits_zero": true,
+      "per_stage_private_files": 17,
+      "all_private_bytes_and_modes_preserved": true,
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_roundtrip": true,
+      "sqlite_revision_integrity_and_fixture_rows_preserved": true
+    },
+    "alpha": {
+      "dsh_version": "0.2.3-alpha.3",
+      "exact_versions": [
+        null,
+        "1.7.1",
+        "1.7.2",
+        "1.7.1",
+        null
+      ],
+      "exact_exit": 0,
+      "shipped_script_exit": 0,
+      "all_recorded_child_exits_zero": true,
+      "per_stage_private_files": 17,
+      "all_private_bytes_and_modes_preserved": true,
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_roundtrip": true,
+      "sqlite_revision_integrity_and_fixture_rows_preserved": true
+    }
+  },
+  "hostCleanup": {
+    "owned_lifecycle_processes_remaining": 0,
+    "owned_lifecycle_directories_remaining": 0,
+    "owned_key_mounts_removed": true
+  },
+  "precommitReviewDigest": "sha256:d0da20ee7482e94eaa8823f9e3607dfe1654941541b87c519b2047a67cd8d328",
+  "publicStatementScope": "Actual isolated official managers, bundles and provisional synthetic upgrade failure; final Git and GitHub receipts are bound independently."
+}

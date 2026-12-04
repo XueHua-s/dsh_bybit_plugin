@@ -1,0 +1,310 @@
+"""Exercise the trusted launcher, scoped IPC and approved native IOC in isolation."""
+
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import time
+from collections.abc import Callable
+from dataclasses import asdict
+from decimal import Decimal
+from pathlib import Path
+from typing import cast
+
+import httpx
+import pytest
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+from test_bybit_admission import _policy
+from test_bybit_mainnet_owner import _ACCOUNT, _LOSE_LEASE_AFTER_PREPARE, _SESSION, _complete, _owner, _stop
+from test_bybit_mainnet_preflight import _PROFILE
+from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _until
+from test_paper_capability_process import fetch_capability, free_port
+
+_BASE = "/api/v1/mainnet"
+_ROOT = Path(__file__).resolve().parents[4]
+
+
+def _launcher_policy() -> dict[str, object]:
+    policy = {
+        key: str(value) if isinstance(value, Decimal) else value
+        for key, value in asdict(_policy()).items()
+        if key not in {"environment", "account_id"}
+    }
+    return {
+        "environment": "mainnet",
+        "session_id": _SESSION,
+        "account_ref": _ACCOUNT,
+        "profile_ref": _PROFILE.profile_ref,
+        "symbols": ["BTCUSDT"],
+        "expires_at_ms": time.time_ns() // 1_000_000 + 120_000,
+        "max_duration_seconds": 60,
+        "minimum_available_margin_usdt": "2",
+        "max_order_notional_usdt": "15",
+        "max_total_notional_usdt": "20",
+        "risk_policy": policy,
+    }
+
+
+def _probe(origin: str, sockets: tuple[Path, Path, Path], operation: str) -> None:
+    result = subprocess.run(
+        [
+            "node",
+            "apps/dsh-plugin/test/mainnet-control-process.ts",
+            origin,
+            str(sockets[0]),
+            str(sockets[1]),
+            _SESSION,
+            operation,
+        ],
+        cwd=_ROOT,
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        timeout=12,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode(errors="replace")
+    assert result.stdout == f"built_host_mainnet_{operation}_ok\n".encode()
+
+
+def _eventually(check: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 8
+    while time.monotonic() < deadline:
+        if check():
+            return
+        time.sleep(0.05)
+    raise AssertionError("Mainnet control did not converge")
+
+
+def test_mainnet_control_activation_order_revoke_and_restart(
+    tmp_path: Path, venue_storage: tuple[Path | str, Engine]
+) -> None:
+    database, engine = venue_storage
+    use_host = os.environ.get("BYBIT_QUANT_TESTNET_HOST_PROBE") == "1"
+    with tempfile.TemporaryDirectory(prefix="bqmc-", dir=Path("/tmp").resolve()) as directory:
+        root = Path(directory) / "private"
+        sockets = (root / "status.sock", root / "control.sock", root / "order.sock")
+        port = free_port()
+        origin = f"http://127.0.0.1:{port}"
+        scope = {"environment": "mainnet", "session_id": _SESSION}
+        prepare = {**scope, "request_id": "operator-prepare", "duration_seconds": 40}
+        order = {
+            **scope,
+            "request_id": "operator-sandbox-order",
+            "symbol": "BTCUSDT",
+            "side": "buy",
+            "quantity": "0.001",
+            "limit_price": "10000",
+        }
+        with (
+            _owner(
+                database,
+                flags=tmp_path,
+                status=(sockets[0], port),
+                control=(sockets[1], sockets[2], _launcher_policy()),
+            ) as process,
+            httpx.Client(base_url=origin, timeout=3, trust_env=False) as client,
+        ):
+            _until(process, _complete)
+            headers = [
+                {"Authorization": "Bearer " + fetch_capability(path, _SESSION, origin, environment="mainnet")}
+                for path in sockets
+            ]
+            observe, control, dispatch = headers
+
+            def post(endpoint: str, body: object, principal: dict[str, str]) -> httpx.Response:
+                return client.post(f"{_BASE}/{endpoint}", json=body, headers=principal)
+
+            def status() -> dict[str, object]:
+                response = client.get(f"{_BASE}/status", headers=observe)
+                assert response.status_code == 200
+                return cast(dict[str, object], response.json())
+
+            assert status()["native_state"] == "protected"
+            assert post("activation/prepare", prepare, observe).status_code == 401
+            assert post("activation/prepare", prepare, dispatch).status_code == 401
+            assert post("orders", order, control).status_code == 401
+            assert post("orders", order, dispatch).status_code == 409
+            lookup = f"{_BASE}/orders/by-request"
+            query = {"request_id": order["request_id"]}
+            assert client.get(lookup, params=query, headers=control).status_code == 401
+            assert client.get(lookup, params=query, headers=dispatch).status_code == 404
+            assert post("activation/prepare", prepare, {**control, "Origin": origin}).status_code == 403
+            assert post("activation/prepare", prepare, {"Host": "wrong.local/invalid"}).status_code == 403
+            assert post("activation/prepare", {**prepare, "session_id": "other-session"}, control).status_code == 403
+            invalid_response = post("activation/prepare", {**prepare, "untrusted_input": "never-echo-input"}, control)
+            assert invalid_response.status_code == 422 and invalid_response.json() == {"detail": "invalid_request"}
+            assert post("activation/prepare", {**prepare, "duration_seconds": 61}, control).status_code == 422
+            assert client.post(f"{_BASE}/activation/prepare", content=" " * 4097, headers=control).status_code == 422
+
+            if use_host:
+                _probe(origin, sockets, "enable")
+                # Same prepared intent and one-time proof as the successful fixture call.
+                request_id = "dsh-enable-" + hashlib.sha256(b"mainnet fixture approved").hexdigest()
+                prepare.update({"request_id": request_id, "duration_seconds": 40})
+            preview = post("activation/prepare", prepare, control)
+            assert preview.status_code == 200
+            facts = preview.json()
+            assert facts["account_ref"] == _ACCOUNT and facts["symbols"] == ["BTCUSDT"]
+            digest = facts["preview_digest"]
+            confirm = {
+                **scope,
+                "request_id": prepare["request_id"],
+                "preview_digest": digest,
+                "approval_ref": hashlib.sha256((str(prepare["request_id"]) + digest).encode()).hexdigest(),
+            }
+            assert post("activation/confirm", {**confirm, "preview_digest": "0" * 64}, control).status_code == 409
+            authorize_live = "/api/v1/trading/authorize-live"
+            assert client.post(authorize_live, json=confirm).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers=observe).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers=dispatch).status_code == 401
+            assert client.post(authorize_live, json=confirm, headers={**control, "Origin": origin}).status_code == 403
+            unprepared = {**confirm, "request_id": "unprepared-approval"}
+            assert client.post(authorize_live, json=unprepared, headers=control).status_code == 409
+            grant = client.post(authorize_live, json=confirm, headers=control)
+            assert grant.status_code == 200
+            assert post("activation/confirm", confirm, control).json() == grant.json()
+            _eventually(lambda: status()["order_submission_allowed"] is True)
+            book = client.get(f"{_BASE}/book", headers=observe).json()
+            assert book["protected"] is False and book["reconciliation_complete"] is True
+            accepted = post("orders", order, dispatch)
+            assert accepted.status_code == 200 and accepted.json()["outcome"] == "handed_off", accepted.text
+            order_id = accepted.json()["client_order_id"]
+            _eventually(
+                lambda: client.get(lookup, params=query, headers=dispatch).json().get("command_state") == "filled"
+            )
+            settled = client.get(lookup, params=query, headers=dispatch).json()
+            assert settled["filled_quantity"] == "0.001" and settled["client_order_id"] == order_id
+
+            if use_host:
+                _probe(origin, sockets, "stop")
+            else:
+                stop = post("activation/stop", {**scope, "request_id": "operator-stop"}, control)
+                assert stop.status_code == 200
+            assert status()["order_submission_allowed"] is False
+            _eventually(lambda: status()["native_state"] == "protected")
+            risk = client.get(f"{_BASE}/risk", headers=observe).json()
+            assert risk["environment"] == "mainnet" and risk["limits"]["max_account_exposure_usdt"] == "20"
+            assert risk["limits"]["max_leverage"] == str(_policy().max_leverage)
+            assert any(event["kind"] == "authorization" and event["code"] == "grant" for event in risk["events"])
+            assert risk["protected"] is True
+            assert post("orders", {**order, "request_id": "blocked-after-stop"}, dispatch).status_code == 409
+            assert post("activation/confirm", confirm, control).status_code == 409
+            assert client.post(authorize_live, json=confirm, headers=control).status_code == 409
+            assert status()["order_submission_allowed"] is False
+            replay = post("orders", order, dispatch).json()
+            assert replay["outcome"] == "existing" and replay["client_order_id"] == order_id
+            _stop(process)
+
+        assert all(not path.exists() for path in sockets)
+        with (
+            _owner(
+                database,
+                flags=tmp_path,
+                status=(sockets[0], port),
+                control=(sockets[1], sockets[2], _launcher_policy()),
+            ) as process,
+            httpx.Client(base_url=origin, timeout=3, trust_env=False) as restarted,
+        ):
+            _until(process, _complete)
+            assert restarted.get(f"{_BASE}/status", headers=observe).status_code == 401
+            new_control = fetch_capability(sockets[1], _SESSION, origin, environment="mainnet")
+            previous_proof = restarted.post(
+                f"{_BASE}/activation/confirm", json=confirm, headers={"Authorization": "Bearer " + new_control}
+            )
+            assert previous_proof.status_code == 409
+            _until(process, _complete)
+            _stop(process)
+
+    with engine.connect() as db:
+        assert db.execute(text("SELECT COUNT(*) FROM execution_commands")).fetchone() == (1,)
+        assert db.execute(text("SELECT COUNT(*) FROM mainnet_authorization_events WHERE kind='grant'")).fetchone() == (
+            1,
+        )
+
+
+@pytest.mark.parametrize("venue_storage", ["postgres"], indirect=True)
+def test_mainnet_lease_loss_after_prepare_retires_unsent_claim(
+    tmp_path: Path, venue_storage: tuple[Path | str, Engine]
+) -> None:
+    database, engine = venue_storage
+    assert isinstance(database, str)
+    (tmp_path / _LOSE_LEASE_AFTER_PREPARE).touch()
+    alias = f"{database}-alias"
+    competitor_flags = tmp_path / "competing-owner"
+    competitor_flags.mkdir()
+    port = free_port()
+    origin = f"http://127.0.0.1:{port}"
+    scope = {"environment": "mainnet", "session_id": _SESSION}
+    order = {
+        **scope,
+        "request_id": "before-owner-loss",
+        "symbol": "BTCUSDT",
+        "side": "buy",
+        "quantity": "0.001",
+        "limit_price": "10000",
+    }
+    with tempfile.TemporaryDirectory(prefix="bqmc-", dir=Path("/tmp").resolve()) as directory:
+        root = Path(directory) / "private"
+        status, control, dispatch = (root / name for name in ("status.sock", "control.sock", "order.sock"))
+
+        def headers(path: Path) -> dict[str, str]:
+            return {"Authorization": "Bearer " + fetch_capability(path, _SESSION, origin, environment="mainnet")}
+
+        with (
+            _owner(
+                database, status=(status, port), control=(control, dispatch, _launcher_policy()), flags=tmp_path
+            ) as running,
+            httpx.Client(base_url=origin, timeout=5, trust_env=False) as client,
+        ):
+            _until(running, _complete, timeout=_COLD_START_TIMEOUT_SECONDS)
+            with _owner(alias, "competing-alias", flags=competitor_flags) as competing:
+                out, err = competing.communicate(timeout=_COLD_START_TIMEOUT_SECONDS)
+                assert competing.returncode == 1 and not out and err == b"Mainnet reconciliation worker failed\n"
+            request = {**scope, "request_id": "lease-loss-prepare"}
+            draft = client.post(
+                f"{_BASE}/activation/prepare", json={**request, "duration_seconds": 40}, headers=headers(control)
+            )
+            assert draft.status_code == 200
+            digest = draft.json()["preview_digest"]
+            proof = {**request, "preview_digest": digest, "approval_ref": hashlib.sha256(digest.encode()).hexdigest()}
+            assert client.post(f"{_BASE}/activation/confirm", json=proof, headers=headers(control)).status_code == 200
+            status_headers = headers(status)
+            _eventually(
+                lambda: client.get(f"{_BASE}/status", headers=status_headers).json()["order_submission_allowed"]
+            )
+            try:
+                receipt = client.post(f"{_BASE}/orders", json=order, headers=headers(dispatch))
+                assert receipt.status_code == 200 and receipt.json()["outcome"] == "refused"
+            except httpx.TransportError:
+                # Protected teardown may close HTTP before the committed reply is delivered.
+                pass
+            out, err = running.communicate(timeout=_COLD_START_TIMEOUT_SECONDS)
+            assert running.returncode == 1 and err == b"Mainnet reconciliation worker failed\n"
+            assert any(
+                row.get("state") == "ownership_lost" and row["protected"] for row in map(json.loads, out.splitlines())
+            )
+        assert all(not path.exists() for path in (status, control, dispatch))
+        with engine.connect() as db:
+            identity, state = db.execute(text("SELECT native_client_order_id, state FROM execution_commands")).one()
+            assert state == "cancelled"
+            assert (
+                db.scalars(text("SELECT event_id FROM command_events ORDER BY id")).all()[-1]
+                == "internal:mainnet-not-sent"
+            )
+            assert db.scalar(text("SELECT count(*) FROM command_events WHERE event_id='internal:native-handoff'")) == 0
+        with (
+            _owner(
+                alias, status=(status, port), control=(control, dispatch, _launcher_policy()), flags=tmp_path
+            ) as successor,
+            httpx.Client(base_url=origin, timeout=5, trust_env=False) as client,
+        ):
+            _until(successor, _complete, timeout=_COLD_START_TIMEOUT_SECONDS)
+            lookup = client.get(
+                f"{_BASE}/orders/by-request", params={"request_id": order["request_id"]}, headers=headers(dispatch)
+            )
+            assert lookup.status_code == 200
+            assert (lookup.json()["client_order_id"], lookup.json()["command_state"]) == (identity, "cancelled")
+            assert client.post(f"{_BASE}/activation/confirm", json=proof, headers=headers(control)).status_code == 409
+            _stop(successor)

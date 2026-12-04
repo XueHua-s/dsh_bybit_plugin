@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    workspace:
+      run: node scripts/git-hooks.ts pre-commit
+
+pre-push:
+  commands:
+    workspace:
+      run: node scripts/git-hooks.ts pre-push

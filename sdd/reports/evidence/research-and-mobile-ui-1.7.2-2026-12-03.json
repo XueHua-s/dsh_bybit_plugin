@@ -1,0 +1,138 @@
+{
+  "outcome": "PASSED_SCOPED_RST00_TO07_AND_MOB00_TO07",
+  "version": "1.7.2",
+  "candidate": "B",
+  "archiveSha256": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+  "engineVersion": "0.4.1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "installedBinding": {
+    "installedRegularFiles": 419,
+    "installedJavaScriptFiles": 161,
+    "skills": 6,
+    "allPackageBytesMatch": true,
+    "wheelPayloadFiles": 339,
+    "allWheelPayloadsMatch": true
+  },
+  "normalResearch": {
+    "localeViewportCombinations": 4,
+    "casesEach": [
+      "mixed",
+      "legacy",
+      "complete"
+    ],
+    "mixedAcceptedReports": 5,
+    "technicalUnavailableIsAccepted": true,
+    "bullAttemptedWithoutReceipt": true,
+    "riskPortfolioNotStarted": true,
+    "legacyHistoryUnknown": true,
+    "fullAcceptedAnalystReports": 7,
+    "validatedPortfolioAndIndependentChallenge": true,
+    "collectorRunningPhaseObserved": true,
+    "browserTerminalAndReloadObserved": true,
+    "liveRunningChromeNotClaimed": true,
+    "deterministicSyntheticBoundary": true,
+    "modelCalls": 0,
+    "formalModelEvaluationNotSubstituted": true
+  },
+  "contradictions": {
+    "types": [
+      "analyst_report_absent",
+      "frozen_portfolio_proposal_absent",
+      "independent_challenge_receipt_absent"
+    ],
+    "normalHostAndChromeCases": 12,
+    "allSafelyUnknownInUi": true,
+    "apiNullChallengeActivityMeansUnknown": true,
+    "rawTargetPhases": [
+      "None",
+      "unknown"
+    ],
+    "knownAcceptedArtifactsRemainReadable": true,
+    "newTradeAuthority": false
+  },
+  "mobile": {
+    "localeViewportCombinations": 4,
+    "tableStates": 24,
+    "atomicTokens": 124,
+    "narrowKeyboardAndTouchRegions": 12,
+    "pageErrors": [],
+    "riskDuplicateSwitchFailureOwnerRecoveryPassed": true,
+    "historyPaginationAndFillFeePassed": true,
+    "correctDemoUnsentDraft": true,
+    "operatorControlEvents": 0,
+    "originalOrderState": "partially_filled",
+    "physicalPhoneNotClaimed": true
+  },
+  "ASealedFailureManifestUnchanged": true,
+  "noRealAccountsOrOrdersOrStopRequest": true,
+  "rst": [
+    {
+      "id": "RST-00",
+      "status": "passed"
+    },
+    {
+      "id": "RST-01",
+      "status": "passed"
+    },
+    {
+      "id": "RST-02",
+      "status": "passed_scoped"
+    },
+    {
+      "id": "RST-03",
+      "status": "passed"
+    },
+    {
+      "id": "RST-04",
+      "status": "passed"
+    },
+    {
+      "id": "RST-05",
+      "status": "passed"
+    },
+    {
+      "id": "RST-06",
+      "status": "passed_scoped"
+    },
+    {
+      "id": "RST-07",
+      "status": "passed_after_fixture_edge_completion_fix"
+    }
+  ],
+  "cleanup": {
+    "officialManagerRemoved": true,
+    "ownedChromeClosedViaPuppeteer": true,
+    "sidebarGoneAfterReload": true,
+    "privateRuntimeProfileTokensSyntheticCredentialsAndLedgersRemoved": true
+  },
+  "earlierCandidateReceipt": "sha256:07f1c34c4154a7eacbb269732564b2da635493f6b4b43561edfca48551df2def",
+  "finalPrivateReceipt": "sha256:1cb5b3f950cb7a3d78032745d70afab73668407dc08ccdce0b6f77e07a47ec63",
+  "evidence": [
+    {
+      "filename": "research-ui-accept.json",
+      "digest": "sha256:e69821f41c19bbe1c0b447feb0ed8a7cd4adc8682aaa44c7ede5a2ef8f8d46bb"
+    },
+    {
+      "filename": "three-contradictions-ui.json",
+      "digest": "sha256:1473a4e2c5c941ceeb838a04d313f7783b32aab0e34d214f8f1945cef4b68024"
+    },
+    {
+      "filename": "final-ui-accept.json",
+      "digest": "sha256:f7ae0ca140791a6062b74aad50f0f807e6d9d3216bc1418fe987b07683b4bd15"
+    },
+    {
+      "filename": "docs/research/research-team-en.png",
+      "digest": "sha256:b951da1e0ae730580487fb20d0e069dd89558d7361941a8f2de71ee6f562a53d"
+    },
+    {
+      "filename": "docs/research/research-team-zh.png",
+      "digest": "sha256:8e5e06255239a68fa44b1794cf501b9f39d6ee52f2e739b6780fc1f991acab50"
+    }
+  ],
+  "retainedMobileCheck": {
+    "initialEndPositionPx": 127,
+    "maximumScrollPx": 128,
+    "remainingCellEdgeExcessPx": 0.203,
+    "repair": "The browser driver continued the original arrow or touch operation until the final cell was within the original geometric limit. Final geometry thresholds and product CSS were unchanged."
+  }
+}

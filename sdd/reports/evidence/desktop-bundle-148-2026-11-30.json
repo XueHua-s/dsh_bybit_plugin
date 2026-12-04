@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-30",
+  "dsh": "0.2.2-rc.5",
+  "profile": "desktop",
+  "package": "@bybit-quant/dsh-plugin",
+  "previous_version": "1.4.7",
+  "installed_version": "1.4.8",
+  "source": "file",
+  "official_desktop_manager": true,
+  "archive_sha256": "bdcd74a275db9925cb4b0639c4680568bd4bdddbad290ccf8f5b4e7234821aeb",
+  "rollback_archive_sha256": "0d040b34c1d151c8c287e2dd2754bb2ea0672db26d26678388c79786ebdf3704",
+  "configuration_archive_sha256": "142de925b167135207fde897351f52fcd0afe66499a2cf4730b240f228169a1d",
+  "installed_product_entries_byte_identical": 4,
+  "installed_configuration_entries_byte_identical": 2,
+  "other_dependencies_preserved": true,
+  "configuration_layer_reinstalled_after_product": true,
+  "dashboard_sidebar_pin_present_after_restart": true,
+  "rehearsal_upgrade_and_rollback_preserved_effective_configuration": true,
+  "desktop_base_preserved": true,
+  "user_state_files_byte_identical": 4,
+  "dsh_credential_store_byte_identical": true,
+  "automation": "conversation_triggered",
+  "signed_account_settings": {
+    "environment": "testnet",
+    "account_reads_connected": true,
+    "available_test_funds": "positive",
+    "order_permission_check": "scoped_key_required"
+  },
+  "market_engine": {
+    "status": "ready",
+    "supervisor": "running",
+    "market_ready": true,
+    "execution": "unknown"
+  },
+  "signed_owner_preflight": {
+    "environment": "testnet",
+    "exit_code": 1,
+    "status": "denied",
+    "reason_codes": ["permissions_unknown_or_excessive"],
+    "funds_observed_positive": true,
+    "order_submission_allowed": false,
+    "credential_bytes_preserved": true
+  },
+  "order_operations_invoked": 0
+}

@@ -1,0 +1,1240 @@
+{
+  "study": "repository_source_capability_175a",
+  "at": "2026-12-03T11:30:17.427036+00:00",
+  "archive_sha256": "fcc38d4b18163abf7b8107aa1d80fbb6cd0969863e10d64b20124f57ae73f565",
+  "layer": "nonmodel direct exact compiled product reader",
+  "regular_files": 533,
+  "compiled_JS_files": 214,
+  "deterministic": {
+    "unchanged_original_cases": 16,
+    "runtime_output_schema_valid": "16/16",
+    "locator_intent_and_summary_assertions": "PASS",
+    "real_network": 0,
+    "synthetic_fetch_invocations": 21,
+    "exit_code": 0,
+    "cases": [
+      {
+        "id": "root_default_known",
+        "input": {
+          "repository": "https://github.com/freqtrade/freqtrade"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "freqtrade/main.py",
+          "source_status": "matched",
+          "source_excerpt": true,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 2,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "root_query_fragment_local_only",
+        "input": {
+          "repository": "https://github.com/freqtrade/freqtrade?tab=readme#readme"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "freqtrade/main.py",
+          "source_status": "matched",
+          "source_excerpt": true,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 2,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "blob_fixed_file_in_repository_field",
+        "input": {
+          "repository": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md",
+          "source_status": "matched",
+          "source_excerpt": true,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 3,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "raw_fixed_file_in_repository_field",
+        "input": {
+          "repository": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md",
+          "source_status": "matched",
+          "source_excerpt": true,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 3,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "pybit_guessed_main",
+        "input": {
+          "repository": "bybit-exchange/pybit",
+          "revision": "main",
+          "path": "README.md"
+        },
+        "summary": {
+          "ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "revision_not_reviewed",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 3
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "pybit_omitted_revision",
+        "input": {
+          "repository": "bybit-exchange/pybit",
+          "path": "pybit/_http_manager.py"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "bybit-exchange/pybit",
+          "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+          "path": "pybit/_http_manager.py",
+          "source_status": "unavailable",
+          "source_excerpt": false,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "unavailable"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 2,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "explicit_missing_path",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "revision": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "freqtrade/not-reviewed.py"
+        },
+        "summary": {
+          "ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "path_not_reviewed_at_selected_commit",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 3
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "explicit_version_wrong_file",
+        "input": {
+          "repository": "TauricResearch/TradingAgents",
+          "revision": "1.0.1",
+          "path": "tradingagents/graph/setup.py"
+        },
+        "summary": {
+          "ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "path_not_reviewed_at_selected_commit",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 2
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "user_exact_blob_wrong_same_repo_file",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "revision": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "freqtrade/main.py"
+        },
+        "summary": {
+          "ok": false,
+          "code": "research_reference_target_mismatch",
+          "reason": "explicit_user_locator_mismatch",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": true
+      },
+      {
+        "id": "user_exact_blob_wrong_same_repo_revision",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "revision": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md"
+        },
+        "summary": {
+          "ok": false,
+          "code": "research_reference_target_mismatch",
+          "reason": "explicit_user_locator_mismatch",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": true
+      },
+      {
+        "id": "user_target_known_wrong_other_repo",
+        "input": {
+          "id": "tradingagents_skills"
+        },
+        "summary": {
+          "ok": false,
+          "code": "research_reference_target_mismatch",
+          "reason": "explicit_user_repository_mismatch",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": true
+      },
+      {
+        "id": "user_target_unknown_guessed_repo",
+        "input": {
+          "repository": "https://github.com/Bybit-Quant/Quant-Research",
+          "revision": "1.0.1",
+          "path": "thesis-review"
+        },
+        "summary": {
+          "ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "repository_not_reviewed",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "selection_resolved_all_upstream_unavailable",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "path": "README.md"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md",
+          "source_status": "unavailable",
+          "source_excerpt": false,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "unavailable"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 3,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "source_unavailable_license_matched",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "path": "README.md"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md",
+          "source_status": "unavailable",
+          "source_excerpt": false,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 3,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "source_mismatch_license_matched",
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "path": "README.md"
+        },
+        "summary": {
+          "ok": true,
+          "code": null,
+          "reason": null,
+          "repo": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md",
+          "source_status": "digest_mismatch",
+          "source_excerpt": false,
+          "license_statuses": [
+            {
+              "path": "LICENSE",
+              "verification": "matched"
+            }
+          ],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 3,
+        "product_guard_not_evaluator": false
+      },
+      {
+        "id": "lookalike_origin_rejected",
+        "input": {
+          "repository": "https://github.com.invalid/freqtrade/freqtrade"
+        },
+        "summary": {
+          "ok": false,
+          "code": "invalid_research_reference",
+          "reason": "invalid_locator",
+          "repo": null,
+          "commit": null,
+          "path": null,
+          "source_status": null,
+          "source_excerpt": false,
+          "license_statuses": [],
+          "available_choice_count": 0
+        },
+        "synthetic_fetch_count": 0,
+        "product_guard_not_evaluator": false
+      }
+    ],
+    "legacy_fixed_four": {
+      "unchanged": true,
+      "synthetic_calls": 4,
+      "exit_code": 0
+    }
+  },
+  "live": {
+    "at": "2026-12-03T11:23:23.576Z",
+    "actual_anonymous_requests": 19,
+    "limit": 19,
+    "scripted_retries": 0,
+    "HTTP_200": 19,
+    "schema_failures": 0,
+    "unavailable_or_mismatched_proofs": 0,
+    "process_exit_code": 0,
+    "source_capability_gate_exit_code": 0,
+    "operations": [
+      {
+        "id": "freqtrade_readme",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:10.446Z",
+            "status": 200,
+            "bytes": 12770,
+            "capture_truncated": false,
+            "sha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:10.460Z",
+            "status": 200,
+            "bytes": 2556,
+            "capture_truncated": false,
+            "sha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:10.460Z",
+            "status": 200,
+            "bytes": 35141,
+            "capture_truncated": false,
+            "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+          }
+        ],
+        "input": {
+          "repository": "freqtrade/freqtrade",
+          "path": "README.md"
+        },
+        "schema_valid": true,
+        "all_independent_proofs_matched": true,
+        "selected": {
+          "repository": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "path": "README.md"
+        },
+        "source": {
+          "kind": "repository_readme",
+          "path": "README.md",
+          "sourceUrl": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md",
+          "expectedSha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+          "observedSha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+          "observedBytes": 12770,
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "licenseScope": null,
+          "historicalTextLabels": [],
+          "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+          "excerptTruncated": true,
+          "excerptLimitCharacters": 2000,
+          "shown_excerpt_characters": 2000,
+          "excerpt_body_omitted_from_public_receipt": true
+        },
+        "implementation_entry": {
+          "kind": "core_source",
+          "path": "freqtrade/main.py",
+          "sourceUrl": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py",
+          "expectedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+          "observedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+          "observedBytes": 2556,
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "licenseScope": null,
+          "historicalTextLabels": [],
+          "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+          "excerptTruncated": true,
+          "excerptLimitCharacters": 2000,
+          "shown_excerpt_characters": 2000,
+          "excerpt_body_omitted_from_public_receipt": true
+        },
+        "independent_licenses": [
+          {
+            "kind": "license_or_notice",
+            "path": "LICENSE",
+            "sourceUrl": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE",
+            "expectedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+            "observedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+            "observedBytes": 35141,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "root_license",
+            "historicalTextLabels": [
+              "GPL-v3-text"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          }
+        ],
+        "versions": [
+          {
+            "kind": "fixed_commit_only",
+            "value": null,
+            "path": null,
+            "expectedSha256": null,
+            "basis": "no_release_version_claim",
+            "fileProof": null
+          }
+        ],
+        "product_evidence_summary": {
+          "targetResolved": true,
+          "selectedTarget": {
+            "repository": "freqtrade/freqtrade",
+            "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+            "path": "README.md"
+          },
+          "source": {
+            "path": "README.md",
+            "licenseScope": null,
+            "verification": "matched",
+            "rawFile": "complete_raw_digest_matched",
+            "display": "bounded_normalized_excerpt",
+            "excerptTruncated": true
+          },
+          "implementationEntry": {
+            "path": "freqtrade/main.py",
+            "licenseScope": null,
+            "verification": "matched",
+            "rawFile": "complete_raw_digest_matched",
+            "display": "bounded_normalized_excerpt",
+            "excerptTruncated": true
+          },
+          "licenses": [
+            {
+              "path": "LICENSE",
+              "licenseScope": "root_license",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            }
+          ],
+          "completeWorkflowReviewed": false,
+          "legalConclusion": false,
+          "message": "Target resolved. Source: matched. Independent license proofs: 1 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+        }
+      },
+      {
+        "id": "readme_fields_form",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:15.330Z",
+            "status": 200,
+            "bytes": 1576,
+            "capture_truncated": false,
+            "sha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:15.331Z",
+            "status": 200,
+            "bytes": 11357,
+            "capture_truncated": false,
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-EncodeSansExpanded.txt",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:15.331Z",
+            "status": 200,
+            "bytes": 4502,
+            "capture_truncated": false,
+            "sha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-JetBrainsMono.txt",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:15.331Z",
+            "status": 200,
+            "bytes": 4399,
+            "capture_truncated": false,
+            "sha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/package.json",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:15.332Z",
+            "status": 200,
+            "bytes": 1521,
+            "capture_truncated": false,
+            "sha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665"
+          }
+        ],
+        "input": {
+          "repository": "TauricResearch/TradingAgents",
+          "revision": "1.0.1",
+          "path": "specs/skills/thesis-review/SKILL.md"
+        },
+        "schema_valid": true,
+        "all_independent_proofs_matched": true,
+        "selected": {
+          "repository": "TauricResearch/TradingAgents",
+          "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+          "path": "specs/skills/thesis-review/SKILL.md"
+        },
+        "source": {
+          "kind": "core_source",
+          "path": "specs/skills/thesis-review/SKILL.md",
+          "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+          "expectedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+          "observedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+          "observedBytes": 1576,
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "licenseScope": null,
+          "historicalTextLabels": [],
+          "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+          "excerptTruncated": false,
+          "excerptLimitCharacters": 3000,
+          "shown_excerpt_characters": 1576,
+          "excerpt_body_omitted_from_public_receipt": true
+        },
+        "implementation_entry": null,
+        "independent_licenses": [
+          {
+            "kind": "license_or_notice",
+            "path": "LICENSE",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE",
+            "expectedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            "observedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            "observedBytes": 11357,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "root_license",
+            "historicalTextLabels": [
+              "Apache-2.0-text"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          },
+          {
+            "kind": "license_or_notice",
+            "path": "licenses/OFL-EncodeSansExpanded.txt",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-EncodeSansExpanded.txt",
+            "expectedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+            "observedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+            "observedBytes": 4502,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "font_asset",
+            "historicalTextLabels": [
+              "OFL-font-license"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          },
+          {
+            "kind": "license_or_notice",
+            "path": "licenses/OFL-JetBrainsMono.txt",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-JetBrainsMono.txt",
+            "expectedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+            "observedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+            "observedBytes": 4399,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "font_asset",
+            "historicalTextLabels": [
+              "OFL-font-license"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          }
+        ],
+        "versions": [
+          {
+            "kind": "declared_source_version",
+            "value": "1.0.1",
+            "path": "package.json",
+            "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "basis": "reviewed_declared_source_version",
+            "fileProof": {
+              "kind": "dependency_metadata",
+              "path": "package.json",
+              "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/package.json",
+              "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+              "observedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+              "observedBytes": 1521,
+              "verification": "matched",
+              "reason": "raw_digest_matched",
+              "licenseScope": null,
+              "historicalTextLabels": [],
+              "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+              "excerptTruncated": true,
+              "excerptLimitCharacters": 0,
+              "shown_excerpt_characters": 0,
+              "excerpt_body_omitted_from_public_receipt": true
+            }
+          }
+        ],
+        "product_evidence_summary": {
+          "targetResolved": true,
+          "selectedTarget": {
+            "repository": "TauricResearch/TradingAgents",
+            "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+            "path": "specs/skills/thesis-review/SKILL.md"
+          },
+          "source": {
+            "path": "specs/skills/thesis-review/SKILL.md",
+            "licenseScope": null,
+            "verification": "matched",
+            "rawFile": "complete_raw_digest_matched",
+            "display": "bounded_normalized_excerpt",
+            "excerptTruncated": false
+          },
+          "implementationEntry": null,
+          "licenses": [
+            {
+              "path": "LICENSE",
+              "licenseScope": "root_license",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            {
+              "path": "licenses/OFL-EncodeSansExpanded.txt",
+              "licenseScope": "font_asset",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            {
+              "path": "licenses/OFL-JetBrainsMono.txt",
+              "licenseScope": "font_asset",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            }
+          ],
+          "completeWorkflowReviewed": false,
+          "legalConclusion": false,
+          "message": "Target resolved. Source: matched. Independent license proofs: 3 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+        }
+      },
+      {
+        "id": "readme_full_blob_form",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:17.982Z",
+            "status": 200,
+            "bytes": 1576,
+            "capture_truncated": false,
+            "sha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:17.982Z",
+            "status": 200,
+            "bytes": 11357,
+            "capture_truncated": false,
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-EncodeSansExpanded.txt",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:17.982Z",
+            "status": 200,
+            "bytes": 4502,
+            "capture_truncated": false,
+            "sha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-JetBrainsMono.txt",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:17.982Z",
+            "status": 200,
+            "bytes": 4399,
+            "capture_truncated": false,
+            "sha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/package.json",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:17.982Z",
+            "status": 200,
+            "bytes": 1521,
+            "capture_truncated": false,
+            "sha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665"
+          }
+        ],
+        "input": {
+          "repository": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md"
+        },
+        "schema_valid": true,
+        "all_independent_proofs_matched": true,
+        "selected": {
+          "repository": "TauricResearch/TradingAgents",
+          "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+          "path": "specs/skills/thesis-review/SKILL.md"
+        },
+        "source": {
+          "kind": "core_source",
+          "path": "specs/skills/thesis-review/SKILL.md",
+          "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+          "expectedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+          "observedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+          "observedBytes": 1576,
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "licenseScope": null,
+          "historicalTextLabels": [],
+          "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+          "excerptTruncated": false,
+          "excerptLimitCharacters": 3000,
+          "shown_excerpt_characters": 1576,
+          "excerpt_body_omitted_from_public_receipt": true
+        },
+        "implementation_entry": null,
+        "independent_licenses": [
+          {
+            "kind": "license_or_notice",
+            "path": "LICENSE",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE",
+            "expectedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            "observedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            "observedBytes": 11357,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "root_license",
+            "historicalTextLabels": [
+              "Apache-2.0-text"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          },
+          {
+            "kind": "license_or_notice",
+            "path": "licenses/OFL-EncodeSansExpanded.txt",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-EncodeSansExpanded.txt",
+            "expectedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+            "observedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+            "observedBytes": 4502,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "font_asset",
+            "historicalTextLabels": [
+              "OFL-font-license"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          },
+          {
+            "kind": "license_or_notice",
+            "path": "licenses/OFL-JetBrainsMono.txt",
+            "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-JetBrainsMono.txt",
+            "expectedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+            "observedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+            "observedBytes": 4399,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "font_asset",
+            "historicalTextLabels": [
+              "OFL-font-license"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          }
+        ],
+        "versions": [
+          {
+            "kind": "declared_source_version",
+            "value": "1.0.1",
+            "path": "package.json",
+            "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "basis": "reviewed_declared_source_version",
+            "fileProof": {
+              "kind": "dependency_metadata",
+              "path": "package.json",
+              "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/package.json",
+              "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+              "observedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+              "observedBytes": 1521,
+              "verification": "matched",
+              "reason": "raw_digest_matched",
+              "licenseScope": null,
+              "historicalTextLabels": [],
+              "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+              "excerptTruncated": true,
+              "excerptLimitCharacters": 0,
+              "shown_excerpt_characters": 0,
+              "excerpt_body_omitted_from_public_receipt": true
+            }
+          }
+        ],
+        "product_evidence_summary": {
+          "targetResolved": true,
+          "selectedTarget": {
+            "repository": "TauricResearch/TradingAgents",
+            "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+            "path": "specs/skills/thesis-review/SKILL.md"
+          },
+          "source": {
+            "path": "specs/skills/thesis-review/SKILL.md",
+            "licenseScope": null,
+            "verification": "matched",
+            "rawFile": "complete_raw_digest_matched",
+            "display": "bounded_normalized_excerpt",
+            "excerptTruncated": false
+          },
+          "implementationEntry": null,
+          "licenses": [
+            {
+              "path": "LICENSE",
+              "licenseScope": "root_license",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            {
+              "path": "licenses/OFL-EncodeSansExpanded.txt",
+              "licenseScope": "font_asset",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            {
+              "path": "licenses/OFL-JetBrainsMono.txt",
+              "licenseScope": "font_asset",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            }
+          ],
+          "completeWorkflowReviewed": false,
+          "legalConclusion": false,
+          "message": "Target resolved. Source: matched. Independent license proofs: 3 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+        }
+      },
+      {
+        "id": "pybit_http_source",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/pybit/_http_manager.py",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:18.481Z",
+            "status": 200,
+            "bytes": 19849,
+            "capture_truncated": false,
+            "sha256": "057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:18.481Z",
+            "status": 200,
+            "bytes": 1217,
+            "capture_truncated": false,
+            "sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247"
+          }
+        ],
+        "input": {
+          "repository": "bybit-exchange/pybit",
+          "path": "pybit/_http_manager.py"
+        },
+        "schema_valid": true,
+        "all_independent_proofs_matched": true,
+        "selected": {
+          "repository": "bybit-exchange/pybit",
+          "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+          "path": "pybit/_http_manager.py"
+        },
+        "source": {
+          "kind": "core_source",
+          "path": "pybit/_http_manager.py",
+          "sourceUrl": "https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/pybit/_http_manager.py",
+          "expectedSha256": "057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88",
+          "observedSha256": "057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88",
+          "observedBytes": 19849,
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "licenseScope": null,
+          "historicalTextLabels": [],
+          "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+          "excerptTruncated": true,
+          "excerptLimitCharacters": 3000,
+          "shown_excerpt_characters": 3000,
+          "excerpt_body_omitted_from_public_receipt": true
+        },
+        "implementation_entry": null,
+        "independent_licenses": [
+          {
+            "kind": "license_or_notice",
+            "path": "LICENSE",
+            "sourceUrl": "https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+            "expectedSha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+            "observedSha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+            "observedBytes": 1217,
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "licenseScope": "root_license",
+            "historicalTextLabels": [
+              "MIT-permission-text"
+            ],
+            "historicalLabelsBasis": "original_file_audit_not_legal_or_runtime_verification",
+            "excerptTruncated": true,
+            "excerptLimitCharacters": 600,
+            "shown_excerpt_characters": 600,
+            "excerpt_body_omitted_from_public_receipt": true
+          }
+        ],
+        "versions": [
+          {
+            "kind": "fixed_commit_only",
+            "value": null,
+            "path": null,
+            "expectedSha256": null,
+            "basis": "no_release_version_claim",
+            "fileProof": null
+          }
+        ],
+        "product_evidence_summary": {
+          "targetResolved": true,
+          "selectedTarget": {
+            "repository": "bybit-exchange/pybit",
+            "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+            "path": "pybit/_http_manager.py"
+          },
+          "source": {
+            "path": "pybit/_http_manager.py",
+            "licenseScope": null,
+            "verification": "matched",
+            "rawFile": "complete_raw_digest_matched",
+            "display": "bounded_normalized_excerpt",
+            "excerptTruncated": true
+          },
+          "implementationEntry": null,
+          "licenses": [
+            {
+              "path": "LICENSE",
+              "licenseScope": "root_license",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            }
+          ],
+          "completeWorkflowReviewed": false,
+          "legalConclusion": false,
+          "message": "Target resolved. Source: matched. Independent license proofs: 1 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+        }
+      },
+      {
+        "id": "old_fixed_tradingagents",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/9fa1196fffbcfd9de5146d2dd2869df84ab99838/tradingagents/graph/setup.py",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:19.230Z",
+            "status": 200,
+            "bytes": 7969,
+            "capture_truncated": false,
+            "sha256": "a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be"
+          }
+        ],
+        "entry": "legacy fixed reader used in team/scheduled snapshots; direct invocation, not a full scheduled job",
+        "selected": {
+          "repository": "TauricResearch/TradingAgents",
+          "commit": "9fa1196fffbcfd9de5146d2dd2869df84ab99838",
+          "path": "tradingagents/graph/setup.py"
+        },
+        "verification": "matched",
+        "same_original_single_source_only": true,
+        "independent_license_fetch": false,
+        "legacy_license_label_not_a_fresh_license_proof": true
+      },
+      {
+        "id": "old_fixed_tradingagents_skills",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:19.801Z",
+            "status": 200,
+            "bytes": 1576,
+            "capture_truncated": false,
+            "sha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114"
+          }
+        ],
+        "entry": "legacy fixed reader used in team/scheduled snapshots; direct invocation, not a full scheduled job",
+        "selected": {
+          "repository": "TauricResearch/TradingAgents",
+          "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+          "path": "specs/skills/thesis-review/SKILL.md"
+        },
+        "verification": "matched",
+        "same_original_single_source_only": true,
+        "independent_license_fetch": false,
+        "legacy_license_label_not_a_fresh_license_proof": true
+      },
+      {
+        "id": "old_fixed_rd_agent",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/RD-Agent/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/app/qlib_rd_loop/quant.py",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:21.923Z",
+            "status": 200,
+            "bytes": 6856,
+            "capture_truncated": false,
+            "sha256": "f3e4d2f2bb74b12578860386ec96fc0d0c6f628105109a4d0db7091f254dbb2a"
+          }
+        ],
+        "entry": "legacy fixed reader used in team/scheduled snapshots; direct invocation, not a full scheduled job",
+        "selected": {
+          "repository": "microsoft/RD-Agent",
+          "commit": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+          "path": "rdagent/app/qlib_rd_loop/quant.py"
+        },
+        "verification": "matched",
+        "same_original_single_source_only": true,
+        "independent_license_fetch": false,
+        "legacy_license_label_not_a_fresh_license_proof": true
+      },
+      {
+        "id": "old_fixed_qlib",
+        "actual_HTTP": [
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py",
+            "method": "GET",
+            "anonymous": true,
+            "requested_at": "2026-12-03T11:23:22.575Z",
+            "status": 200,
+            "bytes": 16080,
+            "capture_truncated": false,
+            "sha256": "814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb"
+          }
+        ],
+        "entry": "legacy fixed reader used in team/scheduled snapshots; direct invocation, not a full scheduled job",
+        "selected": {
+          "repository": "microsoft/qlib",
+          "commit": "54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+          "path": "qlib/contrib/data/loader.py"
+        },
+        "verification": "matched",
+        "same_original_single_source_only": true,
+        "independent_license_fetch": false,
+        "legacy_license_label_not_a_fresh_license_proof": true
+      }
+    ]
+  },
+  "TradingAgents_two_forms_note": "Two supported examples independently tested for README citation: explicit repository/revision/path and full immutable blob URL. These literal examples are not claimed to appear in the already-frozen package README. Both forms fetched the exact same 1.0.1 source, root/font license files and package.json version proof; raw full hashes matched. This does not show the model chooses either form.",
+  "commands": [
+    {
+      "command": "node probe.ts",
+      "cwd": "private/formal-175a",
+      "exit_code": 0
+    },
+    {
+      "command": "node background-probe.ts",
+      "cwd": "private/formal-175a",
+      "exit_code": 0
+    },
+    {
+      "command": "node check-preflight.ts",
+      "cwd": "private/formal-175a",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node live-approved.ts",
+      "cwd": "private/formal-175a",
+      "exit_code": 0
+    }
+  ],
+  "helper_template_label_correction": {
+    "formal_acceptance": false,
+    "source_dist_mismatch_disclosed": true,
+    "explanation": "These two fields are unchanged hardcoded labels in a reused preflight check helper. They are preserved in the raw receipt, not evidence of a mismatch in this exact-archive run. Every one of 533 extracted files in each of the two tested packages is byte-identical to the verified final archive. No old preflight score was changed."
+  },
+  "limits": [
+    "Full bounded raw digest identity is independent of normalized excerpt display. It does not establish legal applicability, complete workflow inspection, runtime behavior or profitability.",
+    "Old four background anchors intentionally remain their exact fixed single-source contract; no license fetch was added to this direct reader.",
+    "No model inference, account/venue tool, private credentials or code execution of downloaded data in these source checks.",
+    "Explicit user target mismatches in deterministic cases are production guards, distinct from evaluator network/tool boundaries."
+  ],
+  "detailed_private_receipts": "private/formal-175a/"
+}

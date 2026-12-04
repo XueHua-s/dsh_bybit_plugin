@@ -1,0 +1,37 @@
+{
+  "engine": "0.4.1",
+  "nautilusTrader": "1.231.0",
+  "comparisons": [
+    {
+      "scenario": "base",
+      "exitCode": 0,
+      "allFieldsMatch": true,
+      "summary": {
+        "dynamic_selector": -0.0089494280271513,
+        "cash": 0.0,
+        "passive_long": 0.017215687933929878
+      },
+      "inputCount": 8,
+      "dateCount": 4,
+      "resultDigest": "6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036",
+      "manifestBytesSha256": "2615d51825cb64f8bfa3442ff4d0d7f0e8124e046dd7c68190703060c5099fe5"
+    },
+    {
+      "scenario": "double_execution_costs",
+      "exitCode": 0,
+      "allFieldsMatch": true,
+      "summary": {
+        "dynamic_selector": -0.0023679675835610496,
+        "cash": 0.0,
+        "passive_long": 0.01670330028950441
+      },
+      "inputCount": 8,
+      "dateCount": 4,
+      "resultDigest": "641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7",
+      "manifestBytesSha256": "d026a22f03faf7c54c75fafc0a2a015f20ba9a145c5d2823180b37dc35b22d2a"
+    }
+  ],
+  "freshMarketData": false,
+  "baseInputsAgainstStressManifestExit": 1,
+  "installedFilesComparedWithSixDeliveryWheels": 339
+}

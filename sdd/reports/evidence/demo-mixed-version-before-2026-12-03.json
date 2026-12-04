@@ -1,0 +1,18 @@
+{
+  "kind": "old_official_observer_reads_new_installed_owner",
+  "oldCommit": "16791845f74f36878766980548bd2440c138b442",
+  "oldBundleVersion": "1.5.2",
+  "oldArchiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+  "newEngineVersion": "0.3.0",
+  "newDataVersion": "0.1.1",
+  "oldObserverResult": {
+    "ok": false,
+    "status": 200,
+    "code": "invalid_response"
+  },
+  "normalIpcAndHttpRead": true,
+  "venueBoundaryOnlyMocked": true,
+  "privateAccountOrOrderCalls": false,
+  "candidateWheelSha256": "afe99c38fe5d5a788d224a801d0cdff6c6fec2b924d1bbbc2978e1e9b80ab429",
+  "originalReceiptSha256": "8471e8abde46ba899cb7becf8a62d246ebc7f10ed6c0a42ad01ba4f86c7db5e1"
+}

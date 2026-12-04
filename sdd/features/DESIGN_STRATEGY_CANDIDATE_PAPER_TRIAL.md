@@ -1,0 +1,12 @@
+# Prospective paper evidence for a frozen strategy candidate
+
+DEFINE AT-024 requires prospective paper evidence linked to the version that passed the research stage. The Lab can independently compare a frozen parameter candidate, but the existing strategy paper command uses installed defaults. Handing that candidate to the defaults command would measure a different strategy configuration.
+
+- Add a research CLI trial that accepts the retained validation digest and its original validation archive. Resolve the immutable candidate from the comparison and validate both content identities in the paper database. Check the archive's full manifest, the installed strategy source and version, and the original normalized settings. Read the instrument from public Testnet.
+- Use the existing paper owner for fresh public quotes, independent risk, Nautilus matching, funding settlement, reconciliation and graceful shutdown. Reuse the validated archive's starting balance, exposure fraction, fee assumptions and signal delay. The signal cutoff must reach the independent archive's final close. Historical candles may warm up the frozen strategy. Reconstruct the latest settled funding at the delayed cutoff, and use fresh quote-time inputs for execution and risk.
+- Record the candidate and validation digests, archive, configuration and simulation policy in the first journal event. Seal a separate research result and evidence digest in the same owner transaction as the terminal event. A completed observation run with zero fills still reports its measured outcome. Protect interrupted or invalid trials under the existing rules. Deployment follows the later review and approval flow.
+- Keep execution out of the DSH Tool invocation. Operators launch the research CLI and read the result through the existing paper status and evidence commands. The existing append-only journal and research artifact schemas suffice at revision 0026.
+
+## Verify gate
+
+Exercise archived input mismatch and out-of-window signal handling. Use the existing SQLite and PostgreSQL paper ownership and settlement coverage. Add a targeted test with one real native worker that dispatches under the frozen parameters, joins its orders to the journal and rereads the terminal evidence. Rehearse with the saved public Testnet candidate using an isolated copy of its database and the retained archive. Verify the repository gate and update the bilingual usage docs.

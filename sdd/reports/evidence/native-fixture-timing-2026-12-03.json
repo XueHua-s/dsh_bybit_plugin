@@ -1,0 +1,122 @@
+{
+  "format_version": 1,
+  "purpose": "test_fixture_confirmation_timing_only",
+  "date": "2026-12-03",
+  "state": "fixture_corrections_prepared_static_and_independent_same_ledger_migration_passed_full_rerun_pending",
+  "changes": {
+    "explicit_cold_start_seconds": 20,
+    "hot_poll_default_seconds": 8,
+    "business_order_approval_seconds": 10,
+    "shutdown_wait_seconds": 8,
+    "http_timeouts_unchanged": true,
+    "json_line_protocol_unchanged": true,
+    "bufsize_unchanged": 0,
+    "drain_helper": "existing _drain_until_shutdown; body unchanged",
+    "products_or_packages_modified_by_this_task": false
+  },
+  "historical_gates": [
+    {
+      "label": "old_standalone",
+      "log": "standalone-independent-verification.log",
+      "exit": 1,
+      "failed": 3,
+      "passed": 1103,
+      "skipped": 60,
+      "causes": [
+        "initial operator-order status wait includes process cold start",
+        "first recovery status wait includes process cold start",
+        "transport failure exit wait includes imports and initial node startup"
+      ]
+    },
+    {
+      "label": "new_package_postgres",
+      "log": "postgres-021-full.log",
+      "exit": 1,
+      "failed": 1,
+      "passed": 87,
+      "skipped": 2,
+      "cause": "candidate _owner_plan initial connected/equity confirmation defaults to 8 seconds"
+    },
+    {
+      "label": "new_package_workspace_before_fixture_correction",
+      "log": "final-152-check.log",
+      "exit": 1,
+      "failed": 1,
+      "passed": 1126,
+      "skipped": 77,
+      "duration_seconds": 788.86,
+      "failure": "test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence",
+      "trace": "old fixture downgraded 0031 to 0029; worker returncode 1 at first readiness read, not a live-worker wait expiring",
+      "cause_evidence": "current owner requires 0031; temporary SQLite probe confirmed 0029 does not meet gate"
+    }
+  ],
+  "legacy_migration": {
+    "before_revision": "0029_strategy_activation",
+    "old_fixture_satisfies_current_owner_audit_gate": false,
+    "schema_probe_exit": 0,
+    "current_owner_gate_unchanged": "0031_native_protection_history",
+    "plan_producer": "current head owner",
+    "seeded_legacy_data": "same session/config, original plan bytes and original generation",
+    "same_legacy_database_upgraded_then_started_by_current_owner": true,
+    "post_upgrade_runtime_assertions": [
+      "incumbent sma_cross despite higher-confidence challenger",
+      "cooldown_or_hysteresis",
+      "generation advances",
+      "original selected_at_ms unchanged",
+      "no execution commands"
+    ],
+    "old_event_backfill": false
+  },
+  "checks": [
+    {
+      "command": "python3 AST parse plus git show HEAD function AST comparisons",
+      "exit": 0,
+      "files_parsed": 5,
+      "unchanged_functions": {
+        "test_bybit_owner_process.py:_until": true,
+        "test_bybit_owner_process.py:_drain_until_shutdown": true,
+        "test_bybit_operator_order.py:_approval": true,
+        "test_bybit_operator_exit.py:_approval": true
+      }
+    },
+    {
+      "command": "uv run --project python --locked ruff check python/apps/quant-engine/tests/test_bybit_owner_process.py python/apps/quant-engine/tests/test_bybit_operator_order.py python/apps/quant-engine/tests/test_bybit_operator_exit.py python/apps/quant-engine/tests/test_candidate_strategy_approval.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py",
+      "exit": 0
+    },
+    {
+      "command": "uv run --project python --locked ruff format --check python/apps/quant-engine/tests/test_bybit_owner_process.py python/apps/quant-engine/tests/test_bybit_operator_order.py python/apps/quant-engine/tests/test_bybit_operator_exit.py python/apps/quant-engine/tests/test_candidate_strategy_approval.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py",
+      "exit": 0
+    },
+    {
+      "command": "uv run --project python --locked pyright python/apps/quant-engine/tests/test_bybit_owner_process.py python/apps/quant-engine/tests/test_bybit_operator_order.py python/apps/quant-engine/tests/test_bybit_operator_exit.py python/apps/quant-engine/tests/test_candidate_strategy_approval.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    }
+  ],
+  "source_files": {
+    "python/apps/quant-engine/tests/test_bybit_owner_process.py": "sha256:6420161019189cef10ed54646d2ed37902f0c6d909369c83ca14a0177efaa5be",
+    "python/apps/quant-engine/tests/test_bybit_operator_order.py": "sha256:0709a31d67d9b5946bfd299c0e0f66927f633192387597277b989f6a803bbcd1",
+    "python/apps/quant-engine/tests/test_bybit_operator_exit.py": "sha256:8077c4d1ba2137a813b923f78f0e3a775b3d7bc1a6a2769b0aa850c7b4661c69",
+    "python/apps/quant-engine/tests/test_candidate_strategy_approval.py": "sha256:69da6fe58052abe46eadfd6eb58e3e11ca1ce5c10ae9ac42ef2bdbc98a2054e3",
+    "python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py": "sha256:b9bb629f2faf0b1ee0e2bbb5be5d3d89760f55eaa704b6ce292674289f42cd42"
+  },
+  "max_source_lines": 469,
+  "native_or_pg_process_tests_run_by_implementer_in_this_round": false,
+  "independent_runtime_checks": [
+    {
+      "provided_by": "coordinator",
+      "log": "fixture-152-upgrade-confirmation.log",
+      "selector": "python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py::test_native_strategy_plan_restores_the_incumbent_and_filters_low_confidence",
+      "environment": "ordinary Host probe environment",
+      "exit": 0,
+      "passed": 1,
+      "duration_seconds": 3.18,
+      "scope": "SQLite 0029 to 0031, same legacy database restarted by current owner"
+    }
+  ]
+}

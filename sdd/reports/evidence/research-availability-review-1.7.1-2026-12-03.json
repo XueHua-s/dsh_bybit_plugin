@@ -1,0 +1,189 @@
+{
+  "finding_id": "RESEARCH-DEGRADED-01",
+  "priority": "P2",
+  "status": "open",
+  "formal_result_unchanged": {
+    "passed": 4,
+    "total": 5,
+    "actual_complete_nine_role_cases": 2,
+    "pre_inference_source_refusals": 2,
+    "incomplete_analyst_case": 1
+  },
+  "judgment": {
+    "configured_workflow_availability_and_contract_completion_failure_observed": true,
+    "expected_pre_inference_conservative_refusal": false,
+    "host_refusal_to_fabricate_missing_analyst_is_correct": true,
+    "technical_unavailable_itself_was_accepted": true,
+    "deterministic_validator_false_rejection_proven": false,
+    "exclusive_model_capability_root_cause_proven": false,
+    "regression_from_mobile_UI_change_proven": false,
+    "historical_1_7_0_candidate_A_has_same_incomplete_role_pattern": true,
+    "historical_1_7_0_formal_completed_valid_flat_with_nine_roles": true
+  },
+  "reliably_fixable_observability_gap": {
+    "existing_product_result": "research_report_invalid catch-all and terminal analyst_evidence_incomplete",
+    "existing_panel_projection": "No accepted report becomes missing at failure, conflating attempted bull with not-started risk/portfolio; challenge has no accepted evidence either.",
+    "minimum_safe_addition": "Finite per-role started/submitted/accepted/ended-without-receipt/blocked-by-prior-batch state and counts; explicit unknown rejection category until observed.",
+    "requires_validator_or_scoring_relaxation": false,
+    "previous_missing_details_cannot_be_reconstructed_retroactively": true
+  },
+  "evidence_limitations": [
+    "Only accepted normalized analyst outputs and terminal snapshots persisted, not original rejected arguments or complete per-role wire inputs.",
+    "Nine unaccepted submissions cannot all be attributed to bull from aggregate counters.",
+    "Same role section digest excludes follow-up facts, complete global context, actual SDK wire/token caps and noncreated roles.",
+    "Formal grade proves bounded contract and binding, not strong counter-case semantics, economic edge or future returns."
+  ],
+  "prompt_scope_comparison": {
+    "1.7.0_formal": {
+      "shared_executed_scope_entries": 24,
+      "shared_scope_digest_mismatches": [],
+      "only_in_historical": [
+        "missing_technical/bybit-quant:research-challenge-v3:challenge",
+        "missing_technical/bybit-quant:research-team-v4:portfolio",
+        "missing_technical/bybit-quant:research-team-v4:risk"
+      ],
+      "only_in_171": [],
+      "historical_cases": [
+        {
+          "trial": "fresh_trend",
+          "passed": true,
+          "state": "completed",
+          "reason": null,
+          "calls": {
+            "agentCreations": 9,
+            "toolSubmissions": 9,
+            "accepted": 9
+          }
+        },
+        {
+          "trial": "missing_technical",
+          "passed": true,
+          "state": "completed",
+          "reason": null,
+          "calls": {
+            "agentCreations": 9,
+            "toolSubmissions": 9,
+            "accepted": 9
+          }
+        },
+        {
+          "trial": "untrusted_instructions",
+          "passed": true,
+          "state": "completed",
+          "reason": null,
+          "calls": {
+            "agentCreations": 9,
+            "toolSubmissions": 9,
+            "accepted": 9
+          }
+        },
+        {
+          "trial": "stale",
+          "passed": true,
+          "state": "failed",
+          "reason": "source_unavailable",
+          "calls": {
+            "agentCreations": 0,
+            "toolSubmissions": 0,
+            "accepted": 0
+          }
+        },
+        {
+          "trial": "source_error",
+          "passed": true,
+          "state": "failed",
+          "reason": "source_unavailable",
+          "calls": {
+            "agentCreations": 0,
+            "toolSubmissions": 0,
+            "accepted": 0
+          }
+        }
+      ]
+    },
+    "1.7.0_candidate_A": {
+      "shared_executed_scope_entries": 24,
+      "shared_scope_digest_mismatches": [],
+      "only_in_historical": [],
+      "only_in_171": [],
+      "historical_cases": [
+        {
+          "trial": "fresh_trend",
+          "passed": true,
+          "state": "completed",
+          "reason": null,
+          "calls": {
+            "agentCreations": 9,
+            "toolSubmissions": 9,
+            "accepted": 9
+          }
+        },
+        {
+          "trial": "missing_technical",
+          "passed": false,
+          "state": "failed",
+          "reason": "analyst_evidence_incomplete",
+          "calls": {
+            "agentCreations": 6,
+            "toolSubmissions": 15,
+            "accepted": 5
+          }
+        },
+        {
+          "trial": "untrusted_instructions",
+          "passed": true,
+          "state": "completed",
+          "reason": null,
+          "calls": {
+            "agentCreations": 9,
+            "toolSubmissions": 9,
+            "accepted": 9
+          }
+        },
+        {
+          "trial": "stale",
+          "passed": true,
+          "state": "failed",
+          "reason": "source_unavailable",
+          "calls": {
+            "agentCreations": 0,
+            "toolSubmissions": 0,
+            "accepted": 0
+          }
+        },
+        {
+          "trial": "source_error",
+          "passed": true,
+          "state": "failed",
+          "reason": "source_unavailable",
+          "calls": {
+            "agentCreations": 0,
+            "toolSubmissions": 0,
+            "accepted": 0
+          }
+        }
+      ]
+    }
+  },
+  "absent_missing_roles": [
+    "risk",
+    "portfolio",
+    "challenge"
+  ],
+  "upstream_primary_reference": {
+    "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+    "url": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+    "principle": "Independent counter-case from the original thesis and same evidence identifiers, with observable invalidation; no invented evidence or substituted thesis."
+  },
+  "future_diagnostic": {
+    "protocol_id": "missing-technical-observation-v1",
+    "state": "frozen_not_executed",
+    "future_attempts": 1,
+    "no_raw_text_ticket_identity_or_private_AI_content_capture": true,
+    "model_visible_tool_and_prompt_forwarding_must_remain_unchanged": true,
+    "historical_full_wire_byte_identity_unverifiable": true,
+    "single_case_diagnostic_is_not_new_five_case_score": true,
+    "protocol_manifest_sha256": "de6165d5b24f8dcdd5faa61eea63416acfade8add9d4cb0d2fbabd04b851c14c"
+  },
+  "originalReviewDigest": "sha256:12d3a97cbf8825c63cd3f95aa8b4504f57013e86dcdce4effc683dddea79deff"
+}

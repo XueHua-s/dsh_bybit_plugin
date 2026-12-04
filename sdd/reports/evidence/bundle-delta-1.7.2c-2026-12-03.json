@@ -1,0 +1,93 @@
+{
+  "from": {
+    "version": "1.7.1",
+    "sha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+    "files": 415
+  },
+  "to": {
+    "version": "1.7.2",
+    "sha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+    "files": 419
+  },
+  "runtimeJavaScript": {
+    "previous": 159,
+    "candidate": 161,
+    "samePathAndBytes": 133,
+    "changedAtSamePath": [
+      "dist/cli/bybit-oauth.js",
+      "dist/cli/credentials.js",
+      "dist/client.js",
+      "dist/index.js",
+      "dist/lib/bybit-oauth.js",
+      "dist/lib/bybit-private-json.js",
+      "dist/lib/credential-envelope.js",
+      "dist/lib/credential-key-store.js",
+      "dist/lib/credential-lease.js",
+      "dist/lib/credential-vault.js",
+      "dist/lib/environment-storage.js",
+      "dist/lib/host-config.js",
+      "dist/lib/research-team-agent.js",
+      "dist/lib/research-team.js",
+      "dist/lib/state.js"
+    ],
+    "addedFilenames": [
+      "dist/bybit-oauth-z_1_jFTf.js",
+      "dist/bybit-private-json-Dlei4ENe.js",
+      "dist/credential-envelope-CNvoZ2W2.js",
+      "dist/credential-key-store-CYOu0jrm.js",
+      "dist/credential-lease-Do6vN-9H.js",
+      "dist/credential-vault-CbHlwPNQ.js",
+      "dist/environment-storage-C-azqN7I.js",
+      "dist/host-config-Bm2Kui-p.js",
+      "dist/lib/research-role-activity.js",
+      "dist/research-role-activity-CdT8CbWU.js",
+      "dist/research-team-BVGduP5s.js",
+      "dist/research-team-agent-yMhV_Toy.js",
+      "dist/state-D240uwvH.js"
+    ],
+    "removedFilenames": [
+      "dist/bybit-oauth-B776t4xo.js",
+      "dist/bybit-private-json-BvoYvjag.js",
+      "dist/credential-envelope-Doei2Hmd.js",
+      "dist/credential-key-store-CPvaL1yT.js",
+      "dist/credential-lease-CBcVz_ma.js",
+      "dist/credential-vault-EZOKV4a9.js",
+      "dist/environment-storage-CUQODWLx.js",
+      "dist/host-config-AvcoW648.js",
+      "dist/research-team-BR1gkF1c.js",
+      "dist/research-team-agent-CQkkeJSz.js",
+      "dist/state-Dmyb3MJ4.js"
+    ]
+  },
+  "cordisPatchIdentical": true,
+  "allSixSkillDirectoriesIdentical": true,
+  "sixNativeWheelsIdentical": true,
+  "nativeEngineVersion": "0.4.1",
+  "verifiedWheelFiles": 339,
+  "wheels": [
+    {
+      "file": "bybit_quant_data-0.1.1-py3-none-any.whl",
+      "digest": "sha256:d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac"
+    },
+    {
+      "file": "bybit_quant_engine-0.4.1-py3-none-any.whl",
+      "digest": "sha256:31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a"
+    },
+    {
+      "file": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+      "digest": "sha256:5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb"
+    },
+    {
+      "file": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+      "digest": "sha256:fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9"
+    },
+    {
+      "file": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+      "digest": "sha256:ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4"
+    },
+    {
+      "file": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+      "digest": "sha256:01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    }
+  ]
+}

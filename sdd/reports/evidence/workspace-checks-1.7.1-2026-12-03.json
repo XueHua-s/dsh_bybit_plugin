@@ -1,0 +1,76 @@
+{
+  "version": "1.7.1",
+  "engine": "0.4.1",
+  "archiveSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "fullWorkspace": {
+    "command": "pnpm run check",
+    "exitCode": 0,
+    "python": {
+      "passed": 1186,
+      "skipped": 83,
+      "durationSeconds": 736.29
+    }
+  },
+  "isolatedPostgres": {
+    "serverVersion": "17.12",
+    "command": "python -m pytest -q with all 52 PostgreSQL selectors in .github/workflows/ci.yml",
+    "triggerWorkflowDigest": "sha256:d32e560872e0797c7f00db58dfafeb0d7f77d29c120bd9fedf68a83a6e4a0dff",
+    "selectedPathsOrNodeIds": 52,
+    "exitCode": 0,
+    "pytest": {
+      "passed": 93,
+      "skipped": 2,
+      "durationSeconds": 309.09
+    },
+    "localClient": "psycopg 3.3.8 with matching psycopg-binary in a disposable environment"
+  },
+  "externalKeyFileInterop": {
+    "command": "BYBIT_QUANT_TEST_VAULT_BACKEND=file python -m pytest -q python/apps/quant-engine/tests/test_credential_store_interop.py",
+    "passed": 1,
+    "exitCode": 0
+  },
+  "SBOM": [
+    {
+      "filename": "sbom.cdx.json",
+      "components": 237,
+      "digest": "sha256:b27a3d382c3beb021f92159de56509e02418e75db62eb6db9d2cf5877d840ef7"
+    },
+    {
+      "filename": "sbom.python.cdx.json",
+      "components": 252,
+      "digest": "sha256:499333bd987733173833fe46a8cc54f3a7473dc99295fba330d8e6fa6421c03c"
+    }
+  ],
+  "knownDependencyFindings": 0,
+  "expandedBundleAndSixWheelsLeakFindings": 0,
+  "receipts": [
+    {
+      "filename": "full-root.log",
+      "digest": "sha256:0117f0ceb4817cba14c89c04df2e318c6fdc80224b2f2eccb05143135266d242"
+    },
+    {
+      "filename": "full-postgres.log",
+      "digest": "sha256:9f5e1bb370aea8d1f84ce99af79f5c44582eab8ea9deb087e3bc96987c30bad6"
+    },
+    {
+      "filename": "postgres-tests.log",
+      "digest": "sha256:bfb7038e182efed38b8c9f122c3ac106fbb78c0a0a6304a7e1448be67c8c2ebe"
+    },
+    {
+      "filename": "external-key-interop.log",
+      "digest": "sha256:7b0ddc0b4048defd352f92b4341837f207c70d0027eba8f89af2aee50355f0fb"
+    },
+    {
+      "filename": "ts-sbom.log",
+      "digest": "sha256:303212ca1b8e04666895407155cff08a45317bd075c444f7acc9118b750b9637"
+    },
+    {
+      "filename": "python-sbom.log",
+      "digest": "sha256:37f5952468b056b00ac5e1231f8b689e484d1cb1f36d24aec8fdaf982ab697d0"
+    },
+    {
+      "filename": "unpacked-gitleaks.json",
+      "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ]
+}

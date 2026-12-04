@@ -1,0 +1,55 @@
+{
+  "recorded_at_utc": "2026-12-03T03:09:06.350251+00:00",
+  "scope": "fixture-only iteration signing time; product and authorization deadlines unchanged",
+  "source": "python/apps/quant-engine/tests/test_bybit_operator_order.py",
+  "before_sha256": "sha256:0709a31d67d9b5946bfd299c0e0f66927f633192387597277b989f6a803bbcd1",
+  "after_sha256": "sha256:ebd165c0a91cb7de381ff61319e9a2a2953d4dac544db8c441082a5082aa580b",
+  "exact_only_diff_is_iteration_values_and_per_iteration_approval_call": true,
+  "limits_and_expected_outcomes": [
+    {
+      "limit": "10000",
+      "expected": "existing"
+    },
+    {
+      "limit": "10000.1",
+      "expected": "refused"
+    }
+  ],
+  "approval_validity_ms": 10000,
+  "observation_timeout_seconds": 20,
+  "pytest_result": "1 passed in 19.89s",
+  "checks": [
+    {
+      "command": "python/.venv/bin/python -m pytest -q python/apps/quant-engine/tests/test_bybit_operator_order.py::test_operator_order_fills_through_native_owner_and_cannot_replay",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/operator-approval-fixture/selector.log",
+      "sha256": "sha256:55e1977d120fbd4921fbde238b8b740cd335fde68ce5ef0f0d6383df607699e3"
+    },
+    {
+      "command": "python/.venv/bin/ruff check python/apps/quant-engine/tests/test_bybit_operator_order.py",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/operator-approval-fixture/ruff-check.log",
+      "sha256": "sha256:82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "command": "python/.venv/bin/ruff format --check python/apps/quant-engine/tests/test_bybit_operator_order.py",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/operator-approval-fixture/ruff-format.log",
+      "sha256": "sha256:fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50"
+    }
+  ],
+  "unchanged_assertions": [
+    "original fill and actual native acceptance latency",
+    "protected state",
+    "existing/refused receipts",
+    "clean process exits",
+    "one original filled command with cumulative 0.001"
+  ],
+  "causal_limit": "The eager tuple consumed the first iteration lifetime before the second approval was used. Original failure logs did not capture per-approval timing, so this does not establish its unique cause.",
+  "archive_or_wheel_change": false,
+  "models_real_accounts_money_or_external_orders": 0,
+  "independent_review": "pending with separate reviewer"
+}

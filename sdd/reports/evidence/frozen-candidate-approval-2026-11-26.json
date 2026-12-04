@@ -1,0 +1,37 @@
+{
+  "kind": "frozen_candidate_approval_rehearsal",
+  "candidate_sha256": "2adc890ed8c4884d8f67538fb0012ccdf2bea71354d7c4ec01fa899734f7a6c5",
+  "validation_sha256": "da550d7b5799b58c8a94395a24d088f3c103f71a8b37616271284402cc4874bd",
+  "paper_sha256": "db4c7669776bb9fde79821161f1be3e059f78613d5789931f36c0e9fa0ed671c",
+  "evaluation_sha256": "d955ba7bea310751d2131e551f6d53c808788798c0297e96b3d8ac61526f9c1d",
+  "approval_revision": 1,
+  "selector_oos_score": -6.488089343540316,
+  "settings": {
+    "fast": 12,
+    "slow": 30,
+    "max_exposure": 1.0
+  },
+  "timing": {
+    "delay_hours": 1,
+    "funding_interval_hours": 8
+  },
+  "exposure_fraction": 0.25,
+  "isolation": {
+    "runtime_sha256": "bce77707092f78100464e83b89f0ed7ee236d2b0042ef2b410f88f22481164b6",
+    "replay_bytes_sha256": "d236c5892741bc1beff0dd94fd12e4e505bbe655802169b8012fea6b923f64ad",
+    "network_disabled": true,
+    "credential_free": true
+  },
+  "selection": "abstain",
+  "selection_reason": "score_below_minimum",
+  "execution_commands": 0,
+  "isolation_runtime": {
+    "image": "sha256:bce77707092f78100464e83b89f0ed7ee236d2b0042ef2b410f88f22481164b6",
+    "exit_code": 0,
+    "state": "exited",
+    "network": "none",
+    "read_only": true,
+    "user": "65534:65534"
+  },
+  "zero_fill_approval_rejected": true
+}

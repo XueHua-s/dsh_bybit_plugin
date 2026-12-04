@@ -1,0 +1,22 @@
+{
+  "observedUtc": "2026-12-02T17:32:17+00:00",
+  "endpoint": "wss://stream.bybit.com/v5/private",
+  "topics": [
+    "order.linear",
+    "execution.linear"
+  ],
+  "firstConnection": {
+    "authenticated": true,
+    "subscriptionAcknowledged": true,
+    "correlatedHeartbeat": true
+  },
+  "newConnection": {
+    "authenticated": true,
+    "subscriptionAcknowledged": true,
+    "correlatedHeartbeat": true
+  },
+  "closedBoth": true,
+  "nativeOrderOwnerStarted": false,
+  "newOrders": 0,
+  "credentialPreserved": true
+}

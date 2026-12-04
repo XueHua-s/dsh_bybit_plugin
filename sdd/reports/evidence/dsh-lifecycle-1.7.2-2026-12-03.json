@@ -1,0 +1,61 @@
+{
+  "candidate": "1.7.2 B",
+  "bundleSha256": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+  "previousBundleSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "actualProcessExitsZero": true,
+  "officialHostRuns": {
+    "desktop": {
+      "dsh_version": "0.2.2-rc.5",
+      "exact_exit": 0,
+      "all_recorded_child_exits_zero": true,
+      "per_stage_private_files": 17,
+      "all_private_bytes_and_modes_preserved": true,
+      "formal_payload_members_checked": {
+        "1.7.1": 415,
+        "1.7.2_B": 419
+      },
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_roundtrip": true,
+      "sqlite_revision_integrity_and_fixture_rows_preserved": true,
+      "shipped_script_exit": 0,
+      "base_repack_exact_same_B_archive": true,
+      "synthetic_upgrade": "1.7.3",
+      "synthetic_broken_upgrade_rejected": {
+        "version": "1.7.4",
+        "code": "not-bundle"
+      },
+      "automatic_restore_version": "1.7.3"
+    },
+    "alpha": {
+      "dsh_version": "0.2.3-alpha.3",
+      "exact_exit": 0,
+      "all_recorded_child_exits_zero": true,
+      "per_stage_private_files": 17,
+      "all_private_bytes_and_modes_preserved": true,
+      "formal_payload_members_checked": {
+        "1.7.1": 415,
+        "1.7.2_B": 419
+      },
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_roundtrip": true,
+      "sqlite_revision_integrity_and_fixture_rows_preserved": true,
+      "shipped_script_exit": 0,
+      "base_repack_exact_same_B_archive": true,
+      "synthetic_upgrade": "1.7.3",
+      "synthetic_broken_upgrade_rejected": {
+        "version": "1.7.4",
+        "code": "not-bundle"
+      },
+      "automatic_restore_version": "1.7.3"
+    }
+  },
+  "independentSourceFiles": 494,
+  "verifiedBundleFiles": 419,
+  "matchingWheelPayloads": 339,
+  "reactAndHostSourceChangesFromA": [
+    "src/client-research-strings.ts",
+    "src/host-research-panel.ts",
+    "src/lib/research-role-activity.ts"
+  ],
+  "originalIndependentReceipt": "sha256:ff9e43944b6c17d8e1dc696e8fe013f12a5c6329724a2b7a16772045e54299f6"
+}

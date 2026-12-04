@@ -1,0 +1,299 @@
+{
+  "recorded_at_utc": "2026-12-03T05:02:55.612243+00:00",
+  "baseline": "b562a192ccd658378cb46d0db3318fdd7a4bf360",
+  "bundle_version": "1.7.3",
+  "python_engine_version": "0.4.1",
+  "archive": {
+    "file": "bybit-quant-dsh-plugin-1.7.3.tgz",
+    "sha256": "sha256:242ac769d881daa575e32b4e24c4565f86dc8bb348343410fa8153e6c239bf4c",
+    "bytes": 1046736,
+    "regular_files": 420,
+    "source_binding": "419 files byte-identical; package.json equals source after pnpm standard workspace devDependency version expansion",
+    "source_binding_observation": "Verified immediately after initial pack before coordinator-owned later build; frozen payload manifest retained. No post-freeze re-comparison is claimed."
+  },
+  "manager_details": {
+    "en": "docs/DETAIL.md",
+    "zh": "README.zh-CN.md"
+  },
+  "runtime_scope": [
+    "apps/dsh-plugin/src/client-readiness.ts",
+    "apps/dsh-plugin/src/client-assets.ts"
+  ],
+  "native_label": {
+    "zh": "AI 周期运行中（Testnet 策略请求）",
+    "en": "AI cycle running (Testnet strategy requests)"
+  },
+  "unknown_label": {
+    "zh": "AI 决策中（执行模式未知）",
+    "en": "AI decision cycle (execution mode unknown)"
+  },
+  "checks": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "exit": 0,
+      "log": "pnpm-install.log",
+      "log_sha256": "sha256:0102f915255466be55b7691c9d8adc00809aad5c16491a05e0fd0e645ad42574"
+    },
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache [old UI]",
+      "exit": 0,
+      "log": "baseline-build.log",
+      "log_sha256": "sha256:38703f0e7c44c61d68c5049d7a481074606c7be301e12e41bf54c6353c0a7666"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/render.ts [old UI, new native-state assertion]",
+      "exit": 1,
+      "log": "readiness-red.log",
+      "log_sha256": "sha256:7ad1c5b3b9c1143c4cb0abd489aa46456c41c73df551831070031d2088292c75"
+    },
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache",
+      "exit": 0,
+      "log": "changed-build.log",
+      "log_sha256": "sha256:67d9e8abef0a77f64735a84527215d7f6530bc442ead6edfe804f5df412f44b8"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/render.ts",
+      "exit": 0,
+      "log": "readiness-green-final.log",
+      "log_sha256": "sha256:887b63d8be175f304e6d601141c5ef91a52c7ec41b63b54b248222e18652f7bc"
+    },
+    {
+      "command": "node apps/dsh-plugin/test/bundle-presentation.ts",
+      "exit": 0,
+      "log": "bundle-presentation-final.log",
+      "log_sha256": "sha256:b7d703270165270f0a7548a19be16e193367f801831e6f7f95bbe554ab23dc88"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run test:unit",
+      "exit": 0,
+      "log": "unit-final.log",
+      "log_sha256": "sha256:9e969aa121722e613d77064b06fe293e0bcca425481f3f7e724e0d9aa92e8b64"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "exit": 0,
+      "log": "test-types-final.log",
+      "log_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "exit": 0,
+      "log": "types-final.log",
+      "log_sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run bundle:check",
+      "exit": 0,
+      "log": "bundle-check-final.log",
+      "log_sha256": "sha256:82cffc09cd76982e57db9f2655885ccf788ec0f03e379ff1816bf95aaa5a2b68"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin",
+      "exit": 0,
+      "log": "lint-final.log",
+      "log_sha256": "sha256:4a6ac5c7caf70a8257eeff9558a0a1201d6e0b18be4e88008c3fc6311f71fd6f"
+    },
+    {
+      "command": "pnpm run format:check",
+      "exit": 0,
+      "log": "format-check-final.log",
+      "log_sha256": "sha256:7b89f35c91b67a8757f25c399bd6ae531f159c1a01830e0ebf5117fc100c71ee"
+    },
+    {
+      "command": "pnpm run sbom",
+      "exit": 0,
+      "log": "sbom.log",
+      "log_sha256": "sha256:3f9f576b5467f60351e6d84576d11bbe0ff0f1db13d42fa426fe7b049feb18dc"
+    },
+    {
+      "command": "pnpm audit --audit-level high",
+      "exit": 0,
+      "log": "audit-final.log",
+      "log_sha256": "sha256:15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955"
+    },
+    {
+      "command": "pnpm run security:secrets",
+      "exit": 0,
+      "log": "secrets-final.log",
+      "log_sha256": "sha256:608d0ce5e734558578fe6107826c7da797cc4414c361022b30afb4735a44fc3b"
+    },
+    {
+      "command": "node apps/dsh-plugin/scripts/check-bundle.ts --archive [retained exact 1.4.13]",
+      "exit": 0,
+      "log": "rollback-1413.log",
+      "log_sha256": "sha256:f4c3da860ed725773d3ee0342d35c468a787b49b83c6373bc184522fc00b3a0e"
+    },
+    {
+      "command": "node apps/dsh-plugin/scripts/check-bundle.ts --archive [retained 1.7.2C]",
+      "exit": 0,
+      "log": "rollback-172c.log",
+      "log_sha256": "sha256:700e9474825ceea97864b7cfcaf35d2796b7f48ed65b24522c1e97bea42557a4"
+    },
+    {
+      "command": "pnpm pack --pack-destination [persistent delivery] [cwd=apps/dsh-plugin]",
+      "exit": 0,
+      "log": "pack.log",
+      "log_sha256": "sha256:62d921d966f74a5d196fe87ab166c8002a5cab9be167368fcfa540501059b521"
+    },
+    {
+      "command": "node apps/dsh-plugin/scripts/check-bundle.ts --archive bybit-quant-dsh-plugin-1.7.3.tgz",
+      "exit": 0,
+      "log": "archive-final.log",
+      "log_sha256": "sha256:e8fe8499e38c0a2fdab1afc47addd371cad6352bec30d2b5669b20d258cf0a72"
+    },
+    {
+      "command": "pnpm run security:secrets [after public report]",
+      "exit": 0,
+      "log": "secrets-final-report.log",
+      "log_sha256": "sha256:608d0ce5e734558578fe6107826c7da797cc4414c361022b30afb4735a44fc3b"
+    }
+  ],
+  "rollback_archive_checks": [
+    {
+      "file": "bybit-quant-dsh-plugin-1.4.13.tgz",
+      "sha256": "sha256:1f2a517acf70f08e36b5fb4eec4245dd1835b853f5a0b2ae8acde760bd5c94cd",
+      "exit": 0
+    },
+    {
+      "file": "bybit-quant-dsh-plugin-1.7.2.tgz",
+      "sha256": "sha256:88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+      "exit": 0
+    }
+  ],
+  "sbom": {
+    "file": "sbom.cdx.json",
+    "sha256": "sha256:4ed665242d3f5f80ddbba2f950625482fcab829a7f542f84dee10a07707cd629",
+    "plugin_component": "1.7.3",
+    "python_sbom": "coordinator-owned; Python unchanged"
+  },
+  "iteration_failures": [
+    {
+      "exit": 1,
+      "log": "readiness-first-check-fixture.log",
+      "reason": "missing automation uses existing unobserved parent; test now verifies no native or simulation claim"
+    },
+    {
+      "exit": 1,
+      "log": "readiness-mainnet-diagnosis.log",
+      "reason": "Mainnet status card shares CSS class; test selector now matches the exact readiness aria-label"
+    },
+    {
+      "exit": 2,
+      "log": "test-types.log",
+      "reason": "test-only closure narrowing and nullable known snapshot fixed"
+    }
+  ],
+  "historical_claims": "1.7.2 skill routing 5/12 and historical preservation/economics retained; duplicate four-week summary merged with all replay links and commands",
+  "changed_files": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "apps/dsh-plugin/README.md",
+    "apps/dsh-plugin/README.zh-CN.md",
+    "apps/dsh-plugin/docs/DETAIL.md",
+    "apps/dsh-plugin/locale/en.json",
+    "apps/dsh-plugin/locale/zh.json",
+    "apps/dsh-plugin/package.json",
+    "apps/dsh-plugin/scripts/bundle-archive.ts",
+    "apps/dsh-plugin/scripts/bundle-presentation.ts",
+    "apps/dsh-plugin/scripts/check-bundle.ts",
+    "apps/dsh-plugin/src/client-assets.ts",
+    "apps/dsh-plugin/src/client-readiness.ts",
+    "apps/dsh-plugin/test/bundle-presentation.ts",
+    "apps/dsh-plugin/test/render.ts",
+    "apps/dsh-plugin/test/smoke.ts",
+    "sbom.cdx.json",
+    "sdd/reports/BUILD_REPORT_MANAGER_INSTALL_GUIDANCE_1_7_3_2026-12-03.md",
+    "sdd/reports/evidence/manager-install-guidance-1.7.3-2026-12-03.json"
+  ],
+  "not_performed": [
+    "desktop installation or lifecycle",
+    "real account, funds or exchange orders",
+    "new model/economic replay",
+    "full pnpm check and same-head remote CI: coordinator-owned"
+  ],
+  "publication": "no commit or push",
+  "public_testnet_smoke": {
+    "baseline_strict_offline_exit": 0,
+    "fixed": [
+      {
+        "name": "offline-local",
+        "command": [
+          "node",
+          "--import",
+          "$FIXTURES/offline.mjs",
+          "apps/dsh-plugin/test/smoke.ts"
+        ],
+        "require_public_testnet": false,
+        "exit": 0,
+        "public_summary": [
+          "public_testnet status=skipped category=request_unavailable"
+        ],
+        "assertion_failure": false
+      },
+      {
+        "name": "offline-strict",
+        "command": [
+          "node",
+          "--import",
+          "$FIXTURES/offline.mjs",
+          "apps/dsh-plugin/test/smoke.ts"
+        ],
+        "require_public_testnet": true,
+        "exit": 1,
+        "public_summary": [
+          "public_testnet status=failed category=request_unavailable"
+        ],
+        "assertion_failure": false
+      },
+      {
+        "name": "invalid-local",
+        "command": [
+          "node",
+          "--import",
+          "$FIXTURES/invalid-data.mjs",
+          "apps/dsh-plugin/test/smoke.ts"
+        ],
+        "require_public_testnet": false,
+        "exit": 1,
+        "public_summary": [],
+        "assertion_failure": true
+      },
+      {
+        "name": "invalid-strict",
+        "command": [
+          "node",
+          "--import",
+          "$FIXTURES/invalid-data.mjs",
+          "apps/dsh-plugin/test/smoke.ts"
+        ],
+        "require_public_testnet": true,
+        "exit": 1,
+        "public_summary": [],
+        "assertion_failure": true
+      },
+      {
+        "name": "public-strict",
+        "command": [
+          "node",
+          "apps/dsh-plugin/test/smoke.ts"
+        ],
+        "require_public_testnet": true,
+        "exit": 0,
+        "public_summary": [
+          "public_testnet status=passed category=validated_public_responses"
+        ],
+        "assertion_failure": false
+      }
+    ],
+    "ci": "same non-blocking job; strict flag explicitly 1; network target skips Nx cache",
+    "checks": {
+      "typecheck_tests": 0,
+      "oxlint": 0,
+      "oxfmt": 0,
+      "diff": 0
+    },
+    "live_operations": "five unsigned public Testnet GET classes; no credentials, accounts or orders"
+  }
+}
