@@ -79,6 +79,12 @@ function findDsh(): string | undefined {
 }
 
 function packArtifact(): string {
+  const suppliedArchive = process.env.DSH_BUNDLE_ARCHIVE
+  if (suppliedArchive !== undefined && suppliedArchive !== '') {
+    if (!existsSync(suppliedArchive)) throw new Error('DSH_BUNDLE_ARCHIVE does not exist')
+    inspectBundleArchive(suppliedArchive)
+    return suppliedArchive
+  }
   const packedDir = mkdtempSync(join(tempHome, 'packed-'))
   const result = spawnSync('pnpm', ['pack', '--pack-destination', packedDir], {
     cwd: root,

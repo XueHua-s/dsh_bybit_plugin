@@ -70,8 +70,9 @@ of synthetic credential, OAuth and trading state files at the plugin's default
 paths. A second disposable SDK profile uses the official `plugin_manager`
 tool and Host update service against a loopback registry to verify runtime
 registration, upgrade, automatic restoration after a rejected update, and
-unload. Set `DSH_BIN` if the installed DSH CLI is outside the standard
-macOS application locations and `PATH`.
+unload. Set `DSH_BUNDLE_ARCHIVE` to an absolute `.tgz` path to run the lifecycle
+against that exact packed artifact. Set `DSH_BIN` if the installed DSH CLI is
+outside the standard macOS application locations and `PATH`.
 
 The disposable CLI and Host checks also passed on DSH `0.2.3-alpha.2` with Node.js `24.22.3`. [Alpha lifecycle results](sdd/reports/BUILD_REPORT_DSH_ALPHA_LIFECYCLE.md)
 

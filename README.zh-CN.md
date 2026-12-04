@@ -103,7 +103,8 @@ Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTN
 装回原版本，然后卸载。每一步都会校验位于插件默认路径的合成凭证、OAuth 和
 交易状态文件的哈希。脚本还会在第二个临时 SDK 配置中，通过官方
 `plugin_manager` 工具和 Host 更新服务连接本地测试包仓库，验证工具注册、
-升级、更新失败后自动恢复以及卸载。若 DSH CLI 不在标准 macOS 应用路径或
+升级、更新失败后自动恢复以及卸载。可设置 `DSH_BUNDLE_ARCHIVE` 为绝对路径，
+让生命周期检查使用指定的 `.tgz` 归档。若 DSH CLI 不在标准 macOS 应用路径或
 `PATH` 中，可用 `DSH_BIN` 指定可执行文件。
 
 临时 CLI 和 Host 生命周期检查也已在 DSH `0.2.3-alpha.2` 与 Node.js `24.22.3` 上通过。[Alpha 渠道验收记录](sdd/reports/BUILD_REPORT_DSH_ALPHA_LIFECYCLE.md)
