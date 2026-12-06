@@ -27,7 +27,7 @@
 
 1. Choose the persistent operator database location, back it up if it already exists, and migrate it to Alembic head `0033_mainnet_revision_audit` or newer before a long-running owner launch. The isolated acceptance database was already backed up and migrated.
 2. Keep `aiBackgroundLoopEnabled: false` for the first real Mainnet order. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
-3. Release preflight found the target branch up to date and passed all local gates. The feature commit is in `codex/bybit-ai-quant-sdd`; its push is pending the repository's pre-push checks. The existing Draft PR targets `main`. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+3. The feature is pushed to `codex/bybit-ai-quant-sdd` and tracked by the existing Draft PR targeting `main`. CI run `47713987524` completed with the non-blocking public Testnet smoke failing and the core job failing on a loopback-origin regression. The regression is fixed locally, the focused Host process suite and DSH unit suite pass, and a fresh CI run is required for the corrected commit. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 
@@ -44,5 +44,5 @@ Continue DSH_AUTONOMOUS_MAINNET_AGENT in /Users/litlesnow/Desktop/Project/幻方
 1. Choose an operator-controlled persistent database path. Stop any owner using it, create and verify a recovery backup, then migrate to Alembic head `0033_mainnet_revision_audit` or newer. Keep credentials outside the repository.
 2. Follow `docs/runbooks/mainnet-reconciliation-owner.md` to start the owner with observation only, or with the reviewed control/order sockets for local takeover. Verify `protected: true`, complete reconciliation and `order_submission_allowed: false` before enabling any order capability.
 3. Keep `aiBackgroundLoopEnabled: false`. If the user performs the first order, retain the stable request ID, venue receipt, fill evidence, reduce-only exit receipt and post-restart reconciliation evidence. Do not enable the unattended loop until those checks pass.
-4. After the branch push, inspect the existing Draft PR's required checks and retain the verified candidate Bundle outside the checkout. Never publish credentials or local OAuth storage.
+4. After the corrective branch push, inspect the existing Draft PR's required checks and retain the verified candidate Bundle outside the checkout. Never publish credentials or local OAuth storage.
 ```

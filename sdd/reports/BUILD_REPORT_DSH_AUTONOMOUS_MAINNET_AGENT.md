@@ -60,6 +60,7 @@
 | 4 | Follow-up | Repair DSH loopback-to-internal OAuth origin fence causing local 403 | direct | Complete | `node test/dashboard-origin.ts`, full Verify Gate | Local relay passes and external-origin cases are rejected |
 | 5 | Acceptance | Perform the signed read-only Mainnet owner preflight and verify protected startup | operator and Codex | Complete | Signed Mainnet preflight, actual CLI owner startup, capability-authenticated status read and SIGTERM shutdown | Bybit returned the approved exact Unified scope. The owner completed repeated private-stream reconciliation with `protected: true`, `order_submission_allowed: false`, zero open orders and positions. SIGTERM left the owner protected and removed the published socket. |
 | 6 | Security follow-up | Keep the Unified-account permission interpretation Mainnet-only | direct | Complete | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short python/packages/quant-execution/tests/test_bybit_preflight.py python/apps/quant-engine/tests/test_bybit_mainnet_preflight.py` | Exit 0; 54 passed. `Derivatives.DerivativesTrade` is removed from the shared permission projection and accepted only after the Mainnet exact-scope validator has checked every group. |
+| 7 | CI follow-up | Tighten the DSH loopback bridge origin fence after CI found a cross-port Host mismatch | direct | Complete | `pnpm exec nx run @bybit-quant/dsh-plugin:test:testnet-status-process --skip-nx-cache`; `pnpm --dir apps/dsh-plugin run test:unit` | Both exited 0 after requiring the loopback bridge origin to match the `dsh.internal` Host case or the exact local Host authority. |
 
 ---
 
@@ -238,6 +239,7 @@ None — no formal external review was executed.
 | 6 | The first loopback PostgreSQL handoff run overlapped the artifact builder, which replaced Host `dist` while a test imported it. | Ran the process checks after the Host build finished. | Exit 0 with 11 passes. |
 | 7 | The first Mainnet CLI owner probe used `/tmp`, a macOS symlink to `/private/tmp`, and failed the socket ancestry policy. | Re-ran with canonical `/private/tmp` paths. | Protected observation, private reconciliation and graceful shutdown passed. |
 | 8 | Shared account projection treated `Derivatives.DerivativesTrade` as generic linear trading authority. | Removed this mapping from the shared layer. Mainnet now applies the approved exact-group check locally, then projects only the verified contract capability. | 54 targeted tests and the full Python suite passed, including a Testnet regression. |
+| 9 | CI run `47713987524` found the local bridge test accepted an unrelated loopback port and returned 200 instead of 403. | Required loopback origins to match the internal `dsh.internal` authority or the exact local Host authority, and added a cross-port rejection case. | The local Testnet Host process suite and DSH unit suite now pass. The corrected commit requires a fresh CI run. |
 
 ---
 
@@ -273,3 +275,7 @@ Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` 
 - [x] Isolated Mainnet acceptance database migrated to Alembic head and backed up
 
 The code, offline verification, signed read-only preflight and protected owner lifecycle are complete. The scheduler remained disabled and no real order was submitted by Codex. The remaining operational acceptance is the local persistent-database setup followed by the user-operated real-order, exit and recovery checks.
+
+### CI publication record
+
+The first post-push CI run `47713987524` completed with the non-blocking public Testnet smoke failing and the core verification job failing on the loopback-origin regression described in Issue 9. PostgreSQL migration and execution ownership, macOS Keychain, local unit tests and the corrected Testnet Host process suite passed. A new commit contains the fix and must receive a fresh CI result before the Draft PR can be considered green.

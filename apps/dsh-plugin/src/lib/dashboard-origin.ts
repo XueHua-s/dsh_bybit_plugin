@@ -27,8 +27,15 @@ function isLocalBridgeOrigin(origin: string, target: URL, authority: string | nu
     return false
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
-  if (parsed.host === authority || parsed.hostname === 'dsh.internal') return true
-  return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1'
+  if (authority === 'dsh.internal') {
+    return (
+      parsed.hostname === 'dsh.internal' ||
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '::1'
+    )
+  }
+  return parsed.host === authority
 }
 
 function isLocalAuthority(authority: string): boolean {

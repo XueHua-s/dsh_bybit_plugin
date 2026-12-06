@@ -11,6 +11,10 @@ assert.equal(allowed({ 'sec-fetch-site': 'same-origin', origin: target.origin, h
 assert.equal(allowed({ 'sec-fetch-site': 'same-site', origin: target.origin, host: 'dsh.internal' }), true)
 assert.equal(allowed({ 'sec-fetch-site': 'cross-site', origin: 'http://127.0.0.1:50473', host: 'dsh.internal' }), true)
 assert.equal(allowed({ 'sec-fetch-site': 'cross-site', origin: 'https://dsh.internal', host: 'dsh.internal' }), true)
+assert.equal(
+  allowed({ 'sec-fetch-site': 'cross-site', origin: 'http://127.0.0.1:50473', host: '127.0.0.1:8766' }),
+  false,
+)
 assert.equal(allowed({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example', host: 'dsh.internal' }), false)
 assert.equal(allowed({ 'sec-fetch-site': 'cross-site', host: 'dsh.internal' }), false)
 assert.equal(allowed({ origin: 'http://127.0.0.1:50473', host: 'evil.example' }), false)
