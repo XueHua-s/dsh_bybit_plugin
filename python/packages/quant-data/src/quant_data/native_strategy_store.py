@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import BigInteger, case, cast, func, select, text, update
+from sqlalchemy import BigInteger, case, cast, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
@@ -269,21 +269,28 @@ class NativeStrategyStore:
             ):
                 raise StrategyQueueUnavailable("strategy_queue_busy")
             key = fingerprint(json.dumps([self._session_id, request_id], separators=(",", ":")))
-            row = NativeStrategyRequest(
-                session_id=self._session_id,
-                request_id=request_id,
-                native_request_id="strategy-" + key,
-                symbols_json=json.dumps(symbols, separators=(",", ":")),
-                grant_id=grant_id,
-                grant_digest=grant_digest,
-                generation=generation,
-                entry_revision=entry_revision,
-                expires_at_ns=expires_at_ns,
-                outcome="queued",
-                reason=None,
-                plan_json=None,
+            # Use the stable Testnet column set for this insert. A database
+            # paused before migration 0032 can still serve the Testnet owner
+            # while the additive Mainnet columns are being applied.
+            session.execute(
+                insert(NativeStrategyRequest).values(
+                    session_id=self._session_id,
+                    request_id=request_id,
+                    native_request_id="strategy-" + key,
+                    symbols_json=json.dumps(symbols, separators=(",", ":")),
+                    grant_id=grant_id,
+                    grant_digest=grant_digest,
+                    generation=generation,
+                    entry_revision=entry_revision,
+                    expires_at_ns=expires_at_ns,
+                    outcome="queued",
+                    reason=None,
+                    plan_json=None,
+                )
             )
-            session.add(row)
+            row = session.get(NativeStrategyRequest, (self._session_id, request_id))
+            if row is None:
+                raise StrategyQueueUnavailable("strategy_request_insert_missing")
             return _record(row)
 
     def claim(self, generation: int) -> StrategyRequest | None:

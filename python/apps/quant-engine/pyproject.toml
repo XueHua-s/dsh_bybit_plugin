@@ -1,10 +1,10 @@
 [project]
 name = "bybit-quant-engine"
-version = "0.4.1"
+version = "0.5.0"
 description = "Long-running lifecycle and health boundary for Bybit AI Quant"
 requires-python = ">=3.12"
 dependencies = [
-  "bybit-quant-data>=0.1.1",
+  "bybit-quant-data>=0.2.0",
   "bybit-quant-risk",
   "bybit-quant-execution",
   "bybit-quant-portfolio",
@@ -33,6 +33,7 @@ quant-engine-testnet-control = "quant_engine.bybit_control_cli:main"
 quant-engine-bybit-owner = "quant_engine.bybit_operator_launcher:main"
 quant-engine-mainnet-preflight = "quant_engine.bybit_mainnet_bootstrap:main"
 quant-engine-mainnet-owner = "quant_engine.bybit_mainnet_owner:main"
+quant-engine-mainnet-order = "quant_engine.bybit_mainnet_order_cli:main"
 quant-engine-research = "quant_engine.research_cli:main"
 quant-engine-margin-replay = "quant_engine.research_margin_cli:main"
 quant-engine-rl-study = "quant_engine.research_rl_cli:main"

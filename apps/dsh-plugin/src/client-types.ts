@@ -79,7 +79,12 @@ export type PanelPayload = {
   ai?: AiView | null
   klines?: number[][]
   updatedAt?: number
-  automation?: 'conversation_only' | 'background_simulated_decisions' | 'background_testnet_requests'
+  automation?:
+    | 'conversation_only'
+    | 'background_simulated_decisions'
+    | 'background_testnet_requests'
+    | 'background_mainnet_proposals'
+    | 'mainnet_owner_unavailable'
   backgroundLoop?:
     | 'disabled'
     | 'not_configured'
@@ -100,8 +105,12 @@ export type PanelPayload = {
     latestDecisionStatus: 'open' | 'flat' | 'rejected' | 'uncertain' | 'queued' | null
     completedAt: number
   }
-  backgroundLoopMode?: 'simulated_decisions_only' | 'native_testnet_requests'
-  executionAuthority?: 'unavailable' | 'native_testnet_owner'
+  backgroundLoopMode?:
+    | 'simulated_decisions_only'
+    | 'native_testnet_requests'
+    | 'native_mainnet_proposals'
+    | 'mainnet_owner_unavailable'
+  executionAuthority?: 'unavailable' | 'native_testnet_owner' | 'native_mainnet_owner'
   accountReadiness?: 'unknown' | 'zero_equity' | 'not_checked'
   aiCandidatePool?: {
     category: 'spot' | 'linear'

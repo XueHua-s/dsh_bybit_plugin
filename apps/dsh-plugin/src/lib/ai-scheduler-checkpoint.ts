@@ -77,7 +77,7 @@ function validCycle(value: unknown): value is NonNullable<LoopCheckpoint['cycle'
     value.pending.every(
       (item: unknown) =>
         isObject(item) &&
-        (item.kind === 'local' || item.kind === 'paper' || item.kind === 'testnet') &&
+        (item.kind === 'local' || item.kind === 'paper' || item.kind === 'testnet' || item.kind === 'mainnet') &&
         isId(item.requestId) &&
         (item.kind === 'local' ? item.sessionId === null : isId(item.sessionId)),
     )

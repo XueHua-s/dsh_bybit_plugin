@@ -3,7 +3,9 @@
 import hashlib
 import json
 import os
+import pty
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Callable
@@ -20,7 +22,7 @@ from test_bybit_admission import _policy
 from test_bybit_mainnet_owner import _ACCOUNT, _LOSE_LEASE_AFTER_PREPARE, _SESSION, _complete, _owner, _stop
 from test_bybit_mainnet_preflight import _PROFILE
 from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _until
-from test_paper_capability_process import fetch_capability, free_port
+from test_paper_capability_process import fetch_capability, free_port, process_environment
 
 _BASE = "/api/v1/mainnet"
 _ROOT = Path(__file__).resolve().parents[4]
@@ -75,6 +77,46 @@ def _eventually(check: Callable[[], bool]) -> None:
             return
         time.sleep(0.05)
     raise AssertionError("Mainnet control did not converge")
+
+
+def _order_cli(
+    origin: str, socket: Path, request_id: str, *terms: str, confirmation: str | None = None
+) -> subprocess.CompletedProcess[str]:
+    command = [
+        sys.executable,
+        "-I",
+        "-m",
+        "quant_engine.bybit_mainnet_order_cli",
+        "submit" if terms else "receipt",
+        "--origin",
+        origin,
+        "--order-socket",
+        str(socket),
+        "--session",
+        _SESSION,
+        "--request-id",
+        request_id,
+        *terms,
+    ]
+    if confirmation is None:
+        return subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            env=process_environment(),
+            timeout=12,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    master, terminal = pty.openpty()
+    try:
+        os.write(master, (confirmation + "\n").encode())
+        return subprocess.run(
+            command, stdin=terminal, env=process_environment(), timeout=12, capture_output=True, text=True, check=False
+        )
+    finally:
+        os.close(terminal)
+        os.close(master)
 
 
 def test_mainnet_control_activation_order_revoke_and_restart(
@@ -168,9 +210,19 @@ def test_mainnet_control_activation_order_revoke_and_restart(
             _eventually(lambda: status()["order_submission_allowed"] is True)
             book = client.get(f"{_BASE}/book", headers=observe).json()
             assert book["protected"] is False and book["reconciliation_complete"] is True
-            accepted = post("orders", order, dispatch)
-            assert accepted.status_code == 200 and accepted.json()["outcome"] == "handed_off", accepted.text
-            order_id = accepted.json()["client_order_id"]
+            request_id = order["request_id"]
+            terms = ("--symbol", "BTCUSDT", "--side", "buy", "--quantity", "0.001", "--limit-price", "10000")
+            unattended = _order_cli(origin, sockets[2], request_id, *terms)
+            assert unattended.returncode == 2 and "interactive terminal" in unattended.stderr
+            declined = _order_cli(origin, sockets[2], request_id, *terms, confirmation="cancel")
+            assert declined.returncode == 1 and "cancelled locally" in declined.stderr
+            assert client.get(lookup, params=query, headers=dispatch).status_code == 404
+            accepted = _order_cli(origin, sockets[2], request_id, *terms, confirmation=f"SUBMIT {request_id}")
+            assert accepted.returncode == 0, accepted.stderr
+            assert "BUY 0.001 BTCUSDT at 10000 USDT" in accepted.stdout
+            outcome = json.loads(accepted.stdout.splitlines()[-1])
+            assert outcome["outcome"] == "handed_off"
+            order_id = outcome["client_order_id"]
             _eventually(
                 lambda: client.get(lookup, params=query, headers=dispatch).json().get("command_state") == "filled"
             )
@@ -215,6 +267,11 @@ def test_mainnet_control_activation_order_revoke_and_restart(
             )
             assert previous_proof.status_code == 409
             _until(process, _complete)
+            recovered = _order_cli(origin, sockets[2], order["request_id"])
+            assert recovered.returncode == 0, recovered.stderr
+            recovered_order = json.loads(recovered.stdout)
+            assert recovered_order["client_order_id"] == order_id
+            assert recovered_order["command_state"] == "filled" and recovered_order["filled_quantity"] == "0.001"
             _stop(process)
 
     with engine.connect() as db:

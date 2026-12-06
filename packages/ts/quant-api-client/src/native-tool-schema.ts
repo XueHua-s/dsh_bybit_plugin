@@ -1,6 +1,7 @@
 import { schema as engine } from './generated/schema.js'
 import { schema as paper } from './generated/paper-schema.js'
 import { schema as testnet } from './generated/testnet-schema.js'
+import { schema as mainnet } from './generated/mainnet-schema.js'
 import type { ClientErrorCode } from './transport.js'
 
 type NativeResponse =
@@ -17,6 +18,8 @@ type NativeResponse =
   | 'TestnetCommand'
   | 'TestnetStrategyPlan'
   | 'TestnetStrategyReceipt'
+  | 'MainnetStrategyPlan'
+  | 'MainnetStrategyReceipt'
 
 // Exhaustiveness follows the transport type; no new SDK error can silently lack a tool declaration.
 const errors = {
@@ -47,9 +50,11 @@ const symbolMaps = new Set(['MarketHealth.freshness_seconds', 'MarketHealth.exch
 export function nativeToolSchema(name: NativeResponse): Record<string, unknown> {
   const source = name.startsWith('Testnet')
     ? testnet
-    : name === 'PaperStatus' || name === 'CommandResponse'
-      ? paper
-      : engine
+    : name.startsWith('Mainnet')
+      ? mainnet
+      : name === 'PaperStatus' || name === 'CommandResponse'
+        ? paper
+        : engine
   const definitions: Record<string, unknown> = source.components.schemas
   function resolve(raw: unknown, path: string): Record<string, unknown> {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('invalid_native_tool_schema')

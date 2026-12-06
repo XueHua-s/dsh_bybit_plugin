@@ -303,9 +303,13 @@ export function settingsPanel(react: Pick<typeof React, 'createElement' | 'useSt
                 t(
                   !settings.automation.enabled
                     ? 'settingsConversation'
-                    : settings.automation.mode === 'native_testnet_requests'
-                      ? 'settingsNativeTestnet'
-                      : 'settingsSimulated',
+                    : settings.automation.mode === 'mainnet_owner_unavailable'
+                      ? 'settingsMainnetUnavailable'
+                      : settings.automation.mode === 'native_mainnet_proposals'
+                        ? 'settingsNativeMainnet'
+                        : settings.automation.mode === 'native_testnet_requests'
+                          ? 'settingsNativeTestnet'
+                          : 'settingsSimulated',
                 ),
               ),
               settings.automation.enabled

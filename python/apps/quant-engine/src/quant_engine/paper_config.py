@@ -23,7 +23,7 @@ class Capability:
     def __post_init__(self) -> None:
         if not 32 <= len(self.token) <= 128 or any(byte < 33 or byte > 126 for byte in self.token):
             raise ValueError("invalid private capability")
-        if not self.scopes or not self.scopes <= {"observe", "control", "order"}:
+        if not self.scopes or not self.scopes <= {"observe", "control", "order", "proposal"}:
             raise ValueError("invalid principal scope")
 
 

@@ -147,9 +147,9 @@ def _require_entry(command: OrderCommand) -> None:
         command.environment is not Environment.MAINNET
         or command.order_type is not OrderType.LIMIT
         or not command.immediate_or_cancel
-        or command.reduce_only
+        or (command.reduce_only and command.expected_position_quantity is None)
     ):
-        raise ValueError("Mainnet native entry requires an IOC limit command")
+        raise ValueError("Mainnet native strategy command requires a bounded IOC limit command")
 
 
 def _check_scope(command: OrderCommand, account_ref: str, grant: MainnetActivationReceipt) -> None:

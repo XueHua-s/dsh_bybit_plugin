@@ -17,20 +17,27 @@ export function readinessPanel(react: ReactSubset) {
     const loopIntervalMs = data?.backgroundLoopIntervalMs ?? 15 * 60_000
     const lastRun = data?.backgroundLoopLastRun
     const nativeLoop =
-      data?.env === 'testnet' &&
-      data.backgroundLoopEnvironment === 'testnet' &&
-      data.automation === 'background_testnet_requests' &&
-      data.backgroundLoopMode === 'native_testnet_requests' &&
-      data.executionAuthority === 'native_testnet_owner'
+      (data?.env === 'testnet' &&
+        data.backgroundLoopEnvironment === 'testnet' &&
+        data.automation === 'background_testnet_requests' &&
+        data.backgroundLoopMode === 'native_testnet_requests' &&
+        data.executionAuthority === 'native_testnet_owner') ||
+      (data?.env === 'live' &&
+        data.backgroundLoopEnvironment === 'live' &&
+        data.automation === 'background_mainnet_proposals' &&
+        data.backgroundLoopMode === 'native_mainnet_proposals' &&
+        data.executionAuthority === 'native_mainnet_owner')
     const simulatedLoop =
       data?.env === 'testnet' &&
       (data.backgroundLoopEnvironment === 'testnet' || data.backgroundLoopEnvironment === 'internal_paper') &&
       data.automation === 'background_simulated_decisions' &&
       data.backgroundLoopMode === 'simulated_decisions_only' &&
       data.executionAuthority === 'unavailable'
-    const testnetGatePaused =
+    const gatePaused =
       data?.backgroundLoopReason === 'testnet_entry_gate_closed' ||
-      data?.backgroundLoopReason === 'testnet_entry_gate_changed'
+      data?.backgroundLoopReason === 'testnet_entry_gate_changed' ||
+      data?.backgroundLoopReason === 'mainnet_entry_gate_closed' ||
+      data?.backgroundLoopReason === 'mainnet_entry_gate_changed'
     const account = data?.accountReadiness ?? 'not_checked'
     const candidatePool = data?.aiCandidatePool
     const candidateStatus =
@@ -44,11 +51,13 @@ export function readinessPanel(react: ReactSubset) {
         ? ''
         : ` · ${new Date(candidatePool.observedAt).toLocaleTimeString()}`
     const authorityLabel = t(
-      data?.env === 'live'
-        ? 'mainnetApprovalBound'
-        : data?.executionAuthority === 'native_testnet_owner'
-          ? 'readinessNativeAuthority'
-          : 'readinessUnavailable',
+      data?.executionAuthority === 'native_mainnet_owner'
+        ? 'readinessMainnetAuthority'
+        : data?.env === 'live'
+          ? 'mainnetApprovalBound'
+          : data?.executionAuthority === 'native_testnet_owner'
+            ? 'readinessNativeAuthority'
+            : 'readinessUnavailable',
     )
     const accountLabel =
       account === 'zero_equity'
@@ -63,15 +72,19 @@ export function readinessPanel(react: ReactSubset) {
       starting: t('readinessLoopStarting'),
       running: t(
         nativeLoop
-          ? 'readinessLoopRunningNative'
+          ? data?.env === 'live'
+            ? 'readinessLoopRunningMainnet'
+            : 'readinessLoopRunningNative'
           : simulatedLoop
             ? 'readinessLoopRunning'
             : 'readinessLoopRunningUnknown',
       ),
       idle: t('readinessLoopIdle'),
       backoff: t(
-        testnetGatePaused
-          ? 'readinessTestnetGateClosed'
+        gatePaused
+          ? data?.env === 'live'
+            ? 'readinessMainnetGateClosed'
+            : 'readinessTestnetGateClosed'
           : data?.backgroundLoopReason === 'scheduler_owned_by_another_host'
             ? 'readinessLoopOtherHost'
             : 'readinessLoopBackoff',
@@ -124,9 +137,13 @@ export function readinessPanel(react: ReactSubset) {
             t(
               automation === 'conversation_only'
                 ? 'readinessConversationOnly'
-                : automation === 'background_testnet_requests'
-                  ? 'readinessTestnetRequests'
-                  : 'readinessBackgroundSimulation',
+                : automation === 'background_mainnet_proposals'
+                  ? 'readinessMainnetProposals'
+                  : automation === 'mainnet_owner_unavailable'
+                    ? 'readinessMainnetUnavailable'
+                    : automation === 'background_testnet_requests'
+                      ? 'readinessTestnetRequests'
+                      : 'readinessBackgroundSimulation',
             ),
           ),
         ),
@@ -177,7 +194,15 @@ export function readinessPanel(react: ReactSubset) {
         : h(
             'p',
             { className: 'bq-hint' },
-            t(data?.backgroundLoopMode === 'native_testnet_requests' ? 'readinessNativeHint' : 'readinessHint'),
+            t(
+              data?.backgroundLoopMode === 'mainnet_owner_unavailable'
+                ? 'readinessMainnetHint'
+                : data?.backgroundLoopMode === 'native_testnet_requests'
+                  ? 'readinessNativeHint'
+                  : data?.backgroundLoopMode === 'native_mainnet_proposals'
+                    ? 'readinessMainnetHint'
+                    : 'readinessHint',
+            ),
           ),
     )
   }

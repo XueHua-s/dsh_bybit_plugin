@@ -36,6 +36,7 @@ class MainnetActivationLimits:
     max_order_notional_usdt: Decimal
     max_total_notional_usdt: Decimal
     max_duration_seconds: int
+    strategy_roster: tuple[tuple[str, str, str, str], ...] = ()
 
     def __post_init__(self) -> None:
         digest_ref(self.risk_policy_digest)
@@ -66,6 +67,8 @@ class MainnetActivationLimits:
         return {
             "symbols": self.symbols,
             "risk_policy_digest": self.risk_policy_digest,
+            # Omit empty rosters to preserve pre-automation preview digests.
+            **({"strategy_roster": self.strategy_roster} if self.strategy_roster else {}),
             "minimum_available_margin_usdt": decimal_text(self.minimum_available_margin_usdt),
             "max_order_notional_usdt": decimal_text(self.max_order_notional_usdt),
             "max_total_notional_usdt": decimal_text(self.max_total_notional_usdt),
@@ -78,6 +81,14 @@ class MainnetActivationLimits:
             raise TypeError("invalid Mainnet approval limits")
         if not all(isinstance(symbol, str) for symbol in symbols):
             raise ValueError("invalid Mainnet approval symbols")
+        roster = value.get("strategy_roster", [])
+        if not isinstance(roster, list) or len(roster) > 128:
+            raise ValueError("invalid Mainnet approval roster")
+        rows: list[tuple[str, str, str, str]] = []
+        for row in roster:
+            if not isinstance(row, list) or len(row) != 4 or not all(isinstance(item, str) for item in row):
+                raise ValueError("invalid Mainnet approval roster")
+            rows.append((row[0], row[1], row[2], digest_ref(row[3])))
         return cls(
             tuple(symbols),
             digest_ref(value.get("risk_policy_digest")),
@@ -85,6 +96,7 @@ class MainnetActivationLimits:
             equity_amount(value.get("max_order_notional_usdt")),
             equity_amount(value.get("max_total_notional_usdt")),
             counter(value.get("max_duration_seconds")),
+            tuple(rows),
         )
 
 

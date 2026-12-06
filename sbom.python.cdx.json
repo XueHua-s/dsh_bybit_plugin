@@ -1192,18 +1192,18 @@
       "version": "5.0"
     },
     {
-      "bom-ref": "bybit-quant-data==0.1.1",
+      "bom-ref": "bybit-quant-data==0.2.0",
       "description": "Alembic migrations and durable data models for Bybit AI Quant",
       "name": "bybit-quant-data",
       "type": "library",
-      "version": "0.1.1"
+      "version": "0.2.0"
     },
     {
-      "bom-ref": "bybit-quant-engine==0.4.1",
+      "bom-ref": "bybit-quant-engine==0.5.0",
       "description": "Long-running lifecycle and health boundary for Bybit AI Quant",
       "name": "bybit-quant-engine",
       "type": "library",
-      "version": "0.4.1"
+      "version": "0.5.0"
     },
     {
       "bom-ref": "bybit-quant-execution==0.1.0",
@@ -2182,7 +2182,7 @@
       "version": "2.22.3"
     },
     {
-      "bom-ref": "filelock==4.2.10",
+      "bom-ref": "filelock==4.3.3",
       "description": "A platform independent file lock.",
       "externalReferences": [
         {
@@ -2220,9 +2220,9 @@
         }
       ],
       "name": "filelock",
-      "purl": "pkg:pypi/filelock@4.2.10",
+      "purl": "pkg:pypi/filelock@4.3.3",
       "type": "library",
-      "version": "4.2.10"
+      "version": "4.3.3"
     },
     {
       "bom-ref": "fire==0.7.1",
@@ -5907,6 +5907,54 @@
       "version": "3.3.8"
     },
     {
+      "bom-ref": "psycopg-binary==3.3.9",
+      "description": "PostgreSQL database adapter for Python -- C optimisation distribution",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://psycopg.org/psycopg3/docs/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Issue Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/psycopg/psycopg/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Code",
+          "type": "other",
+          "url": "https://github.com/psycopg/psycopg"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Funding",
+          "type": "other",
+          "url": "https://github.com/sponsors/dvarrazzo"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Changes",
+          "type": "release-notes",
+          "url": "https://psycopg.org/psycopg3/docs/news.html"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://psycopg.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "name": "psycopg-binary",
+      "purl": "pkg:pypi/psycopg-binary@3.3.9",
+      "type": "library",
+      "version": "3.3.9"
+    },
+    {
       "bom-ref": "psygnal==0.17.0",
       "description": "Fast python callback/event system modeled after Qt Signals",
       "externalReferences": [
@@ -8543,7 +8591,7 @@
   "dependencies": [
     {
       "dependsOn": [
-        "filelock==4.2.10",
+        "filelock==4.3.3",
         "msgpack==1.2.4",
         "pytest==9.2.0",
         "redis==8.2.0",
@@ -8762,11 +8810,11 @@
         "alembic==1.20.1",
         "psycopg==3.3.8"
       ],
-      "ref": "bybit-quant-data==0.1.1"
+      "ref": "bybit-quant-data==0.2.0"
     },
     {
       "dependsOn": [
-        "bybit-quant-data==0.1.1",
+        "bybit-quant-data==0.2.0",
         "bybit-quant-execution==0.1.0",
         "bybit-quant-portfolio==0.1.0",
         "bybit-quant-risk==0.1.0",
@@ -8784,11 +8832,11 @@
         "uvicorn==0.54.0",
         "websockets==15.0.1"
       ],
-      "ref": "bybit-quant-engine==0.4.1"
+      "ref": "bybit-quant-engine==0.5.0"
     },
     {
       "dependsOn": [
-        "bybit-quant-data==0.1.1",
+        "bybit-quant-data==0.2.0",
         "bybit-quant-strategies==0.1.0",
         "fsspec==2026.6.0",
         "msgspec==0.22.0",
@@ -9009,7 +9057,7 @@
       "ref": "fastjsonschema==2.22.3"
     },
     {
-      "ref": "filelock==4.2.10"
+      "ref": "filelock==4.3.3"
     },
     {
       "dependsOn": [
@@ -10043,9 +10091,13 @@
       "ref": "psutil==7.2.2"
     },
     {
+      "ref": "psycopg-binary==3.3.9"
+    },
+    {
       "dependsOn": [
         "anyio==4.16.0",
         "dnspython==2.9.2",
+        "psycopg-binary==3.3.9",
         "pytest==9.2.0",
         "typing_extensions==4.16.0",
         "tzdata==2026.6"
@@ -10137,7 +10189,7 @@
         "PyYAML==6.0.4",
         "cvxpy==1.9.4",
         "dill==0.4.1",
-        "filelock==4.2.10",
+        "filelock==4.3.3",
         "fire==0.7.1",
         "gym==0.26.2",
         "joblib==1.6.0",
@@ -10328,7 +10380,7 @@
     },
     {
       "dependsOn": [
-        "filelock==4.2.10",
+        "filelock==4.3.3",
         "importlib_metadata==10.2.0",
         "packaging==26.3",
         "pip==26.3",

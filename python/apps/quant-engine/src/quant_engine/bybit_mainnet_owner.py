@@ -17,7 +17,6 @@ from quant_data.mainnet_authorization_evidence import MAINNET_EVIDENCE_MAX_AGE_N
 from quant_data.mainnet_emergency import MainnetEmergencyStore
 from quant_data.mainnet_exit_observation import MainnetExitProgress, latest_position_exit
 from quant_data.migrations import revision_is_at_least
-from quant_data.native_protection import NATIVE_PROTECTION_REVISION
 from quant_data.postgres_owner import OwnerUnavailable, PostgresOwner
 from quant_data.reconciliation_contracts import (
     AccountSessionRecord,
@@ -57,7 +56,8 @@ from .telemetry_adapters import MeasureVenueReads, owner_publisher
 from .trading_observation import MainnetTradingBook, mainnet_book
 from .venue_history import HistoryRead, OwnerVenueHistory
 
-_SCHEMA_REVISION = NATIVE_PROTECTION_REVISION
+# Mainnet strategy requests use the additive audit columns introduced in 0032.
+_SCHEMA_REVISION = "0033_mainnet_revision_audit"
 
 
 class _MainnetAccountSession(BybitAccountSession):
@@ -126,7 +126,9 @@ async def serve_mainnet(
     identifier(account_ref, "account")
     if not 0 < interval <= 10:
         raise ValueError("invalid Mainnet reconciliation interval")
-    has_control = observation is not None and observation.control_socket is not None
+    has_control = observation is not None and any(
+        socket is not None for socket in (observation.control_socket, observation.proposal_socket)
+    )
     if has_control != (policy is not None) or (
         policy is not None
         and (
@@ -269,6 +271,8 @@ async def _observe(
             await asyncio.to_thread(session.require_owner)
             if server is not None:
                 server.require_running()
+            if controller is not None:
+                await controller.advance_strategy(evidence)
             health = stream.health()
             if health.reason == "private_generation_fence_failed":
                 raise BybitSessionUnavailable("mainnet_generation_fence_failed")
@@ -340,6 +344,14 @@ def _status(
     account = session.snapshot()
     health = stream.health()
     current = _fresh_reconciliation(evidence, account, health)
+    age_ms = None
+    if evidence is not None and (evidence.generation, evidence.revision) == (
+        account.generation,
+        account.reconciliation_revision,
+    ):
+        age_ns = time_ns() - evidence.observed_at_ns
+        if age_ns >= 0:
+            age_ms = age_ns / NS_PER_MS
     usage = resource.getrusage(resource.RUSAGE_SELF)
     complete = bool(current and evidence is not None and evidence.complete)
     allowed = control.active and complete
@@ -369,6 +381,7 @@ def _status(
         reconciliation_complete=complete,
         reconciliation_failed=failed,
         reconciliation_latency_ms=latency,
+        reconciliation_age_ms=age_ms,
         reconciliation_reason=evidence.protected_reason if current and evidence is not None else None,
         private_stream_healthy=health.healthy,
         private_stream_reason=health.reason,
@@ -396,7 +409,12 @@ def main(
     try:
         if args.status_capability_socket is None and any(
             value is not None
-            for value in (args.status_port, args.control_capability_socket, args.order_capability_socket)
+            for value in (
+                args.status_port,
+                args.control_capability_socket,
+                args.order_capability_socket,
+                args.proposal_capability_socket,
+            )
         ):
             raise ValueError("Mainnet status requires a private capability socket")
         if args.control_policy_fd == args.credentials_fd:
@@ -409,6 +427,7 @@ def main(
                 8768 if args.status_port is None else args.status_port,
                 args.control_capability_socket,
                 args.order_capability_socket,
+                args.proposal_capability_socket,
             )
         )
         with (

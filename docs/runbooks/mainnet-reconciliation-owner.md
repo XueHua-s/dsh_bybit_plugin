@@ -6,11 +6,26 @@ Local credential storage and explicit legacy-record protection: [encrypted stora
 
 ## Prepare the owner
 
-Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0031_native_protection_history` or newer before launching engine 0.2.1. The database retains reconciliation evidence, approvals, emergency revocations and the link between each native order and its original grant. Downgrade refuses to erase existing authority, dispatch, emergency, or position-exit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
+Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0033_mainnet_revision_audit` or newer before launching engine 0.5.0. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records and autonomous strategy audit requests. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit or strategy-audit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
-Select the Mainnet subaccount UID in Bybit and use a credential scoped to account reads and derivatives orders. The owner checks the signed permission list before reading the account. If the OAuth grant includes wallet transfers, use the existing main account on the Bybit website to issue a separate key for the chosen subaccount. Keep wallet transfers and withdrawals disabled on that key. Bybit requires a main-account credential to issue a new subaccount key through its API. Configure the new key in the local protected source and bind the UID shown in Bybit with `--expected-uid`. [Bybit API management](https://www.bybit.com/en/help-center/article/How-to-create-your-API-key) · [AI subaccount permissions](https://www.bybit.com/en/help-center/article/Introduction-to-the-AI-Subaccount) · [Subaccount key issuance](https://bybit-exchange.github.io/docs/v5/user/create-subuid-apikey)
+### Connect with Bybit OAuth
 
-The workspace launcher accepts an existing owner-only credential source outside the checkout with the fields `apiKey`, `apiSecret` and `env`. Set `env` to `live`. The launcher passes credentials through an inherited FIFO. Start with the signed preflight, which performs only GET requests and works without an owner database.
+Bybit OAuth authorizes the selected AI subaccount and automatically supplies the credential pair used to sign V5 requests. For dashboard reads, authorize in **Bybit → Settings → Connect with Bybit OAuth**. The DSH-managed Mainnet grant stays in DSH. For the independent owner, use the terminal OAuth flow to write a private source the launcher can read. No manual key creation is required. [Bybit OAuth guide](https://www.bybit.com/en/learn/ai-subaccount/agent-connect)
+
+1. In Bybit, verify the UID of the existing AI subaccount. The Mainnet owner accepts the exact signed Unified-account contract grant `ContractTrade: ["Order", "Position"]` plus `Derivatives: ["DerivativesTrade"]`. Every other active permission, including wallet transfers, rejects admission with `permissions_unknown_or_excessive`. The owner verifies the actual signed `/v5/user/query-api` response before private-stream login and every reconciliation. [Modify Sub API Key](https://bybit-exchange.github.io/docs/v5/user/modify-sub-apikey) · [Signed permission fields](https://bybit-exchange.github.io/docs/v5/user/apikey-info)
+2. From the built workspace, start a separate local OAuth session for the owner. Open the URL printed in your terminal on the same machine and sign in to the Bybit main account that owns the AI subaccount. Review the grant and authorize. If Bybit displays `Subaccount does not support authorization`, switch to the main account and reopen the link. Start a fresh session if the link has expired. Keep the terminal running until the callback completes. List the accounts, then set `MAINNET_UID` to the independently verified AI subaccount UID before selecting it. The CLI writes the selected credential pair to an encrypted local file. Use the same directory for all three commands.
+
+```sh
+MAINNET_OAUTH_HOME="$(mktemp -d "$HOME/.bybit-mainnet-oauth.XXXXXX")"
+DSH_HOME="$MAINNET_OAUTH_HOME" pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live connect
+DSH_HOME="$MAINNET_OAUTH_HOME" pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live accounts
+DSH_HOME="$MAINNET_OAUTH_HOME" pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live select "${MAINNET_UID:?Set MAINNET_UID to the verified Bybit subaccount UID}"
+MAINNET_CREDENTIAL_SOURCE="$MAINNET_OAUTH_HOME/bybit-quant/live/credentials.json"
+```
+
+### Run the signed preflight
+
+The launcher binds the selected OAuth UID to `--expected-uid` and passes credentials through an inherited FIFO. It also supports existing owner-only sources outside the checkout. Preflight performs only GET requests and works without an owner database.
 
 ```sh
 pnpm mainnet:owner preflight \
@@ -39,7 +54,7 @@ The owner runs signed preflight before opening the persisted account. Its JSON s
 
 ### PostgreSQL storage
 
-Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0031_native_protection_history` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0033_mainnet_revision_audit` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 Service aliases to the same database share one exclusive Mainnet owner lease. The worker checks the lease before a native entry, reduce-only exit, or emergency cancellation. If it loses ownership, the worker closes its capability sockets and native runtime. Restart against the same database to reconcile the original records and begin in protected mode. Approvals from an earlier private generation cannot start native activity on the new generation.
 
@@ -49,7 +64,7 @@ To enable the optional loopback listener, add `--status-capability-socket /priva
 
 In a DSH Profile with `env: live`, set `mainnetObservationSocket`, `mainnetSessionId`, and `mainnetStatusBaseUrl` to match the owner. Use the supported DSH configuration controls. `quant_get_mainnet_observation` reports current authorization, native connectivity, market and execution queue depth, and order acceptance latency when available. `quant_get_portfolio`, `quant_get_positions`, and `quant_get_orders` accept `environment: mainnet`. Each book requires a fresh snapshot from the current authenticated private generation and reports reconciliation completeness and whether entry is protected.
 
-In the Bybit sidebar panel, open **System and runtime status** and select **Check Mainnet**. The read-only card displays entry authority, private reconciliation, queue depth, reconnects, cancellation progress, and the latest reduction receipt. The display expires after at most 15 seconds or when the displayed entry approval ends. Refresh for an updated read.
+In the Bybit sidebar panel, open **System and runtime status** and select **Check Mainnet**. The read-only card displays entry authority, private reconciliation and its age at refresh, queue depth, reconnects, cancellation progress, and the latest reduction receipt. The display expires after at most 15 seconds or when the displayed entry approval ends. Refresh for an updated read.
 
 ## Configure optional entry authority
 
@@ -66,7 +81,39 @@ For an explicitly authorized operator launch, add `--control-policy-file` and `-
 
 Configure `mainnetControlSocket` in the same DSH live Profile. Use a dedicated private directory and a socket distinct from observation. Run `quant_enable_live_trading` with `environment: mainnet` and the desired `duration_seconds`. Review the account reference, symbols, duration, minimum margin, and exposure limits in the official [DSH approval prompt](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/docs/subsystems/approval.md). Use a human-operated DSH approval surface. The owner waits for a funded, freshly reconciled private generation before accepting the approval. The grant starts native connection. Query `quant_get_mainnet_observation` for `order_submission_allowed` before submitting an order.
 
-The operator can add `--order-capability-socket` at launch for a separate native order principal. Keep its path in the operator workflow. Its Unix broker delivers a local capability to the same OS user for the exact configured origin and session. The [Mainnet OpenAPI contract](../../contracts/openapi/quant-mainnet.v1.json) describes the `POST /api/v1/mainnet/orders` request. Use a stable `request_id` per intended IOC limit order. The order receipt may report handoff before venue settlement. After timeouts or uncertainty, use `GET /api/v1/mainnet/orders/by-request?request_id=…` and inspect the observed book. A missing receipt means the owner has no committed command for that identity at the time of the query.
+### Verify the first Mainnet order locally
+
+1. Keep `aiBackgroundLoopEnabled: false`. Complete the signed GET-only preflight, start the owner with its observation socket, and verify `protected: true`, `order_submission_allowed: false`, and complete reconciliation. Check that the signed balance, positions, recent fills and open orders belong to the independently verified subaccount.
+2. With the scheduler still off, launch with the operator policy, control socket and a distinct `--order-capability-socket`. The user reviews and approves the scoped activation from a local DSH approval surface. Check `order_submission_allowed` before the user takes over the order workflow.
+3. In a local terminal, set `MAINNET_ORDER_SOCKET`, `MAINNET_SESSION`, and `MAINNET_ORIGIN` to the owner's configured order socket, session, and loopback origin. Choose a stable `MAINNET_REQUEST_ID` for this intent. Set `MAINNET_SYMBOL`, `MAINNET_SIDE`, `MAINNET_QUANTITY`, and `MAINNET_LIMIT_PRICE` to the order terms you reviewed. Run the submit command. It displays the terms and sends the order only after you type `SUBMIT` followed by the displayed request ID.
+
+```sh
+uv run --project python --locked quant-engine-mainnet-order submit \
+  --order-socket "$MAINNET_ORDER_SOCKET" --origin "$MAINNET_ORIGIN" \
+  --session "$MAINNET_SESSION" --request-id "$MAINNET_REQUEST_ID" \
+  --symbol "$MAINNET_SYMBOL" --side "$MAINNET_SIDE" \
+  --quantity "$MAINNET_QUANTITY" --limit-price "$MAINNET_LIMIT_PRICE"
+```
+
+4. Query the original request after submission or any timeout. Use the receipt's `client_order_id` and the signed book to match the venue order, its final status and any fill. `handed_off` is the local handoff. Venue acceptance and fill require signed evidence. Use the original request ID for any ambiguity and never retry an uncertain order under a new ID.
+
+```sh
+uv run --project python --locked quant-engine-mainnet-order receipt \
+  --order-socket "$MAINNET_ORDER_SOCKET" --origin "$MAINNET_ORIGIN" \
+  --session "$MAINNET_SESSION" --request-id "$MAINNET_REQUEST_ID"
+```
+
+5. If the order fills, review and approve the reduce-only exit through the [DSH exit workflow](#reduce-close-or-place-a-conditional-exit). Query the exit's returned `request_id` and verify the resulting signed position. Gracefully stop and restart the owner with the same database and session, leaving the scheduler disabled. Query both original receipts again. Verify the signed book is complete in the new generation, the position reflects the exit, and the owner is protected before enabling the unattended loop.
+
+The operator socket's Unix broker delivers a local capability to the same OS user for the configured origin and session. The [Mainnet OpenAPI contract](../../contracts/openapi/quant-mainnet.v1.json) describes `POST /api/v1/mainnet/orders` and `GET /api/v1/mainnet/orders/by-request?request_id=…`. Use a stable `request_id` per intended IOC limit order. A missing receipt means the owner has no committed command for that identity at the time of the query. Keep this socket in the operator workflow.
+
+### Enable the unattended proposal loop
+
+The owner must also be launched with `--proposal-capability-socket` on a private socket distinct from observation and control. Add the optional `strategy_roster` array to the control policy before launch. Each row has exactly `symbol`, `strategy_id`, `version`, and `evidence_digest`, and the symbol must be in the launch scope. The owner validates the values and exposes this immutable roster as the only strategy action space. Keep the prior reviewed policy file for rollback.
+
+After the first-order check, configure `mainnetProposalSocket` in the live Profile to the matching proposal socket. Use supported DSH configuration controls to set `env: live`, `aiEnabled: true`, `aiBackgroundEnvironment: live`, and `aiBackgroundLoopEnabled: true`. The scheduler requires the live owner, proposal capability and an active `quant_enable_live_trading` grant for that owner generation. Once active, it runs at the configured interval until that grant expires or is revoked. Every proposal is checked again by the owner and independent risk controls before Nautilus dispatch.
+
+To stop new autonomous proposals, set `aiBackgroundLoopEnabled: false` through supported DSH configuration and call `quant_stop_trading` to revoke the current grant. To roll back the reviewed strategy roster, keep the loop disabled, stop the owner, restore the last known-good policy file, restart the owner into a new protected generation, and re-enable only after reviewing its status and obtaining a fresh grant. Do not edit the managed Profile files directly.
 
 `quant_stop_trading` with `environment: mainnet` asks for one-time approval and durably revokes new orders. The owner retires the native worker and keeps reconciling prior commands. Expiry and protection events close admission. Restarts require fresh approval on the new generation.
 

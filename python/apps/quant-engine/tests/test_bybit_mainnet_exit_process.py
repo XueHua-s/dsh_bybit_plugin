@@ -52,7 +52,14 @@ class _Venue(_ExecutionReports):
                         "updatedTime": str(time.time_ns() // 1_000_000),
                     }
                 ]
-            return {"category": "linear", "list": positions, "nextPageCursor": ""}
+            return {
+                "category": "linear",
+                "list": [
+                    {**row, "markPrice": "10000", "liqPrice": "100", "positionStatus": "Normal", "isReduceOnly": False}
+                    for row in positions
+                ],
+                "nextPageCursor": "",
+            }
         if venue._EXIT is not None:
             order, execution = venue._EXIT
             if path in {"/v5/order/realtime", "/v5/order/history"} and params.get("orderLinkId") == [

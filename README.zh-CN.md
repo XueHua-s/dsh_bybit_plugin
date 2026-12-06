@@ -1,22 +1,22 @@
 # Bybit AI Quant
 
-**Bundle 1.7.8** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [本次 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.8.0** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [此前 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
 六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。固定的 Qwen3-4B 普通对话实测中，四道正例均未给出完整有据的回答。需要引用源码时，可在面板逐文件核对。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
-在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.4.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0031，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
+在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.5.0 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0033，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 在四个冻结的样本外周，BTCUSDT、ETHUSDT 动态选策扣除执行成本后平均收益为 −0.895%，同期现金为 0%，同预算固定做多为 +1.722%。当前证据支持研究与模拟使用，尚未证明选策能跑赢这两个基准。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[逐期收益和回放条件](sdd/reports/evidence/selector-replay-1.7.2-2026-12-03.json) · [原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
 ![安装后的研究页显示一个合成任务中已接受、已尝试与未开始的角色](docs/research/research-team-zh.png)
 
-使用现有 OAuth 子账户的主网验收通过了签名读取。Bybit 接受了名义金额 16.6488 USDT 的保证金预演，同一请求标识对应的订单与成交均为零。此授权包含钱包划转权限，原生执行器按项目要求保持实盘下单锁定。[验收结果与剩余条件](sdd/reports/ACCEPTANCE_2026-12-03.md)
+历史主网验收使用现有 OAuth 子账户完成签名读取和名义金额 16.6488 USDT 的保证金预演。Bybit 接受预演，同一请求标识对应的订单与成交均为零。该授权包含钱包划转权限，因此所有者按准入规则拒绝实盘派发。当前主网路径使用显式限额策略和授权；首笔真实订单仍须用户在本机接管并完成交接，真实交易所验收待完成。[历史验收记录](sdd/reports/ACCEPTANCE_2026-12-03.md) · [主网自主循环设计](sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md)
 
-Bybit AI Quant 是运行在 DeepSeek Harness（DSH）中的 Bybit 量化插件。仓库采用 Nx + pnpm Monorepo；Python uv workspace 提供 `quant-data`、独立的只读 Testnet 行情引擎和可选的原生内部模拟服务。
+Bybit AI Quant 是运行在 DeepSeek Harness（DSH）中的 Bybit 量化插件。仓库采用 Nx + pnpm Monorepo；Python uv workspace 提供 `quant-data`、独立的只读 Testnet 行情引擎、原生 Testnet 与 Mainnet 所有者，以及可选的原生内部模拟服务。
 
-当前 Bundle 提供 Bybit 行情与交易品种读取、确定性指标、单资产多头回测、模拟账本、观察列表、带代码风控的 AI 模拟决策，以及只读仪表盘。图表筛选只改变展示行情。后台 AI 循环默认关闭，原生 Testnet 开仓需要独立的操作员授权。
+当前 Bundle 提供 Bybit 行情与交易品种读取、确定性指标、单资产多头回测、模拟账本、观察列表、带代码风控的 AI 模拟决策，以及仪表盘。图表筛选只改变展示行情。后台 AI 循环默认关闭。Testnet 和 Mainnet 执行均须配置独立原生所有者及限时操作员授权；Mainnet 调度仅在配置了所有者的 live Profile 中接受。
 
 Demo 和 Testnet 操作员可以单独授权固定数量的止损或止盈限价退出。签名账户对账保留 Bybit 条件单的状态和触发参数。待触发和正在触发的订单会纳入原生准入与保护检查。 [Demo 退出流程](docs/runbooks/demo-reconciliation-owner.md#authorize-one-native-demo-position-exit) · [Testnet 退出流程](docs/runbooks/testnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
@@ -74,7 +74,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.7.8.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.8.0.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
 
 没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
 
@@ -125,10 +125,11 @@ Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTN
 - `quant_get_testnet_observation`：查看原生 Testnet 进程的对账和开仓控制状态，或按原请求 ID 查询持久订单回执。
 - `quant_get_testnet_strategy_plan`：给操作员已审阅的 Testnet 策略标的生成组合目标建议。原生进程直接获取已收盘小时 K 线、资金费率和签名对账数据。[策略目录配置](docs/runbooks/testnet-reconciliation-owner.md#testnet-strategy-plans)
 - `quant_request_testnet_strategy`、`quant_get_testnet_strategy_receipt`：在当前有效授权的 Testnet 调度周期内提交一项策略请求，并按原请求 ID 查询持久回执。
+- 在已配置的 live Profile 中，`quant_get_mainnet_strategy_plan`、`quant_request_mainnet_strategy`、`quant_get_mainnet_strategy_receipt` 分别读取审阅过的主网策略目录、每周期提交一项限额提案，并按原请求 ID 查询持久回执；Agent 不会获得凭证或原始下单传输能力。
 - `quant_get_paper_status`、`quant_start_paper`、`quant_stop_paper`、`quant_submit_paper_order`、`quant_get_paper_command`：访问独立的原生内部模拟服务；控制能力必须显式配置且默认关闭。
 - `bybit_trade`：只做本地预览校验；`dryRun: false` 会在任何 Bybit 请求前返回 `execution_authority_unavailable`。
 
-Host 的 `quant_backtest` 用于计入手续费和滑点的单资产多头筛选。资金费率和执行约束的验证由独立的原生研究引擎承担。Mainnet 下单关闭。
+Host 的 `quant_backtest` 用于计入手续费和滑点的单资产多头筛选。资金费率和执行约束的验证由独立的原生研究引擎承担。兼容工具 `bybit_trade` 始终只做预览；Testnet 和 Mainnet 原生所有者提供相互独立的执行路径。
 
 ## Bybit 只读工具
 
@@ -218,9 +219,9 @@ DSH Web Profile 的 `/api/v1/bybit/connect` 承载托管 OAuth，`/api/v1/agents
 
 ## AI 决策与界面边界
 
-AI 候选池由 Bybit Instrument Info 和 ticker 快照动态发现，按交易状态、USDT 计价、精度、成交额和价差过滤，并限制候选数量。可选的配置或观察列表只能收窄候选池；行情查看面板的币种、市场和周期不会进入 AI 决策输入。AI 可选择零个或多个合格标的，并决定方向、仓位和退出参数，也可以放弃交易。
+研究和模拟循环的 AI 候选池由 Bybit Instrument Info 和 ticker 快照动态发现，按交易状态、USDT 计价、精度、成交额和价差过滤，并限制候选数量。可选的配置或观察列表只能收窄候选池；行情查看面板的币种、市场和周期不会进入 AI 决策输入。研究与模拟可选择合格标的或放弃交易；Mainnet 循环只能从所有者审阅的策略目录中提出单个限额目标，具体执行由原生所有者风控决定。
 
-后台循环默认关闭。Testnet 自动策略请求需要数据库中有效的评估与审批记录、独立提案套接字和操作员限时授权。原生进程重新计算并持久化组合目标，经独立风控后由 Nautilus 处理 IOC 增仓、仅减仓再平衡或分两笔执行的反转。反转须先确认平仓单全部成交，并且签名对账与 Nautilus 持仓均显示已平仓。端到端流程已在沙箱验证，交易所端验收仍待完成。[策略审批与回滚](docs/runbooks/strategy-research-approval.md) · [交易授权配置](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries)
+后台循环默认关闭。Testnet 自动策略请求需要数据库中有效的评估与审批记录、独立提案套接字和操作员限时授权。原生进程重新计算并持久化组合目标，经独立风控后由 Nautilus 处理 IOC 增仓、仅减仓再平衡或分两笔执行的反转。反转须先确认平仓单全部成交，并且签名对账与 Nautilus 持仓均显示已平仓。Mainnet 循环另需显式配置 live Profile、主网所有者、审阅过的不可变策略目录和限时授权；每周期最多提交一项提案。主网提案可按签名持仓限量减仓或平仓，映射为有数量上限的只减仓 IOC，不可在同一周期反转未平仓头寸。一次性授权通过后，后续周期会在授权时限和限额内无人值守运行。首笔真实订单必须由用户在本机接管并完成交接；之后的提案仍受授权、风险策略和急停限制。策略回滚需关闭调度、撤销当前授权、恢复上一个审阅过的所有者策略并重新启动，随后须在新世代重新授权。[策略审批与回滚](docs/runbooks/strategy-research-approval.md) · [Testnet 授权配置](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries) · [Mainnet 循环与回滚配置](docs/runbooks/mainnet-reconciliation-owner.md#enable-the-unattended-proposal-loop)
 
 启用后台循环后，本地 Profile 租约限制同一时刻只有一个 Host 调度，并保存下次运行时间。派发中途重启时，Host 会暂停新决策，直到能核对原请求。[后台调度恢复](docs/runbooks/engine-service.md#dsh-background-scheduler-recovery)
 
@@ -228,9 +229,18 @@ AI 候选池由 Bybit Instrument Info 和 ticker 快照动态发现，按交易�
 
 在插件的**设置**中点击**使用 Bybit OAuth 连接**，在浏览器完成授权，然后选择已有的 AI 子账户。DSH 按当前环境保存凭证并自动核对选定的 Testnet 账户。在 Bybit 修改配置后可点击**重新检查**。 [Bybit AI-agent 连接指南](https://www.bybit.com/en/learn/ai-subaccount/agent-connect)
 
+主网 OAuth 需在浏览器以 AI 子账户所属的 Bybit 主账户登录并同意授权，然后按 UID 选择已有的 AI 子账户。独立的主网执行进程使用本机终端 OAuth。Bybit 自动签发 V5 签名凭证，终端将其加密保存供主网预检使用，无需手工创建 API Key。签名回执仍含钱包划转等额外权限时，主网执行进程会拒绝接入。 [主网 OAuth 接入步骤](docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
+
 带划转权限的 OAuth 授权可以查询账户。通过可信启动器明确批准后，可在一次 Testnet 验收中使用选定子账户的固定授权。引擎仍核对签名权限和独立订单审批。 [Testnet OAuth 验收](docs/runbooks/testnet-reconciliation-owner.md#accept-fixed-testnet-oauth-permissions-for-a-validation-run)
 
 如需在 DSH 退出后继续运行引擎，可打开**连接独立 Testnet 引擎（可选）**，输入启动器显示的一次性码。启动器会为同一个 Bybit 子账户的授权保存受保护的本机记录，供预检和重启使用。提交订单前需要通过签名预检和独立交易审批。[连接原生 Testnet 进程](docs/runbooks/testnet-reconciliation-owner.md#link-a-dsh-managed-bybit-account)
+
+主网验收按以下步骤接入。[完整命令](docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
+
+1. 在 Bybit 网页核对现有 AI 子账户的 UID。在本机按手册新建独立的授权目录并运行 `oauth -- --env=live connect`。
+2. 五分钟内打开终端给出的网址，在 Bybit 核对应用 `ai-agent` 和授权范围 `ai-account`，再点击授权。等终端确认已保存授权。链接过期时重新运行 `connect`。
+3. 使用同一个授权目录运行 `accounts`，再用 `select` 选中已核对的 UID。Bybit 签发的凭证保存在加密文件里。
+4. 用该文件完成主网签名只读预检。通过后保持自动调度关闭，核对原生执行进程的保护状态和账簿。
 
 纯终端环境可以使用下面的 OAuth 命令。Testnet 为默认环境，`--env=live` 用于 Mainnet。两种入口均使用 PKCE、`ai-account` 权限范围和 `127.0.0.1` 回调。从仓库根目录执行命令，浏览器授权完成前保持 `start` 运行。
 
@@ -243,17 +253,19 @@ pnpm --filter @bybit-quant/dsh-plugin oauth -- select <sub_member_id>
 
 Testnet 签名预检和原生进程可以直接使用 OAuth 选定的子账户凭证文件和对应的子账户 UID。[Testnet OAuth 接入](docs/runbooks/testnet-reconciliation-owner.md#local-operator-launcher)
 
-Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`）。凭证和 token 只保存在权限受限的本地文件或 DSH 凭证存储中。Mainnet 下单默认为关闭，启用需由可信启动器提供交易策略并经单次审批。
+Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `BYBIT_MAINNET_API_SECRET`）。凭证和 token 只保存在权限受限的本地文件或 DSH 凭证存储中。主网所有者默认以保护状态启动；实盘运行需要显式的限时策略和授权，首笔真实订单还须用户在本机接管。后续提案继续受该授权和风险限额约束。
 
 ### Mainnet 操作员预检
 
-`quant-engine-mainnet-preflight` 使用全球 Bybit 主网 REST 端点，检查显式绑定的 USDT 永续范围。它核对子账户身份、仅交易的权限、UTA 2.0 全仓保证金模式、USDT 可用保证金、品种规则，以及持仓和未结订单的分页完整性。当前入口提供只读预检，回执始终标记 `order_submission_allowed: false`。
+`quant-engine-mainnet-preflight` 使用全球 Bybit 主网 REST 端点，检查显式绑定的 USDT 永续范围。它核对子账户身份、仅交易的权限、UTA 2.0 全仓保证金模式、USDT 可用保证金、品种规则，以及持仓和未结订单的分页完整性。预检始终只读，回执标记 `order_submission_allowed: false`；只有独立启动并完成授权的原生所有者才会接受有界策略请求。
 
-运行 `pnpm mainnet:owner preflight`，提供仅本机所有者可读的主网凭证来源、选定的 `--expected-uid`、`--profile-ref` 和已审阅的 `--symbol`。启动器通过继承的 FIFO 传递凭证。预检以 JSON 返回结果，拒绝或证据不可用时以非零状态退出。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
+运行 `pnpm mainnet:owner preflight`，传入主网 OAuth 选定子账户后生成的加密文件、独立核对过的 `--expected-uid`、`--profile-ref` 和已审阅的 `--symbol`。启动器通过继承的 FIFO 传递凭证。预检以 JSON 返回结果，拒绝或证据不可用时以非零状态退出。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md#run-the-signed-preflight)
 
 `quant-engine-mainnet-owner` 使用同一套隔离凭证持续对账，将世代和对账版本保存在迁移后的数据库，启动时处于保护状态。可信启动器可以提供限时操作员策略以及独立的本机控制和下单套接字。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
 
-DSH 的 `quant_enable_live_trading` 展示账户范围、标的和额度后请求单次批准。`quant_stop_trading` 撤销开仓授权。`quant_emergency_stop` 还可授权撤销系统跟踪的未成交订单。`quant_reduce_mainnet_position` 展示签名的一向持仓，为一笔只减仓 IOC 限价退出或 GTC 止损、止盈限价单请求独立的单次审批。确认时同步撤销开仓授权。调用 `quant_get_mainnet_observation`，或在主网 Profile 的**系统与运行状态**中点击**检查主网**，可查看开仓保护、对账、撤单进度和最近一次已批准的减仓。操作员通过独立下单套接字提交由 Nautilus 执行的 IOC 限价开仓单。Alembic 0017 至 0020 保存审批和订单关联。真实交易所验收仍待完成。 [主网退出与撤单](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
+DSH 的 `quant_enable_live_trading` 展示账户范围、标的和额度，并请求一次性批准限时授权。`quant_stop_trading` 撤销开仓授权。`quant_emergency_stop` 还可授权撤销系统跟踪的未成交订单。`quant_reduce_mainnet_position` 保留为单独审批的人工退出：先展示签名的一向持仓，再为一笔只减仓 IOC 限价退出或 GTC 止损、止盈限价单请求单次审批。自主循环通过独立的提案能力工作；首笔真实订单前，用户必须在本机接管并完成交接。此后，同方向减仓或平仓也只能在有效授权额度内，数量按目标差额、新鲜签名持仓、授权单笔名义额、可见深度和合约规则封顶的只减仓 IOC 执行。头寸未归零时拒绝反向目标，待后续周期确认空仓后再处理。调用 `quant_get_mainnet_observation`，或在主网 Profile 的**系统与运行状态**中点击**检查主网**，可查看开仓保护、对账、撤单进度和最近一次减仓。策略提案经独立套接字交由 Nautilus。Alembic 0017 至 0020 保留人工审批及订单关联；0032 和 0033 记录策略请求及提案、接收、派发三个环节的对账版本。原生主网循环已有隔离实现覆盖，首笔订单用户接管和真实交易所验收仍待完成。 [主网退出与撤单](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
+
+在保护模式核对签名余额、持仓、订单和成交时，保持调度关闭。由操作员在本机提交首笔原生订单，核对交易所订单及成交与所有者账本一致后，再启用无人值守运行。[主网首单验收](docs/runbooks/mainnet-reconciliation-owner.md#verify-the-first-mainnet-order-locally)
 
 ## 工作区结构
 

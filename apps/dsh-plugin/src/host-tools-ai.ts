@@ -72,7 +72,10 @@ export function registerTools(runtime: HostRuntime): void {
                 timeframes: settings.aiTimeframes,
                 signal: exec.signal,
                 limits: aiLimits(),
-                researchEvidence: strategyEvidenceReader(engine, exec.signal),
+                // The independent research engine is Testnet-scoped. A live
+                // cycle must use only the live public client evidence and
+                // never mix a Testnet research snapshot into a Mainnet plan.
+                ...(settings.env === 'live' ? {} : { researchEvidence: strategyEvidenceReader(engine, exec.signal) }),
               }),
         ])
         const track = aiTrack()

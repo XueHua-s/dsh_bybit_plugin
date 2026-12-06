@@ -288,6 +288,11 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
         const reason = [
           `Authorize Mainnet IOC orders for ${preview.account_ref} / ${preview.session_id} for ${preview.duration_seconds} seconds.`,
           `Symbols ${preview.symbols.join(', ')}. Generation ${preview.generation}. Reconciliation revision ${preview.reconciliation_revision}.`,
+          ...(preview.strategy_roster?.length
+            ? [
+                `Unattended strategies: ${preview.strategy_roster.map((s) => `${s.symbol} ${s.strategy_id}@${s.strategy_version} (${s.evidence_digest})`).join(', ')}.`,
+              ]
+            : []),
           `Minimum available margin ${preview.minimum_available_margin_usdt} USDT. Maximum order ${preview.max_order_notional_usdt} USDT. Maximum total exposure ${preview.max_total_notional_usdt} USDT.`,
         ].join(' ')
         const approval = await approve(ctx, enableName, reason, exec)

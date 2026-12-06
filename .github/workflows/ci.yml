@@ -91,6 +91,10 @@ jobs:
         run: pnpm exec nx run @bybit-quant/dsh-plugin:test:testnet-status-process --skip-nx-cache
       - name: Built Host to isolated Demo observation, order, and cancellation
         run: pnpm exec nx run @bybit-quant/dsh-plugin:test:demo-process --skip-nx-cache
+      - name: Built Host to isolated Mainnet strategy owner
+        env:
+          BYBIT_QUANT_TESTNET_HOST_PROBE: '1'
+        run: uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py
       - run: pnpm run typecheck:tests
       - run: pnpm exec nx run-many -p quant-data quant-engine quant-execution quant-risk quant-portfolio quant-strategies -t lint typecheck test --parallel=1
       - run: pnpm exec nx run quant-risk:build
@@ -182,6 +186,7 @@ jobs:
           'python/apps/quant-engine/tests/test_bybit_demo_exit_process.py::test_demo_conditional_exit_cancel_after_restart[postgres]'
           'python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py::test_mainnet_control_activation_order_revoke_and_restart[postgres]'
           'python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py::test_mainnet_lease_loss_after_prepare_retires_unsent_claim[postgres]'
+          python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py
           'python/apps/quant-engine/tests/test_bybit_mainnet_emergency_process.py::test_emergency_stop_cancels_original_order_and_holds_until_signed_settlement[postgres]'
           'python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py::test_mainnet_position_exit_uses_one_approval_and_original_native_id[postgres-reduce-partial-0.001-True-filled-0.001-0.001]'
           'python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py::test_mainnet_position_exit_uses_one_approval_and_original_native_id[postgres-reduce-full-0.002-False-filled-0.002-0]'

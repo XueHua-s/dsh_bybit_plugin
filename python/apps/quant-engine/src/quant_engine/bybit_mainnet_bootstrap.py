@@ -39,6 +39,7 @@ def add_mainnet_owner_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--status-port", type=int)
     parser.add_argument("--control-capability-socket", type=Path)
     parser.add_argument("--order-capability-socket", type=Path)
+    parser.add_argument("--proposal-capability-socket", type=Path)
     add_telemetry_argument(parser)
 
 

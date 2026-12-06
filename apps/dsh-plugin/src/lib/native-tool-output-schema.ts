@@ -65,6 +65,27 @@ export function testnetToolOutput(kind: 'observation' | 'plan' | 'receipt' | 'su
   return union(...branches)
 }
 
+/** Mainnet proposal tools expose only the generated owner contract and bounded local failures. */
+export function mainnetToolOutput(kind: 'plan' | 'receipt' | 'submit') {
+  const data = nativeToolSchema(kind === 'plan' ? 'MainnetStrategyPlan' : 'MainnetStrategyReceipt')
+  const branches = [
+    success({}, data, kind === 'submit' ? [200, 202] : [200]),
+    clientFailure({}, ['mainnet_observation_disabled']),
+    invalidArguments,
+  ]
+  if (kind === 'submit') {
+    branches.push(
+      object({ ok: failed, code: enumString(['mainnet_cycle_not_authorized']) }),
+      object({
+        ok: failed,
+        code: enumString(['mainnet_request_already_pending', 'mainnet_request_unconfirmed']),
+        request_id: { type: 'string' },
+      }),
+    )
+  }
+  return union(...branches)
+}
+
 const paperScope = {
   source: { type: 'string', const: 'quant-engine-paper' },
   environment: { type: 'string', const: 'internal_paper' },

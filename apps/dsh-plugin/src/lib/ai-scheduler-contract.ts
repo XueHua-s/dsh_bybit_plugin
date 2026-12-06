@@ -18,7 +18,7 @@ export type AiLoopLastRun = {
   completedAt: number
 }
 export type AiLoopDispatch = {
-  kind: 'local' | 'paper' | 'testnet'
+  kind: 'local' | 'paper' | 'testnet' | 'mainnet'
   requestId: string
   sessionId: string | null
 }
@@ -74,6 +74,7 @@ export type SchedulerOptions = {
   onError?: (message: string) => void
   entryGate?: EntryGate
   nativeTestnet?: boolean
+  nativeMainnet?: boolean
   stateFile?: string
   onOwnershipAcquired?: () => void
   reconcileDispatch?: (dispatch: AiLoopDispatch, signal: AbortSignal) => Promise<boolean>

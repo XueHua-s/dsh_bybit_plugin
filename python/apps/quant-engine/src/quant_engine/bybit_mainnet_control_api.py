@@ -23,10 +23,17 @@ from quant_data.commands import (
 from quant_data.mainnet_authorization_contracts import MainnetActivationPreview, MainnetActivationReceipt
 from quant_data.mainnet_emergency import MainnetCancellationPermit
 from quant_data.mainnet_position_exit import MainnetExitPermit, MainnetExitPreview
+from quant_data.native_strategy_store import StrategyQueueUnavailable
 from starlette.middleware.base import RequestResponseEndpoint
 
 from .bybit_mainnet_execution import MainnetOrderReceipt
 from .bybit_mainnet_policy import NS_PER_MS
+from .bybit_mainnet_strategy import (
+    MainnetStrategyChoice,
+    MainnetStrategyPlan,
+    MainnetStrategyReceipt,
+    MainnetStrategyRequestInput,
+)
 from .local_http_auth import authorize_local_capability
 from .paper_api_models import Opaque, PaperModel
 from .paper_config import Capability
@@ -41,6 +48,7 @@ _AUTHORIZE_LIVE = "/api/v1/trading/authorize-live"
 _ORDERS = "/api/v1/mainnet/orders"
 _ORDER_LOOKUP = f"{_ORDERS}/by-request"
 _POSITION_EXIT = "/api/v1/mainnet/position-exit"
+_STRATEGY_REQUESTS = "/api/v1/mainnet/strategy-requests"
 _SCOPES = {
     ("POST", f"{_ACTIVATION}/prepare"): "control",
     ("POST", f"{_ACTIVATION}/confirm"): "control",
@@ -51,6 +59,9 @@ _SCOPES = {
     ("POST", f"{_POSITION_EXIT}/confirm"): "control",
     ("POST", _ORDERS): "order",
     ("GET", _ORDER_LOOKUP): "order",
+    ("POST", _STRATEGY_REQUESTS): "proposal",
+    ("GET", _STRATEGY_REQUESTS): "proposal",
+    ("GET", f"{_STRATEGY_REQUESTS}/plan"): "proposal",
 }
 
 
@@ -156,6 +167,7 @@ class MainnetApprovalPreview(PaperModel):
     approval_expires_at_ms: PositiveInt
     preview_digest: Digest
     symbols: list[Symbol]
+    strategy_roster: list[MainnetStrategyChoice] = Field(default_factory=list)
     minimum_available_margin_usdt: DecimalText
     max_order_notional_usdt: DecimalText
     max_total_notional_usdt: DecimalText
@@ -172,6 +184,10 @@ class MainnetApprovalPreview(PaperModel):
             approval_expires_at_ms=preview.approval_expires_at_ns // NS_PER_MS,
             preview_digest=preview.digest,
             symbols=list(preview.limits.symbols),
+            strategy_roster=[
+                MainnetStrategyChoice(symbol=symbol, strategy_id=name, strategy_version=version, evidence_digest=digest)
+                for symbol, name, version, digest in preview.limits.strategy_roster
+            ],
             minimum_available_margin_usdt=format(preview.limits.minimum_available_margin_usdt, "f"),
             max_order_notional_usdt=format(preview.limits.max_order_notional_usdt, "f"),
             max_total_notional_usdt=format(preview.limits.max_total_notional_usdt, "f"),
@@ -262,6 +278,9 @@ class MainnetControlOperations(Protocol):
     def confirm_exit(self, request_id: str, digest: str, approval_ref: str) -> MainnetExitPermit: ...
     def order(self, request_id: str) -> CommandRecord | None: ...
     async def submit(self, command: OrderCommand) -> MainnetOrderReceipt: ...
+    def strategy_plan(self) -> MainnetStrategyPlan: ...
+    def strategy_request(self, request: MainnetStrategyRequestInput) -> MainnetStrategyReceipt: ...
+    def strategy_receipt(self, request_id: str) -> MainnetStrategyReceipt | None: ...
 
 
 def register_mainnet_control(
@@ -272,6 +291,7 @@ def register_mainnet_control(
     control: Capability | None,
     order: Capability | None,
     operations: MainnetControlOperations | None,
+    proposal: Capability | None = None,
 ) -> None:
     bearer = HTTPBearer(auto_error=False)
 
@@ -280,7 +300,7 @@ def register_mainnet_control(
         scope = _SCOPES.get((request.method, request.scope["path"].rstrip("/")))
         if scope is None:
             return await call_next(request)
-        capability = order if scope == "order" else control
+        capability = order if scope == "order" else proposal if scope == "proposal" else control
         if capability is None or operations is None:
             return JSONResponse(status_code=401, content={"detail": "authentication_required"})
         try:
@@ -320,7 +340,7 @@ def register_mainnet_control(
         try:
             preview = owner(body.session_id).prepare(body.request_id, body.duration_seconds)
             return MainnetApprovalPreview.project(preview, body.request_id, account_ref)
-        except (InvalidTransition, LedgerConflict):
+        except (InvalidTransition, LedgerConflict, StrategyQueueUnavailable):
             raise HTTPException(409, "conflict") from None
         except ValueError:
             raise HTTPException(422, "invalid_request") from None
@@ -415,3 +435,25 @@ def register_mainnet_control(
         if record is None:
             raise HTTPException(404, "not_found")
         return MainnetOrderOutcome.project(session_id, request_id, MainnetOrderReceipt("existing", record))
+
+    @app.get(f"{_STRATEGY_REQUESTS}/plan", responses=errors)
+    async def strategy_plan() -> MainnetStrategyPlan:
+        return owner(session_id).strategy_plan()
+
+    @app.post(_STRATEGY_REQUESTS, responses=errors, status_code=202)
+    async def create_strategy_request(body: MainnetStrategyRequestInput) -> MainnetStrategyReceipt:
+        try:
+            if body.session_id != session_id:
+                raise HTTPException(403, "observation_forbidden")
+            return owner(body.session_id).strategy_request(body)
+        except (InvalidTransition, LedgerConflict):
+            raise HTTPException(409, "conflict") from None
+        except (ValueError, TypeError):
+            raise HTTPException(422, "invalid_request") from None
+
+    @app.get(_STRATEGY_REQUESTS, responses={**errors, 404: {"model": MainnetControlError}})
+    async def get_strategy_request(request_id: Annotated[Opaque, Query()]) -> MainnetStrategyReceipt:
+        receipt = owner(session_id).strategy_receipt(request_id)
+        if receipt is None:
+            raise HTTPException(404, "not_found")
+        return receipt

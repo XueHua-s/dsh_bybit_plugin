@@ -8,7 +8,15 @@ import {
   type PermissionCheck,
 } from './settings-panel-contract.js'
 
-export function registerSettingsPanel({ ctx, settings, client, watchlist, aiScheduler, testnet }: HostRuntime): void {
+export function registerSettingsPanel({
+  ctx,
+  settings,
+  client,
+  watchlist,
+  aiScheduler,
+  testnet,
+  mainnet,
+}: HostRuntime): void {
   const environment = settings.env
   const json = (data: DashboardSettings | PermissionCheck | { code: 'invalid_arguments' }, status = 200) =>
     Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
@@ -42,9 +50,13 @@ export function registerSettingsPanel({ ctx, settings, client, watchlist, aiSche
             if (query.size !== 0) return json({ code: 'invalid_arguments' }, 422)
             const { state, enabled, intervalMs, environment: loopEnvironment } = aiScheduler.snapshot()
             const mode =
-              environment === 'testnet' && loopEnvironment === 'testnet' && testnet.proposalConfigured
-                ? 'native_testnet_requests'
-                : 'simulated_decisions_only'
+              environment === 'live' && loopEnvironment === 'live' && mainnet.proposalConfigured
+                ? 'native_mainnet_proposals'
+                : environment === 'testnet' && loopEnvironment === 'testnet' && testnet.proposalConfigured
+                  ? 'native_testnet_requests'
+                  : environment === 'live'
+                    ? 'mainnet_owner_unavailable'
+                    : 'simulated_decisions_only'
             return json({
               environment,
               symbol: settings.defaultSymbol,

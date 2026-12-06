@@ -12,6 +12,7 @@ type Schema =
   | 'MainnetEmergencyStopped'
   | 'MainnetPositionExitPreview'
   | 'MainnetPositionExitApproved'
+  | 'MainnetStrategyReceipt'
 type Schemas = components['schemas']
 export type MainnetApprovalPreview = Schemas['MainnetApprovalPreview']
 export type MainnetGranted = Schemas['MainnetGranted']
@@ -19,15 +20,22 @@ export type MainnetStopped = Schemas['MainnetStopped']
 export type MainnetEmergencyStopped = Schemas['MainnetEmergencyStopped']
 export type MainnetPositionExitPreview = Schemas['MainnetPositionExitPreview']
 export type MainnetPositionExitApproved = Schemas['MainnetPositionExitApproved']
+export type MainnetStrategyRequest = Schemas['MainnetStrategyRequestInput']
+export type MainnetStrategyPlan = Schemas['MainnetStrategyPlan']
+export type MainnetStrategyReceipt = Schemas['MainnetStrategyReceipt']
 type ExitInput = Pick<Schemas['MainnetExitPrepareRequest'], 'symbol' | 'quantity' | 'limit_price' | 'condition'>
 export type MainnetControlResult<T> = MainnetObservation<T> | MutationUncertain<{ action: 'query_status' }>
-type Options = Pick<ClientOptions, 'fetch' | 'serviceCapability'> & { baseUrl: string; sessionId: string }
+type Options = Pick<ClientOptions, 'fetch' | 'serviceCapability' | 'proposalCapability'> & {
+  baseUrl: string
+  sessionId: string
+}
 type Body =
   | Schemas['MainnetRequest']
   | Schemas['MainnetPrepareRequest']
   | Schemas['MainnetConfirmRequest']
   | Schemas['MainnetEmergencyRequest']
   | Schemas['MainnetExitPrepareRequest']
+  | Schemas['MainnetStrategyRequestInput']
 const invalid = { ok: false, code: 'invalid_request' } as const
 const recovery = { action: 'query_status' } as const
 
@@ -56,6 +64,7 @@ export function createMainnetControlClient(options: Options) {
   const { sessionId, serviceCapability } = options
   if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/u.test(sessionId)) throw new Error('invalid_config')
   const transport = createTransport(options.fetch ?? globalThis.fetch, 5000, 16384)
+  const proposalCapability = options.proposalCapability
   const scope = { environment: 'mainnet', session_id: sessionId } as const
 
   async function post<T extends Schema>(
@@ -63,8 +72,9 @@ export function createMainnetControlClient(options: Options) {
     schema: T,
     body: Body,
     { signal }: RequestOptions,
+    capability: (() => string | Promise<string>) | undefined = serviceCapability,
   ): Promise<MainnetObservation<Schemas[T]>> {
-    if (!serviceCapability) return { ok: false, code: 'capability_unavailable' }
+    if (!capability) return { ok: false, code: 'capability_unavailable' }
     if (signal?.aborted) return { ok: false, code: 'cancelled' }
     if (!validateRequestId(body.request_id)) return invalid
     try {
@@ -74,10 +84,10 @@ export function createMainnetControlClient(options: Options) {
         body: JSON.stringify(body),
         ...(signal === undefined ? {} : { signal }),
       })
-      const response = await transport.fetch(outgoing, { origin, capability: serviceCapability })
+      const response = await transport.fetch(outgoing, { origin, capability })
       const status = response.status
       const value: unknown = await response.json()
-      if (status !== 200) {
+      if (status !== 200 && status !== 202) {
         const code =
           status === 401
             ? 'authentication_required'
@@ -96,6 +106,7 @@ export function createMainnetControlClient(options: Options) {
         !validateResponse(schema, value) ||
         value.environment !== scope.environment ||
         value.session_id !== sessionId ||
+        !('request_id' in value) ||
         value.request_id !== body.request_id
       ) {
         return { ok: false, status, code: 'invalid_response' }
@@ -107,6 +118,71 @@ export function createMainnetControlClient(options: Options) {
   }
 
   return {
+    async strategyPlan(opts: RequestOptions = {}) {
+      if (!proposalCapability) return { ok: false as const, code: 'capability_unavailable' as const }
+      try {
+        const response = await transport.fetch(
+          new Request(
+            new URL('/api/v1/mainnet/strategy-requests/plan', origin),
+            opts.signal ? { signal: opts.signal } : {},
+          ),
+          { origin, capability: proposalCapability },
+        )
+        const value: unknown = await response.json()
+        if (response.status !== 200) return { ok: false as const, status: response.status, code: 'http_error' as const }
+        return validateResponse('MainnetStrategyPlan', value) && value.session_id === sessionId
+          ? { ok: true as const, status: 200 as const, data: value }
+          : { ok: false as const, code: 'invalid_response' as const }
+      } catch (error: unknown) {
+        return {
+          ok: false as const,
+          code: error instanceof TransportError ? error.code : ('invalid_response' as const),
+        }
+      }
+    },
+    async strategyRequest(input: Schemas['MainnetStrategyRequestInput'], opts: RequestOptions = {}) {
+      if (!proposalCapability) return { ok: false as const, code: 'capability_unavailable' as const }
+      const result = await post(
+        '/api/v1/mainnet/strategy-requests',
+        'MainnetStrategyReceipt',
+        input,
+        opts,
+        proposalCapability,
+      )
+      return result
+    },
+    async strategyReceipt(requestId: string, opts: RequestOptions = {}) {
+      if (!proposalCapability || !validateRequestId(requestId))
+        return {
+          ok: false as const,
+          code: proposalCapability ? ('invalid_request' as const) : ('capability_unavailable' as const),
+        }
+      try {
+        const url = new URL('/api/v1/mainnet/strategy-requests', origin)
+        url.searchParams.set('request_id', requestId)
+        const response = await transport.fetch(new Request(url, opts.signal ? { signal: opts.signal } : {}), {
+          origin,
+          capability: proposalCapability,
+        })
+        const value: unknown = await response.json()
+        if (response.status !== 200)
+          return {
+            ok: false as const,
+            status: response.status,
+            code: response.status === 404 ? ('not_found' as const) : ('http_error' as const),
+          }
+        return validateResponse('MainnetStrategyReceipt', value) &&
+          value.session_id === sessionId &&
+          value.request_id === requestId
+          ? { ok: true as const, status: 200 as const, data: value }
+          : { ok: false as const, code: 'invalid_response' as const }
+      } catch (error: unknown) {
+        return {
+          ok: false as const,
+          code: error instanceof TransportError ? error.code : ('invalid_response' as const),
+        }
+      }
+    },
     async prepare(
       requestId: string,
       duration: number,

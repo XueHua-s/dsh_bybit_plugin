@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from quant_engine.bybit_mainnet_bootstrap import main
 from quant_engine.bybit_private_frame import ProfileCredential
-from quant_execution.bybit_mainnet_preflight import run_mainnet_preflight
+from quant_execution.bybit_mainnet_preflight import BybitMainnetReconciliationReader, run_mainnet_preflight
 from quant_execution.bybit_preflight import BybitRestEndpoint, PreflightStatus, ProfileBinding, ProviderUnavailable
 from quant_execution.bybit_read_transport import BybitCredential, BybitSignedReader, UrllibReadTransport
 
@@ -26,6 +26,7 @@ _KEY = "mainnet-preflight-fixture-key"
 _SECRET = b"mock-preflight-only-secret-material"
 _SECRETS = {"api_key": _KEY, "api_secret": _SECRET.decode()}
 _FRAME = {**_SECRETS, "profile_ref": _PROFILE.profile_ref, "environment": "mainnet"}
+_UNIFIED_CONTRACT_SCOPES = {"ContractTrade": ["Position", "Order"], "Derivatives": ["DerivativesTrade"], "Wallet": []}
 
 
 class FixtureTransport:
@@ -180,8 +181,11 @@ def _reader(transport: FixtureTransport, endpoint: BybitRestEndpoint = _ENDPOINT
     return BybitSignedReader(endpoint, credential, transport, lambda: _NOW, 5)
 
 
-def test_mainnet_preflight_returns_fresh_scoped_account_and_rules_without_authority() -> None:
-    transport = FixtureTransport()
+@pytest.mark.parametrize("key_overrides", [{}, {"permissions": _UNIFIED_CONTRACT_SCOPES}], ids=["contract", "unified"])
+def test_mainnet_preflight_returns_fresh_scoped_account_and_rules_without_authority(
+    key_overrides: Mapping[str, object],
+) -> None:
+    transport = FixtureTransport(key_overrides=key_overrides)
     evidence = run_mainnet_preflight(_PROFILE, _reader(transport), ("BTCUSDT",))
     assert evidence.status is PreflightStatus.ELIGIBLE_FOR_RECONCILIATION
     assert evidence.order_submission_allowed is False and evidence.ip_bound is True
@@ -193,6 +197,18 @@ def test_mainnet_preflight_returns_fresh_scoped_account_and_rules_without_author
     ) in transport.calls
 
 
+def test_mainnet_private_stream_rechecks_the_signed_unified_key_scope() -> None:
+    transport = FixtureTransport(key_overrides={"permissions": _UNIFIED_CONTRACT_SCOPES})
+    credential = BybitCredential(_KEY, _SECRET)
+    resolver = ProfileCredential(_PROFILE.profile_ref, credential)
+    reader = BybitMainnetReconciliationReader(resolver, transport, lambda: _NOW)
+    assert reader.verified_stream_credential(_PROFILE) is credential
+
+    transport.key_overrides = {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "Wallet": ["AccountTransfer"]}}
+    with pytest.raises(ProviderUnavailable, match="mainnet_key_scope_denied"):
+        reader.verified_stream_credential(_PROFILE)
+
+
 @pytest.mark.parametrize(
     ("overrides", "reason"),
     [
@@ -202,6 +218,29 @@ def test_mainnet_preflight_returns_fresh_scoped_account_and_rules_without_author
             "permissions_unknown_or_excessive",
         ),
         ({"permissions": {"ContractTrade": ["Order"], "Wallet": {}}}, "permission_evidence_invalid"),
+        (
+            {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "Wallet": ["AccountTransfer"], "Other": ["NewScope"]}},
+            "permissions_unknown_or_excessive",
+        ),
+        (
+            {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "Spot": ["SpotTrade"]}},
+            "permissions_unknown_or_excessive",
+        ),
+        (
+            {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "Derivatives": ["DerivativesTrade", "Other"]}},
+            "permissions_unknown_or_excessive",
+        ),
+        (
+            {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "Derivatives": ["DerivativesTrade", "DerivativesTrade"]}},
+            "permissions_unknown_or_excessive",
+        ),
+        (
+            {"permissions": {**_UNIFIED_CONTRACT_SCOPES, "ContractTrade": ["Order"]}},
+            "permissions_unknown_or_excessive",
+        ),
+        ({"permissions": _UNIFIED_CONTRACT_SCOPES, "uta": 0}, "account_type_unsupported"),
+        ({"permissions": _UNIFIED_CONTRACT_SCOPES, "readOnly": 1}, "trading_permission_missing"),
+        ({"permissions": _UNIFIED_CONTRACT_SCOPES, "userID": 81234568}, "identity_mismatch"),
         ({"userID": 81234568}, "identity_mismatch"),
         ({"apiKey": "mismatched-fixture"}, "key_identity_mismatch"),
         ({"isMaster": True}, "account_type_unsupported"),

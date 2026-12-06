@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { backgroundLoopPrompt } from '../prompts/bybit-quant/background-loop-v5.js'
 import { backgroundPaperPrompt } from '../prompts/bybit-quant/background-paper-v1.js'
 import { backgroundTestnetPrompt } from '../prompts/bybit-quant/background-testnet-v2.js'
+import { backgroundMainnetPrompt } from '../prompts/bybit-quant/background-mainnet-v1.js'
 
 /** Narrow, runtime-checked contract for the optional DSH Agent service. */
 export type ModelSelection = { provider: string; model: string; reasoningEffort?: string }
@@ -60,13 +61,20 @@ const testnetTools = [
   'quant_request_testnet_strategy',
   'quant_get_testnet_strategy_receipt',
 ] as const
+export const MAINNET_LOOP_TOOL_ALLOWLIST = [
+  'quant_brief',
+  'quant_get_mainnet_observation',
+  'quant_get_mainnet_strategy_plan',
+  'quant_request_mainnet_strategy',
+  'quant_get_mainnet_strategy_receipt',
+] as const
 
 export const PAPER_LOOP_TOOL_ALLOWLIST = ['quant_brief', 'quant_decide_background'] as const
 
 export function configureBackgroundAgent(
   context: ScopedAgentContext,
   cycleId: string,
-  options: { environment: string; nativeTestnet?: boolean },
+  options: { environment: string; nativeTestnet?: boolean; nativeMainnet?: boolean },
 ): void {
   if (options.environment === 'internal_paper') {
     context.tools.restrict({ allow: PAPER_LOOP_TOOL_ALLOWLIST })
@@ -74,6 +82,15 @@ export function configureBackgroundAgent(
       name: 'bybit-quant:background-paper-v1',
       order: 621,
       text: backgroundPaperPrompt(cycleId),
+    })
+    return
+  }
+  if (options.nativeMainnet === true) {
+    context.tools.restrict({ allow: MAINNET_LOOP_TOOL_ALLOWLIST })
+    context.systemPrompt.section({
+      name: 'bybit-quant:background-mainnet-v1',
+      order: 621,
+      text: backgroundMainnetPrompt(cycleId),
     })
     return
   }

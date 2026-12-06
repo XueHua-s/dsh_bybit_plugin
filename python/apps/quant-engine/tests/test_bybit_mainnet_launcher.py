@@ -3,12 +3,15 @@
 import json
 import os
 import stat
+from base64 import b64encode
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Never
 
 import pytest
 from quant_engine import bybit_mainnet_launcher, bybit_private_frame
+from quant_engine.credential_encryption import seal_document
+from quant_engine.credential_key_store import KEY_FILE_ENV
 from test_bybit_mainnet_preflight import _KEY, _PROFILE, _SECRET
 
 
@@ -35,11 +38,34 @@ def _binding(source: Path) -> list[str]:
     ]
 
 
+def _oauth_source(root: Path, monkeypatch: pytest.MonkeyPatch, uid: str) -> Path:
+    with os.fdopen(os.open(root / "vault-key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+        handle.write(b64encode(bytes(range(32))))
+    monkeypatch.setenv(KEY_FILE_ENV, str(root / "vault-key"))
+    account_dir = root / "live"
+    account_dir.mkdir(mode=0o700)
+    path = account_dir / "credentials.json"
+    encrypted = seal_document(
+        {"env": "live", "sub_member_id": uid, "apiKey": _KEY, "apiSecret": _SECRET.decode("ascii")},
+        purpose="bybit-credentials",
+        environment="live",
+        storage_path=path,
+    )
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+        handle.write(encrypted)
+    return path
+
+
 @pytest.mark.parametrize("command", ["preflight", "start"])
+@pytest.mark.parametrize("oauth", [False, True], ids=["legacy", "oauth"])
 def test_mainnet_launch_transfers_credentials_and_policy_through_distinct_fifos(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, oauth: bool
 ) -> None:
-    source = _credential_source(tmp_path / "credentials.json")
+    source = (
+        _oauth_source(tmp_path, monkeypatch, _PROFILE.expected_uid)
+        if oauth
+        else _credential_source(tmp_path / "credentials.json")
+    )
     args = [command, *_binding(source)]
     policy_payload = b'{"fixture":true}'
     if command == "start":
@@ -60,6 +86,8 @@ def test_mainnet_launch_transfers_credentials_and_policy_through_distinct_fifos(
                 str(tmp_path / "observe.sock"),
                 "--control-capability-socket",
                 str(tmp_path / "control.sock"),
+                "--proposal-capability-socket",
+                str(tmp_path / "proposal.sock"),
             ]
         )
 
@@ -79,6 +107,7 @@ def test_mainnet_launch_transfers_credentials_and_policy_through_distinct_fifos(
         resolved = credential.resolve(_PROFILE.profile_ref)
         assert resolved is not None and resolved.api_key == _KEY and resolved.api_secret == _SECRET
         if command == "start":
+            assert "--proposal-capability-socket=" + str(tmp_path / "proposal.sock") in argv
             policy_fd = int(argv[argv.index("--control-policy-fd") + 1])
             assert policy_fd != credentials_fd and os.get_inheritable(policy_fd)
             assert bybit_private_frame.read_private_frame(os.dup(policy_fd), 16_384) == policy_payload
@@ -104,3 +133,16 @@ def test_mainnet_launcher_refuses_a_testnet_source_before_exec(
     with pytest.raises(SystemExit, match="2"):
         bybit_mainnet_launcher.main(["preflight", *_binding(source)])
     assert capsys.readouterr().err.startswith("Mainnet launcher rejected the local credential source")
+
+
+def test_mainnet_launcher_refuses_an_oauth_source_for_another_uid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = _oauth_source(tmp_path, monkeypatch, _PROFILE.expected_uid + "0")
+
+    def unexpected_exec(*_: object) -> Never:
+        pytest.fail("Mismatched OAuth account reached exec")
+
+    monkeypatch.setattr(bybit_private_frame.os, "execve", unexpected_exec)
+    with pytest.raises(SystemExit, match="2"):
+        bybit_mainnet_launcher.main(["preflight", *_binding(source)])

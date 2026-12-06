@@ -127,6 +127,8 @@ def _owner(
     session: str = _SESSION,
     status: tuple[Path, int] | None = None,
     control: tuple[Path, Path, dict[str, object]] | None = None,
+    proposal: Path | None = None,
+    policy: dict[str, object] | None = None,
     *,
     telemetry_port: int | None = None,
     flags: Path | None = None,
@@ -142,20 +144,25 @@ def _owner(
             pipe.write(json.dumps(_FRAME).encode())
         inherited = [reader]
         control_args: list[str] = []
-        if control is not None:
+        if control is not None or policy is not None:
             policy_fd, policy_writer = os.pipe()
             stack.callback(os.close, policy_fd)
             with os.fdopen(policy_writer, "wb", buffering=0) as pipe:
-                pipe.write(json.dumps(control[2]).encode())
+                if policy is None:
+                    assert control is not None
+                    policy = control[2]
+                pipe.write(json.dumps(policy).encode())
             inherited.append(policy_fd)
-            control_args = [
-                "--control-policy-fd",
-                str(policy_fd),
-                "--control-capability-socket",
-                str(control[0]),
-                "--order-capability-socket",
-                str(control[1]),
-            ]
+            control_args = ["--control-policy-fd", str(policy_fd)]
+            if control is not None:
+                control_args.extend(
+                    [
+                        "--control-capability-socket",
+                        str(control[0]),
+                        "--order-capability-socket",
+                        str(control[1]),
+                    ]
+                )
         process = subprocess.Popen(
             [
                 sys.executable,
@@ -183,6 +190,7 @@ def _owner(
                     if status is None
                     else ["--status-capability-socket", str(status[0]), "--status-port", str(status[1])]
                 ),
+                *([] if proposal is None else ["--proposal-capability-socket", str(proposal)]),
                 *control_args,
                 *([] if telemetry_port is None else ["--telemetry-port", str(telemetry_port)]),
             ],
@@ -344,6 +352,7 @@ def _check_observation(client: httpx.Client, origin: str, socket_path: Path) -> 
     assert client.post(status, headers=headers).status_code == 405
     owner = client.get(status, headers=headers).json()
     assert _complete(owner)
+    assert 0 <= owner["reconciliation_age_ms"] < 15_000
     observed = client.get(book, headers=headers)
     assert observed.status_code == 200
     snapshot = observed.json()

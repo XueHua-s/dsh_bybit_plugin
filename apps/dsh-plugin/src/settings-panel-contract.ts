@@ -27,7 +27,11 @@ export type DashboardSettings = {
     enabled: boolean
     intervalMs: number
     environment: AiLoopEnvironment
-    mode: 'native_testnet_requests' | 'simulated_decisions_only'
+    mode:
+      | 'native_testnet_requests'
+      | 'native_mainnet_proposals'
+      | 'mainnet_owner_unavailable'
+      | 'simulated_decisions_only'
   }
 }
 

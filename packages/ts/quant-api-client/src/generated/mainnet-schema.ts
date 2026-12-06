@@ -274,6 +274,13 @@ export const schema = {
             "title": "Session Id",
             "type": "string"
           },
+          "strategy_roster": {
+            "items": {
+              "$ref": "#/components/schemas/MainnetStrategyChoice"
+            },
+            "title": "Strategy Roster",
+            "type": "array"
+          },
           "symbols": {
             "items": {
               "maxLength": 28,
@@ -949,6 +956,18 @@ export const schema = {
             "title": "Queued Events",
             "type": "integer"
           },
+          "reconciliation_age_ms": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Age Ms"
+          },
           "reconciliation_complete": {
             "title": "Reconciliation Complete",
             "type": "boolean"
@@ -1345,6 +1364,383 @@ export const schema = {
           "revocation_sequence"
         ],
         "title": "MainnetStopped",
+        "type": "object"
+      },
+      "MainnetStrategyChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_digest": {
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "strategy_id": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "strategy_version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Strategy Version",
+            "type": "string"
+          },
+          "symbol": {
+            "maxLength": 28,
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "strategy_id",
+          "strategy_version",
+          "evidence_digest"
+        ],
+        "title": "MainnetStrategyChoice",
+        "type": "object"
+      },
+      "MainnetStrategyLeg": {
+        "additionalProperties": false,
+        "properties": {
+          "command_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command Id"
+          },
+          "command_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command State"
+          },
+          "filled_quantity": {
+            "anyOf": [
+              {
+                "maxLength": 38,
+                "pattern": "^[0-9]{1,19}(\\.[0-9]{1,18})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled Quantity"
+          },
+          "native_request_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Native Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "native_request_id",
+          "command_id",
+          "command_state",
+          "filled_quantity"
+        ],
+        "title": "MainnetStrategyLeg",
+        "type": "object"
+      },
+      "MainnetStrategyPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/MainnetStrategyChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "environment": {
+            "const": "mainnet",
+            "default": "mainnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "grant_active": {
+            "title": "Grant Active",
+            "type": "boolean"
+          },
+          "grant_digest": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Digest"
+          },
+          "reconciliation_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Reconciliation Revision",
+            "type": "integer"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "generation",
+          "reconciliation_revision",
+          "grant_active",
+          "grant_digest",
+          "choices"
+        ],
+        "title": "MainnetStrategyPlan",
+        "type": "object"
+      },
+      "MainnetStrategyReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "bound_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bound Revision"
+          },
+          "cycle_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Cycle Id",
+            "type": "string"
+          },
+          "dispatch_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Revision"
+          },
+          "environment": {
+            "const": "mainnet",
+            "default": "mainnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "leg": {
+            "$ref": "#/components/schemas/MainnetStrategyLeg"
+          },
+          "outcome": {
+            "enum": [
+              "queued",
+              "evaluating",
+              "refused",
+              "risk_rejected",
+              "handed_off",
+              "uncertain",
+              "reconciliation_pending",
+              "existing"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "proposal_revision": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Revision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "strategy_id": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "strategy_version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Strategy Version",
+            "type": "string"
+          },
+          "target_exposure": {
+            "maxLength": 20,
+            "pattern": "^-?(0|0\\.[0-9]{1,18}|1(?:\\.0{1,18})?)$",
+            "title": "Target Exposure",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "request_id",
+          "cycle_id",
+          "strategy_id",
+          "strategy_version",
+          "target_exposure",
+          "outcome",
+          "reason",
+          "leg"
+        ],
+        "title": "MainnetStrategyReceipt",
+        "type": "object"
+      },
+      "MainnetStrategyRequestInput": {
+        "additionalProperties": false,
+        "properties": {
+          "cycle_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Cycle Id",
+            "type": "string"
+          },
+          "environment": {
+            "const": "mainnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "evidence_digest": {
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "generation": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Generation",
+            "type": "integer"
+          },
+          "grant_digest": {
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Grant Digest",
+            "type": "string"
+          },
+          "reconciliation_revision": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Reconciliation Revision",
+            "type": "integer"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "strategy_id": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "strategy_version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Strategy Version",
+            "type": "string"
+          },
+          "symbol": {
+            "maxLength": 28,
+            "pattern": "^[A-Z0-9]{1,24}USDT$",
+            "title": "Symbol",
+            "type": "string"
+          },
+          "target_exposure": {
+            "maxLength": 20,
+            "pattern": "^-?(0|0\\.[0-9]{1,18}|1(?:\\.0{1,18})?)$",
+            "title": "Target Exposure",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "request_id",
+          "cycle_id",
+          "grant_digest",
+          "symbol",
+          "strategy_id",
+          "strategy_version",
+          "evidence_digest",
+          "target_exposure",
+          "generation",
+          "reconciliation_revision"
+        ],
+        "title": "MainnetStrategyRequestInput",
         "type": "object"
       },
       "MainnetSubmitRequest": {

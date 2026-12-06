@@ -1,0 +1,275 @@
+# BUILD REPORT: DSH Autonomous Mainnet Agent
+
+> Implementation report for the bounded, unattended Mainnet strategy loop.
+
+## Metadata
+
+| Attribute | Value |
+|---|---|
+| **Feature** | DSH Autonomous Mainnet Agent |
+| **Date** | 2026-12-07 |
+| **Author** | Codex |
+| **BRAINSTORM** | `sdd/features/BRAINSTORM_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
+| **DEFINE** | `sdd/features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
+| **DESIGN** | `sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
+| **Status** | Build and read-only Mainnet protection acceptance complete; user-operated first-order acceptance remains pending |
+
+---
+
+## Mode Selection
+
+| Signal | Observation |
+|---|---|
+| Manifest files | 50+ paths across DSH Host/Client, TS API, Python owner/data, prompt, tests, bundle and docs |
+| Cross-file coupling | High. Scheduler requests flow through capability-authenticated API, durable DB state, independent risk and Nautilus dispatch |
+| Security surface | Mainnet credentials, user authorization, order dispatch, ledger, recovery and untrusted Agent proposals |
+| LLM prompt items | Dedicated bounded Mainnet loop prompt and independent verifier contract |
+| Independent volume | Several subsystems existed and could be checked in sequence |
+| Context-rot risk | Medium to high due to broad existing code and production-like state boundaries |
+| Runtime capabilities | Default sequential execution available |
+
+**Recommendation:** Default sequential execution, due to cross-layer state and security coupling.
+
+**User decision:** Default sequential execution selected by the user.
+
+**Pre-build review:** No independent formal review receipt was available in this turn.
+
+---
+
+## Summary
+
+| Metric | Value |
+|---|---|
+| **Tasks Completed** | Implementation, full local verification, signed Mainnet preflight, protected owner reconciliation and graceful shutdown |
+| **Files Created** | 19 task artifacts/source files, excluding locally installed skill files under `.agents/` |
+| **Files Modified** | See the final reviewed worktree manifest below; repository-local skill copies are excluded |
+| **Files Deleted** | 0 |
+| **Verification Commands Run** | 15+ |
+| **Verify Gate** | Workspace, Python, security, SBOM, Nx graph, signed Mainnet preflight and protected owner observation passed. First live order remains a user-operated acceptance. |
+| **Execution Mode** | default |
+
+---
+
+## Task Execution
+
+| # | Manifest ID | Task | Executor | Status | Verification | Evidence |
+|---:|---|---|---|---|---|---|
+| 1 | M-01–M-18 | Add live scheduler eligibility, prompt, proposal allow-list, bounded cycle and recovery | direct | Complete | `pnpm run verify` | Exit 0; tests include opt-in gates, tool allow-list, single proposal and receipt replay |
+| 2 | M-19–M-36 | Add authenticated owner request/receipt, policy checks, strategy planning, durable audit and Nautilus dispatch | direct | Complete | Offline Python full suite and focused owner tests | Latest full suite recorded below. PostgreSQL and built-Host proposal/migration subset: 22 passed |
+| 3 | M-37–M-50 | Add reduction/flatten caps, migration, UI projection, API schema, bundle and bilingual docs | direct | Complete | `pnpm run verify`, Alembic tests, Plugin Manager lifecycle | Local checks passed; lifecycle install/upgrade/downgrade/uninstall preserved fixture state |
+| 4 | Follow-up | Repair DSH loopback-to-internal OAuth origin fence causing local 403 | direct | Complete | `node test/dashboard-origin.ts`, full Verify Gate | Local relay passes and external-origin cases are rejected |
+| 5 | Acceptance | Perform the signed read-only Mainnet owner preflight and verify protected startup | operator and Codex | Complete | Signed Mainnet preflight, actual CLI owner startup, capability-authenticated status read and SIGTERM shutdown | Bybit returned the approved exact Unified scope. The owner completed repeated private-stream reconciliation with `protected: true`, `order_submission_allowed: false`, zero open orders and positions. SIGTERM left the owner protected and removed the published socket. |
+| 6 | Security follow-up | Keep the Unified-account permission interpretation Mainnet-only | direct | Complete | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short python/packages/quant-execution/tests/test_bybit_preflight.py python/apps/quant-engine/tests/test_bybit_mainnet_preflight.py` | Exit 0; 54 passed. `Derivatives.DerivativesTrade` is removed from the shared permission projection and accepted only after the Mainnet exact-scope validator has checked every group. |
+
+---
+
+## Files Changed
+
+| Area | Action | Verified | Notes |
+|---|---|---|---|
+| `apps/dsh-plugin/src/lib/ai-scheduler*`, `ai-agent-services.ts`, `host-config.ts`, `engine-mainnet.ts` | Modify | Yes | Mainnet opt-in, proposal-only loop and owner binding |
+| `apps/dsh-plugin/src/prompts/bybit-quant/background-mainnet*` | Create | Yes | Versioned loop prompt and verifier contract |
+| `apps/dsh-plugin/src/host-tools-engine.ts`, settings and status modules | Modify | Yes | Proposal/receipt tools and status projection |
+| `apps/dsh-plugin/src/lib/dashboard-origin.ts` | Modify | Yes | Permit only the DSH local loopback bridge case |
+| `apps/dsh-plugin/test/*mainnet*`, `test/dashboard-origin.ts`, `test/oauth.ts` | Create/modify | Yes | Local fixtures and regression tests only |
+| `contracts/openapi/quant-mainnet.v1.json`, `packages/ts/quant-api-client/**` | Modify | Yes | Versioned API contract, generated types and validation |
+| `python/apps/quant-engine/src/quant_engine/bybit_mainnet_*` | Create/modify | Yes | Owner request, risk, Nautilus execution and lifecycle |
+| `python/packages/quant-execution/src/quant_execution/bybit_mainnet_preflight.py`, `bybit_http_provider.py`, `python/packages/quant-execution/tests/test_bybit_preflight.py` | Modify | Yes | Mainnet-only Unified permission admission and Testnet scope regression |
+| `python/packages/quant-data/**` | Create/modify | Yes | Durable strategy audit and Alembic migration |
+| `python/**/tests/test_bybit_mainnet*`, migration and ledger tests | Create/modify | Yes | Isolated SQLite/Mock/process tests |
+| Root and packaged English and Chinese README files, runbooks, CycloneDX SBOMs and workspace lockfiles | Modify | Yes | User documentation, dependency metadata and release support |
+| `sdd/features/BRAINSTORM_DSH_AUTONOMOUS_MAINNET_AGENT.md` | Create | Yes | Intent and acceptance boundary |
+| `sdd/features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md` | Create | Yes | Requirements, acceptance tests and Verify Gate |
+| `sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md` | Create | Yes | Architecture, manifest and prompt inventory |
+
+The separate OAuth bridge evidence is in `sdd/reports/BUILD_REPORT_DSH_OAUTH_BRIDGE_2026-12-05.md`.
+
+---
+
+## Migrations aplicadas
+
+| Arquivo | Projeto (nome · ref) | Aplicada em | Prova por leitura |
+|---|---|---|---|
+| `python/packages/quant-data/alembic/versions/0032_mainnet_strategy_audit.py`, `0033_mainnet_revision_audit.py` | No production owner database selected | Not applied to a user/production database | `alembic heads` reports `0033_mainnet_revision_audit (head)`; isolated migration tests pass |
+
+No production Mainnet database was migrated. The new migrations were exercised against isolated SQLite and PostgreSQL test databases.
+
+---
+
+## Prompts Generated / Refactored
+
+| Prompt | Change | Evidence |
+|---|---|---|
+| `bybit-quant:background-mainnet-v1` | Added a bounded strategy-plan selection loop. It receives no credentials or raw order transport and submits at most one proposal per cycle. | Design prompt inventory, `test/ai-mainnet-loop.ts`, and full TypeScript unit gate |
+| `apps/dsh-plugin/src/prompts/bybit-quant/background-mainnet/LOOP_SPEC.md` | Added independent verification and recovery rules for proposal receipts. | Prompt contract is versioned with the runtime prompt |
+
+---
+
+## Drift Detected
+
+| # | Task / Path | Drift | Decision | Action |
+|---:|---|---|---|---|
+| 1 | `apps/dsh-plugin/src/lib/dashboard-origin.ts` | DSH bridge rewrites the target to `dsh.internal` while the local browser request may carry a loopback Origin and `Sec-Fetch-Site: cross-site`; the prior fence rejected the valid local authorization request with 403. | Approved implementation repair consistent with the existing local bridge boundary | Allow only loopback/`dsh.internal` origins and local/`dsh.internal` host authority for the internal route; retain external-origin rejection and add regression coverage |
+| 2 | Mainnet proposal and ledger | Polling can advance the revision during model generation, so requiring exact equality at proposal intake prevents ordinary cycles from reaching owner review. | User approved binding the latest complete reconciliation under the same valid grant and generation. | Keep the three revision values in the receipt and audit. Recheck signed evidence, transport and revision before Nautilus dispatch. |
+| 3 | Mainnet OAuth setup and bilingual READMEs | The user reported `Subaccount does not support authorization` on the Bybit consent page. The documentation omitted which account must sign in. | Use the parent Bybit main account to authorize the existing AI subaccount, then select the independently verified subaccount UID. | Updated the workspace and packaged READMEs and the Mainnet owner runbook. |
+| 4 | Permission projection boundary | Mapping `Derivatives.DerivativesTrade` in the shared account projection could widen Testnet/Demo trade admission. | Keep shared projections conservative and interpret the exact Unified combination only in the Mainnet admission validator. | Removed the shared mapping, added a Testnet regression, and reran the workspace and Python verification. |
+
+---
+
+## Verification Results
+
+### Incremental Verification
+
+| Task | Command / Method | Result | Evidence |
+|---|---|---|---|
+| OAuth origin regression | `pnpm --filter @bybit-quant/dsh-plugin exec node test/dashboard-origin.ts` | Pass | Local bridge cases pass; foreign origin, absent cross-site Origin and external Host are refused |
+| OAuth lifecycle | `pnpm --filter @bybit-quant/dsh-plugin exec node test/oauth.ts` | Pass | 10 mocked scenarios passed; no external fetch performed |
+| Autonomous loop | `pnpm --filter @bybit-quant/dsh-plugin exec node test/ai-mainnet-loop.ts` | Pass | Default-off, allow-list, single proposal and idempotent receipt checks pass |
+| Mainnet owner/migration subset | `uv run --project python --locked pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_mainnet_autonomous.py python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py python/apps/quant-engine/tests/test_bybit_mainnet_owner.py python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py python/apps/quant-engine/tests/test_bybit_mainnet_launcher.py python/packages/quant-data/tests/test_migrations.py python/packages/quant-data/tests/test_reconciliation_store.py` | Pass | 59 passed, 7 skipped |
+| Built DSH Host → isolated Mainnet proposal owner | `BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked --offline pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py -k entry` | Pass | 1 passed, 1 skipped, 8 deselected; built Host submitted a bounded proposal through the authenticated owner fixture |
+| Alembic registry | `uv run --project python --locked alembic -c python/packages/quant-data/alembic.ini heads` | Pass | `0033_mainnet_revision_audit (head)` |
+| Plugin Manager lifecycle | `DSH_BUNDLE_ARCHIVE=<retained 1.8.0 tarball> pnpm --filter @bybit-quant/dsh-plugin run bundle:lifecycle` | Pass | Exit 0. Official DSH 0.2.2-rc.5 installed 1.8.0, upgraded to a synthetic 1.8.1, downgraded and removed it in temporary profiles. Invalid 1.8.2 was refused and fixture state and managed OAuth were preserved. Zero exchange requests. Retained archive SHA-256 `6e6019f10a803fce71a9ccbd8f4bf75df0f1c1293dca13b22039f95ea8b183a8` |
+| Actual DSH desktop install | DSH Plugins panel and installed package version check | Pass for 1.7.8 | With user approval, installed and enabled `@bybit-quant/dsh-plugin` 1.7.8 through the official desktop Plugin Manager. The installed package still reports version 1.7.8. Candidate 1.8.0 was verified in temporary profiles. No managed Profile files were edited directly. |
+| OAuth route after desktop install | DSH Settings → Use Bybit OAuth connection | Pass | Chrome OAuth completed and the DSH panel shows a verified read/write connection. The signed permission lookup reports `AccountTransfer` and `SubMemberTransferList` among the permissions. This exceeds the Mainnet owner policy. The desktop reports no Mainnet observation binding, an inactive scheduler and unknown account readiness. No native-owner preflight was run against this connection. |
+| PostgreSQL and built Host | `BYBIT_QUANT_TESTNET_HOST_PROBE=1` with temporary loopback PostgreSQL, Mainnet proposal process tests and Alembic migration tests | Pass | Exit 0; 22 passed. Exchange reads and execution used local fixtures. |
+| PostgreSQL migration CLI and proposal process rerun | With `BYBIT_TEST_POSTGRES_URL` set to disposable loopback PostgreSQL 17 and `BYBIT_QUANT_TESTNET_HOST_PROBE=1`, `UV_OFFLINE=1 uv run --project python --locked --offline --extra postgres pytest -q --tb=short python/packages/quant-data/tests/test_postgresql_migrations.py python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py` | Pass | Exit 0; all 20 tests passed after changing the PostgreSQL CLI assertion to use the current Alembic registry head. The migration preserved the existing account record. |
+| Candidate release artifacts | `shasum -a 256 -c SHA256SUMS` in the CI-builder output directory | Pass | Exit 0; all 11 entries matched, including the 1.8.0 Bundle, six wheels, both SBOMs, the manifest and pinned runtime requirements. |
+| Fresh local Mainnet OAuth | `pnpm --filter @bybit-quant/dsh-plugin oauth -- --env=live connect` in a new private OAuth home | Incomplete | Exit 1, `Bybit OAuth callback cancelled`. No OAuth record or selected-account source was created. Signed owner preflight awaits a new user-authorized callback. |
+| Mainnet OAuth retry after the consent page stalled | `node --use-env-proxy --import <callback-arrival diagnostic> apps/dsh-plugin/dist/cli/bybit-oauth.js --env=live connect`, using the Mac's existing HTTPS proxy for the local process | Incomplete | The user reported the subaccount authorization rejection. The listener timed out with exit 1 without a callback arrival or token file. A fresh grant from the parent Bybit main account is required. |
+| Parent account consent callback | `node --use-env-proxy --import <callback-arrival diagnostic> apps/dsh-plugin/dist/cli/bybit-oauth.js --env=live connect` | Incomplete | The verified callback arrived over loopback. The standalone CLI exited 1 with `Bybit live OAuth returned no complete token pair` and saved no token. The diagnostic did not identify which field was absent. |
+| Standalone OAuth record compatibility | `pnpm --filter @bybit-quant/dsh-plugin exec node test/oauth.ts`; `pnpm run verify`; `pnpm run typecheck:tests` | Pass | All commands exited 0 after creating the live fixture directory in the new refresh test. Eleven mocked scenarios passed, including access-only selection and protection, expiration, and refresh without rotation. No Bybit request was made by the tests. |
+| Fresh consent attempts with the revised CLI | `node --use-env-proxy apps/dsh-plugin/dist/cli/bybit-oauth.js --env=live connect` in three separate private OAuth homes | Incomplete | All three attempts exited 1 with `Bybit OAuth callback cancelled`. No matching callback or stored authorization was observed within the consent windows. The third attempt was restarted at the user's request and its loopback listener was verified on `127.0.0.1:9876`. Chrome was running but its browser surface was unavailable to the chat. The revised credential path still needs a successful live callback. |
+| Successful Mainnet callback and selection | `node --use-env-proxy apps/dsh-plugin/dist/cli/bybit-oauth.js --env=live connect`; built `BybitOAuth.accounts()` and `selectAccount()` in the same private home | Pass | Exit 0 for both stages. The callback stored the OAuth record and the matching existing AI subaccount yielded an owner-only encrypted V5 signing record. Credential values and account nicknames were suppressed. |
+| Fresh signed Mainnet permission check | `uv run --project python --locked --offline --no-sync python -I -` with the launcher credential parser, `BybitSignedReader` and the owner's `_key_review` | Historical denial, superseded by the later scope change and successful preflight | Diagnostic exit 1. At that point the signed response included `Wallet.AccountTransfer` and `Wallet.SubMemberTransferList`. Only signed `GET /v5/user/query-api` was issued. No order was submitted. |
+| Signed permission check after transfer controls were disabled | `uv run --project python --locked --offline --no-sync python -I -` with the same OAuth-issued key and owner admission rule | Historical denial, superseded by the later scope change and successful preflight | Diagnostic exit 1. At that point the signed response still included the two wallet transfer scopes. Only signed `GET /v5/user/query-api` was issued. No order was submitted. |
+| Direct signed Mainnet account read | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync python -I -` with the private launcher credential parser, `BybitSignedReader` and `report_rows` | Pass | Exit 0 on December 7, 2026. The signed GETs to `api.bybit.com` matched the operator-bound subaccount, returned a positive USDT wallet balance and available margin, and found zero nonzero USDT linear positions and zero open USDT linear orders across all returned pages. The key still reported both wallet transfer scopes. Only GETs were issued. |
+| Direct owner launcher preflight | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync python -I -m quant_engine.bybit_mainnet_launcher preflight --credentials-file <private source> --profile-ref <profile> --expected-uid <verified UID> --symbol BTCUSDT` | Historical denial, superseded by the later successful preflight | Exit 1 before the key-scope update. The owner returned `permissions_unknown_or_excessive` and `order_submission_allowed: false`. The symbol was the documented read-only probe argument. |
+| Official key-level scope reduction route | `curl -LsS --max-time 12 https://raw.githubusercontent.com/bybit-exchange/docs/master/docs/v5/user/modify-sub-apikey.mdx` | Historical documentation check; superseded by the authorized scope change below | Exit 0. Bybit documents `POST /v5/user/update-sub-api` for a subaccount signing key to update its own permissions. |
+| Approved Mainnet key-level scope change | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync python -I -` using the operator-bound credential loader and signed V5 requests | Partially applied | The first guard exited 2 before the POST after seeing five active groups in addition to contract and wallet. The complete verified scope was inspected, then one authorized POST to `/v5/user/update-sub-api` returned Bybit `retCode: 0`. A new signed GET verified that Wallet, Spot, Options, Exchange and Earn were cleared. `Derivatives.DerivativesTrade` remained after sending its empty permission array, alongside the two contract permissions. The script exited 1 because the signed key still failed the exact owner allow-list. |
+| Owner preflight after scope change | `HTTPS_PROXY=http://127.0.0.1:7897 UV_OFFLINE=1 uv run --project python --locked --offline --no-sync python -I -m quant_engine.bybit_mainnet_launcher preflight --credentials-file <private source> --profile-ref mainnet-account-profile --expected-uid 605616623 --symbol BTCUSDT` | Pass; supersedes the historical permission denials above | Exit 0. Bybit Mainnet returned `eligible_for_reconciliation`, equity `24.031` USDT, available margin `24.031` USDT, zero open orders, zero positions and valid BTCUSDT rules. `order_submission_allowed` remained false because preflight is read-only. |
+| Signed Mainnet evidence after scope change | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync python -I -` with `BybitSignedReader` and the existing account-mode, out-of-scope exposure, account-report and instrument parsers | Pass | Exit 0. The exact active scopes were `ContractTrade.Order`, `ContractTrade.Position` and `Derivatives.DerivativesTrade`. Cross account mode, zero outside exposure across USDC, inverse, option and spot probes, positive USDT margin, an empty USDT linear book and valid BTCUSDT rules were verified. The process issued GETs only and exercised no owner execution capability. |
+| Dependency and secret scan rerun | `pnpm run security:deps`; `pnpm run security:secrets`; `git diff --check` | Pass | All commands exited 0. No known vulnerabilities were found in the scan scope. The Python scanner skipped the six editable workspace distributions. |
+| Rebuilt candidate with standalone OAuth compatibility | `UV_OFFLINE=1 node scripts/ci-artifacts.ts --output <new directory>`; `shasum -a 256 -c SHA256SUMS`; `DSH_BUNDLE_ARCHIVE=<new 1.8.0 archive> pnpm --filter @bybit-quant/dsh-plugin run bundle:lifecycle` | Pass | All commands exited 0. The archive, six wheels, both SBOMs, pinned requirements and manifest matched all 11 digests. Official Plugin Manager lifecycle and fixture state preservation passed with zero exchange requests. Bundle SHA-256 `0ac2aa3eef2b9505b244ab30c1610c26a905c38a08b0ee8bbf9e208c21ce8451`. |
+| Corrected OAuth documentation in release artifacts | `git diff --check`; `UV_OFFLINE=1 node scripts/ci-artifacts.ts --output <new directory>`; `shasum -a 256 -c SHA256SUMS`; inspected both bundled READMEs with `tar -xOzf` | Pass | All checks exited 0. All 11 digests matched, and both bundled READMEs contain the main-account sign-in step. Bundle SHA-256 `93629b3b75ee26cb2067a424d79154382c5b88a73c643408039a79f2bbf1a31a`. |
+| Lifecycle of the Bundle with the OAuth documentation correction | `DSH_BUNDLE_ARCHIVE=<corrected 1.8.0 archive> pnpm --filter @bybit-quant/dsh-plugin run bundle:lifecycle` | Pass | Exit 0. Official DSH 0.2.2-rc.5 installed, upgraded, downgraded and removed the Bundle in disposable Profiles. Fixture state and managed OAuth were preserved. The run issued zero exchange requests. |
+| Retained desktop upgrade and rollback packages | `npm pack --ignore-scripts` on the installed 1.7.8 package, `gitleaks dir --redact=100`, archive-vs-installed SHA-256 comparison, and `pnpm --dir apps/dsh-plugin run bundle:check --archive <archive>` on both versions | Pass | The original temporary 1.7.8 archive is absent. Its installed package was scanned, then repacked outside temporary storage. All 537 packaged files matched the desktop installation byte for byte. Rollback SHA-256 `4e9d46114fe6dbd5308e24a3e403edb02d0adb988b5bb38f3c3beac0149d9d0b`. Both versions passed the Bundle check. The desktop Profile still reports 1.7.8. |
+| Retained rollback lifecycle and separate CI fallback | `DSH_BUNDLE_ARCHIVE=<desktop rollback archive> pnpm --filter @bybit-quant/dsh-plugin run bundle:lifecycle`; downloaded GitHub Actions artifact ZIP and checked its published digest plus all 11 payload digests | Pass | The repacked desktop version passed the official Plugin Manager lifecycle and fixture state preservation, with zero exchange requests. The separately verified CI 1.7.8 has a different payload and is retained as a fallback. [CI run](https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47320987898) |
+| Cutover with the retained desktop rollback and release candidate | `node --input-type=module` verified both archive hashes and ran `node <temporary copy>/scripts/plugin-manager-smoke.ts` with the retained 1.7.8 baseline and 1.8.0 upgrade. The temporary probe skipped only the artificial Skill text marker used for synthesized upgrades. | Pass | Final exit 0. Official DSH 0.2.2-rc.5 installed 1.7.8, upgraded to the exact 1.8.0 candidate, rejected synthetic 1.8.2 and restored 1.8.0, then verified local archive rollback to 1.7.8 and removal. Fixture state and managed OAuth were preserved. Zero exchange requests. Two preliminary probe runs exited 1 because the disposable state fixture omitted required ledger fields and the invalid test variant was below the candidate version. Both fixture errors were corrected without changing the product archives. |
+| Operator first-order handoff and recovery | `BYBIT_QUANT_TESTNET_HOST_PROBE=1 UV_OFFLINE=1 uv run --project python --locked --offline --extra postgres pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py python/apps/quant-engine/tests/test_bybit_mainnet_exit_process.py python/apps/quant-engine/tests/test_bybit_mainnet_emergency_process.py` against disposable PostgreSQL 17 and SQLite | Pass | Exit 0; all 11 tests passed. Noninteractive or declined submissions produced no order. The locally confirmed fixture reached Nautilus and its filled receipt survived owner restart. Exit and emergency tests used isolated venue fixtures. |
+| Operator command packaging | `uv run --project python --locked --offline quant-engine-mainnet-order --help`; `UV_OFFLINE=1 node scripts/ci-artifacts.ts --output <new directory>`; `shasum -a 256 -c SHA256SUMS` | Pass | Each command exited 0. The rebuilt engine wheel declares `quant-engine-mainnet-order`, each artifact digest matched, and the builder scanned the expanded payloads. |
+| Rebuilt 1.8.0 Bundle lifecycle | `DSH_BUNDLE_ARCHIVE=<rebuilt 1.8.0 tarball> pnpm --filter @bybit-quant/dsh-plugin run bundle:lifecycle` | Pass | Exit 0. Official Plugin Manager lifecycle and state preservation passed again with zero exchange requests. Archive SHA-256 `b7ab3a92f02e3ca9800abefa00c559218d70e70bf25d6f3dc59a0744a18ef7e4`. |
+| Mainnet observation age | `node --test apps/dsh-plugin/test/client-mainnet.ts`; `uv run --project python --locked --offline --no-sync pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_mainnet_owner.py` | Pass | Exit 0; one Client fixture and three owner tests passed. The optional age displays at refresh and older owner responses remain usable. |
+| Latest workspace Verify Gate | `pnpm run verify` | Pass | Re-run in this turn; exit 0, including build, source formatting/lint/type checks, Bundle check, generated SDK check, TypeScript unit tests, SDK tests, and tooling tests. |
+| Mainnet-only permission regression | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short python/packages/quant-execution/tests/test_bybit_preflight.py python/apps/quant-engine/tests/test_bybit_mainnet_preflight.py` | Pass | Exit 0; 54 passed. Testnet/Demo do not receive `linear_trade` from `Derivatives.DerivativesTrade`; Mainnet admits only the exact reviewed group combination. |
+| Offline Python rerun after the revision-audit migration | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync pytest -q --tb=short` | Fail | Exit 1. 1,180 passed, 86 skipped, 2 failed and 23 setup errors. The affected tests still expected revision `0032_mainnet_strategy_audit` as head. |
+| Full offline Python suite after fixture corrections | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short` | Historical pass | Exit 0; 1,208 passed and 86 skipped before the final permission-boundary change. Pytest reported upstream deprecation warnings. |
+| Full offline Python rerun after Mainnet-only permission fix | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short` | Pass | Exit 0; 1,219 passed and 86 skipped. Upstream deprecation warnings remain informational. |
+| Command ledger and reconciliation regression | `UV_OFFLINE=1 uv run --project python --locked --offline --no-sync pytest -q --tb=short python/packages/quant-data/tests/test_command_ledger.py python/packages/quant-data/tests/test_reconciliation_store.py` | Pass | Exit 0. 55 passed after updating three assertions to the current Alembic head. |
+| Static checks and OpenAPI | `pnpm run typecheck:tests`; `pnpm run python:lint`; `pnpm run python:typecheck`; `pnpm run openapi:check` | Pass | TypeScript tests typechecked, Ruff check/format passed, Pyright reported 0 errors, 0 warnings, 0 informations, and all generated OpenAPI contracts matched. |
+| Latest security scans and SBOMs | `pnpm run security:secrets`; `pnpm run security:deps`; `pnpm run sbom`; `pnpm exec nx run quant-data:sbom`; `git diff --check` | Pass | Secret scan and diff check exited 0; npm and Python dependency scans reported no known vulnerabilities (six editable local packages excluded by pip-audit); TypeScript CycloneDX SBOM reported 237 npm components and Python CycloneDX generation succeeded. |
+| Current continuation security/SBOM/Nx checks | `pnpm run security:secrets`; `pnpm run security:deps`; `pnpm run sbom && pnpm exec nx run quant-data:sbom`; `pnpm nx show projects --json`; `pnpm nx graph --print --open=false`; `git diff --check` | Pass | Secret scan, dependency scan, both SBOMs, nine-project Nx discovery with concrete dependency edges and diff check passed. |
+| Protected Mainnet owner startup and status | `pnpm mainnet:owner preflight ...`; `uv run --project python --locked python -I -m quant_engine.bybit_mainnet_launcher start ...` with private credentials and the isolated migrated SQLite database | Pass | Preflight exit 0 with equity and available margin `24.031` USDT, zero orders and positions, valid BTCUSDT rules and `order_submission_allowed: false`. The owner completed repeated private-stream reconciliations as protected. The capability-authenticated status GET reported a healthy stream and complete, fresh reconciliation. |
+| Graceful Mainnet shutdown and recovery state | SIGTERM to the direct owner process, followed by socket and SQLite inspection | Pass | Owner emitted a final protected stopped state, removed the status socket and left the account session at generation 29, revision 37, `protected=1`, reason `mainnet_observer_stopped`. No order or proposal capability was configured. |
+| Nx workspace graph | `pnpm nx show projects --json`; `pnpm nx graph --print --open=false` | Pass | Nx discovered nine TypeScript/Python projects and printed concrete dependency edges among the engine, execution, data, risk, portfolio, strategies, and plugin/API client projects. |
+| Final continuation checks | `pnpm run verify`; `pnpm run python:lint`; `pnpm run python:typecheck`; `pnpm run openapi:check`; `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short`; `pnpm run security:secrets`; `pnpm run security:deps`; `pnpm run sbom`; `pnpm exec nx run quant-data:sbom`; `pnpm nx show projects --json`; `pnpm nx graph --print --open=false`; `git diff --check` | Pass | Workspace Verify exit 0. Ruff, Pyright, OpenAPI, secret scan, dependency audit, SBOM generation, Nx discovery/graph and diff check exited 0. Full offline Python exit 0 with 1,219 passed and 86 skipped. |
+
+### Verify Gate
+
+| Attribute | Value |
+|---|---|
+| **Kind** | test + read-only Mainnet preflight |
+| **Command / Method** | `pnpm run verify && UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short && git diff --check`, followed by a signed read-only Mainnet owner preflight |
+| **Exit / Result** | `pnpm run verify` exit 0. Full offline Python exit 0 with 1,219 passed and 86 skipped. Signed Mainnet preflight exit 0. Protected owner startup, capability-authenticated status read and SIGTERM shutdown passed. |
+| **Status** | Pass for the read-only/protected Define gate |
+| **Evidence** | Bybit signed GETs verified UID `605616623`, the exact approved Unified scope, positive 24.031 USDT margin, empty USDT linear books, no outside exposure and valid BTCUSDT rules. The owner reconciled through a healthy private stream while `protected: true` and `order_submission_allowed: false`. First order, fill, reduce-only close and post-fill recovery remain the user-operated financial acceptance. |
+
+### Manual UX Receipt
+
+N/A. The real Mainnet acceptance is a separate user-operated financial handoff and has not occurred.
+
+### Complementary Checks
+
+| Check | Command / Method | Status | Evidence |
+|---|---|---|---|
+| Lint | `pnpm run verify` (includes workspace lint) | Pass | Verify Gate exit 0 |
+| Typecheck | `pnpm run verify` (includes strict TS typechecks) | Pass | Verify Gate exit 0 |
+| Tests | `UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short` | Pass | Exit 0; 1,219 passed and 86 skipped. |
+| Build / Compile | `pnpm run verify` | Pass | Host/Client build, bundle check, generated SDK check and tooling typecheck all passed |
+| Secret scan | `pnpm run security:secrets` | Pass | Exit 0 |
+| Dependency scan | `pnpm run security:deps` | Pass | `pnpm audit` and `pip-audit` found no known vulnerabilities |
+| Worktree diff | `git diff --check` | Pass | Exit 0 |
+
+---
+
+## Acceptance Test Verification
+
+| ID | Scenario | Status | Evidence |
+|---|---|---|---|
+| AT-001 | Live scheduler is explicit opt-in and requires a live owner | Pass | Scheduler unit tests in `pnpm run verify` |
+| AT-002 | Agent allow-list excludes credentials, activation and raw order tools | Pass | `test/ai-mainnet-loop.ts` and host contract tests |
+| AT-003 | Stale generation, wrong scope, expired grant or changed plan are refused | Pass | Isolated Python owner/proposal tests |
+| AT-004 | Request ID replay is idempotent across recovery | Pass | TS receipt and Python ledger/migration tests |
+| AT-005 | Failed dispatch stays protected and queryable | Pass | Focused owner process tests |
+| AT-006 | Lease/WebSocket loss and restart recover protected state | Pass | Owner, launcher and autonomous process tests |
+| AT-007 | Same-direction reductions and flattening are capped reduce-only requests | Pass | Python target/execution tests |
+| AT-008 | Stale position, revision race or opposite-side target produces no handoff | Pass | Python target and proposal tests |
+| AT-009 | Graceful shutdown and runtime monitoring remain covered | Pass | Focused owner lifecycle and observation tests |
+| AT-010 | Bundle lifecycle preserves state | Pass | Official Plugin Manager lifecycle smoke with synthetic records |
+| AT-011 | Real Mainnet order only follows user local takeover | Pending by design | No order was sent by Codex. User-operated venue order, fill, reduce-only close and post-fill recovery receipts remain outstanding. |
+| Gate | Read-only Mainnet owner preflight and protected startup | Pass | Signed GETs confirmed the intended subaccount, exact approved Unified-account scope, positive USDT margin, cross account mode, empty order and position books, no outside exposure and valid perpetual rules. The owner completed repeated private-stream reconciliation while protected and shut down cleanly after SIGTERM. |
+
+---
+
+## Advisor Ledger
+
+None — no formal external review was executed.
+
+---
+
+## Issues Encountered
+
+| # | Issue | Resolution | Impact |
+|---:|---|---|---|
+| 1 | Initial full Verify Gate failed because the new origin regression test needed formatting | Formatted the test and reran the complete gate | Second Verify Gate run exited 0 |
+| 2 | DSH local OAuth action was rejected by the overly strict Fetch Metadata fence | Narrowly allowed the local DSH bridge case and added regression coverage | Chrome OAuth and the DSH permission check completed on the installed 1.7.8 Bundle |
+| 3 | Initial DSH-managed and standalone OAuth grants included wallet transfer permissions | Used the user-authorized key-scope update, then verified the signed key contained only the reviewed Unified-account contract scopes. The Mainnet-only validator accepts that exact combination and the shared Testnet/Demo permission projection remains conservative. | The native owner signed preflight passed. The separate DSH desktop Profile is still on 1.7.8 and has not been upgraded to the 1.8.0 candidate. |
+| 4 | Three ledger/reconciliation tests expected the previous Alembic head. The mismatch also broke shared setup in the reconciliation suite. | Updated the current-head assertions to `0033_mainnet_revision_audit`. Kept the historical `0032` migration coverage. | The focused rerun passed all 55 tests. |
+| 5 | The PostgreSQL migration CLI test asserted that `0031` was head after a successful upgrade to `0033`. Initial combined run exited 1 with 19 passes and 1 failure. | Read the expected head from the Alembic registry and reran the PostgreSQL suite and built Host proposal checks. | Exit 0 with 20 passes. |
+| 6 | The first loopback PostgreSQL handoff run overlapped the artifact builder, which replaced Host `dist` while a test imported it. | Ran the process checks after the Host build finished. | Exit 0 with 11 passes. |
+| 7 | The first Mainnet CLI owner probe used `/tmp`, a macOS symlink to `/private/tmp`, and failed the socket ancestry policy. | Re-ran with canonical `/private/tmp` paths. | Protected observation, private reconciliation and graceful shutdown passed. |
+| 8 | Shared account projection treated `Derivatives.DerivativesTrade` as generic linear trading authority. | Removed this mapping from the shared layer. Mainnet now applies the approved exact-group check locally, then projects only the verified contract capability. | 54 targeted tests and the full Python suite passed, including a Testnet regression. |
+
+---
+
+## Deviations from Design
+
+Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` for the Unified-account key after unrelated wallet, spot, option, exchange and earn scopes are cleared. The Mainnet validator recognizes exactly `ContractTrade.Order`, `ContractTrade.Position` and `Derivatives.DerivativesTrade`, while shared Testnet/Demo projection remains conservative. [Bybit subkey permissions](https://bybit-exchange.github.io/docs/v5/user/modify-sub-apikey)
+
+---
+
+## Blockers
+
+| Blocker | Required Action | Owner |
+|---|---|---|
+| First real Mainnet order, fill, reduction/close and post-fill recovery | Complete the bounded acceptance from the user's local DSH flow. Keep the autonomous scheduler disabled until the venue receipt, fill, reduce-only exit and restart reconciliation are verified. | User, by design |
+| Persistent owner database selection and migration | Choose the operator-controlled persistent database location, back it up if it already exists, and migrate it to Alembic head before the long-running owner is launched. The isolated acceptance database was backed up and migrated. | Local operator setup |
+
+---
+
+## Final Status
+
+### Overall: ACCEPTANCE PENDING USER FINANCIAL HANDOFF
+
+- [x] Implementation paths in the Design manifest completed
+- [x] Incremental verification recorded
+- [x] Full Define Verify Gate including signed read-only Mainnet preflight and protected startup
+- [x] Applicable local complementary checks pass
+- [ ] Persistent operator database backed up and migrated to Alembic head
+- [ ] User-operated Mainnet order, fill, reduce-only close and post-fill recovery receipts recorded
+- [x] LLM prompt contract recorded and tested
+- [x] Drift decision recorded
+- [x] No secret entered into source, logs, README, test fixtures or this report
+- [x] No real Mainnet order sent
+- [x] Isolated Mainnet acceptance database migrated to Alembic head and backed up
+
+The code, offline verification, signed read-only preflight and protected owner lifecycle are complete. The scheduler remained disabled and no real order was submitted by Codex. The remaining operational acceptance is the local persistent-database setup followed by the user-operated real-order, exit and recovery checks.

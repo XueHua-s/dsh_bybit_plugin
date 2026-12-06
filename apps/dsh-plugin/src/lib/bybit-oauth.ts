@@ -22,9 +22,9 @@ export type { AiAccountSummary, OAuthEnvironment } from './bybit-oauth-protocol.
 
 type OAuthToken = {
   access_token: string
-  refresh_token: string
+  refresh_token?: string
   expires_in: number
-  refresh_token_expires_in: number
+  refresh_token_expires_in?: number
   token_type: string
   created_at: number
   env: OAuthEnvironment
@@ -32,6 +32,22 @@ type OAuthToken = {
 
 function lifetime(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback
+}
+
+type StoredToken = Omit<OAuthToken, 'token_type'>
+
+function isStoredToken(value: Record<string, unknown>, env: OAuthEnvironment): value is StoredToken {
+  return (
+    value.env === env &&
+    bybitSecret(value.access_token, 4096) &&
+    typeof value.created_at === 'number' &&
+    Number.isFinite(value.created_at) &&
+    value.created_at >= 0 &&
+    lifetime(value.expires_in, 0) > 0 &&
+    (value.refresh_token === undefined
+      ? value.refresh_token_expires_in === undefined
+      : bybitSecret(value.refresh_token, 4096) && lifetime(value.refresh_token_expires_in, 0) > 0)
+  )
 }
 
 /** Compatibility CLI for existing deployments that provision their native owner from a file. */
@@ -54,6 +70,19 @@ export class BybitOAuth {
     this.initFile = join(this.directory, 'oauth-init.json')
     this.tokenFile = join(this.directory, 'oauth-token.json')
     this.credentialsFile = join(this.directory, 'credentials.json')
+  }
+
+  /** One in-memory attempt. Store a token only after the matching callback and successful exchange. */
+  async connect(present: (url: string) => void): Promise<void> {
+    await ensureBybitPrivateDirectory(this.directory)
+    const attempt = await openBybitAuthorization(this.env, new AbortController().signal)
+    try {
+      present(attempt.url)
+      const result = await exchangeBybitCode(this.env, await attempt.code, attempt.verifier)
+      await this.write(this.tokenFile, 'bybit-oauth-token', this.tokenFrom(result))
+    } finally {
+      attempt.close()
+    }
   }
 
   async start(): Promise<{ authorizeUrl: string; port: number }> {
@@ -134,51 +163,48 @@ export class BybitOAuth {
     })
   }
 
-  private tokenFrom(result: Record<string, unknown>, fallback?: OAuthToken): OAuthToken {
-    if (!bybitSecret(result.access_token, 4096) || !bybitSecret(result.refresh_token, 4096)) {
-      throw new Error(`Bybit ${this.env} OAuth returned no complete token pair`)
+  private tokenFrom(result: Record<string, unknown>, previous?: StoredToken): OAuthToken {
+    if (!bybitSecret(result.access_token, 4096)) {
+      throw new Error(`Bybit ${this.env} OAuth did not return an access token`)
     }
+    const createdAt = Math.floor(Date.now() / 1000)
+    const rotated = bybitSecret(result.refresh_token, 4096) ? result.refresh_token : undefined
+    const remaining = previous ? previous.created_at + (previous.refresh_token_expires_in ?? 0) - createdAt : 0
+    const refresh = rotated ?? (remaining > 0 ? previous?.refresh_token : undefined)
+    const refreshFields =
+      refresh !== undefined
+        ? {
+            refresh_token: refresh,
+            refresh_token_expires_in:
+              rotated === undefined
+                ? remaining
+                : lifetime(result.refresh_token_expires_in, lifetime(remaining, 2_592_000)),
+          }
+        : {}
     return {
       access_token: result.access_token,
-      refresh_token: result.refresh_token,
-      expires_in: lifetime(result.expires_in, fallback?.expires_in ?? 86_400),
-      refresh_token_expires_in: lifetime(
-        result.refresh_token_expires_in,
-        fallback?.refresh_token_expires_in ?? 2_592_000,
-      ),
+      expires_in: lifetime(result.expires_in, previous?.expires_in ?? 86_400),
       token_type: 'bearer',
-      created_at: Math.floor(Date.now() / 1000),
+      created_at: createdAt,
       env: this.env,
+      ...refreshFields,
     }
   }
 
   private async validToken(): Promise<string> {
     const token = this.read(this.tokenFile, 'bybit-oauth-token')
     if (token?.env !== this.env) throw new Error(`No Bybit ${this.env} OAuth authorization; authorize first`)
-    if (
-      !bybitSecret(token.access_token, 4096) ||
-      !bybitSecret(token.refresh_token, 4096) ||
-      typeof token.created_at !== 'number' ||
-      !Number.isFinite(token.created_at) ||
-      lifetime(token.expires_in, 0) === 0 ||
-      lifetime(token.refresh_token_expires_in, 0) === 0
-    ) {
-      throw new Error(`Invalid Bybit ${this.env} OAuth token record`)
-    }
+    if (!isStoredToken(token, this.env)) throw new Error(`Invalid Bybit ${this.env} OAuth token record`)
+    const accessLifetime = token.expires_in
+    const refreshLifetime = lifetime(token.refresh_token_expires_in, 0)
+    const refresh = token.refresh_token
     const age = Math.floor(Date.now() / 1000) - token.created_at
-    if (age < lifetime(token.expires_in, 0) - 60) return token.access_token
-    if (age >= lifetime(token.refresh_token_expires_in, 0)) {
+    if (age < accessLifetime - (refresh === undefined ? 0 : 60)) return token.access_token
+    if (refresh === undefined) throw new Error(`Bybit ${this.env} OAuth access token expired; authorize again`)
+    if (age >= refreshLifetime) {
       throw new Error(`Bybit ${this.env} OAuth refresh token expired; authorize again`)
     }
-    const refreshed = this.tokenFrom(await refreshBybitToken(this.env, token.refresh_token), {
-      access_token: token.access_token,
-      refresh_token: token.refresh_token,
-      expires_in: lifetime(token.expires_in, 0),
-      refresh_token_expires_in: lifetime(token.refresh_token_expires_in, 0),
-      token_type: 'bearer',
-      created_at: token.created_at,
-      env: this.env,
-    })
+    const refreshed = this.tokenFrom(await refreshBybitToken(this.env, refresh), token)
     await this.write(this.tokenFile, 'bybit-oauth-token', refreshed)
     return refreshed.access_token
   }
@@ -222,25 +248,20 @@ export class BybitOAuth {
     const present = this.records().filter(([path, purpose]) => this.read(path, purpose) !== undefined)
     for (const [path, purpose] of present)
       await protectSecretObject(path, { purpose, environment: this.env }, (value) => {
+        if (purpose === 'bybit-oauth-token') {
+          if (!isStoredToken(value, this.env)) throw new Error('Invalid existing OAuth record; original retained')
+          return
+        }
         const fields =
           purpose === 'bybit-credentials'
             ? ['apiKey', 'apiSecret']
-            : purpose === 'bybit-oauth-token'
-              ? ['access_token', 'refresh_token']
-              : purpose === 'bybit-oauth-init'
-                ? ['state', 'verifier']
-                : ['state', 'code', 'code_verifier']
+            : purpose === 'bybit-oauth-init'
+              ? ['state', 'verifier']
+              : ['state', 'code', 'code_verifier']
         if (
           fields.some((field) => !bybitSecret(value[field], 4096)) ||
-          (purpose === 'bybit-oauth-token' &&
-            (typeof value.created_at !== 'number' ||
-              !Number.isFinite(value.created_at) ||
-              value.created_at < 0 ||
-              lifetime(value.expires_in, 0) === 0 ||
-              lifetime(value.refresh_token_expires_in, 0) === 0)) ||
           (value.env !== undefined && value.env !== this.env) ||
-          ((purpose === 'bybit-oauth-token' || (purpose === 'bybit-credentials' && this.env === 'live')) &&
-            value.env !== this.env)
+          (purpose === 'bybit-credentials' && this.env === 'live' && value.env !== this.env)
         )
           throw new Error('Invalid existing OAuth record; original retained')
       })

@@ -75,6 +75,9 @@ export type {
   MainnetPositionExitApproved,
   MainnetPositionExitPreview,
   MainnetStopped,
+  MainnetStrategyPlan,
+  MainnetStrategyReceipt,
+  MainnetStrategyRequest,
 } from './mainnet-control.js'
 export type { TestnetEntryAction, TestnetEntryReceipt, TestnetEntryResult } from './testnet.js'
 export { TESTNET_PERFORMANCE_DAY_MS, testnetPerformanceParams } from './testnet-performance.js'
@@ -121,6 +124,7 @@ export interface ClientOptions {
   fetch?: typeof globalThis.fetch
   /** Trusted Host injection, resolved outside model tools. Never ordinary configuration or DTO data. */
   serviceCapability?: () => string | Promise<string>
+  proposalCapability?: () => string | Promise<string>
   /** Process-private capability for the independent market and research service. */
   engineCapability?: () => string | Promise<string>
 }

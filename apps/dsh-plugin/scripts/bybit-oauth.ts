@@ -11,7 +11,10 @@ const [action, argument] = raw.filter((value) => !value.startsWith('--env='))
 const label = env === 'live' ? 'MAINNET' : 'TESTNET'
 
 try {
-  if (action === 'start') {
+  if (action === 'connect') {
+    await oauth.connect((url) => console.log(`[${label}] Authorize Bybit: ${url}`))
+    console.log(`[${label}] OAuth token stored privately.`)
+  } else if (action === 'start') {
     const result = await oauth.start()
     console.log(`[${label}] Authorize Bybit ${env === 'live' ? 'Mainnet' : 'Testnet'}: ${result.authorizeUrl}`)
     console.log(`Callback listening on 127.0.0.1:${result.port}; finish authorization in your browser.`)
@@ -42,7 +45,7 @@ try {
     console.log(`[${label}] Standalone OAuth records cleared.`)
   } else {
     throw new Error(
-      'usage: pnpm oauth -- [--env=testnet|live] start|exchange|accounts|select <sub_member_id>|create|protect|status|clear',
+      'usage: pnpm oauth -- [--env=testnet|live] connect|start|exchange|accounts|select <sub_member_id>|create|protect|status|clear',
     )
   }
 } catch (error) {

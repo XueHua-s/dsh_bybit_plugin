@@ -9,7 +9,6 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
-    ForeignKeyConstraint,
     Index,
     Integer,
     LargeBinary,
@@ -19,11 +18,10 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
-
-class Base(DeclarativeBase):
-    """Shared migration metadata."""
+from .native_strategy_models import NativeStrategyRequest, NativeStrategyReversal  # noqa: F401 - public model exports
+from .orm_base import Base
 
 
 class TradeEvent(Base):
@@ -220,47 +218,6 @@ class AccountSession(Base):
     config_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-
-
-class NativeStrategyRequest(Base):
-    """Original Testnet strategy request and its durable execution correlation."""
-
-    __tablename__ = "native_strategy_requests"
-    __table_args__ = (
-        Index("ix_strategy_requests_grant", "session_id", "grant_id"),
-        Index("ix_strategy_requests_queue", "session_id", "generation", "outcome"),
-    )
-
-    session_id: Mapped[str] = mapped_column(String(128), ForeignKey("account_sessions.id"), primary_key=True)
-    request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
-    native_request_id: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
-    grant_id: Mapped[str] = mapped_column(String(128), nullable=False)
-    grant_digest: Mapped[str] = mapped_column(String(64), nullable=False)
-    generation: Mapped[int] = mapped_column(Integer, nullable=False)
-    entry_revision: Mapped[int] = mapped_column(Integer, nullable=False)
-    expires_at_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    symbols_json: Mapped[str] = mapped_column(Text, nullable=False)
-    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
-    reason: Mapped[str | None] = mapped_column(String(128))
-    plan_json: Mapped[str | None] = mapped_column(Text)
-
-
-class NativeStrategyReversal(Base):
-    """Append-once identity and refreshed evidence of a reversal's second leg."""
-
-    __tablename__ = "native_strategy_reversals"
-    __table_args__ = (
-        ForeignKeyConstraint(
-            ["session_id", "request_id"], ["native_strategy_requests.session_id", "native_strategy_requests.request_id"]
-        ),
-    )
-
-    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
-    request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
-    symbol: Mapped[str] = mapped_column(String(32), nullable=False)
-    target_exposure: Mapped[str] = mapped_column(String(64), nullable=False)
-    entry_request_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
-    entry_plan_json: Mapped[str | None] = mapped_column(Text)
 
 
 class StrategyEvaluation(Base):

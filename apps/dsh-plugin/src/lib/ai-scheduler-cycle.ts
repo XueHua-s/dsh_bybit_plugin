@@ -3,6 +3,7 @@ import type {
   AiLoopDispatch,
   AiLoopLastRun,
   DecisionReceiptReservation,
+  SchedulerOptions,
 } from './ai-scheduler-contract.js'
 
 type Committed = { decisionId: string; status: AiLoopDecisionStatus; persistedAt: number }
@@ -70,7 +71,7 @@ export function createAiLoopCycle(id: string, entryRevision: number | null, now:
             if (status === 'uncertain') callbacks.uncertain()
             else {
               const dispatch = pendingDispatches.get(key)
-              if (dispatch !== undefined) {
+              if (dispatch !== undefined && !(dispatch.kind === 'mainnet' && status === 'queued')) {
                 pendingDispatches.delete(key)
                 if (!callbacks.checkpoint()) pendingDispatches.set(key, dispatch)
               }
@@ -95,4 +96,15 @@ export function createAiLoopCycle(id: string, entryRevision: number | null, now:
       }
     },
   }
+}
+
+export function cycleCompletionReason(
+  options: Pick<SchedulerOptions, 'nativeMainnet' | 'nativeTestnet'>,
+  decisions: number,
+) {
+  if (options.nativeMainnet) return decisions ? 'mainnet_request_recorded' : 'mainnet_cycle_without_request'
+  if (options.nativeTestnet) return decisions ? 'testnet_request_recorded' : 'testnet_cycle_without_request'
+  return decisions
+    ? 'agent_turn_completed_with_simulated_decision_receipt'
+    : 'agent_turn_completed_without_simulated_decision_receipt'
 }

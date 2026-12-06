@@ -41,10 +41,27 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
   } = runtime
   const nativeTestnet =
     runtime.testnet.proposalConfigured && settings.env === 'testnet' && settings.aiBackgroundEnvironment === 'testnet'
-  const executionAuthority = nativeTestnet ? ('native_testnet_owner' as const) : ('unavailable' as const)
-  const backgroundLoopMode = nativeTestnet
-    ? ('native_testnet_requests' as const)
-    : ('simulated_decisions_only' as const)
+  const nativeMainnet =
+    runtime.mainnet.proposalConfigured && settings.env === 'live' && settings.aiBackgroundEnvironment === 'live'
+  const executionAuthority = nativeMainnet
+    ? ('native_mainnet_owner' as const)
+    : nativeTestnet
+      ? ('native_testnet_owner' as const)
+      : ('unavailable' as const)
+  const backgroundLoopMode = nativeMainnet
+    ? ('native_mainnet_proposals' as const)
+    : nativeTestnet
+      ? ('native_testnet_requests' as const)
+      : settings.env === 'live'
+        ? ('mainnet_owner_unavailable' as const)
+        : ('simulated_decisions_only' as const)
+  const automation = nativeMainnet
+    ? ('background_mainnet_proposals' as const)
+    : nativeTestnet
+      ? ('background_testnet_requests' as const)
+      : settings.env === 'live'
+        ? ('mainnet_owner_unavailable' as const)
+        : ('background_simulated_decisions' as const)
   async function keysConfigured(): Promise<boolean> {
     try {
       return (await readManagedBybitAccount(ctx.credentials, settings.env)) !== undefined || client.hasCredentials
@@ -72,11 +89,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         env: client.env,
         demoObservationConfigured: runtime.demo.configured,
         hasKeys: await keysConfigured(),
-        automation: loop.enabled
-          ? nativeTestnet
-            ? ('background_testnet_requests' as const)
-            : ('background_simulated_decisions' as const)
-          : ('conversation_only' as const),
+        automation: loop.enabled ? automation : ('conversation_only' as const),
         backgroundLoop: loop.state,
         backgroundLoopIntervalMs: loop.intervalMs,
         backgroundLoopEnvironment: loop.environment,
@@ -133,11 +146,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
         demoObservationConfigured: runtime.demo.configured,
         tradingBase: client.tradingBase,
         hasKeys: await keysConfigured(),
-        automation: loop.enabled
-          ? nativeTestnet
-            ? ('background_testnet_requests' as const)
-            : ('background_simulated_decisions' as const)
-          : ('conversation_only' as const),
+        automation: loop.enabled ? automation : ('conversation_only' as const),
         backgroundLoop: loop.state,
         backgroundLoopIntervalMs: loop.intervalMs,
         backgroundLoopEnvironment: loop.environment,

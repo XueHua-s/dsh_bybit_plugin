@@ -50,6 +50,7 @@ try {
   assert.equal(first.init.body, undefined)
   first.respond(
     status({
+      reconciliation_age_ms: 1250,
       emergency: {
         sequence: 2,
         permit_active: true,
@@ -70,6 +71,7 @@ try {
   )
   await card.settle()
   assert.ok(card.summary().includes(en.mainnetProtected))
+  assert.ok(card.summary().includes(`${en.mainnetReconciliationAge}1.3 s`))
   assert.ok(card.summary().includes(`${en.mainnetCancelProgress}1 / 1 / 2`))
   assert.ok(card.summary().includes(`BTCUSDT · ${en.mainnetExitCancelled} · ${en.mainnetExitQuantity} 0.001`))
   assert.ok(card.summary().includes('fixture-exit'))
@@ -86,6 +88,7 @@ try {
   )
   await card.settle()
   assert.ok(card.summary().includes(en.mainnetEntryAllowed))
+  assert.ok(!card.summary().includes(en.mainnetReconciliationAge))
   mock.timers.tick(200)
   assert.ok(card.summary().includes(en.mainnetStatusStale))
   assert.ok(!card.summary().includes(en.mainnetEntryAllowed))

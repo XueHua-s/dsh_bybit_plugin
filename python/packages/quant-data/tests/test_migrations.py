@@ -165,7 +165,6 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         column["name"] for column in inspector.get_columns("trade_events")
     }
     upgraded.dispose()
-
     downgrade_config = Config(str(PROJECT_ROOT / "alembic.ini"))
     downgrade_config.set_main_option("sqlalchemy.url", f"sqlite:///{database}")
     with pytest.raises(RuntimeError, match="refusing downgrade: .* contains user data"):
@@ -183,6 +182,53 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
             column["name"] for column in inspect(connection).get_columns("strategy_versions")
         }
     preserved.dispose()
+
+
+def test_mainnet_strategy_audit_downgrade_preserves_existing_rows(tmp_path: Path) -> None:
+    database = tmp_path / "mainnet-audit-downgrade.sqlite"
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{database}")
+    command.upgrade(config, "head")
+
+    engine = create_engine(f"sqlite:///{database}")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO account_sessions "
+                "(id, environment, account_ref, expected_uid, category, generation, status, protected, "
+                "reconciliation_revision, config_fingerprint, created_at, updated_at) "
+                "VALUES ('session', 'mainnet', 'account', 'uid', 'linear', 1, 'ready', 1, 0, :digest, "
+                "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            ),
+            {"digest": "a" * 64},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO native_strategy_requests "
+                "(session_id, request_id, native_request_id, grant_id, grant_digest, generation, entry_revision, "
+                "expires_at_ns, symbols_json, outcome, strategy_id, strategy_version, evidence_digest, "
+                "target_exposure, cycle_id) VALUES "
+                "('session', 'request', 'native-request', 'grant', :digest, 1, 0, 9999999999, '[\\\"BTCUSDT\\\"]', "
+                "'handed_off', 'strategy', '1.0.0', :digest, '0', 'cycle')"
+            ),
+            {"digest": "a" * 64},
+        )
+    engine.dispose()
+
+    with pytest.raises(RuntimeError, match="audit history contains user data"):
+        command.downgrade(config, "0031_native_protection_history")
+
+    with create_engine(f"sqlite:///{database}").connect() as connection:
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
+            "0032_mainnet_strategy_audit"
+        )
+        row = connection.execute(
+            text(
+                "SELECT strategy_id, strategy_version, evidence_digest, target_exposure, cycle_id "
+                "FROM native_strategy_requests WHERE request_id='request'"
+            )
+        ).one()
+    assert row == ("strategy", "1.0.0", "a" * 64, "0", "cycle")
 
 
 def test_failed_migration_leaves_original_database_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -284,7 +330,7 @@ def test_migration_preserves_special_characters_in_database_path(tmp_path: Path)
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0031_native_protection_history"
+            == "0033_mainnet_revision_audit"
         )
     engine.dispose()
 

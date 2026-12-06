@@ -1,10 +1,13 @@
 import type { HostRuntime } from './host-runtime.js'
 import { object } from './lib/bybit-read-schema.js'
-import { engineToolOutput, testnetToolOutput } from './lib/native-tool-output-schema.js'
+import { engineToolOutput, mainnetToolOutput, testnetToolOutput } from './lib/native-tool-output-schema.js'
 
 /** Read-only service tools remain separate from account, candles and execution. */
 export function registerTools(runtime: HostRuntime): void {
-  const { ctx, tool, engine, testnet, settings } = runtime
+  const { ctx, tool, engine, testnet, mainnet, settings } = runtime
+  if (mainnet.proposalConfigured && settings.env === 'live' && settings.aiBackgroundEnvironment === 'live') {
+    registerMainnetStrategyTools(runtime)
+  }
   if (testnet.proposalConfigured && settings.env === 'testnet' && settings.aiBackgroundEnvironment === 'testnet') {
     registerStrategySubmission(runtime)
   }
@@ -183,6 +186,160 @@ export function registerTools(runtime: HostRuntime): void {
         )
           return { ok: false, code: 'invalid_arguments' }
         return engine.instrumentMetadata(args.symbol, args.category, exec.signal)
+      },
+    }),
+  )
+}
+
+function registerMainnetStrategyTools({ ctx, tool, mainnet, aiScheduler }: HostRuntime): void {
+  ctx.tools.register(
+    tool({
+      name: 'quant_get_mainnet_strategy_plan',
+      description: 'Read the immutable reviewed Mainnet strategy roster and current generation.',
+      parameters: { type: 'object', additionalProperties: false, properties: {} },
+      outputSchema: mainnetToolOutput('plan'),
+      concurrent: true,
+      async run(args, exec) {
+        return Object.keys(args).length === 0
+          ? mainnet.strategyPlan(exec.signal)
+          : { ok: false, code: 'invalid_arguments' }
+      },
+    }),
+  )
+  ctx.tools.register(
+    tool({
+      name: 'quant_get_mainnet_strategy_receipt',
+      description: 'Read an existing Mainnet proposal receipt by its original cycle request ID.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['request_id'],
+        properties: { request_id: { type: 'string', pattern: '^[A-Za-z0-9_.:-]{1,128}$' } },
+      },
+      outputSchema: mainnetToolOutput('receipt'),
+      concurrent: true,
+      async run(args, exec) {
+        return Object.keys(args).length === 1 && typeof args.request_id === 'string'
+          ? mainnet.strategyReceipt(args.request_id, exec.signal)
+          : { ok: false, code: 'invalid_arguments' }
+      },
+    }),
+  )
+  ctx.tools.register(
+    tool({
+      name: 'quant_request_mainnet_strategy',
+      description: 'Submit one bounded target exposure proposal from the owner-reviewed Mainnet plan.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'cycle_id',
+          'symbol',
+          'strategy_id',
+          'strategy_version',
+          'grant_digest',
+          'evidence_digest',
+          'target_exposure',
+          'generation',
+          'reconciliation_revision',
+        ],
+        properties: {
+          cycle_id: { type: 'string', pattern: '^[A-Za-z0-9_.:-]{1,128}$' },
+          symbol: { type: 'string', pattern: '^[A-Z0-9]{1,24}USDT$' },
+          strategy_id: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,63}$' },
+          strategy_version: {
+            type: 'string',
+            pattern: '^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$',
+          },
+          grant_digest: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+          evidence_digest: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+          target_exposure: { type: 'string', pattern: '^-?(0|0\\.[0-9]{1,18}|1(?:\\.0{1,18})?)$' },
+          generation: { type: 'integer', minimum: 0 },
+          reconciliation_revision: { type: 'integer', minimum: 0 },
+        },
+      },
+      outputSchema: mainnetToolOutput('submit'),
+      async run(args, exec) {
+        if (
+          Object.keys(args).length !== 9 ||
+          typeof args.grant_digest !== 'string' ||
+          !/^[0-9a-f]{64}$/u.test(args.grant_digest) ||
+          typeof args.cycle_id !== 'string' ||
+          !/^[A-Za-z0-9_.:-]{1,128}$/u.test(args.cycle_id) ||
+          typeof args.symbol !== 'string' ||
+          !/^[A-Z0-9]{1,24}USDT$/u.test(args.symbol) ||
+          typeof args.strategy_id !== 'string' ||
+          !/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(args.strategy_id) ||
+          typeof args.strategy_version !== 'string' ||
+          !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$/u.test(args.strategy_version) ||
+          typeof args.evidence_digest !== 'string' ||
+          !/^[0-9a-f]{64}$/u.test(args.evidence_digest) ||
+          typeof args.target_exposure !== 'string' ||
+          !/^-?(0|0\.[0-9]{1,18}|1(?:\.0{1,18})?)$/u.test(args.target_exposure) ||
+          typeof args.generation !== 'number' ||
+          !Number.isSafeInteger(args.generation) ||
+          typeof args.reconciliation_revision !== 'number' ||
+          !Number.isSafeInteger(args.reconciliation_revision)
+        )
+          return { ok: false, code: 'invalid_arguments' }
+        const cycleId = args.cycle_id
+        const reservation = aiScheduler.reserveDecisionReceipt(cycleId, 'mainnet_strategy')
+        if (reservation?.kind === 'duplicate') return mainnet.strategyReceipt(cycleId, exec.signal)
+        if (reservation?.kind !== 'reserved')
+          return { ok: false, code: 'mainnet_request_already_pending', request_id: cycleId }
+        const receipt = reservation.receipt
+        try {
+          if (
+            mainnet.sessionId === undefined ||
+            !receipt.beginDispatch({ kind: 'mainnet', requestId: cycleId, sessionId: mainnet.sessionId }, exec.signal)
+          )
+            return { ok: false, code: 'mainnet_cycle_not_authorized' }
+          const result = await mainnet.strategyRequest(
+            {
+              environment: 'mainnet',
+              session_id: mainnet.sessionId,
+              request_id: cycleId,
+              cycle_id: cycleId,
+              symbol: args.symbol,
+              strategy_id: args.strategy_id,
+              strategy_version: args.strategy_version,
+              grant_digest: args.grant_digest,
+              evidence_digest: args.evidence_digest,
+              target_exposure: args.target_exposure,
+              generation: args.generation,
+              reconciliation_revision: args.reconciliation_revision,
+            },
+            exec.signal,
+          )
+          if (result.ok) {
+            receipt.commit(
+              cycleId,
+              result.data.outcome === 'refused' || result.data.outcome === 'risk_rejected' ? 'rejected' : 'queued',
+            )
+            return result
+          }
+          const recovered = await mainnet.strategyReceipt(cycleId, exec.signal)
+          if (recovered.ok) {
+            receipt.commit(
+              cycleId,
+              recovered.data.outcome === 'refused' || recovered.data.outcome === 'risk_rejected'
+                ? 'rejected'
+                : 'queued',
+            )
+            return recovered
+          }
+          if (
+            recovered.code === 'not_found' &&
+            ['conflict', 'invalid_request', 'forbidden', 'authentication_required'].includes(result.code)
+          ) {
+            receipt.commit(cycleId, 'rejected')
+            return result
+          }
+          receipt.commit(cycleId, 'uncertain')
+          return { ok: false, code: 'mainnet_request_unconfirmed', request_id: cycleId }
+        } finally {
+          receipt.release()
+        }
       },
     }),
   )

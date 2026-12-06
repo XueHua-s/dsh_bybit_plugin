@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.7.8 · Python engine 0.4.1
+Bundle 1.8.0 · Python engine 0.5.0
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -37,8 +37,19 @@ by default, and a connection or accepted request does not guarantee a fill. See 
 `aiBackgroundLoopEnabled` defaults to false. Ordinary Testnet cycles record simulated decisions.
 Internal-paper mode uses its separate synthetic service. Native Testnet strategy requests require
 `testnetProposalSocket`, the matching owner, an active operator grant and admitted strategy evidence.
-The loop rejects Demo and Mainnet. Mainnet execution has its own independently authorized path.
-A running cycle is not an order or a fill.
+In Live, the loop uses `mainnetProposalSocket` and an expiring grant for the owner's reviewed
+strategy roster. Each cycle can propose one target. The owner checks signed evidence and limits
+before Nautilus can submit an entry or a capped reduce-only exit.
+
+For a Mainnet rollout, use the local terminal OAuth flow to provision the independent owner.
+Authorize in the browser while signed in to the Bybit main account, then select the
+existing AI subaccount by UID.
+Bybit supplies the V5 signing pair automatically. The owner checks the signed permission list
+and refuses extra scopes such as wallet transfers. Keep the scheduler off while verifying
+signed reads and protected startup. [Mainnet OAuth setup](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
+
+Complete the first native order locally, then confirm the venue order and fill against the ledger
+before enabling unattended scheduling. [Mainnet owner guide](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#verify-the-first-mainnet-order-locally)
 
 Ordinary charts, backtests and local paper/AI tools use public Mainnet prices. The Testnet
 instruments/watchlist panel and research team use public Testnet data. That panel uses Mainnet

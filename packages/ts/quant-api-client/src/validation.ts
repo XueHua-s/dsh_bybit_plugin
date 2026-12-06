@@ -97,6 +97,11 @@ const validators = {
     $ref: `${mainnetSchema.$id}#/components/schemas/MainnetPositionExitPreview`,
   }),
   MainnetControlError: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetControlError` }),
+  MainnetStrategyRequestInput: ajv.compile({
+    $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyRequestInput`,
+  }),
+  MainnetStrategyPlan: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyPlan` }),
+  MainnetStrategyReceipt: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyReceipt` }),
 }
 
 // Apply one resource policy to all untrusted wire data, without duplicating DTOs.

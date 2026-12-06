@@ -248,6 +248,28 @@ def test_oauth_scope_requires_an_explicit_testnet_binding() -> None:
             replace(approved, environment=environment)
 
 
+def test_derivatives_group_alone_never_grants_testnet_trade() -> None:
+    provider = _provider()
+    provider.account = BybitAccountReader.key_evidence(
+        {
+            "userID": "81234567",
+            "parentUid": "81230000",
+            "isMaster": False,
+            "readOnly": 0,
+            "uta": 1,
+            "expiredAt": NOW + 86_400_000,
+            "ips": [],
+            "permissions": {"ContractTrade": [], "Derivatives": ["DerivativesTrade"]},
+        }
+    )
+    projected_permissions = provider.account["permissions"]
+    assert isinstance(projected_permissions, list)
+    assert "linear_trade" not in projected_permissions
+    result = run_testnet_preflight(PROFILE, provider, "BTCUSDT", NOW)
+    assert result.status is PreflightStatus.DENIED
+    assert result.reason_codes == ("permissions_unknown_or_excessive",)
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [

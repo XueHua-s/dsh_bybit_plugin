@@ -238,6 +238,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mainnet/strategy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Strategy Request */
+        get: operations["get_strategy_request_api_v1_mainnet_strategy_requests_get"];
+        put?: never;
+        /** Create Strategy Request */
+        post: operations["create_strategy_request_api_v1_mainnet_strategy_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mainnet/strategy-requests/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strategy Plan */
+        get: operations["strategy_plan_api_v1_mainnet_strategy_requests_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mainnet/venue-history": {
         parameters: {
             query?: never;
@@ -409,6 +444,8 @@ export interface components {
             request_id: string;
             /** Session Id */
             session_id: string;
+            /** Strategy Roster */
+            strategy_roster?: components["schemas"]["MainnetStrategyChoice"][];
             /** Symbols */
             symbols: string[];
         };
@@ -634,6 +671,8 @@ export interface components {
             protected?: boolean;
             /** Queued Events */
             queued_events: number;
+            /** Reconciliation Age Ms */
+            reconciliation_age_ms?: number | null;
             /** Reconciliation Complete */
             reconciliation_complete: boolean;
             /** Reconciliation Failed */
@@ -765,6 +804,114 @@ export interface components {
             revocation_sequence: number;
             /** Session Id */
             session_id: string;
+        };
+        /** MainnetStrategyChoice */
+        MainnetStrategyChoice: {
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Strategy Version */
+            strategy_version: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /** MainnetStrategyLeg */
+        MainnetStrategyLeg: {
+            /** Command Id */
+            command_id: string | null;
+            /** Command State */
+            command_state: string | null;
+            /** Filled Quantity */
+            filled_quantity: string | null;
+            /** Native Request Id */
+            native_request_id: string;
+        };
+        /** MainnetStrategyPlan */
+        MainnetStrategyPlan: {
+            /** Choices */
+            choices: components["schemas"]["MainnetStrategyChoice"][];
+            /**
+             * Environment
+             * @default mainnet
+             * @constant
+             */
+            environment?: "mainnet";
+            /** Generation */
+            generation: number;
+            /** Grant Active */
+            grant_active: boolean;
+            /** Grant Digest */
+            grant_digest: string | null;
+            /** Reconciliation Revision */
+            reconciliation_revision: number;
+            /** Session Id */
+            session_id: string;
+        };
+        /** MainnetStrategyReceipt */
+        MainnetStrategyReceipt: {
+            /** Bound Revision */
+            bound_revision?: number | null;
+            /** Cycle Id */
+            cycle_id: string;
+            /** Dispatch Revision */
+            dispatch_revision?: number | null;
+            /**
+             * Environment
+             * @default mainnet
+             * @constant
+             */
+            environment?: "mainnet";
+            leg: components["schemas"]["MainnetStrategyLeg"];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "queued" | "evaluating" | "refused" | "risk_rejected" | "handed_off" | "uncertain" | "reconciliation_pending" | "existing";
+            /** Proposal Revision */
+            proposal_revision?: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Request Id */
+            request_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Strategy Version */
+            strategy_version: string;
+            /** Target Exposure */
+            target_exposure: string;
+        };
+        /** MainnetStrategyRequestInput */
+        MainnetStrategyRequestInput: {
+            /** Cycle Id */
+            cycle_id: string;
+            /**
+             * Environment
+             * @constant
+             */
+            environment: "mainnet";
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Generation */
+            generation: number;
+            /** Grant Digest */
+            grant_digest: string;
+            /** Reconciliation Revision */
+            reconciliation_revision: number;
+            /** Request Id */
+            request_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Strategy Id */
+            strategy_id: string;
+            /** Strategy Version */
+            strategy_version: string;
+            /** Symbol */
+            symbol: string;
+            /** Target Exposure */
+            target_exposure: string;
         };
         /** MainnetSubmitRequest */
         MainnetSubmitRequest: {
@@ -1978,6 +2125,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MainnetObservationError"];
+                };
+            };
+        };
+    };
+    get_strategy_request_api_v1_mainnet_strategy_requests_get: {
+        parameters: {
+            query: {
+                request_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetStrategyReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+        };
+    };
+    create_strategy_request_api_v1_mainnet_strategy_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MainnetStrategyRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetStrategyReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+        };
+    };
+    strategy_plan_api_v1_mainnet_strategy_requests_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetStrategyPlan"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainnetControlError"];
                 };
             };
         };

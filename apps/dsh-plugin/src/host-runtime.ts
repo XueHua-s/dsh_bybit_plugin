@@ -1,22 +1,4 @@
-/**
- * Bybit quant plugin, Host half.
- *
- * Registers five model-facing tools over one shared Bybit client and one shared
- * paper book, contributes a short prompt note, and serves one read-only JSON
- * route for the Web panel on the connection bridge, which carries the Web GUI's
- * Host/Origin fence and browser authentication:
- *
- *   GET /api/bybit-quant            ticker, candles, paper book, last backtest
- *   GET /api/bybit-quant?view=health  plugin and environment facts
- *
- * Safety: exchange writes are unavailable until the engine-owned native
- * execution authority is connected. The conversation tools keep previews and
- * the panel reports that no exchange writer is active.
- *
- * Tool definitions are plain objects with raw JSON Schema parameters, so the
- * bundle imports nothing from the dsh installation and installs as a
- * dependency-free linked directory.
- */
+/** Assemble the DSH Host services and capability-scoped trading clients. */
 import { createEngine } from './lib/engine.js'
 import { createPaperEngine } from './lib/engine-paper.js'
 import { createTestnetObserver } from './lib/engine-testnet.js'
@@ -167,6 +149,17 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
           result.ok && result.data.session_id === dispatch.sessionId && result.data.request_id === dispatch.requestId
         )
       }
+      if (dispatch.kind === 'mainnet' && dispatch.sessionId === mainnet.sessionId) {
+        const result = await mainnet.strategyReceipt(dispatch.requestId, signal)
+        return (
+          result.ok &&
+          result.data.session_id === dispatch.sessionId &&
+          result.data.request_id === dispatch.requestId &&
+          (result.data.outcome === 'refused' ||
+            result.data.outcome === 'risk_rejected' ||
+            ['filled', 'cancelled', 'rejected', 'risk_rejected'].includes(result.data.leg.command_state ?? ''))
+        )
+      }
       if (dispatch.kind === 'paper' && dispatch.sessionId === settings.paperSessionId) {
         const result = await paper.cycleRequest(dispatch.requestId, signal)
         return (
@@ -179,10 +172,26 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
     },
     nativeTestnet:
       testnet.proposalConfigured && settings.env === 'testnet' && settings.aiBackgroundEnvironment === 'testnet',
+    nativeMainnet: mainnet.proposalConfigured && settings.env === 'live' && settings.aiBackgroundEnvironment === 'live',
     ...(testnet.configured && settings.env === 'testnet' && settings.aiBackgroundEnvironment === 'testnet'
       ? { entryGate: testnet.entryGate }
       : {}),
-    onError: (message) => logger?.warn?.(`AI background loop: ${message}`),
+    ...(mainnet.configured && settings.env === 'live' && settings.aiBackgroundEnvironment === 'live'
+      ? {
+          entryGate: async (signal?: AbortSignal) => {
+            const result = await mainnet.status(signal)
+            return result.ok
+              ? {
+                  allowed: result.data.order_submission_allowed === true,
+                  revision: result.data.reconciliation_revision,
+                }
+              : { allowed: false, revision: 0 }
+          },
+        }
+      : {}),
+    onError: (message) => {
+      logger?.warn?.(`AI background loop: ${message}`)
+    },
   })
   ctx.inject(['agents', 'agentDefaultModel'], (services) => {
     if (services.agents !== undefined && services.agentDefaultModel !== undefined) {
@@ -277,7 +286,6 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
   })
   /** Short-lived panel cache keyed by market and interval. */
   const panelCache = new Map<string, { value: Record<string, unknown>; expires: number }>()
-  /** Instrument metadata cache keyed by category:symbol. */
   const instrumentCache = new Map<string, { value: Instrument; expires: number }>()
   ctx.effect(() => runtimeMonitor.start(5000), 'bybit-quant: runtime monitor')
   ctx.effect(

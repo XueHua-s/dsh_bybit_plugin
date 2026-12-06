@@ -37,7 +37,7 @@ export type Settings = {
   aiTimeframes: string[]
   aiBackgroundLoopEnabled: boolean
   aiBackgroundLoopIntervalMs: number
-  aiBackgroundEnvironment: 'testnet' | 'internal_paper'
+  aiBackgroundEnvironment: 'testnet' | 'internal_paper' | 'live'
   paperFixtureId: string
   paperSessionId: string
 }
@@ -107,7 +107,12 @@ function resolveSettings(config: Record<string, unknown>): Settings {
     aiTimeframes: normalizeTimeframes(config.aiTimeframes),
     aiBackgroundLoopEnabled: config.aiBackgroundLoopEnabled === true,
     aiBackgroundLoopIntervalMs: clamp(Number(config.aiBackgroundLoopIntervalMs), 60_000, 24 * 60 * 60_000, 15 * 60_000),
-    aiBackgroundEnvironment: config.aiBackgroundEnvironment === 'internal_paper' ? 'internal_paper' : 'testnet',
+    aiBackgroundEnvironment:
+      config.aiBackgroundEnvironment === 'internal_paper'
+        ? 'internal_paper'
+        : config.aiBackgroundEnvironment === 'live'
+          ? 'live'
+          : 'testnet',
     paperFixtureId: text(config.paperFixtureId) || 'builtin-synthetic',
     paperSessionId: text(config.paperSessionId),
   }

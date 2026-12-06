@@ -7,12 +7,21 @@ from decimal import Decimal
 from time import time_ns
 from typing import Literal, Protocol
 
-from quant_data.commands import CommandRecord, Environment, InvalidTransition, OrderCommand, OrderType
+from quant_data.commands import (
+    CommandRecord,
+    Environment,
+    InvalidTransition,
+    LedgerConflict,
+    OrderCommand,
+    OrderType,
+)
 from quant_data.mainnet_authorization import MainnetAuthorization
 from quant_data.mainnet_authorization_contracts import NANOSECONDS, MainnetActivationPreview, MainnetActivationReceipt
+from quant_data.mainnet_authorization_evidence import MAINNET_EVIDENCE_MAX_AGE_NS
 from quant_data.mainnet_dispatch_ledger import MainnetDispatchLedger
 from quant_data.mainnet_emergency import MainnetCancellationPermit, MainnetEmergencyProgress, MainnetEmergencyStore
 from quant_data.mainnet_position_exit import MainnetExitPermit, MainnetExitPreview, MainnetPositionExit
+from quant_data.mainnet_strategy_store import MainnetStrategyRequest, MainnetStrategyStore
 from quant_data.reconciliation_store import ReconciliationRecord
 from quant_execution.bybit_mainnet_preflight import BybitMainnetReconciliationReader
 from sqlalchemy.orm import Session, sessionmaker
@@ -27,6 +36,14 @@ from .bybit_mainnet_execution import (
 )
 from .bybit_mainnet_exit import MainnetExitExecution, MainnetExitRuntime, exit_policy_digest, mainnet_exit_limits
 from .bybit_mainnet_policy import MainnetControlPolicy
+from .bybit_mainnet_strategy import (
+    MainnetStrategyChoice,
+    MainnetStrategyPlan,
+    MainnetStrategyReceipt,
+    MainnetStrategyRequestInput,
+    project_strategy_receipt,
+)
+from .bybit_mainnet_target import strategy_command
 from .bybit_operator_cancel import CancelRuntime
 from .bybit_owner_supervisor import OwnerLifecycle
 from .bybit_private_stream import BybitPrivateStream
@@ -79,6 +96,7 @@ class MainnetOwnerControl:
         self._factory = factory
         self._authority = MainnetAuthorization(sessions, session.session_id, session.account_ref, policy.limits)
         self._ledger = MainnetDispatchLedger(sessions, self._authority)
+        self._strategy_store = MainnetStrategyStore(sessions, session.session_id)
         self._emergency = emergency
         self._drain = MainnetEmergencyDrain(self._emergency, session, stream, policy.limits.symbols)
         exit_limits = mainnet_exit_limits(policy)
@@ -144,6 +162,92 @@ class MainnetOwnerControl:
 
     def order(self, request_id: str) -> CommandRecord | None:
         return self._ledger.observe(self._session.session_id, self._session.account_ref, request_id)
+
+    def strategy_plan(self) -> MainnetStrategyPlan:
+        account = self._session.snapshot()
+        grant = self._authority.current()
+        active = isinstance(grant, MainnetActivationReceipt) and time_ns() < grant.expires_at_ns
+        choices = [
+            MainnetStrategyChoice(
+                symbol=symbol,
+                strategy_id=strategy,
+                strategy_version=version,
+                evidence_digest=digest,
+            )
+            for symbol, strategy, version, digest in self._policy.limits.strategy_roster
+            if symbol in self._policy.limits.symbols
+        ]
+        return MainnetStrategyPlan(
+            session_id=self._session.session_id,
+            generation=account.generation,
+            reconciliation_revision=account.reconciliation_revision,
+            grant_active=active,
+            grant_digest=grant.preview.digest if active and isinstance(grant, MainnetActivationReceipt) else None,
+            choices=choices,
+        )
+
+    def strategy_request(self, request: MainnetStrategyRequestInput) -> MainnetStrategyReceipt:
+        self._session.require_owner()
+        if request.session_id != self._session.session_id:
+            raise InvalidTransition("mainnet_strategy_session_mismatch")
+        prior = self._strategy_store.get(request.request_id)
+        if prior is not None:
+            if (
+                prior.grant_digest,
+                prior.generation,
+                prior.proposal_revision,
+                prior.symbol,
+                prior.strategy_id,
+                prior.strategy_version,
+                prior.evidence_digest,
+                prior.target_exposure,
+                prior.cycle_id,
+            ) != (
+                request.grant_digest,
+                request.generation,
+                request.reconciliation_revision,
+                request.symbol,
+                request.strategy_id,
+                request.strategy_version,
+                request.evidence_digest,
+                Decimal(request.target_exposure),
+                request.cycle_id,
+            ):
+                raise LedgerConflict("mainnet_strategy_request_conflict")
+            return self._strategy_receipt(prior)
+        grant = self._authority.current()
+        if not isinstance(grant, MainnetActivationReceipt) or time_ns() >= grant.expires_at_ns:
+            raise InvalidTransition("mainnet_strategy_grant_unavailable")
+        if request.grant_digest != grant.preview.digest or grant.preview.limits != self._policy.limits:
+            raise InvalidTransition("mainnet_strategy_grant_changed")
+        account = self._session.snapshot()
+        if request.generation != account.generation:
+            raise InvalidTransition("mainnet_strategy_generation_changed")
+        if request.symbol not in self._policy.limits.symbols:
+            raise ValueError("mainnet_strategy_symbol_out_of_scope")
+        approved = (request.symbol, request.strategy_id, request.strategy_version, request.evidence_digest)
+        if approved not in self._policy.limits.strategy_roster:
+            raise InvalidTransition("mainnet_strategy_not_approved")
+        row = self._strategy_store.enqueue(
+            request.request_id,
+            symbol=request.symbol,
+            strategy_id=request.strategy_id,
+            strategy_version=request.strategy_version,
+            evidence_digest=request.evidence_digest,
+            target_exposure=Decimal(request.target_exposure),
+            cycle_id=request.cycle_id,
+            grant_id=str(grant.sequence),
+            grant_digest=grant.preview.digest,
+            generation=account.generation,
+            reconciliation_revision=request.reconciliation_revision,
+            expires_at_ns=grant.expires_at_ns,
+            bind_latest_reconciliation=True,
+        )
+        return self._strategy_receipt(row)
+
+    def strategy_receipt(self, request_id: str) -> MainnetStrategyReceipt | None:
+        row = self._strategy_store.get(request_id)
+        return None if row is None else self._strategy_receipt(row)
 
     def state(self) -> MainnetControlState:
         authorized = self._authorization()
@@ -256,6 +360,83 @@ class MainnetOwnerControl:
             and time_ns() < self._policy.expires_at_ns
             and private.healthy
             and private.queued_events == 0
+        )
+
+    async def advance_strategy(self, _evidence: ReconciliationRecord | None) -> None:
+        if self._order_lock.locked() or not self.state().active or not self._transport_ready():
+            return
+        row = self._strategy_store.claim(self._session.snapshot().generation)
+        if row is None:
+            return
+        try:
+            if self.order(row.native_request_id) is not None:
+                self._strategy_store.finish(row.request_id, "existing", "mainnet_receipt_recovered")
+                return
+            current, evidence = self._session.observation()
+            now = time_ns()
+            if (
+                evidence is None
+                or not evidence.complete
+                or current.generation != row.generation
+                or evidence.generation != current.generation
+                or current.reconciliation_revision != evidence.revision
+                or not 0 <= now - evidence.observed_at_ns <= MAINNET_EVIDENCE_MAX_AGE_NS
+            ):
+                return
+            command = self._strategy_command(row, evidence)
+            native = self._native
+            if native is None:
+                raise InvalidTransition("mainnet_native_unavailable")
+            dispatch_account, dispatch_evidence = self._session.observation()
+            if (
+                dispatch_evidence is None
+                or not dispatch_evidence.complete
+                or (dispatch_account.generation, dispatch_account.reconciliation_revision)
+                != (current.generation, evidence.revision)
+                or (dispatch_evidence.generation, dispatch_evidence.revision) != (current.generation, evidence.revision)
+                or not 0 <= time_ns() - dispatch_evidence.observed_at_ns <= MAINNET_EVIDENCE_MAX_AGE_NS
+                or not self._transport_ready()
+            ):
+                return
+            self._strategy_store.record_plan(
+                row.request_id,
+                command.canonical(),
+                dispatch_evidence.revision,
+            )
+            execution = MainnetNativeExecution(
+                self._session,
+                self._ledger,
+                self._policy.risk,
+                self._policy.limits.symbols,
+                native,
+                self._stream.health,
+                lambda: native is not self._native or not self._transport_ready(),
+                proposal_scope=(int(row.grant_id), row.generation, dispatch_evidence.revision),
+            )
+            async with self._order_lock:
+                result = await execution.submit(command, self._reader)
+            reason = next(iter(result.reasons), None)
+            self._strategy_store.finish(row.request_id, result.outcome, reason)
+        except (ValueError, RuntimeError, InvalidTransition, LedgerConflict):
+            self._strategy_store.finish(row.request_id, "refused", "mainnet_strategy_evidence_unavailable")
+
+    def _strategy_command(self, row: MainnetStrategyRequest, evidence: ReconciliationRecord) -> OrderCommand:
+        current_grant = self._authority.current()
+        if not isinstance(current_grant, MainnetActivationReceipt) or row.grant_digest != current_grant.preview.digest:
+            raise InvalidTransition("mainnet_strategy_grant_changed")
+        if self._native is None:
+            raise InvalidTransition("mainnet_native_unavailable")
+        return strategy_command(row, evidence, self._session.account_ref, self._policy, self._native, time_ns())
+
+    def _strategy_receipt(self, row: MainnetStrategyRequest) -> MainnetStrategyReceipt:
+        record = self._ledger.observe(self._session.session_id, self._session.account_ref, row.native_request_id)
+        return project_strategy_receipt(
+            self._session.session_id,
+            row,
+            record,
+            self._session.snapshot().generation,
+            self._authority.current(),
+            time_ns(),
         )
 
     def _authorization(self) -> tuple[MainnetNativeAuthority, MainnetNativeLease] | None:

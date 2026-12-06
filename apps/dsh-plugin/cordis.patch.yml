@@ -35,6 +35,10 @@
         # mainnetObservationSocket: /private/tmp/bqmn-UID/status.sock
         # Optional separate capability for Mainnet enable, stop and emergency cancellation.
         # mainnetControlSocket: /private/tmp/bqmn-UID/control.sock
+        # Optional separate capability for unattended Mainnet strategy proposals.
+        # Requires a configured Mainnet observation binding and an owner launched
+        # with --proposal-capability-socket and a reviewed strategy_roster policy.
+        # mainnetProposalSocket: /private/tmp/bqmn-UID/proposal.sock
         # TypeScript order preview ceiling. Owner policy supplies native limits.
         maxOrderNotionalUsd: 24
         # Credential variable names are environment-scoped by host-config:

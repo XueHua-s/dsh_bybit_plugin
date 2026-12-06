@@ -70,8 +70,10 @@ In a new Testnet Profile, **Trading environment · Testnet** identifies the acco
   Internal-paper mode uses the separately configured synthetic service. With a matching native
   Testnet owner, `testnetProposalSocket`, current operator strategy grant and eligible reviewed
   evidence, it can instead request a bounded native Testnet strategy plan. The owner recomputes
-  and risk-checks the plan. A running cycle or an accepted request is not a fill. The loop rejects
-  Demo and Mainnet. Independently authorized Mainnet execution uses its own owner path.
+  and risk-checks the plan. In Live, the scheduler uses the separate `mainnetProposalSocket`
+  to request one reviewed strategy target per cycle under an expiring owner grant. The owner
+  independently checks the target before forwarding an eligible order to Nautilus.
+  Keep the scheduler off while the operator verifies the first Mainnet order and its signed fill.
 - **Execution boundary** — `bybit_trade` only previews create, cancel, cancel-all and close intent.
   `dryRun: false` returns `execution_authority_unavailable` before any Bybit request. It does not
   become an execution tool after OAuth or owner setup. Native execution uses separate scoped

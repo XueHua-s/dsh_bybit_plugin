@@ -95,6 +95,9 @@ export function mainnetPanel(react: Pick<typeof React, 'createElement' | 'useSta
                     : 'mainnetAwaitingReconciliation',
               ),
             ),
+            data.reconciliation_age_ms == null
+              ? null
+              : metric('mainnetReconciliationAge', `${(data.reconciliation_age_ms / 1000).toFixed(1)} s`),
             metric('mainnetNative', t(nativeLabels[data.native_state ?? 'disabled'])),
             metric(
               'mainnetQueues',

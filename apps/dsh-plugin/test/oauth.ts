@@ -80,6 +80,56 @@ try {
     )
   })
 
+  await check('one-step connection can select an account with an access-only grant', async () => {
+    const oauth = new BybitOAuth(tempDirectory(), 'live')
+    const endpoint = 'https://api2.bybit.com/oauth/v1/resource/restrict/ai_accounts'
+    const calls: string[] = []
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      calls.push(url)
+      if (url === 'https://api2.bybit.com/oauth/v1/public/access_token') {
+        assert.equal(new URLSearchParams(String(init?.body)).get('code'), 'fixture-fresh-code')
+        return Response.json({ result: { access_token: 'access-fixture', expires_in: 30 } })
+      }
+      assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer access-fixture')
+      if (url === endpoint) return Response.json({ result: { accounts: [{ sub_member_id: '42' }] } })
+      assert.equal(url, `${endpoint}?sub_member_id=42`)
+      return Response.json({ result: { sub_member_id: '42', api_key: 'key-fixture', api_secret: 'secret-fixture' } })
+    }
+    let callback: Promise<number> | undefined
+    await oauth.connect((url) => {
+      const auth = new URL(url)
+      const redirect = new URL(auth.searchParams.get('redirect_uri')!)
+      callback = requestCallback(
+        Number(redirect.port),
+        `state=${auth.searchParams.get('state')}&code=fixture-fresh-code`,
+      )
+    })
+    assert.equal(await callback, 200)
+    const stored = readSecretObject(oauth.tokenFile, { purpose: 'bybit-oauth-token', environment: oauth.env })!
+    assert.equal(stored.refresh_token, undefined)
+    assert.deepEqual(
+      (await oauth.accounts()).map(({ sub_member_id }) => sub_member_id),
+      ['42'],
+    )
+    await oauth.selectAccount('42')
+    assert.equal(
+      readSecretObject(oauth.credentialsFile, { purpose: 'bybit-credentials', environment: oauth.env })?.sub_member_id,
+      '42',
+    )
+    const protectedToken = readFileSync(oauth.tokenFile)
+    assert.equal(await oauth.protect(), 2)
+    assert.deepEqual(readFileSync(oauth.tokenFile), protectedToken)
+    writeJson(oauth.tokenFile, { ...stored, created_at: Math.floor(Date.now() / 1000) - 31 })
+    await assert.rejects(oauth.accounts(), /access token expired; authorize again/u)
+    assert.deepEqual(calls, [
+      'https://api2.bybit.com/oauth/v1/public/access_token',
+      endpoint,
+      `${endpoint}?sub_member_id=42`,
+    ])
+    assert.ok(!existsSync(oauth.callbackFile) && !existsSync(oauth.initFile))
+  })
+
   await check('exchange uses isolated Testnet configuration without a secret', async () => {
     const oauth = new BybitTestnetOAuth(tempDirectory())
     writeJson(oauth.initFile, {
@@ -329,6 +379,32 @@ try {
       new Response(JSON.stringify({ retCode: 10001, retMsg: 'echoed-oauth-value-fixture' }), { status: 200 })
     await assert.rejects(oauth.accounts(), /^Error: Bybit testnet OAuth failed$/u)
     assert.deepEqual(readFileSync(oauth.tokenFile), before)
+  })
+
+  await check('refresh without rotation retains the original refresh credential expiry', async () => {
+    const oauth = new BybitOAuth(tempDirectory(), 'live')
+    const createdAt = Math.floor(Date.now() / 1000) - 120
+    mkdirSync(oauth.directory, { recursive: true })
+    writeJson(oauth.tokenFile, {
+      access_token: 'existing-access-fixture',
+      refresh_token: 'existing-refresh-fixture',
+      expires_in: 60,
+      refresh_token_expires_in: 3_600,
+      created_at: createdAt,
+      env: 'live',
+    })
+    globalThis.fetch = async (input, init) => {
+      if (String(input).endsWith('/refresh_token')) {
+        assert.equal(new URLSearchParams(String(init?.body)).get('refresh_token'), 'existing-refresh-fixture')
+        return Response.json({ result: { access_token: 'renewed-access-fixture', expires_in: 3600 } })
+      }
+      assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer renewed-access-fixture')
+      return Response.json({ result: { accounts: [] } })
+    }
+    assert.deepEqual(await oauth.accounts(), [])
+    const stored = readSecretObject(oauth.tokenFile, { purpose: 'bybit-oauth-token', environment: oauth.env })!
+    assert.equal(stored.refresh_token, 'existing-refresh-fixture')
+    assert.equal(Number(stored.created_at) + Number(stored.refresh_token_expires_in), createdAt + 3_600)
   })
 
   await check('another account returned by the provider cannot replace the selected account', async () => {

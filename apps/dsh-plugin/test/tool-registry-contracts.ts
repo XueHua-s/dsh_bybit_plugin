@@ -34,6 +34,10 @@ const namedTools = [
   'quant_stop_trading',
   'quant_enable_live_trading',
   'quant_emergency_stop',
+  'quant_get_mainnet_strategy_plan',
+  'quant_request_mainnet_strategy',
+  'quant_get_mainnet_strategy_receipt',
+  'quant_get_mainnet_observation',
 ]
 const folder = await mkdtemp(join(tmpdir(), 'bybit-contracts-'))
 const previousHome = process.env.DSH_HOME
@@ -71,6 +75,16 @@ try {
       mainnetSessionId: 'fixture',
       mainnetObservationSocket: join(folder, 'mainnet.sock'),
       mainnetControlSocket: join(folder, 'control.sock'),
+      mainnetProposalSocket: join(folder, 'proposal.sock'),
+      aiBackgroundEnvironment: 'live',
+    },
+    liveProposalOnly: {
+      env: 'live',
+      mainnetStatusBaseUrl: 'http://127.0.0.1:8767',
+      mainnetSessionId: 'fixture-proposal-only',
+      mainnetObservationSocket: join(folder, 'mainnet-proposal-only.sock'),
+      mainnetProposalSocket: join(folder, 'proposal-only.sock'),
+      aiBackgroundEnvironment: 'live',
     },
   }
   for (const [id, config] of Object.entries(profiles)) {
@@ -103,6 +117,24 @@ try {
     })
     byProfile[id] = registry.size
     assert.equal(registry.has('quant_request_testnet_strategy'), id === 'strategy')
+    for (const name of [
+      'quant_get_mainnet_strategy_plan',
+      'quant_request_mainnet_strategy',
+      'quant_get_mainnet_strategy_receipt',
+    ]) {
+      assert.equal(
+        registry.has(name),
+        id === 'live' || id === 'liveProposalOnly',
+        `${name} is scoped to a configured live proposal capability`,
+      )
+    }
+    assert.equal(registry.has('quant_get_mainnet_observation'), true)
+    if (id !== 'live' && id !== 'liveProposalOnly') {
+      assert.deepEqual(await registry.get('quant_get_mainnet_observation')?.execute({ environment: 'mainnet' }, {}), {
+        ok: false,
+        code: 'environment_mismatch',
+      })
+    }
     for (const tool of registry.values()) {
       all.add(tool.name)
       const ajv = new Ajv({ strict: false, logger: false })

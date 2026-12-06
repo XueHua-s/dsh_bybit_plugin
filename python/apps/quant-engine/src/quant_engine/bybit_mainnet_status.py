@@ -71,6 +71,7 @@ class MainnetOwnerStatus(BaseModel):
     reconciliation_complete: bool
     reconciliation_failed: bool
     reconciliation_latency_ms: _Measurement | None
+    reconciliation_age_ms: _Measurement | None = None
     reconciliation_reason: Opaque | None
     private_stream_healthy: bool
     private_stream_reason: Opaque | None
@@ -95,6 +96,7 @@ def create_mainnet_status_app(
     control: Capability | None = None,
     order: Capability | None = None,
     operations: MainnetControlOperations | None = None,
+    proposal: Capability | None = None,
     read_risk: Callable[[], NativeRiskObservation] | None = None,
     read_events: TradingEventRead | None = None,
     read_venue_history: HistoryRead | None = None,
@@ -151,7 +153,7 @@ def create_mainnet_status_app(
 
     register_trading_reads(app, "mainnet", capability.session_id, observe, book, trading_status, read_events)
     register_venue_history(app, "mainnet", observe, read_venue_history)
-    register_mainnet_control(app, authority, capability.session_id, account_ref, control, order, operations)
+    register_mainnet_control(app, authority, capability.session_id, account_ref, control, order, operations, proposal)
     return app
 
 
@@ -161,9 +163,14 @@ class MainnetObservationBinding:
     port: int
     control_socket: Path | None = None
     order_socket: Path | None = None
+    proposal_socket: Path | None = None
 
     def __post_init__(self) -> None:
-        paths = [path for path in (self.socket_path, self.control_socket, self.order_socket) if path is not None]
+        paths = [
+            path
+            for path in (self.socket_path, self.control_socket, self.order_socket, self.proposal_socket)
+            if path is not None
+        ]
         if len(set(paths)) != len(paths) or (self.order_socket is not None and self.control_socket is None):
             raise ValueError("Mainnet capability scopes require distinct sockets")
 
@@ -193,6 +200,7 @@ class MainnetStatusServer(LoopbackCapabilityServer):
         observer = register(binding.socket_path, "observe")
         control = None if binding.control_socket is None else register(binding.control_socket, "control")
         order = None if binding.order_socket is None else register(binding.order_socket, "order")
+        proposal = None if binding.proposal_socket is None else register(binding.proposal_socket, "proposal")
         app = create_mainnet_status_app(
             observer,
             authority,
@@ -201,6 +209,7 @@ class MainnetStatusServer(LoopbackCapabilityServer):
             control=control,
             order=order,
             operations=operations,
+            proposal=proposal,
             read_risk=read_risk,
             read_events=read_events,
             read_venue_history=read_venue_history,

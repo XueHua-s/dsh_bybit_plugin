@@ -16,21 +16,12 @@ import type {
 } from './ai-scheduler-contract.js'
 import { clampAiLoopInterval, withDeadline, withinCycleDeadline } from './ai-scheduler-timing.js'
 import { acquireAiLoopCheckpoint, type LoopCheckpoint } from './ai-scheduler-checkpoint.js'
-import { createAiLoopCycle } from './ai-scheduler-cycle.js'
+import { cycleCompletionReason, createAiLoopCycle } from './ai-scheduler-cycle.js'
 import { createAiAgentCleanup } from './ai-agent-cleanup.js'
 
-export type {
-  AiLoopDecisionStatus,
-  AiLoopEnvironment,
-  AiLoopLastRun,
-  AiLoopSnapshot,
-  AiLoopState,
-  DecisionReceipt,
-  DecisionReceiptReservation,
-  ScheduledDecisionReceipt,
-} from './ai-scheduler-contract.js'
+export type * from './ai-scheduler-contract.js'
 export { clampAiLoopInterval } from './ai-scheduler-timing.js'
-export { AI_LOOP_TOOL_ALLOWLIST } from './ai-agent-services.js'
+export { AI_LOOP_TOOL_ALLOWLIST, MAINNET_LOOP_TOOL_ALLOWLIST } from './ai-agent-services.js'
 export type { AgentServices } from './ai-agent-services.js'
 
 const MAX_BACKOFF_MS = 60 * 60_000
@@ -65,7 +56,10 @@ export function createAiScheduler(options: SchedulerOptions) {
   const setCleanupTimer = options.setCleanupTimer ?? setTurnTimer
   const clearCleanupTimer = options.clearCleanupTimer ?? clearTurnTimer
   const intervalMs = clampAiLoopInterval(options.intervalMs)
-  const environmentAllowed = options.environment === 'testnet' || options.environment === 'internal_paper'
+  const environmentAllowed =
+    options.environment === 'testnet' ||
+    options.environment === 'internal_paper' ||
+    (options.environment === 'live' && options.nativeMainnet === true)
   let state: AiLoopState =
     !options.enabled || !options.aiEnabled
       ? 'disabled'
@@ -157,7 +151,11 @@ export function createAiScheduler(options: SchedulerOptions) {
       uncertain: () => {
         if (disposed || activeCycle !== cycle) return
         state = 'blocked'
-        reason = options.nativeTestnet ? 'testnet_request_uncertain' : 'paper_outcome_uncertain'
+        reason = options.nativeMainnet
+          ? 'mainnet_request_uncertain'
+          : options.nativeTestnet
+            ? 'testnet_request_uncertain'
+            : 'paper_outcome_uncertain'
         clearScheduled()
       },
     })
@@ -252,6 +250,13 @@ export function createAiScheduler(options: SchedulerOptions) {
         schedule(intervalMs, true)
         return false
       }
+      if (saved.cycle.pending.some((dispatch) => dispatch.kind === 'mainnet')) {
+        consecutiveFailures = 0
+        state = 'idle'
+        reason = 'mainnet_request_reconciled'
+        if (saveCheckpoint(intervalMs, null)) schedule(intervalMs)
+        return false
+      }
       consecutiveFailures = Math.min(consecutiveFailures + 1, MAX_CONSECUTIVE_FAILURES)
       state = consecutiveFailures >= MAX_CONSECUTIVE_FAILURES ? 'blocked' : 'backoff'
       reason = state === 'blocked' ? 'three_consecutive_agent_cycle_failures' : 'scheduler_interrupted_cycle_recovered'
@@ -305,11 +310,17 @@ export function createAiScheduler(options: SchedulerOptions) {
     if (options.entryGate === undefined) return true
     const revision = await entryRevision(signal)
     if (activeCycle !== cycle || cycle.closed || disposed || signal?.aborted) return false
+    // Mainnet reconciliation revisions advance with each signed private-stream
+    // observation. The owner validates the proposal's generation/revision at
+    // the authenticated request boundary, so a live cycle must remain active
+    // while the entry gate stays allowed. Testnet keeps the stricter cycle
+    // revision fence because its native tool contract requires it.
+    if (options.nativeMainnet && revision !== null) return true
     if (revision !== null && revision === cycle.entryRevision) return true
     cycle.closed = true
     if (state !== 'blocked') {
       state = 'backoff'
-      reason = 'testnet_entry_gate_changed'
+      reason = options.nativeMainnet ? 'mainnet_entry_gate_changed' : 'testnet_entry_gate_changed'
     }
     return false
   }
@@ -333,7 +344,7 @@ export function createAiScheduler(options: SchedulerOptions) {
     }
     if (options.entryGate !== undefined && authorizedRevision === null) {
       state = 'backoff'
-      reason = 'testnet_entry_gate_closed'
+      reason = options.nativeMainnet ? 'mainnet_entry_gate_closed' : 'testnet_entry_gate_closed'
       if (saveCheckpoint(intervalMs, null)) schedule(intervalMs)
       return
     }
@@ -389,9 +400,11 @@ export function createAiScheduler(options: SchedulerOptions) {
       reason = 'agent_turn_in_progress'
       handle.agent.followup(
         createPluginUserMessage(
-          options.nativeTestnet
-            ? 'Start step 1 of the native Testnet cycle with quant_get_testnet_observation({}).'
-            : 'Start this simulated cycle with quant_brief({}) to discover current candidates.',
+          options.nativeMainnet
+            ? 'Start step 1 of the protected Mainnet proposal cycle with quant_get_mainnet_observation({environment: "mainnet"}), then fetch the reviewed plan before choosing a proposal.'
+            : options.nativeTestnet
+              ? 'Start step 1 of the native Testnet cycle with quant_get_testnet_observation({}).'
+              : 'Start this simulated cycle with quant_brief({}) to discover current candidates.',
         ),
       )
       const turn = await withinCycleDeadline(
@@ -411,13 +424,7 @@ export function createAiScheduler(options: SchedulerOptions) {
       lastRun = cycle.summarize('completed')
       if (!cycle.closed && snapshot().state !== 'blocked') {
         state = 'idle'
-        reason = options.nativeTestnet
-          ? cycle.decisionCount === 0
-            ? 'testnet_cycle_without_request'
-            : 'testnet_request_recorded'
-          : cycle.decisionCount === 0
-            ? 'agent_turn_completed_without_simulated_decision_receipt'
-            : 'agent_turn_completed_with_simulated_decision_receipt'
+        reason = cycleCompletionReason(options, cycle.decisionCount)
       }
     } catch {
       if (disposed) return

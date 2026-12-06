@@ -58,8 +58,34 @@ def _key_review(
         for group in permissions.values()
     ):
         return None, ("permission_evidence_invalid",)
-    account = AccountKeyEvidence.parse(BybitAccountReader.key_evidence(raw_key))
+    if not _mainnet_permission_groups(permissions):
+        return None, ("permissions_unknown_or_excessive",)
+    # The Unified-account API repeats its approved contract capability in a
+    # separate Derivatives group. Keep that interpretation local to Mainnet
+    # admission so Testnet and Demo continue to use their narrower projection.
+    projected_key = dict(raw_key)
+    projected_permissions = {group: values for group, values in permissions.items() if group != "Derivatives"}
+    projected_key["permissions"] = projected_permissions
+    account = AccountKeyEvidence.parse(BybitAccountReader.key_evidence(projected_key))
     return bool(account.ip_bindings), tuple(trade_key_reasons(profile, account, now_ms))
+
+
+def _mainnet_permission_groups(permissions: Mapping[object, object]) -> bool:
+    """Accept the exact Bybit Unified contract grant and no other active group."""
+    required = {"Order", "Position"}
+    for group, values in permissions.items():
+        if not isinstance(group, str) or not isinstance(values, list):
+            return False
+        active = [item for item in values if item not in (None, "", [], {}) and item is not False and item != 0]
+        if group == "ContractTrade":
+            if set(active) != required or len(active) != len(required):
+                return False
+        elif group == "Derivatives":
+            if active != ["DerivativesTrade"]:
+                return False
+        elif active:
+            return False
+    return True
 
 
 class BybitMainnetReconciliationReader(BybitReconciliationReader):

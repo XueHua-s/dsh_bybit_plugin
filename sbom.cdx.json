@@ -3,13 +3,13 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T09:51:43.029Z",
+    "timestamp": "2026-12-06T22:20:42.581Z",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "pnpm",
-          "version": "12.6.0"
+          "version": "11.25.0"
         }
       ]
     },
@@ -25,9 +25,9 @@
     {
       "type": "library",
       "name": "@bybit-quant/dsh-plugin",
-      "version": "1.7.8",
-      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.8",
-      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.8"
+      "version": "1.8.0",
+      "purl": "pkg:npm/%40bybit-quant/dsh-plugin@1.8.0",
+      "bom-ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.8.0"
     },
     {
       "type": "library",
@@ -1180,9 +1180,9 @@
     {
       "type": "library",
       "name": "minimatch",
-      "version": "11.0.8",
-      "purl": "pkg:npm/minimatch@11.0.8",
-      "bom-ref": "pkg:npm/minimatch@11.0.8"
+      "version": "11.0.10",
+      "purl": "pkg:npm/minimatch@11.0.10",
+      "bom-ref": "pkg:npm/minimatch@11.0.10"
     },
     {
       "type": "library",
@@ -1684,7 +1684,7 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.7.8",
+      "ref": "pkg:npm/%40bybit-quant/dsh-plugin@1.8.0",
       "dependsOn": [
         "pkg:npm/%40bybit-quant/quant-api-client@0.2.0",
         "pkg:npm/%40bybit-quant/quant-contracts@1.0.0",
@@ -1985,7 +1985,7 @@
       ]
     },
     {
-      "ref": "pkg:npm/minimatch@11.0.8",
+      "ref": "pkg:npm/minimatch@11.0.10",
       "dependsOn": [
         "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
         "pkg:npm/brace-expansion@5.0.12"
@@ -2070,7 +2070,7 @@
         "pkg:npm/lines-and-columns@2.0.3",
         "pkg:npm/log-symbols@4.1.0",
         "pkg:npm/mimic-fn@2.1.0",
-        "pkg:npm/minimatch@11.0.8",
+        "pkg:npm/minimatch@11.0.10",
         "pkg:npm/minimist@1.2.8",
         "pkg:npm/npm-run-path@4.0.1",
         "pkg:npm/once@1.4.0",
