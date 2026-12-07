@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature | `DSH_AUTONOMOUS_MAINNET_AGENT` |
 | Objective | Run reviewed strategies unattended within a bounded Mainnet grant. Verify signed reads and protection before the user submits the first real order locally. |
-| Status | Implementation, signed read-only Mainnet admission, protected owner lifecycle and isolated recovery checks complete. Local financial acceptance and persistent database cutover remain. |
+| Status | Implementation, signed read-only Mainnet admission, protected owner lifecycle, persistent database migration and recovery checks complete. Local financial acceptance remains. |
 | Last session | 2026-12-07 |
 | Source | `codex/bybit-ai-quant-sdd`, based on `1895331`, with local changes for Bundle 1.8.0 and engine 0.5.0 |
 | Records | [Define](../features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [Design](../features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [Build](../reports/BUILD_REPORT_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [OAuth](../reports/BUILD_REPORT_DSH_OAUTH_BRIDGE_2026-12-05.md) |
@@ -22,12 +22,13 @@
 - The standalone CLI now accepts a valid access token when the response has no refresh token. Eleven OAuth fixture scenarios passed, including protected storage and expiry. The rebuilt archive passed the official Plugin Manager lifecycle and all artifact digests matched.
 - Browser consent completed on the Mainnet standalone CLI. The existing AI subaccount was selected and the V5 credentials encrypted in an owner-only local source. After the user-authorized scope update, signed `GET /v5/user/query-api` contained only `ContractTrade.Order`, `ContractTrade.Position` and `Derivatives.DerivativesTrade`. The Mainnet-only owner admission and read-only preflight passed for UID `605616623` and `BTCUSDT` with 24.031 USDT available margin, zero positions and zero orders.
 - The protected owner completed repeated private-stream reconciliations, exposed a healthy capability-authenticated status, and shut down on SIGTERM with protected state and a removed status socket. No order, control or proposal capability was configured for this observation run.
+- The operator database `~/.bybit-quant-mainnet/mainnet-owner.sqlite` was created with mode `0600`, backed up, migrated by `pnpm db:upgrade` to Alembic head `0033_mainnet_revision_audit`, and verified with SQLite integrity checks. No credential or order data was written.
 
 ## Acceptance remaining
 
-1. Choose the persistent operator database location, back it up if it already exists, and migrate it to Alembic head `0033_mainnet_revision_audit` or newer before a long-running owner launch. The isolated acceptance database was already backed up and migrated.
-2. Keep `aiBackgroundLoopEnabled: false` for the first real Mainnet order. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
-3. The feature is pushed to `codex/bybit-ai-quant-sdd` and tracked by the existing Draft PR targeting `main`. CI run `47713987524` completed with the non-blocking public Testnet smoke failing and the core job failing on a loopback-origin regression. The regression is fixed locally, the focused Host process suite and DSH unit suite pass, and a fresh CI run is required for the corrected commit. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+1. Keep `aiBackgroundLoopEnabled: false` for the first real Mainnet order. The persistent operator database is already backed up and migrated to `0033_mainnet_revision_audit`.
+2. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
+3. The feature is pushed to `codex/bybit-ai-quant-sdd` at commit `3287dbf` and tracked by the existing Draft PR targeting `main`. Corrective CI run `47717434803` passed all blocking jobs, including core Nx/TypeScript/Python/Bundle/security checks, PostgreSQL migration/execution ownership, macOS Keychain, and verified Bundle/native downloads. The separate public Testnet smoke remains a non-blocking failure because the external response check is unavailable. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 
@@ -41,7 +42,7 @@
 ```text
 Continue DSH_AUTONOMOUS_MAINNET_AGENT in /Users/litlesnow/Desktop/Project/幻方量化/bybit-quant on codex/bybit-ai-quant-sdd. Read sdd/handoffs/HANDOFF_DSH_AUTONOMOUS_MAINNET_AGENT.md, sdd/features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md, sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md and the Build Report. Preserve the existing working tree.
 
-1. Choose an operator-controlled persistent database path. Stop any owner using it, create and verify a recovery backup, then migrate to Alembic head `0033_mainnet_revision_audit` or newer. Keep credentials outside the repository.
+1. The operator-controlled persistent database is `~/.bybit-quant-mainnet/mainnet-owner.sqlite`. It is backed up and migrated to Alembic head `0033_mainnet_revision_audit`. Keep credentials outside the repository.
 2. Follow `docs/runbooks/mainnet-reconciliation-owner.md` to start the owner with observation only, or with the reviewed control/order sockets for local takeover. Verify `protected: true`, complete reconciliation and `order_submission_allowed: false` before enabling any order capability.
 3. Keep `aiBackgroundLoopEnabled: false`. If the user performs the first order, retain the stable request ID, venue receipt, fill evidence, reduce-only exit receipt and post-restart reconciliation evidence. Do not enable the unattended loop until those checks pass.
 4. After the corrective branch push, inspect the existing Draft PR's required checks and retain the verified candidate Bundle outside the checkout. Never publish credentials or local OAuth storage.

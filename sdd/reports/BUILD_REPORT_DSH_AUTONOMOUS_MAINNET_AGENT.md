@@ -45,7 +45,7 @@
 | **Files Modified** | See the final reviewed worktree manifest below; repository-local skill copies are excluded |
 | **Files Deleted** | 0 |
 | **Verification Commands Run** | 15+ |
-| **Verify Gate** | Workspace, Python, security, SBOM, Nx graph, signed Mainnet preflight and protected owner observation passed. First live order remains a user-operated acceptance. |
+| **Verify Gate** | Workspace, Python, security, SBOM, Nx graph, signed Mainnet preflight and protected owner observation passed. First live order remains a user-operated acceptance. Remote CI run `47717434803` passed all blocking jobs. |
 | **Execution Mode** | default |
 
 ---
@@ -91,9 +91,9 @@ The separate OAuth bridge evidence is in `sdd/reports/BUILD_REPORT_DSH_OAUTH_BRI
 
 | Arquivo | Projeto (nome · ref) | Aplicada em | Prova por leitura |
 |---|---|---|---|
-| `python/packages/quant-data/alembic/versions/0032_mainnet_strategy_audit.py`, `0033_mainnet_revision_audit.py` | No production owner database selected | Not applied to a user/production database | `alembic heads` reports `0033_mainnet_revision_audit (head)`; isolated migration tests pass |
+| `python/packages/quant-data/alembic/versions/0032_mainnet_strategy_audit.py`, `0033_mainnet_revision_audit.py` | Local operator Mainnet owner database `~/.bybit-quant-mainnet/mainnet-owner.sqlite` | 2026-12-07 | `pnpm db:upgrade "$HOME/.bybit-quant-mainnet/mainnet-owner.sqlite"` completed to `0033_mainnet_revision_audit`; database and backup integrity checks passed with owner-only mode `0600` |
 
-No production Mainnet database was migrated. The new migrations were exercised against isolated SQLite and PostgreSQL test databases.
+The local operator database was created empty, backed up, migrated and integrity-checked before any owner launch. No credential or order data was written.
 
 ---
 
@@ -254,7 +254,6 @@ Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` 
 | Blocker | Required Action | Owner |
 |---|---|---|
 | First real Mainnet order, fill, reduction/close and post-fill recovery | Complete the bounded acceptance from the user's local DSH flow. Keep the autonomous scheduler disabled until the venue receipt, fill, reduce-only exit and restart reconciliation are verified. | User, by design |
-| Persistent owner database selection and migration | Choose the operator-controlled persistent database location, back it up if it already exists, and migrate it to Alembic head before the long-running owner is launched. The isolated acceptance database was backed up and migrated. | Local operator setup |
 
 ---
 
@@ -266,7 +265,7 @@ Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` 
 - [x] Incremental verification recorded
 - [x] Full Define Verify Gate including signed read-only Mainnet preflight and protected startup
 - [x] Applicable local complementary checks pass
-- [ ] Persistent operator database backed up and migrated to Alembic head
+- [x] Persistent operator database backed up and migrated to Alembic head
 - [ ] User-operated Mainnet order, fill, reduce-only close and post-fill recovery receipts recorded
 - [x] LLM prompt contract recorded and tested
 - [x] Drift decision recorded
@@ -274,8 +273,8 @@ Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` 
 - [x] No real Mainnet order sent
 - [x] Isolated Mainnet acceptance database migrated to Alembic head and backed up
 
-The code, offline verification, signed read-only preflight and protected owner lifecycle are complete. The scheduler remained disabled and no real order was submitted by Codex. The remaining operational acceptance is the local persistent-database setup followed by the user-operated real-order, exit and recovery checks.
+The code, offline verification, signed read-only preflight, protected owner lifecycle and persistent database preparation are complete. The scheduler remained disabled and no real order was submitted by Codex. The remaining operational acceptance is the user-operated real-order, exit and recovery checks.
 
 ### CI publication record
 
-The first post-push CI run `47713987524` completed with the non-blocking public Testnet smoke failing and the core verification job failing on the loopback-origin regression described in Issue 9. PostgreSQL migration and execution ownership, macOS Keychain, local unit tests and the corrected Testnet Host process suite passed. A new commit contains the fix and must receive a fresh CI result before the Draft PR can be considered green.
+The corrective CI run `47717434803` completed successfully for all blocking jobs. Nx/TypeScript/Python/Bundle/security, PostgreSQL migration and execution ownership, macOS Keychain, and verified Bundle/native downloads all passed. The separate public Testnet smoke remains a documented non-blocking failure because the external Testnet response check is unavailable. The first post-push run `47713987524` had failed on the loopback-origin regression, which was fixed in commit `3287dbf`.
