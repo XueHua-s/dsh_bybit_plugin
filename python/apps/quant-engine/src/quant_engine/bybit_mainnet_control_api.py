@@ -49,6 +49,7 @@ _ORDERS = "/api/v1/mainnet/orders"
 _ORDER_LOOKUP = f"{_ORDERS}/by-request"
 _POSITION_EXIT = "/api/v1/mainnet/position-exit"
 _STRATEGY_REQUESTS = "/api/v1/mainnet/strategy-requests"
+_ABANDON_MISSING_STRATEGY = f"{_STRATEGY_REQUESTS}/abandon-missing"
 _SCOPES = {
     ("POST", f"{_ACTIVATION}/prepare"): "control",
     ("POST", f"{_ACTIVATION}/confirm"): "control",
@@ -62,6 +63,7 @@ _SCOPES = {
     ("POST", _STRATEGY_REQUESTS): "proposal",
     ("GET", _STRATEGY_REQUESTS): "proposal",
     ("GET", f"{_STRATEGY_REQUESTS}/plan"): "proposal",
+    ("POST", _ABANDON_MISSING_STRATEGY): "proposal",
 }
 
 
@@ -69,6 +71,10 @@ class MainnetRequest(PaperModel):
     environment: Literal["mainnet"]
     session_id: Opaque
     request_id: Opaque
+
+
+class MainnetStrategyAbandoned(MainnetRequest):
+    outcome: Literal["abandoned"]
 
 
 class MainnetPrepareRequest(MainnetRequest):
@@ -281,6 +287,7 @@ class MainnetControlOperations(Protocol):
     def strategy_plan(self) -> MainnetStrategyPlan: ...
     def strategy_request(self, request: MainnetStrategyRequestInput) -> MainnetStrategyReceipt: ...
     def strategy_receipt(self, request_id: str) -> MainnetStrategyReceipt | None: ...
+    def abandon_missing_strategy(self, request_id: str) -> None: ...
 
 
 def register_mainnet_control(
@@ -457,3 +464,13 @@ def register_mainnet_control(
         if receipt is None:
             raise HTTPException(404, "not_found")
         return receipt
+
+    @app.post(_ABANDON_MISSING_STRATEGY, responses=errors)
+    async def abandon_missing_strategy(body: MainnetRequest) -> MainnetStrategyAbandoned:
+        try:
+            owner(body.session_id).abandon_missing_strategy(body.request_id)
+        except (InvalidTransition, LedgerConflict):
+            raise HTTPException(409, "conflict") from None
+        return MainnetStrategyAbandoned(
+            environment=body.environment, session_id=body.session_id, request_id=body.request_id, outcome="abandoned"
+        )

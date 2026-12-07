@@ -1363,6 +1363,41 @@
         "title": "MainnetStopped",
         "type": "object"
       },
+      "MainnetStrategyAbandoned": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "mainnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "outcome": {
+            "const": "abandoned",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "request_id",
+          "outcome"
+        ],
+        "title": "MainnetStrategyAbandoned",
+        "type": "object"
+      },
       "MainnetStrategyChoice": {
         "additionalProperties": false,
         "properties": {
@@ -4296,6 +4331,84 @@
           }
         },
         "summary": "Create Strategy Request"
+      }
+    },
+    "/api/v1/mainnet/strategy-requests/abandon-missing": {
+      "post": {
+        "operationId": "abandon_missing_strategy_api_v1_mainnet_strategy_requests_abandon_missing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MainnetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetStrategyAbandoned"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetControlError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetControlError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetControlError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetControlError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MainnetControlError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Abandon Missing Strategy"
       }
     },
     "/api/v1/mainnet/strategy-requests/plan": {

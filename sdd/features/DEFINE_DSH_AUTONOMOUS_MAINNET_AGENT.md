@@ -60,6 +60,10 @@ followed by bounded unattended operation with durable recovery and audit.
 - A failed dispatch leaves the owner protected and queryable.
 - Lease loss and WebSocket loss retire the native runtime and resume protected.
 - Restart recovery replays the durable request and reconciles the venue state.
+- A Host crash after persisting the request ID and before sending it can recover
+  once the owner has durably closed the missing ID. A late POST for that ID
+  conflicts and creates no command. If intake already won, recovery waits for
+  the original receipt to settle.
 - A lower same-direction target and a flat target produce quantity-capped
   reduce-only IOC orders no larger than the fresh signed position.
 - A stale position, changed generation, opposite-side target, or

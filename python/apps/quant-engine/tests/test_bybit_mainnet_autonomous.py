@@ -46,7 +46,7 @@ def store(tmp_path: Path) -> MainnetStrategyStore:
     sessions = sessionmaker(engine)
     reconciliation = ReconciliationStore(sessions, environment=ReconciliationEnvironment.MAINNET)
     reconciliation.open_session(SESSION, "fixture-account", DIGEST, expected_uid="fixture-uid")
-    return MainnetStrategyStore(sessions, SESSION)
+    return MainnetStrategyStore(sessions, SESSION, "fixture-account")
 
 
 def enqueue(store: MainnetStrategyStore, request_id: str, *, cycle_id: str = "cycle-1", generation: int = 1):
@@ -98,7 +98,8 @@ def test_mainnet_proposal_binds_latest_complete_revision(tmp_path: Path) -> None
                 environment=ReconciliationEnvironment.MAINNET,
             )
         )
-    bound = MainnetStrategyStore(sessions, account.session_id).enqueue(
+    store = MainnetStrategyStore(sessions, account.session_id, account.account_ref)
+    bound = store.enqueue(
         "stale-plan",
         symbol="BTCUSDT",
         strategy_id="sma_cross",
@@ -116,7 +117,7 @@ def test_mainnet_proposal_binds_latest_complete_revision(tmp_path: Path) -> None
     assert bound.reconciliation_revision == 2
     assert bound.proposal_revision == 1
     assert bound.dispatch_revision is None
-    retried = MainnetStrategyStore(sessions, account.session_id).enqueue(
+    retried = store.enqueue(
         "stale-plan",
         symbol="BTCUSDT",
         strategy_id="sma_cross",

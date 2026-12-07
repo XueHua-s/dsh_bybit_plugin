@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import signal
 import sqlite3
 import subprocess
 import tempfile
@@ -24,14 +25,15 @@ from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _until
 from test_paper_capability_process import fetch_capability, free_port
 
 
-def test_mainnet_owner_requires_strategy_audit_migration_before_startup(tmp_path: Path) -> None:
+@pytest.mark.parametrize("revision", ["0031_native_protection_history", "0033_mainnet_revision_audit"])
+def test_mainnet_owner_requires_strategy_audit_migration_before_startup(tmp_path: Path, revision: str) -> None:
     database = tmp_path / "mainnet-before-strategy-audit.sqlite"
     from alembic import command
     from alembic.config import Config
 
     config = Config(str(Path(__file__).resolve().parents[4] / "python" / "packages" / "quant-data" / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", f"sqlite:///{database}")
-    command.upgrade(config, "0031_native_protection_history")
+    command.upgrade(config, revision)
 
     with _owner(database) as process:
         output, errors = process.communicate(timeout=_COLD_START_TIMEOUT_SECONDS)
@@ -39,7 +41,7 @@ def test_mainnet_owner_requires_strategy_audit_migration_before_startup(tmp_path
         assert errors == b"Mainnet reconciliation worker failed\n"
 
     with closing(sqlite3.connect(database)) as db:
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0031_native_protection_history",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (revision,)
 
 
 def test_mainnet_strategy_proposal_capability_is_authenticated_and_protected(tmp_path: Path) -> None:
@@ -181,13 +183,15 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
                 capture_output=True,
                 text=True,
             )
-            assert result.returncode == 0, result.stderr
+            assert result.returncode == (-signal.SIGKILL if mode == "interrupt" else 0), result.stderr
             return result.stdout
 
         use_host = scenario == "entry" and os.environ.get("BYBIT_QUANT_TESTNET_HOST_PROBE") == "1"
         scope = {"environment": "mainnet", "session_id": _SESSION}
         endpoint = f"{_BASE}/strategy-requests"
+        abandon = f"{endpoint}/abandon-missing"
         query = {"request_id": "cycle-sandbox"}
+        abandoned_request: dict[str, str] | None = None
         with launch() as process, httpx.Client(base_url=origin, timeout=3, trust_env=False) as client:
             _until(process, _complete, timeout=_COLD_START_TIMEOUT_SECONDS)
             admin, reader, proposer = headers(control), headers(observe), headers(propose)
@@ -225,11 +229,28 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
                 client.post(endpoint, headers=proposer, json={**request, "grant_digest": "0" * 64}).status_code == 409
             )
             if use_host:
+                interrupted = json.loads(probe("interrupt"))
+                missing = {"request_id": interrupted["request_id"]}
+                abandoned_request = {**scope, **missing}
+                assert client.get(endpoint, headers=proposer, params=missing).status_code == 404
+                assert client.post(abandon, json=abandoned_request).status_code == 401
+                wrong_capability = client.post(abandon, headers=reader, json=abandoned_request)
+                assert wrong_capability.status_code == 401
+                wrong_session = client.post(
+                    abandon, headers=proposer, json={**abandoned_request, "session_id": "another-session"}
+                )
+                assert wrong_session.status_code == 403
+                assert probe("recover-missing", interrupted["request_id"]) == "recovered"
+                late = client.post(endpoint, headers=proposer, json=interrupted)
+                assert late.status_code == 409
+                assert client.get(endpoint, headers=proposer, params=missing).status_code == 404
                 request = json.loads(probe("submit"))
                 query = {"request_id": request["request_id"]}
             else:
                 submission = client.post(endpoint, headers=proposer, json=request)
                 assert submission.status_code == 202, submission.text
+            existing = client.post(abandon, headers=proposer, json={**scope, **query})
+            assert existing.status_code == 409
 
             def settled() -> bool:
                 receipt = client.get(endpoint, headers=proposer, params=query).json()
@@ -245,6 +266,9 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
             proposer = headers(propose)
             if use_host:
                 assert probe("recover", query["request_id"]) == "recovered"
+                assert abandoned_request is not None
+                replayed = client.post(abandon, headers=proposer, json=abandoned_request)
+                assert replayed.json() == {**abandoned_request, "outcome": "abandoned"}
             assert client.get(endpoint, headers=proposer, params=query).json() == receipt
             assert client.post(endpoint, headers=proposer, json=request).json() == receipt
             assert (
@@ -253,6 +277,10 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
             _stop(process)
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM execution_commands")) == 1
+            if abandoned_request is not None:
+                assert connection.execute(
+                    text("SELECT request_id FROM mainnet_strategy_abandonments")
+                ).scalars().all() == [abandoned_request["request_id"]]
             assert (
                 connection.scalar(text("SELECT count(*) FROM command_events WHERE event_id='internal:native-handoff'"))
                 == 1

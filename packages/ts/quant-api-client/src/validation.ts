@@ -102,6 +102,7 @@ const validators = {
   }),
   MainnetStrategyPlan: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyPlan` }),
   MainnetStrategyReceipt: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyReceipt` }),
+  MainnetStrategyAbandoned: ajv.compile({ $ref: `${mainnetSchema.$id}#/components/schemas/MainnetStrategyAbandoned` }),
 }
 
 // Apply one resource policy to all untrusted wire data, without duplicating DTOs.

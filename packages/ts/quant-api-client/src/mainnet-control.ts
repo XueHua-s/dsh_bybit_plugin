@@ -13,6 +13,7 @@ type Schema =
   | 'MainnetPositionExitPreview'
   | 'MainnetPositionExitApproved'
   | 'MainnetStrategyReceipt'
+  | 'MainnetStrategyAbandoned'
 type Schemas = components['schemas']
 export type MainnetApprovalPreview = Schemas['MainnetApprovalPreview']
 export type MainnetGranted = Schemas['MainnetGranted']
@@ -165,12 +166,15 @@ export function createMainnetControlClient(options: Options) {
           capability: proposalCapability,
         })
         const value: unknown = await response.json()
-        if (response.status !== 200)
+        if (response.status !== 200) {
+          const missing =
+            response.status === 404 && validateResponse('MainnetControlError', value) && value.detail === 'not_found'
           return {
             ok: false as const,
             status: response.status,
-            code: response.status === 404 ? ('not_found' as const) : ('http_error' as const),
+            code: missing ? ('not_found' as const) : ('http_error' as const),
           }
+        }
         return validateResponse('MainnetStrategyReceipt', value) &&
           value.session_id === sessionId &&
           value.request_id === requestId
@@ -182,6 +186,16 @@ export function createMainnetControlClient(options: Options) {
           code: error instanceof TransportError ? error.code : ('invalid_response' as const),
         }
       }
+    },
+    async abandonMissingStrategy(requestId: string, opts: RequestOptions = {}) {
+      if (!proposalCapability) return { ok: false as const, code: 'capability_unavailable' as const }
+      return post(
+        '/api/v1/mainnet/strategy-requests/abandon-missing',
+        'MainnetStrategyAbandoned',
+        { ...scope, request_id: requestId },
+        opts,
+        proposalCapability,
+      )
     },
     async prepare(
       requestId: string,

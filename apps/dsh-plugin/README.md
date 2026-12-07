@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.8.0 · Python engine 0.5.0
+Bundle 1.8.1 · Python engine 0.5.1
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -39,12 +39,13 @@ Internal-paper mode uses its separate synthetic service. Native Testnet strategy
 `testnetProposalSocket`, the matching owner, an active operator grant and admitted strategy evidence.
 In Live, the loop uses `mainnetProposalSocket` and an expiring grant for the owner's reviewed
 strategy roster. Each cycle can propose one target. The owner checks signed evidence and limits
-before Nautilus can submit an entry or a capped reduce-only exit.
+before Nautilus can submit an entry or a capped reduce-only exit. Pair this Bundle with
+engine 0.5.1 and Alembic revision `0034_mainnet_proposal_abandoned` for Mainnet recovery.
 
 For a Mainnet rollout, use the local terminal OAuth flow to provision the independent owner.
 Authorize in the browser while signed in to the Bybit main account, then select the
 existing AI subaccount by UID.
-Bybit supplies the V5 signing pair automatically. The owner checks the signed permission list
+OAuth retrieves the selected account's V5 signing pair. The owner checks the signed permission list
 and refuses extra scopes such as wallet transfers. Keep the scheduler off while verifying
 signed reads and protected startup. [Mainnet OAuth setup](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
 

@@ -68,6 +68,23 @@ export function createMainnetObserver(config: Record<string, unknown>) {
     strategyReceipt(requestId: string, signal?: AbortSignal) {
       return control?.strategyReceipt(requestId, signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
     },
+    async reconcileStrategyDispatch(requestId: string, signal: AbortSignal): Promise<boolean> {
+      if (control === undefined) return false
+      const result = await control.strategyReceipt(requestId, { signal })
+      if (!result.ok) {
+        // The owner must fence a delayed POST before absence can settle a checkpoint.
+        return result.code === 'not_found' && (await control.abandonMissingStrategy(requestId, { signal })).ok
+      }
+      const { leg, outcome } = result.data
+      if (leg.command_id === null && leg.command_state === null) {
+        return outcome === 'refused' || outcome === 'risk_rejected'
+      }
+      return (
+        leg.command_id !== null &&
+        leg.command_state !== null &&
+        ['filled', 'cancelled', 'rejected', 'risk_rejected'].includes(leg.command_state)
+      )
+    },
     sessionId: scope?.sessionId,
     book(signal?: AbortSignal): Promise<MainnetObservation<MainnetTradingBook> | typeof disabled> {
       return client?.book(signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)

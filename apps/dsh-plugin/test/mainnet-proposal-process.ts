@@ -1,5 +1,6 @@
 /** Built Host tool → capability-authenticated sandbox owner, including scheduler recovery. */
 import assert from 'node:assert/strict'
+import { writeSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -9,8 +10,10 @@ import type { PluginContext, ToolDefinition } from '../src/host-runtime.ts'
 import { services } from './ai-scheduler-fixture.ts'
 
 const [origin, observe, propose, session, mode, originalId] = process.argv.slice(2)
-assert.ok(origin && observe && propose && session && (mode === 'submit' || mode === 'recover'))
-const stateFile = join(dirname(observe), 'host-fixture-state.json')
+assert.ok(origin && observe && propose && session)
+assert.ok(mode === 'submit' || mode === 'interrupt' || mode === 'recover' || mode === 'recover-missing')
+const stateName = mode === 'interrupt' || mode === 'recover-missing' ? 'host-interrupt-state' : 'host-fixture-state'
+const stateFile = join(dirname(observe), `${stateName}.json`)
 const checkpoint = async () =>
   JSON.parse(await readFile(`${stateFile}.ai-loop.live.json`, 'utf8')) as {
     cycle: { pending: Array<{ requestId: string }> } | null
@@ -19,7 +22,24 @@ const checkpoint = async () =>
   }
 const tools = new Map<string, ToolDefinition>()
 const disposers: Array<() => void | Promise<void>> = []
-const signal = AbortSignal.timeout(45_000)
+const signal = AbortSignal.timeout(mode === 'recover-missing' ? 15_000 : 45_000)
+if (mode === 'interrupt') {
+  const fetch = globalThis.fetch
+  globalThis.fetch = async (input, init) => {
+    if (
+      input instanceof Request &&
+      input.method === 'POST' &&
+      new URL(input.url).pathname.endsWith('/strategy-requests')
+    ) {
+      const proposal = (await input.json()) as { request_id: string }
+      assert.equal((await checkpoint()).cycle?.pending[0]?.requestId, proposal.request_id)
+      writeSync(1, JSON.stringify(proposal))
+      process.kill(process.pid, 'SIGKILL')
+      throw new Error('expected Host interruption')
+    }
+    return fetch(input, init)
+  }
+}
 async function invoke<T>(name: string, args: Record<string, unknown>) {
   const result = (await tools.get(name)!.execute(args, { signal })) as { ok: boolean; code?: string; data: T }
   assert.equal(result.ok, true, name + ' ' + JSON.stringify(result))
@@ -31,7 +51,7 @@ let injectionCount = 0
 let agentCreationCount = 0
 const agents = services(async ({ sessionId, setup }) => {
   agentCreationCount += 1
-  assert.equal(mode, 'submit', 'recovery must not create a new Agent turn')
+  assert.ok(mode === 'submit' || mode === 'interrupt', 'recovery must preserve the scheduler interval')
   setup({
     tools: { restrict: ({ allow }) => assert.ok(allow.includes('quant_request_mainnet_strategy')) },
     systemPrompt: { section() {} },
@@ -110,7 +130,7 @@ try {
     mainnetProposalSocket: propose,
     mainnetStatusBaseUrl: origin,
   })
-  if (mode === 'submit') {
+  if (mode === 'submit' || mode === 'interrupt') {
     while (submitted === undefined) {
       if (signal.aborted) {
         let saved: unknown = null
@@ -130,12 +150,15 @@ try {
     assert.equal((await checkpoint()).cycle?.pending[0]?.requestId, submitted.request_id)
     process.stdout.write(JSON.stringify(submitted))
   } else {
-    const receipt = await invoke<MainnetStrategyReceipt>('quant_get_mainnet_strategy_receipt', {
-      request_id: originalId,
-    })
-    assert.equal(receipt.leg.command_state, 'filled')
+    assert.equal((await checkpoint()).cycle?.pending[0]?.requestId, originalId)
+    if (mode === 'recover') {
+      const receipt = await invoke<MainnetStrategyReceipt>('quant_get_mainnet_strategy_receipt', {
+        request_id: originalId,
+      })
+      assert.equal(receipt.leg.command_state, 'filled')
+    }
     while ((await checkpoint()).cycle !== null) {
-      signal.throwIfAborted()
+      assert.equal(signal.aborted, false, 'scheduler did not clear the original request checkpoint')
       await pause(10)
     }
     const restored = await checkpoint()

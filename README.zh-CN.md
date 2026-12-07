@@ -1,12 +1,12 @@
 # Bybit AI Quant
 
-**Bundle 1.8.0** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [此前 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.8.1** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [此前 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
 六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。固定的 Qwen3-4B 普通对话实测中，四道正例均未给出完整有据的回答。需要引用源码时，可在面板逐文件核对。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
-在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.5.0 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并迁移至 0033，再启动账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
+在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.5.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并应用当前 Alembic 最新迁移，再启动主网账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 在四个冻结的样本外周，BTCUSDT、ETHUSDT 动态选策扣除执行成本后平均收益为 −0.895%，同期现金为 0%，同预算固定做多为 +1.722%。当前证据支持研究与模拟使用，尚未证明选策能跑赢这两个基准。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[逐期收益和回放条件](sdd/reports/evidence/selector-replay-1.7.2-2026-12-03.json) · [原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
@@ -54,7 +54,7 @@ Testnet 策略计划识别上涨、下跌、震荡、高波动、低波动、突
 
 在「账户与交易」展开「交易所历史」，可查询最多七天的 UTC 日期范围内的 USDT 永续已关闭订单或成交。配置的 Testnet 或 Mainnet 原生进程会为每页签名查询核对账户。交易所订单历史可能延迟，可返回的订单状态取决于查询日期。 [Bybit 订单历史](https://bybit-exchange.github.io/docs/v5/order/order-list)
 
-独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。当前 DSH 桌面运行的是经官方 Plugin Manager 管理的 Bundle 1.8.0，重启后 Bybit 面板可正常加载。[当前交接记录](sdd/handoffs/HANDOFF_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。桌面安装和升级由官方 Plugin Manager 管理。已安装版本和验收记录见交接文档。[当前交接记录](sdd/handoffs/HANDOFF_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
 
 独立 Testnet 进程合并签名账户查询和私有 WebSocket 事件。默认在保护状态下观察账户。可信启动器可单独授权一笔 IOC 限价单、指定挂单撤销、部分减仓或全量平仓。进程检查当前证据，把命令持久化后交给 Nautilus，再继续对账。沙箱已验证成交、撤单、减仓和平仓。签名下单预检查收到 Bybit `10024`，真实 Testnet 成交验收待交易所放行。 [Testnet 对账](docs/runbooks/testnet-reconciliation-owner.md) · [签名验收记录](sdd/reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收)
 
@@ -74,7 +74,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.8.0.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.8.1.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
 
 没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
 
@@ -263,7 +263,7 @@ Mainnet 使用独立的凭证文件和环境变量（`BYBIT_MAINNET_API_KEY` / `
 
 `quant-engine-mainnet-owner` 使用同一套隔离凭证持续对账，将世代和对账版本保存在迁移后的数据库，启动时处于保护状态。可信启动器可以提供限时操作员策略以及独立的本机控制和下单套接字。[Mainnet 所有者运行手册](docs/runbooks/mainnet-reconciliation-owner.md)
 
-DSH 的 `quant_enable_live_trading` 展示账户范围、标的和额度，并请求一次性批准限时授权。`quant_stop_trading` 撤销开仓授权。`quant_emergency_stop` 还可授权撤销系统跟踪的未成交订单。`quant_reduce_mainnet_position` 保留为单独审批的人工退出：先展示签名的一向持仓，再为一笔只减仓 IOC 限价退出或 GTC 止损、止盈限价单请求单次审批。自主循环通过独立的提案能力工作；首笔真实订单前，用户必须在本机接管并完成交接。此后，同方向减仓或平仓也只能在有效授权额度内，数量按目标差额、新鲜签名持仓、授权单笔名义额、可见深度和合约规则封顶的只减仓 IOC 执行。头寸未归零时拒绝反向目标，待后续周期确认空仓后再处理。调用 `quant_get_mainnet_observation`，或在主网 Profile 的**系统与运行状态**中点击**检查主网**，可查看开仓保护、对账、撤单进度和最近一次减仓。策略提案经独立套接字交由 Nautilus。Alembic 0017 至 0020 保留人工审批及订单关联；0032 和 0033 记录策略请求及提案、接收、派发三个环节的对账版本。原生主网循环已有隔离实现覆盖，首笔订单用户接管和真实交易所验收仍待完成。 [主网退出与撤单](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
+DSH 的 `quant_enable_live_trading` 展示账户范围、标的和额度，并请求一次性批准限时授权。`quant_stop_trading` 撤销开仓授权。`quant_emergency_stop` 还可授权撤销系统跟踪的未成交订单。`quant_reduce_mainnet_position` 保留为单独审批的人工退出：先展示签名的一向持仓，再为一笔只减仓 IOC 限价退出或 GTC 止损、止盈限价单请求单次审批。自主循环通过独立的提案能力工作；首笔真实订单前，用户必须在本机接管并完成交接。此后，同方向减仓或平仓也只能在有效授权额度内，数量按目标差额、新鲜签名持仓、授权单笔名义额、可见深度和合约规则封顶的只减仓 IOC 执行。头寸未归零时拒绝反向目标，待后续周期确认空仓后再处理。调用 `quant_get_mainnet_observation`，或在主网 Profile 的**系统与运行状态**中点击**检查主网**，可查看开仓保护、对账、撤单进度和最近一次减仓。策略提案经独立套接字交由 Nautilus。Alembic 0017 至 0020 保留人工审批及订单关联；0032 和 0033 记录策略请求及提案、接收、派发三个环节的对账版本。0034 记录 Host 恢复时已关闭的未使用请求 ID。原生主网循环已有隔离实现覆盖，首笔订单用户接管和真实交易所验收仍待完成。 [主网退出与撤单](docs/runbooks/mainnet-reconciliation-owner.md#reduce-close-or-place-a-conditional-exit)
 
 在保护模式核对签名余额、持仓、订单和成交时，保持调度关闭。由操作员在本机提交首笔原生订单，核对交易所订单及成交与所有者账本一致后，再启用无人值守运行。[主网首单验收](docs/runbooks/mainnet-reconciliation-owner.md#verify-the-first-mainnet-order-locally)
 

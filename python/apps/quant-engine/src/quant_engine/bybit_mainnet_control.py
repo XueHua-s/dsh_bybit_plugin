@@ -96,7 +96,7 @@ class MainnetOwnerControl:
         self._factory = factory
         self._authority = MainnetAuthorization(sessions, session.session_id, session.account_ref, policy.limits)
         self._ledger = MainnetDispatchLedger(sessions, self._authority)
-        self._strategy_store = MainnetStrategyStore(sessions, session.session_id)
+        self._strategy_store = MainnetStrategyStore(sessions, session.session_id, session.account_ref)
         self._emergency = emergency
         self._drain = MainnetEmergencyDrain(self._emergency, session, stream, policy.limits.symbols)
         exit_limits = mainnet_exit_limits(policy)
@@ -248,6 +248,10 @@ class MainnetOwnerControl:
     def strategy_receipt(self, request_id: str) -> MainnetStrategyReceipt | None:
         row = self._strategy_store.get(request_id)
         return None if row is None else self._strategy_receipt(row)
+
+    def abandon_missing_strategy(self, request_id: str) -> None:
+        self._session.require_owner()
+        self._strategy_store.abandon_missing(request_id)
 
     def state(self) -> MainnetControlState:
         authorized = self._authorization()

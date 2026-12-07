@@ -1192,18 +1192,18 @@
       "version": "5.0"
     },
     {
-      "bom-ref": "bybit-quant-data==0.2.0",
+      "bom-ref": "bybit-quant-data==0.2.1",
       "description": "Alembic migrations and durable data models for Bybit AI Quant",
       "name": "bybit-quant-data",
       "type": "library",
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     {
-      "bom-ref": "bybit-quant-engine==0.5.0",
+      "bom-ref": "bybit-quant-engine==0.5.1",
       "description": "Long-running lifecycle and health boundary for Bybit AI Quant",
       "name": "bybit-quant-engine",
       "type": "library",
-      "version": "0.5.0"
+      "version": "0.5.1"
     },
     {
       "bom-ref": "bybit-quant-execution==0.1.0",
@@ -8810,11 +8810,11 @@
         "alembic==1.20.1",
         "psycopg==3.3.8"
       ],
-      "ref": "bybit-quant-data==0.2.0"
+      "ref": "bybit-quant-data==0.2.1"
     },
     {
       "dependsOn": [
-        "bybit-quant-data==0.2.0",
+        "bybit-quant-data==0.2.1",
         "bybit-quant-execution==0.1.0",
         "bybit-quant-portfolio==0.1.0",
         "bybit-quant-risk==0.1.0",
@@ -8832,11 +8832,11 @@
         "uvicorn==0.54.0",
         "websockets==15.0.1"
       ],
-      "ref": "bybit-quant-engine==0.5.0"
+      "ref": "bybit-quant-engine==0.5.1"
     },
     {
       "dependsOn": [
-        "bybit-quant-data==0.2.0",
+        "bybit-quant-data==0.2.1",
         "bybit-quant-strategies==0.1.0",
         "fsspec==2026.6.0",
         "msgspec==0.22.0",

@@ -1,6 +1,6 @@
 # DeepSeek Harness 的 Bybit Quant 插件
 
-Bundle 1.8.0 · Python 引擎 0.5.0
+Bundle 1.8.1 · Python 引擎 0.5.1
 
 将归档保存在长期保留的目录，再从 DeepSeek Harness 的「插件」面板安装。Profile 会记录归档路径。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。主网交易需要独立的原生执行进程和明确审批。
 
@@ -25,7 +25,9 @@ Bundle 1.8.0 · Python 引擎 0.5.0
 
 `aiBackgroundLoopEnabled` 默认关闭。普通 Testnet 周期记录模拟决策，internal-paper 模式使用独立的合成服务。原生 Testnet 策略请求需要 `testnetProposalSocket`、匹配的执行进程、有效操作员授权及已准入的策略证据。Live 模式通过 `mainnetProposalSocket` 和限时授权，每周期从原生执行进程已审阅的策略目录中提出一个目标。原生执行进程核对签名证据和风险限额，再由 Nautilus 派发开仓或有上限的只减仓订单。
 
-部署主网时，使用本机终端 OAuth 为独立执行进程接入子账户。在浏览器以 Bybit 主账户登录并同意授权，再按 UID 选择已有的 AI 子账户。Bybit 自动签发 V5 签名凭证。执行进程核对签名返回的权限，其中包含钱包划转等额外权限时会拒绝接入。核验签名读取和启动保护期间保持调度关闭。[主网 OAuth 接入步骤](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
+主网恢复需要配套引擎 0.5.1，并应用 Alembic 迁移 `0034_mainnet_proposal_abandoned`。
+
+部署主网时，使用本机终端 OAuth 为独立执行进程接入子账户。在浏览器以 Bybit 主账户登录并同意授权，再按 UID 选择已有的 AI 子账户。OAuth 从 Bybit 获取所选子账户的 V5 签名凭证。执行进程核对签名返回的权限，其中包含钱包划转等额外权限时会拒绝接入。核验签名读取和启动保护期间保持调度关闭。[主网 OAuth 接入步骤](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#connect-with-bybit-oauth)
 
 在本机完成首笔原生订单，核对交易所订单及成交与账本一致后，再启用无人值守调度。[主网执行手册](https://github.com/XueHua-s/dsh_bybit_plugin/blob/codex/bybit-ai-quant-sdd/docs/runbooks/mainnet-reconciliation-owner.md#verify-the-first-mainnet-order-locally)
 

@@ -215,3 +215,32 @@ same evaluated revision, active grant, private stream health and valid risk
 reservation. A replay observes the original ledger identity even after expiry. DSH retains a
 pending proposal until refusal or a terminal command state and resumes
 scheduling after settlement.
+
+### Recovery before proposal admission
+
+The Host persists the request ID before it sends the proposal. A crash in
+that interval leaves a checkpoint whose receipt lookup returns `404`. The
+same lookup can race with delayed intake. The owner uses the existing Mainnet
+account write fence for proposal intake and for abandoning a missing request.
+If no request exists under that fence, it writes an audit record for the
+session and original request ID. All later intake for that ID conflicts. If
+intake wins the fence, the Host waits for the original receipt to settle.
+
+The Host uses the proposal capability for both calls and validates the
+session and request ID on the abandonment receipt. A missing route on an
+older owner or an unconfirmed abandonment leaves the checkpoint pending.
+The recovery call can run with the owner protected because it only closes an
+unused ID. Alembic adds a separate table for that durable decision and leaves
+existing proposal and order records intact. Downgrade guards preserve the
+audit trail. The Host retains compatibility with existing checkpoints and
+the read-only receipt API.
+
+| Path | Purpose |
+|---|---|
+| `apps/dsh-plugin/src/lib/engine-mainnet.ts`, `apps/dsh-plugin/src/host-runtime.ts` | Resolve a saved request through the Mainnet owner before scheduling again |
+| `packages/ts/quant-api-client/src/{mainnet-control,validation}.ts` and generated Mainnet contracts | Verify the owner response over the existing proposal capability |
+| `python/apps/quant-engine/src/quant_engine/bybit_mainnet_{control,control_api,owner}.py` | Provide scoped recovery and require the supporting schema |
+| `python/packages/quant-data/src/quant_data/{mainnet_strategy_store,native_strategy_models}.py` | Serialize abandonment and admission on the account row |
+| `python/packages/quant-data/alembic/versions/0034_mainnet_proposal_abandoned.py` | Add durable abandonment records |
+| `apps/dsh-plugin/test/mainnet-proposal-process.ts`, `python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py` | Kill the built Host before POST, recover the checkpoint, and test delayed intake under the same grant |
+| Package manifests, `python/uv.lock`, both README pairs, release runbooks and SBOMs | Publish the paired Host, engine and schema versions with their dependency metadata |

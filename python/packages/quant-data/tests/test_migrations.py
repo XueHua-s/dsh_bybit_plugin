@@ -141,6 +141,7 @@ def test_upgrade_preserves_strategy_trade_and_audit_rows_and_backups(tmp_path: P
         "mainnet_exit_drafts",
         "mainnet_exit_approvals",
         "mainnet_exit_dispatches",
+        "mainnet_strategy_abandonments",
         "native_execution_events",
         "native_admission_decisions",
         "native_strategy_requests",
@@ -330,7 +331,7 @@ def test_migration_preserves_special_characters_in_database_path(tmp_path: Path)
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0033_mainnet_revision_audit"
+            == "0034_mainnet_proposal_abandoned"
         )
     engine.dispose()
 

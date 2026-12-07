@@ -5,12 +5,15 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from decimal import Decimal
+from time import time_ns
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from .commands import LedgerConflict, fingerprint, identifier
-from .models import AccountSession, NativeStrategyRequest, ReconciliationSnapshot
+from .mainnet_authorization_events import lock_mainnet_account
+from .models import NativeStrategyRequest, ReconciliationSnapshot
+from .native_strategy_models import MainnetStrategyAbandonment
 from .native_strategy_store import ACTIVE_STRATEGY_PHASES, StrategyQueueUnavailable
 
 
@@ -39,14 +42,30 @@ class MainnetStrategyRequest:
 class MainnetStrategyStore:
     """Append-only proposal history with one active request per generation."""
 
-    def __init__(self, sessions: sessionmaker[Session], session_id: str) -> None:
+    def __init__(self, sessions: sessionmaker[Session], session_id: str, account_ref: str) -> None:
         self._sessions = sessions
         self._session_id = identifier(session_id, "session_id")
+        self._account_ref = identifier(account_ref, "account_ref")
 
     def get(self, request_id: str) -> MainnetStrategyRequest | None:
         with self._sessions() as session:
             row = session.get(NativeStrategyRequest, (self._session_id, identifier(request_id, "request_id")))
             return None if row is None or row.strategy_id is None else _record(row)
+
+    def abandon_missing(self, request_id: str) -> None:
+        """Permanently close a missing ID. Intake racing this call keeps the original receipt if it wins."""
+        request_id = identifier(request_id, "request_id")
+        identity = (self._session_id, request_id)
+        with self._sessions.begin() as session:
+            lock_mainnet_account(session, self._session_id, self._account_ref)
+            if session.get(NativeStrategyRequest, identity) is not None:
+                raise LedgerConflict("mainnet_strategy_request_already_recorded")
+            if session.get(MainnetStrategyAbandonment, identity) is None:
+                session.add(
+                    MainnetStrategyAbandonment(
+                        session_id=self._session_id, request_id=request_id, abandoned_at_ns=time_ns()
+                    )
+                )
 
     def enqueue(
         self,
@@ -73,7 +92,9 @@ class MainnetStrategyStore:
         if len(evidence_digest) != 64 or any(char not in "0123456789abcdef" for char in evidence_digest):
             raise ValueError("mainnet_evidence_digest_invalid")
         with self._sessions.begin() as session:
-            row = session.get(NativeStrategyRequest, (self._session_id, request_id))
+            account = lock_mainnet_account(session, self._session_id, self._account_ref)
+            identity = (self._session_id, request_id)
+            row = session.get(NativeStrategyRequest, identity)
             if row is not None:
                 existing = _record(row)
                 if (
@@ -101,28 +122,13 @@ class MainnetStrategyStore:
                 ):
                     raise LedgerConflict("mainnet_strategy_request_conflict")
                 return existing
+            if session.get(MainnetStrategyAbandonment, identity) is not None:
+                raise LedgerConflict("mainnet_strategy_request_abandoned")
             bound_revision = reconciliation_revision
             if bind_latest_reconciliation:
                 if type(reconciliation_revision) is not int or reconciliation_revision < 0:
                     raise ValueError("mainnet_strategy_proposal_revision_invalid")
-                locked_generation = session.scalar(
-                    update(AccountSession)
-                    .where(
-                        AccountSession.id == self._session_id,
-                        AccountSession.environment == "mainnet",
-                        AccountSession.generation == generation,
-                    )
-                    .values(generation=AccountSession.generation)
-                    .returning(AccountSession.generation)
-                )
-                if locked_generation is None:
-                    raise StrategyQueueUnavailable("mainnet_strategy_generation_changed")
-                account = session.scalar(
-                    select(AccountSession).where(
-                        AccountSession.id == self._session_id, AccountSession.environment == "mainnet"
-                    )
-                )
-                if account is None or account.generation != generation:
+                if account.generation != generation:
                     raise StrategyQueueUnavailable("mainnet_strategy_generation_changed")
                 if reconciliation_revision > account.reconciliation_revision:
                     raise StrategyQueueUnavailable("mainnet_strategy_revision_ahead")

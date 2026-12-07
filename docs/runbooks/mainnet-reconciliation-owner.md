@@ -6,14 +6,14 @@ Local credential storage and explicit legacy-record protection: [encrypted stora
 
 ## Prepare the owner
 
-Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0033_mainnet_revision_audit` or newer before launching engine 0.5.0. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records and autonomous strategy audit requests. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit or strategy-audit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
+Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0034_mainnet_proposal_abandoned` or newer before launching engine 0.5.1. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records, strategy requests and the IDs abandoned during Host recovery. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit or strategy-audit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 ### Connect with Bybit OAuth
 
-Bybit OAuth authorizes the selected AI subaccount and automatically supplies the credential pair used to sign V5 requests. For dashboard reads, authorize in **Bybit → Settings → Connect with Bybit OAuth**. The DSH-managed Mainnet grant stays in DSH. For the independent owner, use the terminal OAuth flow to write a private source the launcher can read. No manual key creation is required. [Bybit OAuth guide](https://www.bybit.com/en/learn/ai-subaccount/agent-connect)
+Bybit OAuth authorizes the selected AI subaccount and retrieves its credential pair for signing V5 requests. For dashboard reads, authorize in **Bybit → Settings → Connect with Bybit OAuth**. The DSH-managed Mainnet grant stays in DSH. For the independent owner, use the terminal OAuth flow to write a private source the launcher can read. [Bybit OAuth guide](https://www.bybit.com/en/learn/ai-subaccount/agent-connect) · [Bybit V5 authentication](https://bybit-exchange.github.io/docs/v5/guide#authentication)
 
 1. In Bybit, verify the UID of the existing AI subaccount. The Mainnet owner accepts the exact signed Unified-account contract grant `ContractTrade: ["Order", "Position"]` plus `Derivatives: ["DerivativesTrade"]`. Every other active permission, including wallet transfers, rejects admission with `permissions_unknown_or_excessive`. The owner verifies the actual signed `/v5/user/query-api` response before private-stream login and every reconciliation. [Modify Sub API Key](https://bybit-exchange.github.io/docs/v5/user/modify-sub-apikey) · [Signed permission fields](https://bybit-exchange.github.io/docs/v5/user/apikey-info)
-2. From the built workspace, start a separate local OAuth session for the owner. Open the URL printed in your terminal on the same machine and sign in to the Bybit main account that owns the AI subaccount. Review the grant and authorize. If Bybit displays `Subaccount does not support authorization`, switch to the main account and reopen the link. Start a fresh session if the link has expired. Keep the terminal running until the callback completes. List the accounts, then set `MAINNET_UID` to the independently verified AI subaccount UID before selecting it. The CLI writes the selected credential pair to an encrypted local file. Use the same directory for all three commands.
+2. Reuse the owner's local OAuth directory if it has an active or renewable grant. For a first run, create a private directory and run `connect`. Open the URL printed in the terminal on the same machine and sign in to the Bybit main account that owns the AI subaccount. Review the grant and authorize. If Bybit displays `Subaccount does not support authorization`, switch to the main account and reopen the link. Start a fresh session if the link has expired. Keep the terminal running until the callback completes. List the accounts, then set `MAINNET_UID` to the independently verified AI subaccount UID before selecting it. The CLI writes the selected credential pair to an encrypted local file. Use the same directory for all three commands.
 
 ```sh
 MAINNET_OAUTH_HOME="$(mktemp -d "$HOME/.bybit-mainnet-oauth.XXXXXX")"
@@ -23,9 +23,15 @@ DSH_HOME="$MAINNET_OAUTH_HOME" pnpm --filter @bybit-quant/dsh-plugin oauth -- --
 MAINNET_CREDENTIAL_SOURCE="$MAINNET_OAUTH_HOME/bybit-quant/live/credentials.json"
 ```
 
+### Resume OAuth after a signing credential is disclosed
+
+Another OAuth consent can return the same V5 signing key for the selected UID. If that key has been disclosed, keep the owner protected and ask Bybit Support whether it can reissue the OAuth signing pair for the existing AI subaccount. [Bybit OAuth guide](https://www.bybit.com/en/learn/ai-subaccount/agent-connect) · [Bybit Support](https://www.bybit.com/en/help-center/s/webform)
+
+Once Bybit confirms reissuance, select the same UID through the local OAuth flow. Reuse an active grant if its token is still private and it retrieves the replacement. Check locally that the signing credential has changed and pass the replacement to preflight.
+
 ### Run the signed preflight
 
-The launcher binds the selected OAuth UID to `--expected-uid` and passes credentials through an inherited FIFO. It also supports existing owner-only sources outside the checkout. Preflight performs only GET requests and works without an owner database.
+The launcher passes credentials through an inherited FIFO. It checks the locally stored UID when the source includes one. The signed preflight compares the UID returned by Bybit with `--expected-uid` for every source, verifies permissions, and performs only GET requests. It works without an owner database.
 
 ```sh
 pnpm mainnet:owner preflight \
@@ -54,7 +60,7 @@ The owner runs signed preflight before opening the persisted account. Its JSON s
 
 ### PostgreSQL storage
 
-Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0033_mainnet_revision_audit` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0034_mainnet_proposal_abandoned` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 Service aliases to the same database share one exclusive Mainnet owner lease. The worker checks the lease before a native entry, reduce-only exit, or emergency cancellation. If it loses ownership, the worker closes its capability sockets and native runtime. Restart against the same database to reconcile the original records and begin in protected mode. Approvals from an earlier private generation cannot start native activity on the new generation.
 
@@ -112,6 +118,8 @@ The operator socket's Unix broker delivers a local capability to the same OS use
 The owner must also be launched with `--proposal-capability-socket` on a private socket distinct from observation and control. Add the optional `strategy_roster` array to the control policy before launch. Each row has exactly `symbol`, `strategy_id`, `version`, and `evidence_digest`, and the symbol must be in the launch scope. The owner validates the values and exposes this immutable roster as the only strategy action space. Keep the prior reviewed policy file for rollback.
 
 After the first-order check, configure `mainnetProposalSocket` in the live Profile to the matching proposal socket. Use supported DSH configuration controls to set `env: live`, `aiEnabled: true`, `aiBackgroundEnvironment: live`, and `aiBackgroundLoopEnabled: true`. The scheduler requires the live owner, proposal capability and an active `quant_enable_live_trading` grant for that owner generation. Once active, it runs at the configured interval until that grant expires or is revoked. Every proposal is checked again by the owner and independent risk controls before Nautilus dispatch.
+
+After an interrupted dispatch, the Host queries the original request ID. For a missing request, the owner durably closes that ID before the Host schedules another cycle. A delayed submission for the closed ID is refused. An admitted request stays pending at the Host until its receipt settles. Keep the same owner ledger and session through recovery. [Scheduler status](engine-service.md#dsh-background-scheduler-recovery)
 
 To stop new autonomous proposals, set `aiBackgroundLoopEnabled: false` through supported DSH configuration and call `quant_stop_trading` to revoke the current grant. To roll back the reviewed strategy roster, keep the loop disabled, stop the owner, restore the last known-good policy file, restart the owner into a new protected generation, and re-enable only after reviewing its status and obtaining a fresh grant. Do not edit the managed Profile files directly.
 

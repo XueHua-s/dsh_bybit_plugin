@@ -72,3 +72,13 @@ class NativeStrategyReversal(Base):
     target_exposure: Mapped[str] = mapped_column(String(64), nullable=False)
     entry_request_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     entry_plan_json: Mapped[str | None] = mapped_column(Text)
+
+
+class MainnetStrategyAbandonment(Base):
+    """An unused Mainnet request ID closed permanently during Host recovery."""
+
+    __tablename__ = "mainnet_strategy_abandonments"
+
+    session_id: Mapped[str] = mapped_column(String(128), ForeignKey("account_sessions.id"), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    abandoned_at_ns: Mapped[int] = mapped_column(BigInteger, nullable=False)

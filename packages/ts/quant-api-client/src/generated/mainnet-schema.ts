@@ -1366,6 +1366,41 @@ export const schema = {
         "title": "MainnetStopped",
         "type": "object"
       },
+      "MainnetStrategyAbandoned": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "const": "mainnet",
+            "title": "Environment",
+            "type": "string"
+          },
+          "outcome": {
+            "const": "abandoned",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "session_id",
+          "request_id",
+          "outcome"
+        ],
+        "title": "MainnetStrategyAbandoned",
+        "type": "object"
+      },
       "MainnetStrategyChoice": {
         "additionalProperties": false,
         "properties": {

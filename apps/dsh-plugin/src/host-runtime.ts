@@ -150,15 +150,7 @@ export function createHostRuntime(ctx: PluginContext, config: Record<string, unk
         )
       }
       if (dispatch.kind === 'mainnet' && dispatch.sessionId === mainnet.sessionId) {
-        const result = await mainnet.strategyReceipt(dispatch.requestId, signal)
-        return (
-          result.ok &&
-          result.data.session_id === dispatch.sessionId &&
-          result.data.request_id === dispatch.requestId &&
-          (result.data.outcome === 'refused' ||
-            result.data.outcome === 'risk_rejected' ||
-            ['filled', 'cancelled', 'rejected', 'risk_rejected'].includes(result.data.leg.command_state ?? ''))
-        )
+        return mainnet.reconcileStrategyDispatch(dispatch.requestId, signal)
       }
       if (dispatch.kind === 'paper' && dispatch.sessionId === settings.paperSessionId) {
         const result = await paper.cycleRequest(dispatch.requestId, signal)

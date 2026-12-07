@@ -56,8 +56,8 @@ from .telemetry_adapters import MeasureVenueReads, owner_publisher
 from .trading_observation import MainnetTradingBook, mainnet_book
 from .venue_history import HistoryRead, OwnerVenueHistory
 
-# Mainnet strategy requests use the additive audit columns introduced in 0032.
-_SCHEMA_REVISION = "0033_mainnet_revision_audit"
+# Mainnet proposal recovery needs the durable abandonment ledger.
+_SCHEMA_REVISION = "0034_mainnet_proposal_abandoned"
 
 
 class _MainnetAccountSession(BybitAccountSession):
