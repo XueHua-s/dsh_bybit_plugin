@@ -291,4 +291,4 @@ The code, offline verification, signed read-only preflight, protected owner life
 
 ### CI publication record
 
-The corrective CI run `47735786076` completed successfully for all blocking jobs. Nx/TypeScript/Python/Bundle/security, PostgreSQL migration and execution ownership, macOS Keychain, and verified Bundle/native downloads all passed. The separate public Testnet smoke remains a documented non-blocking failure because the external Testnet response check is unavailable. The prior telemetry race was fixed in commit `20dde8c` and verified by that run. A new CI run for the synthetic-grant timing repair is pending after publication.
+The corrective CI run `47750806831` completed successfully for all blocking jobs. Nx/TypeScript/Python/Bundle/security, PostgreSQL migration and execution ownership, macOS Keychain, and verified Bundle/native downloads all passed. The separate public Testnet smoke remains a documented non-blocking failure because the external Testnet response check is unavailable. The prior telemetry race was fixed in commit `20dde8c`, and the synthetic-grant timing repair was verified by this run.

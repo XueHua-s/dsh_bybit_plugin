@@ -28,7 +28,7 @@
 
 1. Keep `aiBackgroundLoopEnabled: false` for the first real Mainnet order. The persistent operator database is already backed up and migrated to `0033_mainnet_revision_audit`.
 2. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
-3. The feature is tracked by the existing Draft PR targeting `main`. The current branch includes the synthetic-grant timing repair and requires a fresh CI run. Earlier corrective runs passed all blocking jobs, including core Nx/TypeScript/Python/Bundle/security checks, PostgreSQL migration/execution ownership, macOS Keychain, and verified Bundle/native downloads. The separate public Testnet smoke remains a non-blocking failure because the external response check is unavailable. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+3. The feature is tracked by the existing Draft PR targeting `main`. Corrective CI run `47750806831` passed all blocking jobs, including core Nx/TypeScript/Python/Bundle/security checks, PostgreSQL migration/execution ownership, macOS Keychain, and verified Bundle/native downloads. The separate public Testnet smoke remains a non-blocking failure because the external response check is unavailable. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 
