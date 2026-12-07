@@ -54,7 +54,7 @@ Testnet 策略计划识别上涨、下跌、震荡、高波动、低波动、突
 
 在「账户与交易」展开「交易所历史」，可查询最多七天的 UTC 日期范围内的 USDT 永续已关闭订单或成交。配置的 Testnet 或 Mainnet 原生进程会为每页签名查询核对账户。交易所订单历史可能延迟，可返回的订单状态取决于查询日期。 [Bybit 订单历史](https://bybit-exchange.github.io/docs/v5/order/order-list)
 
-独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。官方桌面管理器已安装 1.4.10，重启后成功打开仪表盘。 [桌面升级记录](sdd/reports/DSH_DESKTOP_BUNDLE_UPGRADE_2026-12-02.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
+独立 Python 引擎接收 Testnet WebSocket 公开行情。DSH 通过生成且带运行时校验的 TypeScript SDK 读取引擎和账户进程的状态。Nautilus 用于历史回放和原生订单生命周期的隔离沙箱验证。当前 DSH 桌面运行的是经官方 Plugin Manager 管理的 Bundle 1.8.0，重启后 Bybit 面板可正常加载。[当前交接记录](sdd/handoffs/HANDOFF_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [架构实现审计](sdd/reports/ARCHITECTURE_IMPLEMENTATION_AUDIT_2026-11-19.md)
 
 独立 Testnet 进程合并签名账户查询和私有 WebSocket 事件。默认在保护状态下观察账户。可信启动器可单独授权一笔 IOC 限价单、指定挂单撤销、部分减仓或全量平仓。进程检查当前证据，把命令持久化后交给 Nautilus，再继续对账。沙箱已验证成交、撤单、减仓和平仓。签名下单预检查收到 Bybit `10024`，真实 Testnet 成交验收待交易所放行。 [Testnet 对账](docs/runbooks/testnet-reconciliation-owner.md) · [签名验收记录](sdd/reports/BUILD_REPORT_DSH_BYBIT_AUTHORIZATION.md#已批准的-testnet-oauth-验收)
 
@@ -93,7 +93,7 @@ pnpm build
 pnpm bundle:check
 ```
 
-安装前将打好的归档放在长期保留的目录中。随包提供可独立运行的终端 OAuth、凭证状态、状态备份与研究沙箱命令。面板在切换币种、市场或周期时清除旧行情，账户信息在收到 Host 响应后显示。1.4.13 会在面板后续保存时保留手动备份，替换备份途中被中断后仍可恢复上一次成功的快照。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md)
+安装前将打好的归档放在长期保留的目录中。随包提供可独立运行的终端 OAuth、凭证状态、状态备份与研究沙箱命令。面板在切换币种、市场或周期时清除旧行情，账户信息在收到 Host 响应后显示。成功创建的操作员备份会在面板后续保存时保留，替换备份途中被中断后仍可恢复上一次成功的快照。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md)
 
 Bundle patch 注册 `@bybit-quant/dsh-plugin` Host 行，默认环境为 `[TESTNET]`，不包含凭证。由 Plugin Manager 管理插件生命周期，用户状态和凭证保存在 `$DSH_HOME/bybit-quant/` 下。部署手册包含归档校验、本地链接切换和回滚步骤。[Bundle 升级手册](docs/runbooks/dsh-bundle-upgrade.md)
 
