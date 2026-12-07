@@ -14,7 +14,7 @@
 - `pnpm run verify` exited 0. The workspace passed build, formatting, lint, source type checks, Bundle metadata, SDK and unit checks.
 - The full offline Python suite exited 0 with 1,219 passes and 86 skips. Upstream dependencies emitted deprecation warnings.
 - The isolated Python owner/Host process subset exited 0 with 6 passing and 4 PostgreSQL cases skipped. A separate disposable PostgreSQL 17 run covered the migration CLI and the Mainnet proposal process tests. All 20 passed after fixing a stale expected Alembic head in the PostgreSQL test.
-- The packed 1.8.0 candidate passed install, upgrade, reject-and-restore, downgrade and removal through the official DSH 0.2.2-rc.5 Plugin Manager in disposable Profiles. Fixture credentials, OAuth bindings and trading records survived. The desktop Profile still reported 1.7.8.
+- The packed 1.8.0 candidate passed install, upgrade, reject-and-restore, downgrade and removal through the official DSH 0.2.2-rc.5 Plugin Manager in disposable Profiles. Fixture credentials, OAuth bindings and trading records survived. The desktop Profile was then upgraded to 1.8.0 through the same official Plugin Manager flow.
 - `pnpm run security:secrets`, `pnpm run security:deps` and `git diff --check` exited 0. Dependency scanners found no known vulnerabilities in their scan scope. The Python scan skips editable workspace distributions.
 - The CI artifact builder produced the candidate Bundle, six engine and workspace wheels, both SBOMs, a manifest and pinned runtime requirements. `shasum -a 256 -c SHA256SUMS` verified all 11 entries.
 - The rebuilt engine wheel includes `quant-engine-mainnet-order`. Eleven isolated SQLite/PostgreSQL and built-Host process cases passed. The operator CLI requires typed confirmation for submission and can recover the same filled receipt after owner restart. [Local order and receipt commands](../../docs/runbooks/mainnet-reconciliation-owner.md#verify-the-first-mainnet-order-locally)
@@ -35,7 +35,7 @@
 - Historical `permissions_unknown_or_excessive` responses came from the earlier OAuth grant with wallet scopes. The current signed key admission passes the exact reviewed Unified-account combination. The repaired loopback 403 remains a separate DSH bridge-origin issue covered by regression tests.
 - Recovery reconciles the original request in the new generation. A fresh grant is needed to resume trading after a generation change or expiry.
 - The DSH desktop upgrade uses `install_bundle` and its documented replacement sequence. Preserve user state and use the supported configuration surface for observation. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md)
-- The desktop Profile still has 1.7.8, and its original temporary archive is absent. A repack of the installed package preserves all 537 files byte for byte and verified as a Bundle. Retain that rollback archive alongside the 1.8.0 candidate outside the temporary directory. The Build report records their digests.
+- The desktop Profile now has 1.8.0. The prior 1.7.8 package was repacked outside temporary storage as a rollback archive and preserves all 537 installed files byte for byte. Retain that rollback archive alongside the 1.8.0 candidate outside the temporary directory. The Build report records their digests.
 
 ## Resume
 
