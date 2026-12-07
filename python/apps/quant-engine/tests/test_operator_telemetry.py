@@ -239,7 +239,10 @@ def test_native_owners_export_real_reconciliation_without_identity(tmp_path: Pat
     with receiver() as (port, messages), _owner(mainnet_path, telemetry_port=port) as process:
         _until(process, _complete)
         with _drain_until_shutdown(process):
-            receipt = await_metrics(messages, lambda facts: gauge(facts, "reconciliation.complete") == 1)
+            receipt = await_metrics(
+                messages,
+                lambda facts: gauge(facts, "reconciliation.complete") == 1 and "orders.responses" in facts,
+            )
             metrics = receipt.metrics()
             assert gauge(metrics, "runtime.ready") == 1
             assert gauge(metrics, "runtime.protected") == 1
