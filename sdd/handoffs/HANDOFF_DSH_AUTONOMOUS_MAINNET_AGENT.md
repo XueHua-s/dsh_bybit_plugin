@@ -13,7 +13,7 @@
 
 - `pnpm run verify` exited 0. The workspace passed build, formatting, lint, source type checks, Bundle metadata, SDK and unit checks.
 - The full offline Python suite exited 0 with 1,219 passes and 86 skips. Upstream dependencies emitted deprecation warnings.
-- The isolated Python owner/Host process subset exited 0 with 6 passing and 4 PostgreSQL cases skipped. A separate disposable PostgreSQL 17 run covered the migration CLI and the Mainnet proposal process tests. All 20 passed after fixing a stale expected Alembic head in the PostgreSQL test.
+- The isolated Python owner/Host process subset exited 0 with 6 passing and 4 PostgreSQL cases skipped. A separate disposable PostgreSQL 17 run covered the migration CLI and the Mainnet proposal process tests. All 20 passed after fixing a stale expected Alembic head in the PostgreSQL test. The SQLite built-Host probe also passes after extending only its synthetic grant lifetime for contended CI startup.
 - The packed 1.8.0 candidate passed install, upgrade, reject-and-restore, downgrade and removal through the official DSH 0.2.2-rc.5 Plugin Manager in disposable Profiles. Fixture credentials, OAuth bindings and trading records survived. The desktop Profile was then upgraded to 1.8.0 through the same official Plugin Manager flow.
 - `pnpm run security:secrets`, `pnpm run security:deps` and `git diff --check` exited 0. Dependency scanners found no known vulnerabilities in their scan scope. The Python scan skips editable workspace distributions.
 - The CI artifact builder produced the candidate Bundle, six engine and workspace wheels, both SBOMs, a manifest and pinned runtime requirements. `shasum -a 256 -c SHA256SUMS` verified all 11 entries.
@@ -28,7 +28,7 @@
 
 1. Keep `aiBackgroundLoopEnabled: false` for the first real Mainnet order. The persistent operator database is already backed up and migrated to `0033_mainnet_revision_audit`.
 2. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
-3. The feature is pushed to `codex/bybit-ai-quant-sdd` at commit `3287dbf` and tracked by the existing Draft PR targeting `main`. Corrective CI run `47717434803` passed all blocking jobs, including core Nx/TypeScript/Python/Bundle/security checks, PostgreSQL migration/execution ownership, macOS Keychain, and verified Bundle/native downloads. The separate public Testnet smoke remains a non-blocking failure because the external response check is unavailable. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+3. The feature is tracked by the existing Draft PR targeting `main`. The current branch includes the synthetic-grant timing repair and requires a fresh CI run. Earlier corrective runs passed all blocking jobs, including core Nx/TypeScript/Python/Bundle/security checks, PostgreSQL migration/execution ownership, macOS Keychain, and verified Bundle/native downloads. The separate public Testnet smoke remains a non-blocking failure because the external response check is unavailable. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 

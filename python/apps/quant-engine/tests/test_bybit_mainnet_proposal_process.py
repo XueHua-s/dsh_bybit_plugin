@@ -137,6 +137,10 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
 ) -> None:
     database, engine = venue_storage
     policy = _launcher_policy() | {"max_order_notional_usdt": "25", "max_total_notional_usdt": "30"}
+    # The built Host probe can take over a minute to start on contended CI runners.
+    # Keep its synthetic grant alive for the entire process test.
+    policy["expires_at_ms"] = time.time_ns() // 1_000_000 + 900_000
+    policy["max_duration_seconds"] = 600
     if scenario != "entry":
         (tmp_path / "position-exit-fixture").touch()
     if scenario == "partial":
@@ -189,7 +193,7 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
             admin, reader, proposer = headers(control), headers(observe), headers(propose)
             grant_request = {**scope, "request_id": "user-grant"}
             draft = client.post(
-                f"{_BASE}/activation/prepare", json={**grant_request, "duration_seconds": 40}, headers=admin
+                f"{_BASE}/activation/prepare", json={**grant_request, "duration_seconds": 600}, headers=admin
             )
             draft.raise_for_status()
             digest = draft.json()["preview_digest"]
