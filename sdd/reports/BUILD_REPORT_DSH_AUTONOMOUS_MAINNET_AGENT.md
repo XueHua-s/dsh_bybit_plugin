@@ -325,6 +325,12 @@ CI run `48035289222` failed in the Demo order projection check and skipped the d
 | Read-only SQLite integrity and counts | Exit 0. The local Mainnet owner ledger reports revision `0035_mainnet_proposal_timing`, integrity `ok`, zero execution commands and zero strategy requests. |
 | Public Bybit Mainnet `GET /v5/market/instruments-info` and `GET /v5/market/tickers` for `category=linear&symbol=BTCUSDT` | Both exited 0 with Bybit code 0. The 0.001 BTC minimum quantity was worth 47.405 USDT at the observed last price. At that price the owner's 1× admission calculation requires at least that amount plus the fee buffer. |
 
+### Remote CI and artifact verification on 2026-12-08
+
+The corrected commit `4f86d81bf2cd0409dfd84377e66c8ffed326fbe4` was included in pull-request merge checkout `9e8a0e41bbabd908f09b40e9b4ff80c84b715cf1`. CI run `48048873134` completed successfully for the blocking workspace, macOS Keychain, PostgreSQL and artifact jobs. The separate public Testnet probe returned its known non-blocking failure. [CI run](https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/48048873134)
+
+The downloaded artifact `bybit-quant-ci-9e8a0e41bbabd908f09b40e9b4ff80c84b715cf1-1` passed `shasum -a 256 --check SHA256SUMS`. Its manifest recorded the PR head, a clean checkout and run `48048873134`; all 10 payload receipts matched their byte counts and SHA-256 values. The payload contains Bundle `@bybit-quant/dsh-plugin` 1.8.2, engine 0.5.2, quant-data 0.2.2, two CycloneDX SBOMs and hash-pinned native requirements. The Bundle SHA-256 is `824ea615f7b7c922efee0dfa3b81d9090fc36c0bc7886d326bfab389a37f4563`. `bundle:check` and the official Plugin Manager lifecycle smoke passed against that archive with zero exchange requests and preserved state.
+
 ### Bundle 1.8.1 and engine 0.5.1 recovery verification
 
 | Verification | Exit and evidence |

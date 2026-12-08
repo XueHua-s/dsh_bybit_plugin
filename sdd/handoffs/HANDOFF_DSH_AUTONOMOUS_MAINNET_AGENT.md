@@ -12,6 +12,7 @@
 ## Release and verification on 2026-12-08
 
 - The Demo process CI correction fixes an order projection assertion across independently refreshed snapshots. The uncached Demo suite and isolated built-Host Mainnet proposal suite passed locally. Check the CI run for the current PR head before using its download. [Verification commands](../reports/BUILD_REPORT_DSH_AUTONOMOUS_MAINNET_AGENT.md#demo-process-ci-correction-on-2026-12-08) · [PR checks](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1/checks)
+- CI run `48048873134` passed all blocking jobs for PR head `4f86d81`. The merge checkout and manifest were clean, `SHA256SUMS` matched all 10 payloads, and the official Plugin Manager lifecycle passed for the downloaded Bundle 1.8.2. The public Testnet probe remains the workflow's non-blocking failure. [CI and artifact evidence](../reports/BUILD_REPORT_DSH_AUTONOMOUS_MAINNET_AGENT.md#remote-ci-and-artifact-verification-on-2026-12-08)
 - The Mainnet dashboard shows durable proposal queue depth, age, strategy version, risk vetoes and reconciliation age. The owner reads the committed account and matching snapshot together. A built-Host process test verifies that a just-committed revision does not interrupt a valid cycle.
 - `pnpm run verify` exited 0. The full locked offline Python suite passed 1,226 cases and skipped 83. SQLite and PostgreSQL 17 process tests passed all 36 schema, order, partial-fill, exit, stop and recovery cases using the built Host and Nautilus sandbox.
 - DSH 0.2.2-rc.5 exercised installation, upgrade, rollback and removal for the 1.8.2 candidate in disposable Profiles. The official DSH CLI updated the stopped desktop Profile and Electron confirmed 1.8.2 running. The previously enabled configuration layer and all 11 existing state files were preserved. [Upgrade and rollback](../../docs/runbooks/dsh-bundle-upgrade.md)
@@ -46,7 +47,7 @@
 
 1. Retrieve a replacement V5 signing credential through the existing AI subaccount's OAuth connection. Keep `aiBackgroundLoopEnabled: false` and complete the signed GET-only preflight and protected owner startup with engine 0.5.2 and Alembic 0035. [OAuth recovery and preflight](../../docs/runbooks/mainnet-reconciliation-owner.md#resume-oauth-after-a-signing-credential-is-disclosed)
 2. Verify that the reviewed symbol's minimum executable order fits the signed available margin and policy limits before activation. At the 2026-12-08 public quote, the minimum BTCUSDT quantity was worth 47.405 USDT before the fee buffer under the owner's 1× margin calculation. The user operates the local order flow once the bounds are satisfied, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
-3. The existing draft PR tracks source and candidate downloads. The artifact job waits for workspace, macOS Keychain and PostgreSQL checks. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+3. The existing draft PR tracks source and the verified candidate download. Blocking CI and the artifact job passed. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 
