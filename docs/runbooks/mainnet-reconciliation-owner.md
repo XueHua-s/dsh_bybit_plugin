@@ -6,7 +6,7 @@ Local credential storage and explicit legacy-record protection: [encrypted stora
 
 ## Prepare the owner
 
-Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0034_mainnet_proposal_abandoned` or newer before launching engine 0.5.1. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records, strategy requests and the IDs abandoned during Host recovery. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit or strategy-audit records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
+Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0035_mainnet_proposal_timing` or newer before launching engine 0.5.2. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records, strategy requests, request admission times and the IDs abandoned during Host recovery. Existing requests without a recorded time retain an unknown age. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit, strategy-audit or proposal-timing records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 ### Connect with Bybit OAuth
 
@@ -60,7 +60,7 @@ The owner runs signed preflight before opening the persisted account. Its JSON s
 
 ### PostgreSQL storage
 
-Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0034_mainnet_proposal_abandoned` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0035_mainnet_proposal_timing` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 Service aliases to the same database share one exclusive Mainnet owner lease. The worker checks the lease before a native entry, reduce-only exit, or emergency cancellation. If it loses ownership, the worker closes its capability sockets and native runtime. Restart against the same database to reconcile the original records and begin in protected mode. Approvals from an earlier private generation cannot start native activity on the new generation.
 
@@ -70,7 +70,7 @@ To enable the optional loopback listener, add `--status-capability-socket /priva
 
 In a DSH Profile with `env: live`, set `mainnetObservationSocket`, `mainnetSessionId`, and `mainnetStatusBaseUrl` to match the owner. Use the supported DSH configuration controls. `quant_get_mainnet_observation` reports current authorization, native connectivity, market and execution queue depth, and order acceptance latency when available. `quant_get_portfolio`, `quant_get_positions`, and `quant_get_orders` accept `environment: mainnet`. Each book requires a fresh snapshot from the current authenticated private generation and reports reconciliation completeness and whether entry is protected.
 
-In the Bybit sidebar panel, open **System and runtime status** and select **Check Mainnet**. The read-only card displays entry authority, private reconciliation and its age at refresh, queue depth, reconnects, cancellation progress, and the latest reduction receipt. The display expires after at most 15 seconds or when the displayed entry approval ends. Refresh for an updated read.
+In the Bybit sidebar panel, open **System and runtime status** and select **Check Mainnet**. The read-only card displays entry authority, private reconciliation and its age at refresh, private/market/execution and proposal queue depth, proposal age and strategy version, session risk vetoes, reconnects, cancellation progress, and the latest reduction receipt. The display expires after at most 15 seconds or when the displayed entry approval ends. Refresh for an updated read.
 
 ## Configure optional entry authority
 

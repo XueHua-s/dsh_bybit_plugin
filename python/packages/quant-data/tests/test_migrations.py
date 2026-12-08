@@ -11,10 +11,14 @@ import pytest
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import URL
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import sessionmaker
 
 from alembic import command
 from quant_data.migrations import upgrade_sqlite
 from quant_data.models import ExecutionCommand
+from quant_data.reconciliation_contracts import ReconciliationEnvironment
+from quant_data.reconciliation_store import ReconciliationStore
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -331,9 +335,68 @@ def test_migration_preserves_special_characters_in_database_path(tmp_path: Path)
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0034_mainnet_proposal_abandoned"
+            == "0035_mainnet_proposal_timing"
         )
     engine.dispose()
+
+
+def test_mainnet_proposal_timing_migration_preserves_receipts_and_guards_downgrade(tmp_path: Path) -> None:
+    database = tmp_path / "mainnet-proposal-time.sqlite"
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{database}")
+    command.upgrade(config, "0034_mainnet_proposal_abandoned")
+    engine = create_engine(f"sqlite:///{database}")
+    reconciliation = ReconciliationStore(sessionmaker(engine), environment=ReconciliationEnvironment.MAINNET)
+    account = reconciliation.open_session("proposal-time", "account", "a" * 64, expected_uid="fixture-uid")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO native_strategy_requests "
+                "(session_id, request_id, native_request_id, grant_id, grant_digest, generation, entry_revision, "
+                "expires_at_ns, symbols_json, outcome, strategy_id, strategy_version, evidence_digest, "
+                "target_exposure, cycle_id, proposal_revision) "
+                "VALUES (:session, 'proposal', 'native-proposal', 'grant', :digest, :generation, 0, 9000000000, "
+                "'[\"BTCUSDT\"]', 'queued', 'sma_cross', '1.0.0', :digest, '0.1', 'cycle', 1)"
+            ),
+            {"session": account.session_id, "digest": "a" * 64, "generation": account.generation},
+        )
+    engine.dispose()
+
+    upgraded = upgrade_sqlite(database)
+    assert upgraded.backup.is_file()
+    engine = create_engine(f"sqlite:///{database}")
+    with engine.connect() as connection:
+        receipt = connection.execute(
+            text(
+                "SELECT native_request_id, outcome, strategy_id, strategy_version, target_exposure, "
+                "proposal_revision, received_at_ns FROM native_strategy_requests WHERE request_id='proposal'"
+            )
+        ).one()
+        assert receipt == ("native-proposal", "queued", "sma_cross", "1.0.0", "0.1", 1, None)
+        assert connection.execute(text("PRAGMA integrity_check")).scalar_one() == "ok"
+    engine.dispose()
+
+    command.downgrade(config, "0034_mainnet_proposal_abandoned")
+    command.upgrade(config, "0035_mainnet_proposal_timing")
+
+    engine = create_engine(f"sqlite:///{database}")
+    with pytest.raises(IntegrityError, match="admission time is immutable"), engine.begin() as connection:
+        connection.execute(text("UPDATE native_strategy_requests SET received_at_ns=1 WHERE request_id='proposal'"))
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO native_strategy_requests "
+                "(session_id, request_id, native_request_id, grant_id, grant_digest, generation, entry_revision, "
+                "expires_at_ns, symbols_json, outcome, strategy_id, strategy_version, evidence_digest, "
+                "target_exposure, cycle_id, proposal_revision, received_at_ns) "
+                "VALUES (:session, 'new-proposal', 'native-proposal-new', 'grant', :digest, :generation, 0, "
+                "9000000000, '[\"BTCUSDT\"]', 'refused', 'sma_cross', '1.0.0', :digest, '0.1', 'new-cycle', 1, 2)"
+            ),
+            {"session": account.session_id, "digest": "a" * 64, "generation": account.generation},
+        )
+    engine.dispose()
+    with pytest.raises(RuntimeError, match="proposal timestamps exist"):
+        command.downgrade(config, "0034_mainnet_proposal_abandoned")
 
 
 def test_current_head_metadata_matches_published_migrations(tmp_path: Path) -> None:

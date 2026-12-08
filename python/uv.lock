@@ -293,7 +293,7 @@ wheels = [
 
 [[package]]
 name = "bybit-quant-data"
-version = "0.2.1"
+version = "0.2.2"
 source = { editable = "packages/quant-data" }
 dependencies = [
     { name = "alembic" },
@@ -333,7 +333,7 @@ dev = [
 
 [[package]]
 name = "bybit-quant-engine"
-version = "0.5.1"
+version = "0.5.2"
 source = { editable = "apps/quant-engine" }
 dependencies = [
     { name = "bybit-quant-data" },

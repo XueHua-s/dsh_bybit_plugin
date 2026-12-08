@@ -24,8 +24,9 @@ followed by bounded unattended operation with durable recovery and audit.
    reconnect failure, risk breach, database error or ambiguous order state.
 9. Support graceful shutdown, restart recovery, emergency stop and strategy
    rollback without deleting credentials, settings, history or audit data.
-10. Expose live loop state, queue depth, CPU, memory, reconnects, order latency,
-    risk vetoes and reconciliation age in the DSH status surface.
+10. Expose live loop state, CPU, memory, reconnects, order latency, risk vetoes,
+    reconciliation age, durable proposal queue depth, latest proposal age and
+    strategy version in the DSH status surface.
 11. Provide unit, process, isolated native-owner, Bundle and security evidence.
 12. Keep the first real Mainnet order as a user-operated acceptance step and
     record the resulting venue evidence without publishing credentials.
@@ -75,6 +76,10 @@ followed by bounded unattended operation with durable recovery and audit.
 - The receipt exposes proposal, bound and dispatch-evaluation revisions, while
   any final revision or transport change prevents Nautilus handoff.
 - Mainnet owner process and DSH Host shut down cleanly.
+- The Mainnet status card reads a capability-authenticated proposal queue count,
+  last timestamped proposal age and strategy version, and durable session risk
+  veto count. The old status endpoint shape remains available, and an owner
+  started before the timing migration does not receive an invented proposal age.
 - Existing Bundle install, upgrade, rollback and uninstall preserve state.
 - When a signed Mainnet Unified subaccount key reports the exact approved
   combination, the owner shall continue its eligibility and private-stream

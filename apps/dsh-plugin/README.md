@@ -1,6 +1,6 @@
 # Bybit Quant for DeepSeek Harness
 
-Bundle 1.8.1 · Python engine 0.5.1
+Bundle 1.8.2 · Python engine 0.5.2
 
 Install this archive from the **Plugins** panel in DeepSeek Harness. Keep
 the archive in a persistent directory because the Profile records its path.
@@ -40,7 +40,7 @@ Internal-paper mode uses its separate synthetic service. Native Testnet strategy
 In Live, the loop uses `mainnetProposalSocket` and an expiring grant for the owner's reviewed
 strategy roster. Each cycle can propose one target. The owner checks signed evidence and limits
 before Nautilus can submit an entry or a capped reduce-only exit. Pair this Bundle with
-engine 0.5.1 and Alembic revision `0034_mainnet_proposal_abandoned` for Mainnet recovery.
+engine 0.5.2, quant-data 0.2.2 and Alembic revision `0035_mainnet_proposal_timing` for Mainnet recovery.
 
 For a Mainnet rollout, use the local terminal OAuth flow to provision the independent owner.
 Authorize in the browser while signed in to the Bybit main account, then select the

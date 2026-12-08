@@ -72,6 +72,37 @@ no snapshot belongs to the current generation and revision. The Client renders
 the optional field so it can observe an older owner. Metrics must not contain API keys,
 secrets, raw OAuth tokens or untrusted model prose.
 
+The 1.8.1 verification found that the DSH Mainnet card displayed private,
+market and execution queues, while the durable strategy queue, latest proposal
+age and version, and session risk veto total had no display. The Host requests
+the optional `strategy_activity` status extension. The owner reads the depth
+for its current generation, the latest timestamped proposal and its committed
+command state, and the session-wide admission rejection total. The ledger adds
+an intake timestamp at the first admission of a request. Existing rows retain
+their original receipts and have no inferred timestamp. Replays keep the
+original intake time. Older Hosts receive the original status shape through the
+unparameterized endpoint, and newer Hosts can still read older owners.
+
+The strategy store owns the read queries and returns a bounded projection.
+The owner shares that projection between the dashboard and telemetry. Numeric
+OTLP gauges cover the current queue depth and latest proposal age. The existing
+order metrics continue to supply the durable risk counter. Strategy identifiers
+and versions appear only on the capability-scoped status surface.
+
+The built-Host acceptance intermittently lost its second entry-gate check
+while a valid grant was still active. Between the database commit and the
+reconciliation coroutine resuming, status combined the new account revision
+with the previous in-memory snapshot. Read the account and its snapshot
+together from the committed ledger, then check current transport and control
+state. The process test holds a fixture poll immediately after commit to
+verify that the read stays ready across this interval.
+
+| Path | Purpose |
+| --- | --- |
+| `python/packages/quant-data/alembic/versions/0035_mainnet_proposal_timing.py`, `python/packages/quant-data/src/quant_data/{mainnet_strategy_store,native_strategy_models}.py` | Preserve intake time and project strategy activity from the existing ledger |
+| `python/apps/quant-engine/src/quant_engine/{bybit_mainnet_owner,bybit_mainnet_status,operator_telemetry}.py` | Publish optional strategy activity and numeric metrics through the existing observation boundary |
+| `contracts/openapi/quant-mainnet.v1.json`, `packages/ts/quant-api-client/src/{mainnet,generated/mainnet-paths,generated/mainnet-schema}.ts`, `apps/dsh-plugin/src/{client-mainnet,client-assets}.ts` | Read and display validated activity in the DSH status card |
+
 ## File manifest
 
 | Path | Purpose |
@@ -242,5 +273,6 @@ the read-only receipt API.
 | `python/apps/quant-engine/src/quant_engine/bybit_mainnet_{control,control_api,owner}.py` | Provide scoped recovery and require the supporting schema |
 | `python/packages/quant-data/src/quant_data/{mainnet_strategy_store,native_strategy_models}.py` | Serialize abandonment and admission on the account row |
 | `python/packages/quant-data/alembic/versions/0034_mainnet_proposal_abandoned.py` | Add durable abandonment records |
+| `python/packages/quant-data/alembic/versions/0035_mainnet_proposal_timing.py` | Add durable first-admission timestamps and refusal-to-drop downgrade protection |
 | `apps/dsh-plugin/test/mainnet-proposal-process.ts`, `python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py` | Kill the built Host before POST, recover the checkpoint, and test delayed intake under the same grant |
 | Package manifests, `python/uv.lock`, both README pairs, release runbooks and SBOMs | Publish the paired Host, engine and schema versions with their dependency metadata |

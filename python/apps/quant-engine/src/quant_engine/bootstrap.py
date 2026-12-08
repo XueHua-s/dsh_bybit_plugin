@@ -234,7 +234,10 @@ def _openapi_document(args: argparse.Namespace) -> dict[str, object]:
             raise RuntimeError("schema-only")
 
         app = create_mainnet_status_app(
-            Capability(b"x" * 32, "schema-session"), "127.0.0.1:8768", unused_observation, unused_observation
+            Capability(b"x" * 32, "schema-session"),
+            "127.0.0.1:8768",
+            lambda _: unused_observation(),
+            unused_observation,
         )
     else:
         app = create_app(

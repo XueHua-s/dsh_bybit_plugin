@@ -1,12 +1,12 @@
 # Bybit AI Quant
 
-**Bundle 1.8.1** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [此前 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
+**Bundle 1.8.2** 下载 CI 构建产物并解压 ZIP，在 DeepSeek Harness 的「插件」中选择 `.tgz` 安装并启用。打开「Bybit → 设置 → 使用 Bybit OAuth 连接」并选择子账户。新安装默认使用 Testnet。桌面连接由 DSH 凭证管理器保管授权。单独运行终端命令或原生账户进程时，新凭证使用 AES-256-GCM 加密。macOS 通过系统钥匙串保管主密钥，无桌面环境由部署者挂载独立的受保护密钥文件。旧文件仍可读取，需要加密时可运行对应的 `protect` 命令。[凭证保护、备份与回滚](docs/runbooks/credential-storage.md) · [下载与校验安装包](#安装-bundle) · [此前 1.7.8 验收](sdd/reports/ACCEPTANCE_1_7_8_2026-12-04.md) · [此前 1.7.7 验收](sdd/reports/ACCEPTANCE_1_7_7_2026-12-04.md) · [此前 1.7.6 验收](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
 Demo 面板连接自己的账户进程。打开「Bybit → 风控管理」，可以查看当前账户已对账的风险敞口和风险事件。选择「内部模拟盘」可以查看独立的模拟账本。Demo 交易面板提供最近成交，以及按时间查询订单和成交历史的入口。窄屏可以在表格内左右滑动，或用 Tab 聚焦表格后按方向键查看其余列。Demo 应急停止需要单独的控制连接和 DSH 本次审批。操作后可查看还有多少笔托管订单待撤。[安装包使用说明](apps/dsh-plugin/README.zh-CN.md) · [Demo 连接和操作方式](docs/runbooks/demo-reconciliation-owner.md)
 
 六项中英文技能涵盖研究、回测、组合风险、市场分析、仓库审查和运维。在 Testnet 启用 AI 研究后，打开 **Bybit → AI 研究团队 → 仓库来源取证**，粘贴已收录的 GitHub 文件链接，点 **核对来源**。面板显示选中的提交和文件、每项摘要是否匹配、实际展示的摘录，以及每份许可各自的核验结果。以 TradingAgents 的论点审查为例，可以粘贴固定提交的文件链接，也可以指定版本 `1.0.1` 和路径 `specs/skills/thesis-review/SKILL.md`。聊天工具 `quant_get_research_reference` 使用同一个读取器，`reference.evidenceSummary` 返回所选源码和相关文件的结果。索引覆盖 14 个仓库和 26 个快照。固定的 Qwen3-4B 普通对话实测中，四道正例均未给出完整有据的回答。需要引用源码时，可在面板逐文件核对。[TradingAgents 示例](https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md) · [已审来源](docs/research/github-repository-audit.md) · [来源与对话实测](sdd/reports/ACCEPTANCE_1_7_6_2026-12-03.md)
 
-在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.5.1 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。已有引擎数据库应先备份并应用当前 Alembic 最新迁移，再启动主网账户进程。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
+在「Bybit → AI 研究团队」中按任务 ID 打开研究，可以看到哪些角色交回了合格报告、任务停在哪一步，以及冻结提案的独立反方理由和到期价格观测。引擎 0.5.2 用样本外原生成交、现金及固定敞口基准和封存的前向模拟记录评估策略。启动 0.5.2 主网账户进程前，先备份现有数据库并应用 Alembic 迁移 `0035_mainnet_proposal_timing` 或更高版本。[策略审批](docs/runbooks/strategy-research-approval.md#record-and-approve) · [数据库备份与恢复](sdd/reports/ADR_MIGRATION_BACKUP.md)
 
 在四个冻结的样本外周，BTCUSDT、ETHUSDT 动态选策扣除执行成本后平均收益为 −0.895%，同期现金为 0%，同预算固定做多为 +1.722%。当前证据支持研究与模拟使用，尚未证明选策能跑赢这两个基准。可通过 `quant-engine-research selector-study-freeze` 和 `selector-study-replay` 使用封存输入复算。[逐期收益和回放条件](sdd/reports/evidence/selector-replay-1.7.2-2026-12-03.json) · [原始策略审查](sdd/reports/STRATEGY_QUALITY_REVIEW_2026-12-02.md) · [选策研究设计](sdd/features/DESIGN_CAUSAL_SELECTOR_STUDY.md)
 
@@ -74,7 +74,7 @@ sha256sum --check SHA256SUMS
 shasum -a 256 --check SHA256SUMS
 ```
 
-在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.8.1.tgz`。基础原生引擎可直接在解压目录按[三条安装命令](#安装已构建的原生引擎)安装，无需源码检出。PR 通常检出合并提交，清单另列 PR head；产品版本、大小和 SHA256 来自实际构建，不冒充 release tag。
+在 **插件 → 安装 Bundle** 选择通过校验的 `bybit-quant-dsh-plugin-1.8.2.tgz`。使用随包的 wheel 和带哈希的第三方依赖清单安装基础原生引擎。产物清单记录 PR head、构建所用提交、安装包版本、文件大小和 SHA-256。[安装原生引擎](#安装已构建的原生引擎)
 
 没有成功且未过期的产物时，可从源码构建。PATH 需有 Node/pnpm/uv、`tar`、`unzip` 和 `gitleaks`。以下命令在源码树外的新目录生成同一组产物，包含全新源码构建与解包扫描：
 
@@ -221,7 +221,7 @@ DSH Web Profile 的 `/api/v1/bybit/connect` 承载托管 OAuth，`/api/v1/agents
 
 研究和模拟循环的 AI 候选池由 Bybit Instrument Info 和 ticker 快照动态发现，按交易状态、USDT 计价、精度、成交额和价差过滤，并限制候选数量。可选的配置或观察列表只能收窄候选池；行情查看面板的币种、市场和周期不会进入 AI 决策输入。研究与模拟可选择合格标的或放弃交易；Mainnet 循环只能从所有者审阅的策略目录中提出单个限额目标，具体执行由原生所有者风控决定。
 
-后台循环默认关闭。Testnet 自动策略请求需要数据库中有效的评估与审批记录、独立提案套接字和操作员限时授权。原生进程重新计算并持久化组合目标，经独立风控后由 Nautilus 处理 IOC 增仓、仅减仓再平衡或分两笔执行的反转。反转须先确认平仓单全部成交，并且签名对账与 Nautilus 持仓均显示已平仓。Mainnet 循环另需显式配置 live Profile、主网所有者、审阅过的不可变策略目录和限时授权；每周期最多提交一项提案。主网提案可按签名持仓限量减仓或平仓，映射为有数量上限的只减仓 IOC，不可在同一周期反转未平仓头寸。一次性授权通过后，后续周期会在授权时限和限额内无人值守运行。首笔真实订单必须由用户在本机接管并完成交接；之后的提案仍受授权、风险策略和急停限制。策略回滚需关闭调度、撤销当前授权、恢复上一个审阅过的所有者策略并重新启动，随后须在新世代重新授权。[策略审批与回滚](docs/runbooks/strategy-research-approval.md) · [Testnet 授权配置](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries) · [Mainnet 循环与回滚配置](docs/runbooks/mainnet-reconciliation-owner.md#enable-the-unattended-proposal-loop)
+后台循环默认关闭。Testnet 自动策略请求需要数据库中有效的评估与审批记录、独立提案套接字和操作员限时授权。原生进程重新计算并持久化组合目标，经独立风控后由 Nautilus 处理 IOC 增仓、仅减仓再平衡或分两笔执行的反转。反转须先确认平仓单全部成交，并且签名对账与 Nautilus 持仓均显示已平仓。Mainnet 循环另需显式配置 live Profile、主网所有者、审阅过的不可变策略目录和限时授权，每周期最多提交一项提案。主网提案可按签名持仓限量减仓或平仓，映射为有数量上限的只减仓 IOC，不可在同一周期反转未平仓头寸。一次性授权通过后，后续周期会在授权时限和限额内无人值守运行。首笔真实订单必须由用户在本机接管并完成交接。之后的提案仍受授权、风险策略和急停限制。主网状态卡显示提案队列深度、距最近提案接收的时间、策略版本、风控拒绝计数、对账时效和进程健康状态。策略回滚需关闭调度、撤销当前授权、恢复上一个审阅过的所有者策略并重新启动，随后须在新世代重新授权。[策略审批与回滚](docs/runbooks/strategy-research-approval.md) · [Testnet 授权配置](docs/runbooks/testnet-reconciliation-owner.md#optional-background-testnet-entries) · [Mainnet 循环与回滚配置](docs/runbooks/mainnet-reconciliation-owner.md#enable-the-unattended-proposal-loop)
 
 启用后台循环后，本地 Profile 租约限制同一时刻只有一个 Host 调度，并保存下次运行时间。派发中途重启时，Host 会暂停新决策，直到能核对原请求。[后台调度恢复](docs/runbooks/engine-service.md#dsh-background-scheduler-recovery)
 

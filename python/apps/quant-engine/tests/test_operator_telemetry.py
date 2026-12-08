@@ -247,6 +247,9 @@ def test_native_owners_export_real_reconciliation_without_identity(tmp_path: Pat
             assert gauge(metrics, "runtime.ready") == 1
             assert gauge(metrics, "runtime.protected") == 1
             assert metrics["bybit.read.duration"].histogram.data_points[0].count > 0
+            assert gauge(metrics, "strategy.proposal.queue.depth") == 0
+            assert gauge(metrics, "reconciliation.age") is not None
+            assert "strategy.proposal.age" not in metrics
             if b"fixture-mainnet-session" in receipt.body:
                 raise AssertionError("Mainnet session was exported")
         assert process.returncode == 0

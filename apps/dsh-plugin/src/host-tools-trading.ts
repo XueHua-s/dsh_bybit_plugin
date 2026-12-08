@@ -249,7 +249,7 @@ export function registerTradingTools({ ctx, tool, paper, demo, testnet, mainnet,
       async run(args, { signal }) {
         if (Object.keys(args).length !== 1 || args.environment !== 'mainnet') return invalid
         if (settings.env !== 'live') return { ok: false, code: 'environment_mismatch' }
-        return mutationFacts(await mainnet.status(signal))
+        return mutationFacts(await mainnet.status(signal, true))
       },
     }),
   )

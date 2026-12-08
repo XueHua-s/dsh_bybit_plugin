@@ -99,6 +99,7 @@ try {
     assert.equal(status.ok, true, JSON.stringify(status))
     assert.equal(status.data.protected, true)
     assert.equal(status.data.order_submission_allowed, false)
+    assert.deepEqual(status.data.strategy_activity, { queue_depth: 0, risk_vetoes: 0, latest: null })
     if (status.data.reconciliation_complete === true) break
     // A revision may commit before the owner finishes processing it. The status
     // stays protected during that handoff and must return to complete afterward.

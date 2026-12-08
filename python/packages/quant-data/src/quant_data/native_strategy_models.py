@@ -28,6 +28,14 @@ class NativeStrategyRequest(Base):
             postgresql_where=text("strategy_id IS NOT NULL AND outcome IN ('queued', 'evaluating')"),
         ),
         Index("ix_strategy_requests_mainnet_cycle", "session_id", "cycle_id"),
+        Index(
+            "ix_strategy_requests_mainnet_received",
+            "session_id",
+            "received_at_ns",
+            "request_id",
+            sqlite_where=text("received_at_ns IS NOT NULL"),
+            postgresql_where=text("received_at_ns IS NOT NULL"),
+        ),
     )
 
     session_id: Mapped[str] = mapped_column(String(128), ForeignKey("account_sessions.id"), primary_key=True)
@@ -54,6 +62,7 @@ class NativeStrategyRequest(Base):
     # Mainnet audit revisions added in 0033 remain nullable for legacy/Testnet rows.
     proposal_revision: Mapped[int | None] = deferred(mapped_column(Integer))
     dispatch_revision: Mapped[int | None] = deferred(mapped_column(Integer))
+    received_at_ns: Mapped[int | None] = deferred(mapped_column(BigInteger))
 
 
 class NativeStrategyReversal(Base):

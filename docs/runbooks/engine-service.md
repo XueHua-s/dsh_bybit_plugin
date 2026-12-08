@@ -222,6 +222,8 @@ Migration `0022_runtime_order_metrics` adds session totals for Testnet, Mainnet 
 
 `strategy.runtime.readiness` and `strategy.runtime.phase` also emit a single active label with value `1`. A `ready` sample means the local strategy planning gates currently pass. Entry, risk, and execution checks still run for each request. An owner that restarts without a fresh launcher grant reports `observe_only` when its roster remains loaded. The readiness states also distinguish a frozen entry gate, a stale grant, execution dependencies, managed orders, and owner recovery or shutdown. `strategy.runtime.phase` tracks the current generation's committed `queued`, `evaluating`, `awaiting_close`, or `evaluating_reverse` request. `idle` means the active queue is empty, and `unavailable` covers an unverified generation or an unavailable database. Orders handed to the native executor can remain open while the strategy phase is idle. Use the order and reconciliation metrics to monitor those orders.
 
+The Mainnet status endpoint and DSH status card also expose the current generation's proposal queue depth, the latest proposal's age, approved strategy version and command outcome, and durable session risk veto total. The UI obtains timestamped activity through an optional authenticated status query. Requests persisted before migration `0035_mainnet_proposal_timing` have no synthesized age. `strategy.proposal.queue.depth`, `strategy.proposal.age` and `reconciliation.age` are numeric owner gauges. Risk veto counts continue to use the durable `risk.events` counter.
+
 ## DSH background scheduler recovery
 
 Keep the opt-in scheduler's `stateFile` on the Host's local filesystem. The

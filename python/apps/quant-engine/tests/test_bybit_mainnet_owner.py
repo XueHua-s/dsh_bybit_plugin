@@ -21,7 +21,9 @@ import pytest
 from quant_data.mainnet_authorization import MainnetAuthorization
 from quant_data.mainnet_authorization_contracts import MainnetActivationLimits
 from quant_data.migrations import upgrade_sqlite
+from quant_data.reconciliation_contracts import ReconciliationRecord
 from quant_engine.bybit_mainnet_owner import main
+from quant_engine.bybit_private_stream import BybitPrivateStream
 from quant_engine.market_data import WebSocketConnection
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -36,6 +38,8 @@ _EVENT = "inject-order-event"
 _DISCONNECT = "disconnect-private-socket"
 _FIXTURE_DIRECTORY = "BYBIT_TEST_MAINNET_DIRECTORY"
 _LOSE_LEASE_AFTER_PREPARE = "mainnet-terminate-lease-after-prepare"
+PAUSE_RECONCILIATION = "pause-reconciliation"
+COMMITTED_RECONCILIATION = "committed-reconciliation"
 
 
 class _Rest(FixtureTransport):
@@ -352,6 +356,9 @@ def _check_observation(client: httpx.Client, origin: str, socket_path: Path) -> 
     assert client.post(status, headers=headers).status_code == 405
     owner = client.get(status, headers=headers).json()
     assert _complete(owner)
+    assert "strategy_activity" not in owner
+    detailed_owner = client.get(status, headers=headers, params={"include_strategy_activity": "true"}).json()
+    assert detailed_owner["strategy_activity"] == {"queue_depth": 0, "risk_vetoes": 0, "latest": None}
     assert 0 <= owner["reconciliation_age_ms"] < 15_000
     observed = client.get(book, headers=headers)
     assert observed.status_code == 200
@@ -408,6 +415,18 @@ def _probe_host(origin: str, socket_path: Path) -> None:
 if __name__ == "__main__":
     directory = Path(os.environ[_FIXTURE_DIRECTORY])
     attempts = 0
+    reconcile = BybitPrivateStream.reconcile
+
+    async def pause_after_commit(stream: BybitPrivateStream) -> ReconciliationRecord:
+        snapshot = await reconcile(stream)
+        pause = directory / PAUSE_RECONCILIATION
+        if pause.exists():
+            (directory / COMMITTED_RECONCILIATION).touch()
+            while pause.exists():
+                await asyncio.sleep(0.01)
+        return snapshot
+
+    setattr(BybitPrivateStream, "reconcile", pause_after_commit)  # noqa: B010 - replace fixture method only
 
     async def connector(url: str) -> WebSocketConnection:
         global attempts

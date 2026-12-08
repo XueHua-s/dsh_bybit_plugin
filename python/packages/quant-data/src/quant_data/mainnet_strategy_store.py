@@ -7,14 +7,15 @@ from dataclasses import dataclass
 from decimal import Decimal
 from time import time_ns
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, select, true
 from sqlalchemy.orm import Session, sessionmaker
 
-from .commands import LedgerConflict, fingerprint, identifier
+from .commands import CommandState, Environment, LedgerConflict, fingerprint, identifier
 from .mainnet_authorization_events import lock_mainnet_account
-from .models import NativeStrategyRequest, ReconciliationSnapshot
+from .models import ExecutionCommand, NativeStrategyRequest, ReconciliationSnapshot
 from .native_strategy_models import MainnetStrategyAbandonment
 from .native_strategy_store import ACTIVE_STRATEGY_PHASES, StrategyQueueUnavailable
+from .runtime_order_metrics import RuntimeOrderTotals
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +40,22 @@ class MainnetStrategyRequest:
     dispatch_revision: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class MainnetProposalObservation:
+    strategy_id: str
+    strategy_version: str
+    received_at_ns: int
+    recorded_outcome: str
+    command_state: CommandState | None
+
+
+@dataclass(frozen=True, slots=True)
+class MainnetStrategyActivity:
+    queue_depth: int
+    risk_vetoes: int
+    latest: MainnetProposalObservation | None
+
+
 class MainnetStrategyStore:
     """Append-only proposal history with one active request per generation."""
 
@@ -51,6 +68,53 @@ class MainnetStrategyStore:
         with self._sessions() as session:
             row = session.get(NativeStrategyRequest, (self._session_id, identifier(request_id, "request_id")))
             return None if row is None or row.strategy_id is None else _record(row)
+
+    def activity(self, generation: int) -> MainnetStrategyActivity:
+        """Read committed strategy activity and the session's risk admission total."""
+        request = NativeStrategyRequest
+        command = ExecutionCommand
+        active = (
+            select(func.count())
+            .select_from(request)
+            .where(
+                request.session_id == self._session_id,
+                request.generation == generation,
+                request.outcome.in_(ACTIVE_STRATEGY_PHASES),
+                request.strategy_id.is_not(None),
+            )
+        )
+        vetoes = select(RuntimeOrderTotals.risk_rejections).where(
+            RuntimeOrderTotals.environment == Environment.MAINNET.value,
+            RuntimeOrderTotals.session_id == self._session_id,
+        )
+        latest_proposal = (
+            select(
+                request.strategy_id, request.strategy_version, request.received_at_ns, request.outcome, command.state
+            )
+            .outerjoin(
+                command,
+                and_(
+                    command.environment == Environment.MAINNET.value,
+                    command.account_ref == self._account_ref,
+                    command.request_id == request.native_request_id,
+                ),
+            )
+            .where(request.session_id == self._session_id, request.received_at_ns.is_not(None))
+            .order_by(request.received_at_ns.desc(), request.request_id.desc())
+            .limit(1)
+            .subquery()
+        )
+        totals = select(active.scalar_subquery(), vetoes.scalar_subquery()).subquery()
+        with self._sessions() as session:
+            depth, risk, strategy_id, version, received_at_ns, outcome, state = session.execute(
+                select(totals, latest_proposal).select_from(totals.outerjoin(latest_proposal, true()))
+            ).one()
+        latest = None
+        if strategy_id is not None and version is not None and received_at_ns is not None and outcome is not None:
+            latest = MainnetProposalObservation(
+                strategy_id, version, received_at_ns, outcome, None if state is None else CommandState(state)
+            )
+        return MainnetStrategyActivity(depth, risk if risk is not None else 0, latest)
 
     def abandon_missing(self, request_id: str) -> None:
         """Permanently close a missing ID. Intake racing this call keeps the original receipt if it wins."""
@@ -176,6 +240,7 @@ class MainnetStrategyStore:
                 cycle_id=cycle_id,
                 proposal_revision=reconciliation_revision if bind_latest_reconciliation else None,
                 dispatch_revision=None,
+                received_at_ns=time_ns(),
             )
             session.add(row)
             return _record(row)

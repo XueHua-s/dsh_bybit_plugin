@@ -19,9 +19,11 @@ from quant_data.mainnet_authorization_contracts import (
     MainnetActivationReceipt,
 )
 from quant_data.mainnet_strategy_store import MainnetStrategyRequest, MainnetStrategyStore
+from quant_data.models import NativeStrategyRequest
 from quant_data.native_strategy_store import StrategyQueueUnavailable
 from quant_data.reconciliation_contracts import ReconciliationEnvironment, ReconciliationEvidence, ReconciliationRecord
 from quant_data.reconciliation_store import ReconciliationStore
+from quant_data.runtime_order_metrics import RuntimeOrderTotals
 from quant_engine import bybit_mainnet_target
 from quant_engine.bybit_mainnet_control import MainnetOwnedRuntime, MainnetOwnerControl
 from quant_engine.bybit_mainnet_policy import MainnetControlPolicy
@@ -71,6 +73,64 @@ def test_request_id_is_idempotent_and_conflicts_are_rejected(store: MainnetStrat
     assert enqueue(store, "request-1") == first
     with pytest.raises(LedgerConflict, match="request_conflict"):
         enqueue(store, "request-1", cycle_id="different-cycle")
+
+
+def test_activity_projects_proposal_queue_time_version_and_session_risk_vetoes(store: MainnetStrategyStore) -> None:
+    row = enqueue(store, "observable-proposal")
+    with store._sessions.begin() as session:
+        totals = session.get(RuntimeOrderTotals, (Environment.MAINNET.value, SESSION))
+        assert totals is not None
+        totals.risk_rejections = 7
+
+    activity = store.activity(row.generation)
+
+    assert activity.queue_depth == 1
+    assert activity.risk_vetoes == 7
+    assert activity.latest is not None
+    assert activity.latest.strategy_id == "sma_cross"
+    assert activity.latest.strategy_version == "1.0.0"
+    assert activity.latest.received_at_ns > 0
+    assert activity.latest.recorded_outcome == "queued"
+    assert activity.latest.command_state is None
+    assert enqueue(store, row.request_id) == row
+    assert store.activity(row.generation) == activity
+    after_reconnect = store.activity(row.generation + 1)
+    assert after_reconnect.queue_depth == 0
+    assert after_reconnect.risk_vetoes == 7
+    assert after_reconnect.latest == activity.latest
+
+
+def test_legacy_mainnet_request_has_no_invented_proposal_time(store: MainnetStrategyStore) -> None:
+    with store._sessions.begin() as session:
+        session.add(
+            NativeStrategyRequest(
+                session_id=SESSION,
+                request_id="legacy-proposal",
+                native_request_id="mainnet-strategy-legacy-proposal",
+                grant_id="grant-1",
+                grant_digest=DIGEST,
+                generation=1,
+                entry_revision=7,
+                expires_at_ns=9_999_999_999,
+                symbols_json='["BTCUSDT"]',
+                outcome="queued",
+                reason=None,
+                plan_json=None,
+                strategy_id="sma_cross",
+                strategy_version="1.0.0",
+                evidence_digest=DIGEST,
+                target_exposure="0",
+                cycle_id="legacy-cycle",
+                proposal_revision=7,
+                dispatch_revision=None,
+                received_at_ns=None,
+            )
+        )
+
+    activity = store.activity(1)
+
+    assert activity.queue_depth == 1
+    assert activity.latest is None
 
 
 def test_mainnet_proposal_binds_latest_complete_revision(tmp_path: Path) -> None:

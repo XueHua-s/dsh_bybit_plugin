@@ -73,8 +73,15 @@ export function createMainnetReadClient(options: Options) {
   }
 
   return {
-    async status(options: RequestOptions = {}): Promise<MainnetObservation<MainnetOwnerStatus>> {
-      const result = await read('/api/v1/mainnet/status', 'MainnetOwnerStatus', options)
+    async status(
+      options: RequestOptions & { includeStrategyActivity?: boolean } = {},
+    ): Promise<MainnetObservation<MainnetOwnerStatus>> {
+      const result = await read(
+        '/api/v1/mainnet/status',
+        'MainnetOwnerStatus',
+        options,
+        options.includeStrategyActivity ? new URLSearchParams({ include_strategy_activity: 'true' }) : undefined,
+      )
       if (
         result.ok &&
         (result.data.protected !== !result.data.order_submission_allowed ||

@@ -19,13 +19,22 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from test_bybit_admission import _policy
 from test_bybit_mainnet_control_process import _BASE, _eventually, _launcher_policy
-from test_bybit_mainnet_owner import _ACCOUNT, _SESSION, _complete, _database, _owner, _stop
+from test_bybit_mainnet_owner import (
+    _ACCOUNT,
+    _SESSION,
+    COMMITTED_RECONCILIATION,
+    PAUSE_RECONCILIATION,
+    _complete,
+    _database,
+    _owner,
+    _stop,
+)
 from test_bybit_mainnet_preflight import _PROFILE
 from test_bybit_owner_process import _COLD_START_TIMEOUT_SECONDS, _until
 from test_paper_capability_process import fetch_capability, free_port
 
 
-@pytest.mark.parametrize("revision", ["0031_native_protection_history", "0033_mainnet_revision_audit"])
+@pytest.mark.parametrize("revision", ["0031_native_protection_history", "0034_mainnet_proposal_abandoned"])
 def test_mainnet_owner_requires_strategy_audit_migration_before_startup(tmp_path: Path, revision: str) -> None:
     database = tmp_path / "mainnet-before-strategy-audit.sqlite"
     from alembic import command
@@ -228,6 +237,16 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
             assert (
                 client.post(endpoint, headers=proposer, json={**request, "grant_digest": "0" * 64}).status_code == 409
             )
+            if scenario == "entry":
+                pause = tmp_path / PAUSE_RECONCILIATION
+                pause.touch()
+                try:
+                    _eventually((tmp_path / COMMITTED_RECONCILIATION).exists)
+                    status = client.get(f"{_BASE}/status", headers=reader).json()
+                    assert status["reconciliation_revision"] > plan["reconciliation_revision"]
+                    assert status["reconciliation_complete"] and status["order_submission_allowed"]
+                finally:
+                    pause.unlink()
             if use_host:
                 interrupted = json.loads(probe("interrupt"))
                 missing = {"request_id": interrupted["request_id"]}
@@ -260,6 +279,16 @@ def test_proposal_reconciles_single_native_handoff_across_restart(
             _eventually(settled)
             receipt = client.get(endpoint, headers=proposer, params=query).json()
             assert Decimal(receipt["leg"]["filled_quantity"]) == Decimal(filled)
+            activity_response = client.get(
+                f"{_BASE}/status", headers=reader, params={"include_strategy_activity": "true"}
+            )
+            activity_response.raise_for_status()
+            activity = activity_response.json()["strategy_activity"]
+            assert activity["queue_depth"] == 0
+            assert activity["risk_vetoes"] == 0
+            latest = activity["latest"]
+            assert latest["strategy_id"] == "sma_cross" and latest["strategy_version"] == "1.0.0"
+            assert latest["command_state"] == state and latest["age_ms"] >= 0
             _stop(process)
         with launch() as process, httpx.Client(base_url=origin, timeout=3, trust_env=False) as client:
             _until(process, _complete, timeout=_COLD_START_TIMEOUT_SECONDS)

@@ -71,7 +71,8 @@ async def sample_market_health(telemetry: RuntimeTelemetry, monitor: HealthMonit
 
 def owner_publisher(output: TextIO, telemetry: RuntimeTelemetry | None) -> Callable[[dict[str, object]], None]:
     def publish(status: dict[str, object]) -> None:
-        print(json.dumps(status, separators=(",", ":")), file=output, flush=True)
+        observed = {key: value for key, value in status.items() if key != "strategy_activity"}
+        print(json.dumps(observed, separators=(",", ":")), file=output, flush=True)
         if telemetry is not None:
             telemetry.observe_owner(status)
 

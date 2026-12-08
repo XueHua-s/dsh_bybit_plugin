@@ -390,6 +390,11 @@ export interface components {
          * @enum {string}
          */
         CommandState: "admitted" | "ready" | "risk_rejected" | "dispatching" | "accepted" | "partially_filled" | "filled" | "cancelled" | "rejected" | "reconciliation_required";
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HistoricFill */
         HistoricFill: {
             /** Fee */
@@ -609,6 +614,21 @@ export interface components {
             /** Session Id */
             session_id: string;
         };
+        /** MainnetLatestProposalStatus */
+        MainnetLatestProposalStatus: {
+            /** Age Ms */
+            age_ms: number | null;
+            command_state: components["schemas"]["CommandState"] | null;
+            /**
+             * Recorded Outcome
+             * @enum {string}
+             */
+            recorded_outcome: "queued" | "evaluating" | "refused" | "risk_rejected" | "handed_off" | "uncertain" | "reconciliation_pending" | "existing";
+            /** Strategy Id */
+            strategy_id: string;
+            /** Strategy Version */
+            strategy_version: string;
+        };
         /** @enum {string} */
         MainnetNativeState: "disabled" | "protected" | "starting" | "connected" | "stopping" | "failed";
         /** MainnetObservationError */
@@ -712,6 +732,7 @@ export interface components {
              * @constant
              */
             state?: "observing";
+            strategy_activity?: components["schemas"]["MainnetStrategyActivityStatus"] | null;
         };
         /** MainnetPositionExitApproved */
         MainnetPositionExitApproved: {
@@ -838,6 +859,14 @@ export interface components {
             request_id: string;
             /** Session Id */
             session_id: string;
+        };
+        /** MainnetStrategyActivityStatus */
+        MainnetStrategyActivityStatus: {
+            latest: components["schemas"]["MainnetLatestProposalStatus"] | null;
+            /** Queue Depth */
+            queue_depth: number;
+            /** Risk Vetoes */
+            risk_vetoes: number;
         };
         /** MainnetStrategyChoice */
         MainnetStrategyChoice: {
@@ -1253,6 +1282,19 @@ export interface components {
             reconciliation_revision: number | null;
             /** Session Id */
             session_id: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
         /** @enum {string} */
         VenueEnvironment: "testnet" | "mainnet" | "demo";
@@ -2118,7 +2160,9 @@ export interface operations {
     };
     status_api_v1_mainnet_status_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_strategy_activity?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2150,6 +2194,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MainnetObservationError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Service Unavailable */

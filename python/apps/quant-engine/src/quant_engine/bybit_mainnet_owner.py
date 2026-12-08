@@ -16,6 +16,7 @@ from quant_data.commands import identifier
 from quant_data.mainnet_authorization_evidence import MAINNET_EVIDENCE_MAX_AGE_NS
 from quant_data.mainnet_emergency import MainnetEmergencyStore
 from quant_data.mainnet_exit_observation import MainnetExitProgress, latest_position_exit
+from quant_data.mainnet_strategy_store import MainnetStrategyStore
 from quant_data.migrations import revision_is_at_least
 from quant_data.postgres_owner import OwnerUnavailable, PostgresOwner
 from quant_data.reconciliation_contracts import (
@@ -42,6 +43,7 @@ from .bybit_mainnet_status import (
     MainnetOwnerStatus,
     MainnetPositionExitStatus,
     MainnetStatusServer,
+    MainnetStrategyActivityStatus,
 )
 from .bybit_owner_supervisor import OwnerLifecycle
 from .bybit_private_frame import read_private_frame
@@ -56,8 +58,8 @@ from .telemetry_adapters import MeasureVenueReads, owner_publisher
 from .trading_observation import MainnetTradingBook, mainnet_book
 from .venue_history import HistoryRead, OwnerVenueHistory
 
-# Mainnet proposal recovery needs the durable abandonment ledger.
-_SCHEMA_REVISION = "0034_mainnet_proposal_abandoned"
+# Mainnet proposal recovery and status require the current strategy ledger.
+_SCHEMA_REVISION = "0035_mainnet_proposal_timing"
 
 
 class _MainnetAccountSession(BybitAccountSession):
@@ -179,6 +181,7 @@ async def serve_mainnet(
                     observation,
                     controller,
                     emergency,
+                    MainnetStrategyStore(sessions, session_id, account_ref),
                     lambda: latest_position_exit(sessions, session_id, account_ref),
                     policy,
                     read_venue_history=None if history is None else history.read,
@@ -197,6 +200,7 @@ async def _observe(
     observation: MainnetObservationBinding | None,
     controller: MainnetOwnerControl | None,
     emergency: MainnetEmergencyStore,
+    strategies: MainnetStrategyStore,
     read_exit: Callable[[], MainnetExitProgress | None],
     policy: MainnetControlPolicy | None = None,
     *,
@@ -209,23 +213,29 @@ async def _observe(
     cpu_percent = 0.0
     stop_reason = "mainnet_observer_stopped"
 
-    def read_status() -> MainnetOwnerStatus:
+    def read_status(include_strategy_activity: bool = False) -> MainnetOwnerStatus:
         session.require_owner()
+        account, snapshot = session.observation()
         control = (
             MainnetControlState("disabled", emergency=emergency.progress())
             if controller is None
             else controller.state()
         )
-        return _status(
-            session,
-            stream,
-            evidence,
+        status = _status(
+            account,
+            stream.health(),
+            snapshot,
             control=control,
             position_exit=read_exit(),
             latency=latency,
             failed=failed,
             cpu_percent=cpu_percent,
         )
+        if include_strategy_activity:
+            status.strategy_activity = MainnetStrategyActivityStatus.from_activity(
+                strategies.activity(status.generation)
+            )
+        return status
 
     def read_book() -> MainnetTradingBook:
         account, snapshot = session.observation()
@@ -292,7 +302,7 @@ async def _observe(
             now, cpu = monotonic(), process_time()
             elapsed = now - sample_time
             cpu_percent = round(100 * (cpu - sample_cpu) / elapsed, 2) if elapsed > 0 else 0.0
-            publish(read_status().model_dump())
+            publish(read_status(include_strategy_activity=True).model_dump())
             sample_time, sample_cpu = now, cpu
             await lifecycle.wait(interval)
     except OwnerUnavailable:
@@ -331,8 +341,8 @@ def _fresh_reconciliation(
 
 
 def _status(
-    session: _MainnetAccountSession,
-    stream: BybitPrivateStream,
+    account: AccountSessionRecord,
+    health: PrivateStreamHealth,
     evidence: ReconciliationRecord | None,
     *,
     control: MainnetControlState,
@@ -341,9 +351,7 @@ def _status(
     failed: bool,
     cpu_percent: float,
 ) -> MainnetOwnerStatus:
-    account = session.snapshot()
-    health = stream.health()
-    current = _fresh_reconciliation(evidence, account, health)
+    current = not failed and _fresh_reconciliation(evidence, account, health)
     age_ms = None
     if evidence is not None and (evidence.generation, evidence.revision) == (
         account.generation,
@@ -374,7 +382,7 @@ def _status(
             command_state=position_exit.command_state,
             filled_quantity=position_exit.filled_quantity,
         ),
-        session_id=session.session_id,
+        session_id=account.session_id,
         generation=account.generation,
         reconciliation_revision=account.reconciliation_revision,
         reconciliation_fresh=current,

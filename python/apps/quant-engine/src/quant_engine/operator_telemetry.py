@@ -61,6 +61,9 @@ _FIELDS = {
     "reconciliation.complete": "1",
     "reconciliation.failed": "1",
     "reconciliation.duration.last": "ms",
+    "reconciliation.age": "ms",
+    "strategy.proposal.queue.depth": "{proposal}",
+    "strategy.proposal.age": "ms",
 }
 
 
@@ -143,6 +146,8 @@ class RuntimeTelemetry:
             self._strategy.observe(status)
         native = status.get("native_state", status.get("native_node_state"))
         inactive = status.get("state") in ("ownership_lost", "native_recovering", "stopped")
+        activity = status.get("strategy_activity")
+        latest = activity.get("latest") if isinstance(activity, Mapping) else None
         self._record(
             {
                 "runtime.ready": False if inactive else status.get("ready", status.get("reconciliation_fresh")),
@@ -154,6 +159,9 @@ class RuntimeTelemetry:
                 "reconciliation.complete": status.get("reconciliation_complete"),
                 "reconciliation.failed": status.get("reconciliation_failed"),
                 "reconciliation.duration.last": status.get("reconciliation_latency_ms"),
+                "reconciliation.age": status.get("reconciliation_age_ms"),
+                "strategy.proposal.queue.depth": activity.get("queue_depth") if isinstance(activity, Mapping) else None,
+                "strategy.proposal.age": latest.get("age_ms") if isinstance(latest, Mapping) else None,
                 "websocket.healthy": status.get("private_stream_healthy"),
                 "websocket.reconnects": status.get("reconnects"),
                 "websocket.private.queue.depth": status.get("queued_events"),

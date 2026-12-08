@@ -18,6 +18,16 @@ StrategyId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$", max_le
 Version = Annotated[
     str, Field(pattern=r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$", max_length=64)
 ]
+MainnetStrategyOutcome = Literal[
+    "queued",
+    "evaluating",
+    "refused",
+    "risk_rejected",
+    "handed_off",
+    "uncertain",
+    "reconciliation_pending",
+    "existing",
+]
 
 
 class MainnetStrategyRequestInput(PaperModel):
@@ -53,16 +63,7 @@ class MainnetStrategyReceipt(PaperModel):
     proposal_revision: Annotated[int, Field(ge=0, le=2**53 - 1)] | None = None
     bound_revision: Annotated[int, Field(ge=0, le=2**53 - 1)] | None = None
     dispatch_revision: Annotated[int, Field(ge=0, le=2**53 - 1)] | None = None
-    outcome: Literal[
-        "queued",
-        "evaluating",
-        "refused",
-        "risk_rejected",
-        "handed_off",
-        "uncertain",
-        "reconciliation_pending",
-        "existing",
-    ]
+    outcome: MainnetStrategyOutcome
     reason: Opaque | None
     leg: MainnetStrategyLeg
 

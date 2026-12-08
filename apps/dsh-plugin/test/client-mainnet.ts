@@ -51,6 +51,17 @@ try {
   first.respond(
     status({
       reconciliation_age_ms: 1250,
+      strategy_activity: {
+        queue_depth: 0,
+        risk_vetoes: 0,
+        latest: {
+          strategy_id: 'sma_cross',
+          strategy_version: '1.0.0',
+          age_ms: 4200,
+          recorded_outcome: 'handed_off',
+          command_state: 'accepted',
+        },
+      },
       emergency: {
         sequence: 2,
         permit_active: true,
@@ -72,6 +83,10 @@ try {
   await card.settle()
   assert.ok(card.summary().includes(en.mainnetProtected))
   assert.ok(card.summary().includes(`${en.mainnetReconciliationAge}1.3 s`))
+  assert.ok(card.summary().includes(`${en.mainnetProposalQueue}0`))
+  assert.ok(card.summary().includes(`${en.mainnetRiskVetoes}0`))
+  assert.ok(card.summary().includes(`${en.mainnetLatestProposal}sma_cross · 1.0.0 · ${en.mainnetProposalAccepted}`))
+  assert.ok(card.summary().includes(`${en.mainnetProposalAge}4.2 s`))
   assert.ok(card.summary().includes(`${en.mainnetCancelProgress}1 / 1 / 2`))
   assert.ok(card.summary().includes(`BTCUSDT · ${en.mainnetExitCancelled} · ${en.mainnetExitQuantity} 0.001`))
   assert.ok(card.summary().includes('fixture-exit'))
@@ -89,6 +104,7 @@ try {
   await card.settle()
   assert.ok(card.summary().includes(en.mainnetEntryAllowed))
   assert.ok(!card.summary().includes(en.mainnetReconciliationAge))
+  assert.ok(!card.summary().includes(en.mainnetProposalQueue))
   mock.timers.tick(200)
   assert.ok(card.summary().includes(en.mainnetStatusStale))
   assert.ok(!card.summary().includes(en.mainnetEntryAllowed))

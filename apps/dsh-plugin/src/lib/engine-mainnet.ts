@@ -95,8 +95,14 @@ export function createMainnetObserver(config: Record<string, unknown>) {
     venueHistory(query: VenueHistoryQuery, signal: AbortSignal) {
       return client?.venueHistory(query, { signal }) ?? Promise.resolve(disabled)
     },
-    status(signal?: AbortSignal): Promise<MainnetObservation<MainnetOwnerStatus> | typeof disabled> {
-      return client?.status(signal === undefined ? {} : { signal }) ?? Promise.resolve(disabled)
+    status(
+      signal?: AbortSignal,
+      includeStrategyActivity = false,
+    ): Promise<MainnetObservation<MainnetOwnerStatus> | typeof disabled> {
+      return (
+        client?.status({ includeStrategyActivity, ...(signal === undefined ? {} : { signal }) }) ??
+        Promise.resolve(disabled)
+      )
     },
     close() {
       client?.close()

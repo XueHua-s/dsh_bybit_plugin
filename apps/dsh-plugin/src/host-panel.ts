@@ -251,7 +251,7 @@ export function registerPanel(ctx: PluginContext, runtime: HostRuntime): void {
             if (view === 'mainnet') {
               return Response.json(
                 settings.env === 'live'
-                  ? await runtime.mainnet.status(request.signal)
+                  ? await runtime.mainnet.status(request.signal, true)
                   : { ok: false, code: 'environment_mismatch' },
                 { headers: { 'cache-control': 'no-store' } },
               )

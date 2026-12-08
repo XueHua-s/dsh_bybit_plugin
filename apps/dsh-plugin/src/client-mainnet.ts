@@ -32,6 +32,22 @@ const exitLabels: Record<NonNullable<NonNullable<MainnetOwnerStatus['position_ex
   cancelled: 'mainnetExitCancelled',
   reconciliation_required: 'mainnetExitReconciling',
 }
+type LatestProposal = NonNullable<NonNullable<MainnetOwnerStatus['strategy_activity']>['latest']>
+const proposalLabels: Record<LatestProposal['recorded_outcome'], string> = {
+  queued: 'readinessStrategyQueued',
+  evaluating: 'mainnetProposalEvaluating',
+  refused: 'mainnetExitRejected',
+  risk_rejected: 'mainnetProposalRiskVeto',
+  handed_off: 'mainnetProposalHandedOff',
+  uncertain: 'readinessDecisionUncertain',
+  reconciliation_pending: 'mainnetExitReconciling',
+  existing: 'mainnetProposalRecovered',
+}
+const proposalCommandLabels = {
+  ...exitLabels,
+  accepted: 'mainnetProposalAccepted',
+  risk_rejected: 'mainnetProposalRiskVeto',
+}
 const freshForMs = 15_000
 
 function decodeMainnetStatus(value: unknown, _scope: undefined, now: number) {
@@ -63,6 +79,8 @@ export function mainnetPanel(react: Pick<typeof React, 'createElement' | 'useSta
     const data = state.phase === 'observed' ? state.data : null
     const exit = data?.position_exit
     const emergency = data?.emergency
+    const activity = data?.strategy_activity
+    const proposal = activity?.latest
     const metric = (key: string, value: string | number) =>
       h('div', { key }, h('span', { className: 'bq-meta-label' }, t(key)), h('strong', null, value))
     return h(
@@ -103,6 +121,19 @@ export function mainnetPanel(react: Pick<typeof React, 'createElement' | 'useSta
               'mainnetQueues',
               `${data.queued_events} / ${data.native_market_queue ?? '—'} / ${data.native_execution_event_queue ?? '—'}`,
             ),
+            activity == null ? null : metric('mainnetProposalQueue', activity.queue_depth),
+            activity == null ? null : metric('mainnetRiskVetoes', activity.risk_vetoes),
+            proposal == null
+              ? null
+              : metric(
+                  'mainnetLatestProposal',
+                  `${proposal.strategy_id} · ${proposal.strategy_version} · ${t(
+                    proposal.command_state == null
+                      ? proposalLabels[proposal.recorded_outcome]
+                      : proposalCommandLabels[proposal.command_state],
+                  )}`,
+                ),
+            proposal?.age_ms == null ? null : metric('mainnetProposalAge', `${(proposal.age_ms / 1000).toFixed(1)} s`),
             metric('mainnetReconnects', data.reconnects),
             metric(
               'mainnetResources',

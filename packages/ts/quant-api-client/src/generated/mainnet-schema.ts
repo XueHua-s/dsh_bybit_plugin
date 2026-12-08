@@ -48,6 +48,19 @@ export const schema = {
         "title": "CommandState",
         "type": "string"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HistoricFill": {
         "additionalProperties": false,
         "properties": {
@@ -689,6 +702,68 @@ export const schema = {
         "title": "MainnetGranted",
         "type": "object"
       },
+      "MainnetLatestProposalStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "age_ms": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Ms"
+          },
+          "command_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommandState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_outcome": {
+            "enum": [
+              "queued",
+              "evaluating",
+              "refused",
+              "risk_rejected",
+              "handed_off",
+              "uncertain",
+              "reconciliation_pending",
+              "existing"
+            ],
+            "title": "Recorded Outcome",
+            "type": "string"
+          },
+          "strategy_id": {
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+            "title": "Strategy Id",
+            "type": "string"
+          },
+          "strategy_version": {
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$",
+            "title": "Strategy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy_id",
+          "strategy_version",
+          "age_ms",
+          "recorded_outcome",
+          "command_state"
+        ],
+        "title": "MainnetLatestProposalStatus",
+        "type": "object"
+      },
       "MainnetNativeState": {
         "enum": [
           "disabled",
@@ -1028,6 +1103,16 @@ export const schema = {
             "default": "observing",
             "title": "State",
             "type": "string"
+          },
+          "strategy_activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MainnetStrategyActivityStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1399,6 +1484,40 @@ export const schema = {
           "outcome"
         ],
         "title": "MainnetStrategyAbandoned",
+        "type": "object"
+      },
+      "MainnetStrategyActivityStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MainnetLatestProposalStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queue_depth": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Queue Depth",
+            "type": "integer"
+          },
+          "risk_vetoes": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Risk Vetoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "queue_depth",
+          "risk_vetoes",
+          "latest"
+        ],
+        "title": "MainnetStrategyActivityStatus",
         "type": "object"
       },
       "MainnetStrategyChoice": {
@@ -3024,6 +3143,46 @@ export const schema = {
           "reconciliation_complete"
         ],
         "title": "TradingReadStatus",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       },
       "VenueEnvironment": {

@@ -4,10 +4,17 @@
 | --- | --- |
 | Feature | `DSH_AUTONOMOUS_MAINNET_AGENT` |
 | Objective | Run reviewed strategies unattended within a bounded Mainnet grant. Verify signed reads and protection before the user submits the first real order locally. |
-| Status | Bundle 1.8.1 is enabled in DSH desktop and recovers unused proposal IDs durably. Current signed preflight requires a replacement OAuth signing credential. Local financial acceptance remains. |
-| Last session | 2026-12-07 |
-| Source | `codex/bybit-ai-quant-sdd`, Bundle 1.8.1, engine 0.5.1 and Alembic `0034_mainnet_proposal_abandoned` |
+| Status | Bundle 1.8.2 is running in the desktop Profile. Local workspace and isolated native process checks passed. Current signed preflight requires a replacement OAuth signing credential. The first real order remains for local user acceptance. |
+| Last session | 2026-12-08 |
+| Source | `codex/bybit-ai-quant-sdd`, Bundle 1.8.2, engine 0.5.2, quant-data 0.2.2 and Alembic `0035_mainnet_proposal_timing`. [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1) |
 | Records | [Define](../features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [Design](../features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [Build](../reports/BUILD_REPORT_DSH_AUTONOMOUS_MAINNET_AGENT.md) · [OAuth](../reports/BUILD_REPORT_DSH_OAUTH_BRIDGE_2026-12-05.md) |
+
+## Release and verification on 2026-12-08
+
+- The Mainnet dashboard shows durable proposal queue depth, age, strategy version, risk vetoes and reconciliation age. The owner reads the committed account and matching snapshot together. A built-Host process test verifies that a just-committed revision does not interrupt a valid cycle.
+- `pnpm run verify` exited 0. The full locked offline Python suite passed 1,226 cases and skipped 83. SQLite and PostgreSQL 17 process tests passed all 36 schema, order, partial-fill, exit, stop and recovery cases using the built Host and Nautilus sandbox.
+- DSH 0.2.2-rc.5 exercised installation, upgrade, rollback and removal for the 1.8.2 candidate in disposable Profiles. The official DSH CLI updated the stopped desktop Profile and Electron confirmed 1.8.2 running. The previously enabled configuration layer and all 11 existing state files were preserved. [Upgrade and rollback](../../docs/runbooks/dsh-bundle-upgrade.md)
+- The local operator ledger is at Alembic 0035 with an independently restored 0034 backup. Public Mainnet time and BTCUSDT instrument requests returned Bybit code 0, and the local order and proposal tables remain empty. [Verification and backup evidence](../reports/BUILD_REPORT_DSH_AUTONOMOUS_MAINNET_AGENT.md)
 
 ## Recovery verification on 2026-12-07
 
@@ -36,23 +43,23 @@
 
 ## Acceptance remaining
 
-1. Retrieve the replacement V5 signing credential through the existing AI subaccount's OAuth connection. Keep `aiBackgroundLoopEnabled: false` and complete the signed GET-only preflight and protected owner startup with engine 0.5.1 and Alembic 0034.
+1. Retrieve a replacement V5 signing credential through the existing AI subaccount's OAuth connection. Keep `aiBackgroundLoopEnabled: false` and complete the signed GET-only preflight and protected owner startup with engine 0.5.2 and Alembic 0035. [OAuth recovery and preflight](../../docs/runbooks/mainnet-reconciliation-owner.md#resume-oauth-after-a-signing-credential-is-disclosed)
 2. The user operates the local order flow, matches its stable request ID to venue acceptance and fill, approves the reduce-only exit, then restarts the owner and verifies receipt and signed-book recovery.
 3. The existing draft PR tracks source and candidate downloads. The artifact job waits for workspace, macOS Keychain and PostgreSQL checks. [Draft PR](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
 ## Operational details
 
-- Historical `permissions_unknown_or_excessive` responses came from the earlier OAuth grant with wallet scopes. The current signed key admission passes the exact reviewed Unified-account combination. The repaired loopback 403 remains a separate DSH bridge-origin issue covered by regression tests.
+- Historical `permissions_unknown_or_excessive` responses came from the earlier OAuth grant with wallet scopes. The earlier signed check accepted the exact reviewed Unified-account combination after the authorized scope update. The repaired loopback 403 remains covered by regression tests.
 - Recovery reconciles the original request in the new generation. A fresh grant is needed to resume trading after a generation change or expiry.
 - The DSH desktop upgrade uses `install_bundle` and its documented replacement sequence. Preserve user state and use the supported configuration surface for observation. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md)
-- The desktop Profile now has 1.8.1. Keep the 1.8.0 rollback archive and private Profile snapshot outside temporary storage for the rollback window. The Build report records both Bundle digests.
+- Keep the 1.8.1 rollback archive and pre-upgrade private desktop Profile snapshot for the rollback window. The Build report records the 1.8.1 and 1.8.2 Bundle digests.
 
 ## Resume
 
 ```text
 Continue DSH_AUTONOMOUS_MAINNET_AGENT in /Users/litlesnow/Desktop/Project/幻方量化/bybit-quant on codex/bybit-ai-quant-sdd. Read sdd/handoffs/HANDOFF_DSH_AUTONOMOUS_MAINNET_AGENT.md, sdd/features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md, sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md and the Build Report. Preserve the existing working tree.
 
-1. The operator-controlled persistent database is `~/.bybit-quant-mainnet/mainnet-owner.sqlite`. It is at `0034_mainnet_proposal_abandoned` and has a checksum-verified 0033 backup. Keep credentials outside the repository.
+1. The operator-controlled persistent database is `~/.bybit-quant-mainnet/mainnet-owner.sqlite`. It is at `0035_mainnet_proposal_timing` and has a checksum-verified 0034 backup. Keep credentials outside the repository.
 2. When Bybit can reissue the signing credential for the existing AI subaccount, retrieve it through local OAuth and verify it with the signed GET-only preflight in `docs/runbooks/mainnet-reconciliation-owner.md`. Start the owner with observation only and verify `protected: true`, complete reconciliation and `order_submission_allowed: false` before configuring the reviewed control and order sockets for local takeover.
 3. Keep `aiBackgroundLoopEnabled: false`. If the user performs the first order, retain the stable request ID, venue receipt, fill evidence, reduce-only exit receipt and post-restart reconciliation evidence. Do not enable the unattended loop until those checks pass.
 4. Retain the verified Bundle and rollback archive outside the checkout and use the draft PR's run for versioned source and package evidence.

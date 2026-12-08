@@ -4,15 +4,19 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Literal
+from time import time_ns
+from typing import Annotated, Literal, Self
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from quant_data.commands import CommandState
+from quant_data.mainnet_strategy_store import MainnetStrategyActivity
 
 from .bybit_mainnet_control import MainnetNativeState
 from .bybit_mainnet_control_api import DecimalText, MainnetControlOperations, Symbol, register_mainnet_control
+from .bybit_mainnet_policy import NS_PER_MS
+from .bybit_mainnet_strategy import MainnetStrategyOutcome, StrategyId, Version
 from .local_capability import LocalCapabilityBroker
 from .local_http_auth import authorize_local_capability
 from .local_http_server import LOOPBACK_HOST, LoopbackCapabilityServer
@@ -50,6 +54,41 @@ class MainnetPositionExitStatus(BaseModel):
     filled_quantity: DecimalText | None
 
 
+class MainnetLatestProposalStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    strategy_id: StrategyId
+    strategy_version: Version
+    age_ms: _Measurement | None
+    recorded_outcome: MainnetStrategyOutcome
+    command_state: CommandState | None
+
+
+class MainnetStrategyActivityStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    queue_depth: _Counter
+    risk_vetoes: _Counter
+    latest: MainnetLatestProposalStatus | None
+
+    @classmethod
+    def from_activity(cls, activity: MainnetStrategyActivity) -> Self:
+        proposal = activity.latest
+        latest = None
+        if proposal is not None:
+            age_ns = time_ns() - proposal.received_at_ns
+            latest = MainnetLatestProposalStatus.model_validate(
+                {
+                    "strategy_id": proposal.strategy_id,
+                    "strategy_version": proposal.strategy_version,
+                    "age_ms": age_ns / NS_PER_MS if age_ns >= 0 else None,
+                    "recorded_outcome": proposal.recorded_outcome,
+                    "command_state": proposal.command_state,
+                }
+            )
+        return cls(queue_depth=activity.queue_depth, risk_vetoes=activity.risk_vetoes, latest=latest)
+
+
 class MainnetOwnerStatus(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -64,6 +103,9 @@ class MainnetOwnerStatus(BaseModel):
     native_acceptance_latency_ms: _Measurement | None = None
     emergency: MainnetEmergencyStatus | None = None
     position_exit: MainnetPositionExitStatus | None = None
+    strategy_activity: MainnetStrategyActivityStatus | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     session_id: Opaque
     generation: _Counter
     reconciliation_revision: _Counter
@@ -90,7 +132,7 @@ class MainnetObservationError(BaseModel):
 def create_mainnet_status_app(
     capability: Capability,
     authority: str,
-    read_status: Callable[[], MainnetOwnerStatus],
+    read_status: Callable[[bool], MainnetOwnerStatus],
     read_book: Callable[[], MainnetTradingBook],
     *,
     control: Capability | None = None,
@@ -115,9 +157,9 @@ def create_mainnet_status_app(
     errors: dict[int | str, dict[str, object]] = {code: {"model": MainnetObservationError} for code in (401, 403, 503)}
 
     @app.get("/api/v1/mainnet/status", dependencies=[Depends(observe)], responses=errors)
-    async def status() -> MainnetOwnerStatus:
+    async def status(include_strategy_activity: bool = False) -> MainnetOwnerStatus:
         try:
-            return read_status()
+            return read_status(include_strategy_activity)
         except Exception:  # noqa: BLE001 - never expose owner or persistence diagnostics
             raise HTTPException(503, "unavailable") from None
 
@@ -180,7 +222,7 @@ class MainnetStatusServer(LoopbackCapabilityServer):
         self,
         binding: MainnetObservationBinding,
         session_id: str,
-        read_status: Callable[[], MainnetOwnerStatus],
+        read_status: Callable[[bool], MainnetOwnerStatus],
         read_book: Callable[[], MainnetTradingBook],
         *,
         account_ref: str,

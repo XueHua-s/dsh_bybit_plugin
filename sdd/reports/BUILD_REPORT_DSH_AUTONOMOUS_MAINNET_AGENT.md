@@ -7,12 +7,12 @@
 | Attribute | Value |
 |---|---|
 | **Feature** | DSH Autonomous Mainnet Agent |
-| **Date** | 2026-12-07 |
+| **Date** | 2026-12-08 |
 | **Author** | Codex |
 | **BRAINSTORM** | `sdd/features/BRAINSTORM_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
 | **DEFINE** | `sdd/features/DEFINE_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
 | **DESIGN** | `sdd/features/DESIGN_DSH_AUTONOMOUS_MAINNET_AGENT.md` |
-| **Status** | Bundle 1.8.1 recovery verified in isolated owner processes and enabled in the desktop Profile through the official manager. Current signed Mainnet verification awaits a replacement OAuth signing credential. User-operated first-order acceptance remains pending. |
+| **Status** | Bundle 1.8.2 and engine 0.5.2 passed isolated owner and workspace verification. Electron shows Bundle 1.8.2 running. Current signed Mainnet verification awaits a replacement OAuth signing credential. The first real order, fill and recovery are pending local user acceptance. |
 
 ---
 
@@ -40,12 +40,12 @@
 
 | Metric | Value |
 |---|---|
-| **Tasks Completed** | Implementation, full local verification, signed Mainnet preflight, protected owner reconciliation and graceful shutdown |
+| **Tasks Completed** | Implementation, full workspace regression, simulated Nautilus order and recovery checks, official Bundle lifecycle, desktop upgrade and ledger recovery |
 | **Files Created** | 19 task artifacts/source files, excluding locally installed skill files under `.agents/` |
 | **Files Modified** | See the final reviewed worktree manifest below; repository-local skill copies are excluded |
 | **Files Deleted** | 0 |
 | **Verification Commands Run** | 25+ |
-| **Verify Gate** | Workspace, full offline Python, security, SBOM, Nx graph, signed Mainnet preflight, protected owner observation and official desktop Bundle upgrade passed. First live order remains a user-operated acceptance. Local CI-reproduction coverage passes after extending the synthetic proposal grant lifetime for contended runners. |
+| **Verify Gate** | The 1.8.2 workspace, full offline Python, SQLite/PostgreSQL native process, security, SBOM, Nx graph and Bundle checks passed. The earlier signed acceptance remains historical. Current signed reads and the first real order have separate outstanding gates. |
 | **Execution Mode** | default |
 
 ---
@@ -98,6 +98,7 @@ The desktop Profile was upgraded only through the DSH Plugin Manager. Its manage
 | `python/packages/quant-data/alembic/versions/0032_mainnet_strategy_audit.py`, `0033_mainnet_revision_audit.py` | Local operator Mainnet owner database `~/.bybit-quant-mainnet/mainnet-owner.sqlite` | 2026-12-07 | `pnpm db:upgrade "$HOME/.bybit-quant-mainnet/mainnet-owner.sqlite"` completed to `0033_mainnet_revision_audit`; database and backup integrity checks passed with owner-only mode `0600` |
 | `python/packages/quant-data/alembic/versions/0034_mainnet_proposal_abandoned.py` | Independent copy of the operator SQLite ledger and disposable PostgreSQL 17 schemas | 2026-12-07 | `upgrade_sqlite` and the PostgreSQL migration process checks exited 0. Readback matched revision `0034_mainnet_proposal_abandoned`. `restore_sqlite` verified the pre-migration backup and reproduced its rows and revision. |
 | `0034_mainnet_proposal_abandoned.py` | Local operator Mainnet SQLite ledger `~/.bybit-quant-mainnet/mainnet-owner.sqlite` | 2026-12-07 | Confirmed schema 0033, owner-only modes and no open file handles. `upgrade_sqlite` and `restore_sqlite` exited 0. The upgraded database passed `integrity_check` at 0034. Existing rows matched the original, and its mode-`0600` backup restored at 0033 in isolation. |
+| `0035_mainnet_proposal_timing.py` | Local operator Mainnet SQLite ledger `~/.bybit-quant-mainnet/mainnet-owner.sqlite` and disposable PostgreSQL 17 schemas | 2026-12-08 | `upgrade_sqlite` exited 0. `pnpm db:restore` verified the owner-only pre-migration backup and recovered revision 0034 into a separate SQLite file. The restored and upgraded copies passed `integrity_check`, with matching counts across 46 application tables and zero order or strategy proposal records. The PostgreSQL test suite applied and verified the migration in disposable schemas. |
 
 The local operator database was created empty, backed up, migrated and integrity-checked before any owner launch. No credential or order data was written.
 
@@ -121,6 +122,7 @@ The local operator database was created empty, backed up, migrated and integrity
 | 3 | Mainnet Host crash recovery | Host persists the original ID before the POST. A restart in that interval polls a missing receipt indefinitely. A delayed POST can also race the receipt lookup. | Close a missing ID durably under the same account write fence as intake. The operator selected sequential execution and authorized autonomous development. | Persist the original ID and timestamp with Alembic 0034. Preserve the existing receipt whenever admission wins. |
 | 3 | Mainnet OAuth setup and bilingual READMEs | The user reported `Subaccount does not support authorization` on the Bybit consent page. The documentation omitted which account must sign in. | Use the parent Bybit main account to authorize the existing AI subaccount, then select the independently verified subaccount UID. | Updated the workspace and packaged READMEs and the Mainnet owner runbook. |
 | 4 | Permission projection boundary | Mapping `Derivatives.DerivativesTrade` in the shared account projection could widen Testnet/Demo trade admission. | Keep shared projections conservative and interpret the exact Unified combination only in the Mainnet admission validator. | Removed the shared mapping, added a Testnet regression, and reran the workspace and Python verification. |
+| 5 | Mainnet proposal monitoring and status | The dashboard lacked the proposal queue, latest timestamped proposal and durable risk vetoes. A status read immediately after reconciliation committed could mix revisions and skip a cycle. | Extend the existing observation contract and read the committed account and snapshot together. | Added migration 0035, the opt-in API extension, dashboard and telemetry projections, and a process test that holds reconciliation immediately after commit. |
 
 ---
 
@@ -232,7 +234,7 @@ N/A. The real Mainnet acceptance is a separate user-operated financial handoff a
 | AT-009 | Graceful shutdown and runtime monitoring remain covered | Pass | Focused owner lifecycle and observation tests |
 | AT-010 | Bundle lifecycle preserves state | Pass | Official Plugin Manager lifecycle smoke with synthetic records |
 | AT-011 | Real Mainnet order only follows user local takeover | Pending by design | No order was sent by Codex. User-operated venue order, fill, reduce-only close and post-fill recovery receipts remain outstanding. |
-| Gate | Read-only Mainnet owner preflight and protected startup | Pass | Signed GETs confirmed the intended subaccount, exact approved Unified-account scope, positive USDT margin, cross account mode, empty order and position books, no outside exposure and valid perpetual rules. The owner completed repeated private-stream reconciliation while protected and shut down cleanly after SIGTERM. |
+| Gate | Read-only Mainnet owner preflight and protected startup | Historical pass | Signed GETs confirmed the intended subaccount, exact approved Unified-account scope, positive USDT margin, cross account mode, empty order and position books, no outside exposure and valid perpetual rules. The owner completed repeated private-stream reconciliation while protected and shut down cleanly after SIGTERM. The current gate requires the replacement signing pair. |
 
 ---
 
@@ -293,6 +295,22 @@ Resolved Mainnet permission drift. Bybit retains `Derivatives.DerivativesTrade` 
 
 Mainnet scheduling stays disabled while signed verification and the user-operated order, exit and recovery receipts are pending.
 
+### Bundle 1.8.2 and engine 0.5.2 verification on 2026-12-08
+
+| Verification | Exit and evidence |
+| --- | --- |
+| `pnpm run verify` and `pnpm --dir apps/dsh-plugin run typecheck:tests` | Exit 0 for both. Workspace build, format, lint, strict source and test types, Bundle validation, SDK and unit tests passed. |
+| `BYBIT_QUANT_TESTNET_HOST_PROBE=1 UV_OFFLINE=1 caffeinate -i uv run --project python --locked --offline --extra vectorbt --extra qlib pytest -q --tb=short --disable-warnings` | Exit 0 with 1,226 passed and 83 skipped. An earlier full run exited 1 with two timeouts during candidate replay and the simulated paper process startup. The same two tests passed when rerun in the original environment. |
+| `BYBIT_TEST_POSTGRES_URL=<loopback fixture> BYBIT_QUANT_TESTNET_HOST_PROBE=1 python -m pytest -q --tb=short --disable-warnings` with `test_postgresql_migrations.py`, `test_bybit_mainnet_{proposal_process,control_process,exit_process,emergency_process,conditional_exit}.py` | Exit 0 with 36 passed in the isolated PostgreSQL 17 and SQLite environment. The suite uses the built Host and Nautilus sandbox. An earlier combined run exited 1 after one partial-IOC startup timeout. The isolated rerun and the 36-case suite both passed. |
+| `pnpm run python:lint`, `pnpm run python:typecheck`, `pnpm run openapi:check`, `pnpm nx show projects --json` and `pnpm nx graph --print --open=false` | All exited 0. The Nx graph contains nine projects and nine workspace edges. |
+| `pnpm run security:secrets`, `pnpm run security:deps`, `pnpm run sbom`, `pnpm exec nx run quant-data:sbom` and `git diff --check` | All exited 0. Both dependency audits reported no known vulnerabilities in scope. pip-audit skipped the six editable workspace distributions. The generated TS and Python CycloneDX files describe the locked environments. |
+| `node --experimental-strip-types apps/dsh-plugin/test/sandbox.ts` | Exit 0. The pinned algorithm container isolated the host filesystem and network, enforced a read-only root and removed the container on timeout and abnormal exit. |
+| `pnpm --dir apps/dsh-plugin run bundle:check --archive <1.8.2 archive>`, `DSH_BUNDLE_ARCHIVE=<1.8.2 archive> pnpm --dir apps/dsh-plugin run bundle:lifecycle`, and `shasum -a 256 --check SHA256SUMS` | All exited 0. The archive contains the declared patch and Host and Client entries. DSH 0.2.2-rc.5 exercised official Host Plugin Manager installation, upgrade, failed-install recovery and removal in disposable Profiles. The CLI lifecycle also covered downgrade. Credentials, configuration and history fixtures survived. All 11 artifact digests matched, with zero exchange requests in the lifecycle smoke. |
+| `dsh plugin --profile desktop add <1.8.2 archive>` and Electron Plugins inspection | CLI exit 0 with the desktop Host stopped. Electron shows 1.8.2 enabled and running, and the retained configuration layer enabled. The existing managed patch, other package sources and 11 user-state files matched the owner-only pre-upgrade backup. The CLI `--dump-config` returned exit 1 for this Electron-managed Profile. Electron supplied the runtime confirmation. |
+| Current Mainnet public reachability and acceptance | The public time and BTCUSDT instrument endpoints returned HTTP 200 and Bybit code 0. The operator's 0035 SQLite ledger and restored 0034 backup passed integrity and count checks. Signed GETs and private WebSocket reconciliation for the current release await a replacement V5 signing pair. The real order, fill, reduce-only exit and recovery receipts remain pending. |
+
+The desktop Profile uses the archived Bundle with SHA-256 `09d0efe20e99bdccbc5de9af86333440256d6645f56c44bb9e39bc49f70e58ae`. The 1.8.1 archive and the owner-only pre-upgrade snapshot remain available for rollback. The feature branch and candidate downloads are tracked by the existing draft PR. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md) · [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
+
 ### Bundle 1.8.1 and engine 0.5.1 recovery verification
 
 | Verification | Exit and evidence |
@@ -307,7 +325,7 @@ Mainnet scheduling stays disabled while signed verification and the user-operate
 | Desktop Plugin Manager | The Electron Plugins panel confirmed removal of the configuration layer and 1.8.0, installation and activation of 1.8.1, and reinstatement of `@local/bybit-quant-public-markets` 1.0.0. On-disk validation exited 0. The managed patch and all 11 existing Bybit state files matched the pre-upgrade private backup byte for byte. The dashboard entry loaded with the scheduler off and no Mainnet owner bindings. |
 | Public Mainnet reachability and ledger integrity | Unauthenticated `GET /v5/market/time` and `GET /v5/market/instruments-info?category=linear&symbol=BTCUSDT` returned HTTP 200 and Bybit code 0. BTCUSDT was trading as a USDT linear perpetual. A read-only SQLite check exited 0 and confirmed revision `0034_mainnet_proposal_abandoned`, integrity `ok` and zero orders, proposals and abandonment rows in the operator ledger. The replacement OAuth signing credential and current signed acceptance remain pending. |
 
-The desktop Profile uses the verified 1.8.1 archive under `~/.dsh/local-bundles/bybit-quant-dsh-plugin/` with SHA-256 `eb7841f07fe6ee9c3f7fee1403de49b4281bcfb8eb04875572a9c9428f52a833`. The retained 1.8.0 archive and owner-only pre-upgrade Profile snapshot support rollback. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md)
+The verified 1.8.1 archive remains under `~/.dsh/local-bundles/bybit-quant-dsh-plugin/` with SHA-256 `eb7841f07fe6ee9c3f7fee1403de49b4281bcfb8eb04875572a9c9428f52a833`. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md)
 
 ### Previous 1.8.0 CI publication record
 
