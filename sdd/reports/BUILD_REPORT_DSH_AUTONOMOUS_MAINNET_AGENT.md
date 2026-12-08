@@ -312,6 +312,19 @@ Mainnet scheduling stays disabled while signed verification and the user-operate
 
 The desktop Profile uses the archived Bundle with SHA-256 `09d0efe20e99bdccbc5de9af86333440256d6645f56c44bb9e39bc49f70e58ae`. The 1.8.1 archive and the owner-only pre-upgrade snapshot remain available for rollback. The feature branch and candidate downloads are tracked by the existing draft PR. [Upgrade runbook](../../docs/runbooks/dsh-bundle-upgrade.md) · [Draft PR #1](https://github.com/XueHua-s/dsh_bybit_plugin/pull/1)
 
+### Demo process CI correction on 2026-12-08
+
+CI run `48035289222` failed in the Demo order projection check and skipped the download job. The fixture changed the `updatedTime` of unchanged orders on every read. That timestamp feeds the event ID hash used to break sort ties, so order could flip between revisions. The test now gives the static orders a stable venue timestamp and compares the complete projections by order ID. Sorting preserves the duplicate count. [Failed CI job](https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/48035289222/job/147370378312)
+
+| Verification | Exit and evidence |
+| --- | --- |
+| `pnpm exec nx run @bybit-quant/dsh-plugin:test:demo-process --skip-nx-cache` | Exit 0. The uncached Nx target built the Host and passed the isolated Demo observation, order and cancellation suite. |
+| `BYBIT_QUANT_TESTNET_HOST_PROBE=1 UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short python/apps/quant-engine/tests/test_bybit_mainnet_proposal_process.py` | Exit 0 with seven passes and four PostgreSQL cases skipped in this SQLite run. The separate 36-case run above covers both databases. |
+| `pnpm run verify && UV_OFFLINE=1 uv run --project python --locked --offline pytest -q --tb=short && git diff --check` | Exit 0. The workspace passed and Python reported 1,223 passed and 86 skipped with the default locked environment. |
+| `pnpm run security:secrets` and Ruff check and format on the changed test | Exit 0 for each. |
+| Read-only SQLite integrity and counts | Exit 0. The local Mainnet owner ledger reports revision `0035_mainnet_proposal_timing`, integrity `ok`, zero execution commands and zero strategy requests. |
+| Public Bybit Mainnet `GET /v5/market/instruments-info` and `GET /v5/market/tickers` for `category=linear&symbol=BTCUSDT` | Both exited 0 with Bybit code 0. The 0.001 BTC minimum quantity was worth 47.405 USDT at the observed last price. At that price the owner's 1× admission calculation requires at least that amount plus the fee buffer. |
+
 ### Bundle 1.8.1 and engine 0.5.1 recovery verification
 
 | Verification | Exit and evidence |

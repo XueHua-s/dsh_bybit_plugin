@@ -99,6 +99,8 @@ Configure `mainnetControlSocket` in the same DSH live Profile. Use a dedicated p
 
 ### Verify the first Mainnet order locally
 
+After the signed preflight, compare the venue's minimum executable quantity and notional for the reviewed symbol with current prices, signed available margin and the policy's notional limits. Mainnet entry risk charges the full order notional plus a fee buffer using a 1× intent. The minimum quantity can require more margin than the venue's nominal minimum order value suggests.
+
 1. Keep `aiBackgroundLoopEnabled: false`. Complete the signed GET-only preflight, start the owner with its observation socket, and verify `protected: true`, `order_submission_allowed: false`, and complete reconciliation. Check that the signed balance, positions, recent fills and open orders belong to the independently verified subaccount.
 2. With the scheduler still off, launch with the operator policy, control socket and a distinct `--order-capability-socket`. The user reviews and approves the scoped activation from a local DSH approval surface. Check `order_submission_allowed` before the user takes over the order workflow.
 3. In a local terminal, set `MAINNET_ORDER_SOCKET`, `MAINNET_SESSION`, and `MAINNET_ORIGIN` to the owner's configured order socket, session, and loopback origin. Choose a stable `MAINNET_REQUEST_ID` for this intent. Set `MAINNET_SYMBOL`, `MAINNET_SIDE`, `MAINNET_QUANTITY`, and `MAINNET_LIMIT_PRICE` to the order terms you reviewed. Run the submit command. It displays the terms and sends the order only after you type `SUBMIT` followed by the displayed request ID.

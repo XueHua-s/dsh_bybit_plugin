@@ -104,7 +104,8 @@ class _DemoTransport(_Transport):
                 "orderType": "Limit",
                 "orderStatus": "New",
                 "reduceOnly": False,
-                "updatedTime": str(time.time_ns() // 1_000_000),
+                # The venue only updates this timestamp when the order changes.
+                "updatedTime": "1735689600000",
             }
             stop = {
                 **order,
@@ -300,7 +301,11 @@ def test_demo_owner_reconciles_fails_closed_reconnects_and_exports_metrics(tmp_p
                     assert conditional["trigger_basis"] == "MarkPrice"
                     assert conditional["trigger_direction"] == "fall"
                     assert conditional["stop_order_type"] == "StopLoss"
-                    assert client.get("/api/v1/orders").json()["orders"] == book["orders"]
+                    # The routes can read different reconciliation revisions.
+                    projected_orders = client.get("/api/v1/orders").json()["orders"]
+                    assert sorted(projected_orders, key=lambda row: row["order_id"]) == sorted(
+                        book["orders"], key=lambda row: row["order_id"]
+                    )
                     journal = client.get("/api/v1/events")
                     assert journal.status_code == 200 and journal.json()["status"]["protected"]
                     if os.environ.get("BYBIT_QUANT_TESTNET_HOST_PROBE") == "1":
