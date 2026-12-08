@@ -1,0 +1,67 @@
+{
+  "outcome": "passed_scoped_independent_final041_acceptance",
+  "bundleVersion": "1.7.0",
+  "bundleSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+  "engineVersion": "0.4.1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "ui": {
+    "receipt": "demo-web/independent-final-review.json",
+    "sha256": "50177453e52874ff0ef5ba018d2eabca572e399faad3e68a95e948dad29adb06",
+    "officialInstallAndRemove": true,
+    "all415BundleFiles6SkillsAnd339OwnerWheelFilesMatch": true,
+    "languages": [
+      "en",
+      "zh"
+    ],
+    "viewports": [
+      1440,
+      390
+    ],
+    "singleRiskPanelAcrossPolls": true,
+    "demoSeparatePaperAndBack": true,
+    "failureLossRecoveryHonest": true,
+    "historyOrdersFillsPagination": true,
+    "actualUnsentDraftEnvironment": "demo",
+    "operatorControlEvents": 0,
+    "old152ObserverToActual041Owner": true,
+    "new170ObserverAndHostToActual021Owner": true,
+    "ownedRuntimesCleaned": true
+  },
+  "linux": {
+    "receipt": "independent-linux-secret-mount/final-product-review.json",
+    "sha256": "905f6905a03179300b3ce7387574464a7c23dfa0aeed0a738ea1e0ffd31bfb74",
+    "completeUvResolverWithCheckedInSecurityOverride": true,
+    "recordsCrossLanguage": 9,
+    "rejectedWrongKeyMissingKeyScopeTagCases": 84,
+    "freshContainerRestoresAllRecords": true,
+    "nonrootUid": 10001,
+    "keyMountReadOnlyMode": "0400",
+    "network": "none",
+    "hostBinds": false,
+    "allOwnContainersAndThreeVolumesRemoved": true,
+    "versions": {
+      "bybit-quant-engine": "0.4.1",
+      "nautilus-trader": "1.231.0",
+      "fsspec": "2026.6.0",
+      "cryptography": "50.0.2"
+    },
+    "noneditableWheels": 6,
+    "installedPayloadFilesCompared": 339
+  },
+  "changedEngineSource": [
+    {
+      "packageMember": "quant_engine/credential_files.py",
+      "digest": "sha256:69bbdfcca4b25f865dc3411fb531224ca3be49ff0473411eb47ec881cd2c87c1"
+    }
+  ],
+  "concurrencyStressRerunByThisReviewer": false,
+  "limitations": [
+    "Synthetic Bybit boundary only; official installed DSH/Chrome, native owner/paper processes, IPC/HTTP/ledger and product persistence were real.",
+    "No real account, exchange order or submitted stop request.",
+    "Linux independent external key mount; no Keychain or Secret Service backend claim.",
+    "This reran the agreed native persistence/UI interoperability scope, not a separate concurrency stress suite.",
+    "One UI driver geometry failure was retained; no business deadline or outcome assertions relaxed."
+  ],
+  "productOrRepositoryEdited": false,
+  "originalReviewDigest": "sha256:b00151abbfd0ee258388dd172b4260354068e57a8e9b1556048b058556b27199"
+}

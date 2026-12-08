@@ -1,0 +1,34 @@
+{
+  "archiveSha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "testFileSha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+  "entry": "node test/smoke.ts with strict public Testnet and extracted exact runtime",
+  "returnCode": 0,
+  "summary": [
+    [
+      "passed",
+      "validated_public_responses"
+    ]
+  ],
+  "operations": [
+    {
+      "operation": "ticker",
+      "status": "passed"
+    },
+    {
+      "operation": "klines",
+      "status": "passed"
+    },
+    {
+      "operation": "instrument",
+      "status": "passed"
+    },
+    {
+      "operation": "orderbook",
+      "status": "passed"
+    },
+    {
+      "operation": "funding",
+      "status": "passed"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "format_version": 1,
+  "state": "passed_for_declared_disposable_scope",
+  "final_archive_sha256": "sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+  "previous_archive_sha256": "sha256:1f2a517acf70f08e36b5fb4eec4245dd1835b853f5a0b2ae8acde760bd5c94cd",
+  "node_runner_version": "24.23.0",
+  "managers": [
+    "0.2.2-rc.5",
+    "0.2.3-alpha.3"
+  ],
+  "exact_lifecycles": [
+    {
+      "manager": "0.2.2-rc.5",
+      "host_node": "v24.21.0",
+      "versions": [
+        null,
+        "1.4.13",
+        "1.5.1",
+        "1.4.13",
+        null
+      ],
+      "payload_files": [
+        0,
+        366,
+        379,
+        366,
+        0
+      ],
+      "private_synthetic_files": 12,
+      "sqlite": {
+        "revision": "0030_strategy_selection",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "exit_code": 0,
+      "temporary_home_removed": true
+    },
+    {
+      "manager": "0.2.3-alpha.3",
+      "host_node": "v24.23.0",
+      "versions": [
+        null,
+        "1.4.13",
+        "1.5.1",
+        "1.4.13",
+        null
+      ],
+      "payload_files": [
+        0,
+        366,
+        379,
+        366,
+        0
+      ],
+      "private_synthetic_files": 12,
+      "sqlite": {
+        "revision": "0030_strategy_selection",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "exit_code": 0,
+      "temporary_home_removed": true
+    }
+  ],
+  "existing_package_lifecycles": [
+    {
+      "manager": "0.2.2-rc.5",
+      "sanitized_argv": [
+        "node",
+        "scripts/plugin-manager-smoke.ts"
+      ],
+      "cwd": "<independent unpacked final archive>",
+      "declared_package_script": "bundle:lifecycle",
+      "declared_script_body": "node scripts/plugin-manager-smoke.ts",
+      "exit_code": 0,
+      "observed_actual_base_sha256": "sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+      "synthetic_versions": {
+        "installed": "1.5.1",
+        "upgraded": "1.5.2",
+        "downgraded": "1.5.1"
+      },
+      "broken_version": {
+        "version": "1.5.3",
+        "code": "not-bundle"
+      },
+      "restored_version": "1.5.2",
+      "skills": [
+        "bybit-quant-operations",
+        "quantitative-market-analysis",
+        "quantitative-strategy-research",
+        "quantitative-backtesting",
+        "portfolio-risk-management",
+        "algorithm-repository-audit"
+      ],
+      "state_oauth_privacy_cooldown_operator_commands_verified": true,
+      "temporary_homes_removed": true
+    },
+    {
+      "manager": "0.2.3-alpha.3",
+      "sanitized_argv": [
+        "node",
+        "scripts/plugin-manager-smoke.ts"
+      ],
+      "cwd": "<independent unpacked final archive>",
+      "declared_package_script": "bundle:lifecycle",
+      "declared_script_body": "node scripts/plugin-manager-smoke.ts",
+      "exit_code": 0,
+      "observed_actual_base_sha256": "sha256:5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+      "synthetic_versions": {
+        "installed": "1.5.1",
+        "upgraded": "1.5.2",
+        "downgraded": "1.5.1"
+      },
+      "broken_version": {
+        "version": "1.5.3",
+        "code": "not-bundle"
+      },
+      "restored_version": "1.5.2",
+      "skills": [
+        "bybit-quant-operations",
+        "quantitative-market-analysis",
+        "quantitative-strategy-research",
+        "quantitative-backtesting",
+        "portfolio-risk-management",
+        "algorithm-repository-audit"
+      ],
+      "state_oauth_privacy_cooldown_operator_commands_verified": true,
+      "temporary_homes_removed": true
+    }
+  ],
+  "prior_attempts": [
+    {
+      "case": "workspace pnpm run bundle:lifecycle",
+      "command_exit_code": 0,
+      "extra_identity_observer_exit_code": 1,
+      "actual_repack_sha256": "sha256:ef849907911eec0fcef4eab0cc3bd626feedef47303906919b1750669532cce2"
+    },
+    {
+      "case": "standalone pnpm run before DSH invocation",
+      "exit_code": 1,
+      "reason": "PNPM12 developer dependency auto-install404",
+      "resolved_by": "unchanged original Node script"
+    }
+  ],
+  "workspace_payload_comparison": {
+    "members": 379,
+    "all_non_declaration_payload_bytes_equal": true,
+    "declaration_chunks_renamed": 4,
+    "declaration_entries_changed": 8,
+    "changes": [
+      "union member ordering and corresponding chunk references",
+      "lastClose?: never vs readonly lastClose?: never"
+    ],
+    "declared_fully_identical": false
+  },
+  "all_owned_profiles_and_frozen_stage_removed": true,
+  "active_desktop_modified": false,
+  "workspace_implementation_or_economic_evidence_modified": false,
+  "limits": [
+    "Synthetic user state, mock managed authorization and a genuinely migrated temporary SQLite; no actual user database migration, live exchange account, venue fills or current Desktop proxy/UI acceptance.",
+    "Synthetic1.5.2/1.5.3 version cases are separate from actual retained1.4.13\u21921.5.1\u21921.4.13 checks.",
+    "Workspace repackage has declaration-only differences, including one readonly annotation; it is not represented as the exact retained archive."
+  ],
+  "private_receipt_filenames": [
+    "lifecycle-verification.json",
+    "exact-lifecycle.json",
+    "exact-lifecycle-alpha.json",
+    "desktop-lifecycle.json",
+    "alpha-lifecycle.json"
+  ],
+  "path_sanitization": "Full actual argv and unredacted local paths remain in private delivery evidence; repository receipt uses placeholders and contains no user state or credential values."
+}

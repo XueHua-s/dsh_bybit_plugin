@@ -1,0 +1,611 @@
+{
+  "entrySha256": "c1a11e8f069fe17c07a42101963c6e969d01847ec3c70e16d5e95cc85a7f0378",
+  "officialValidator": "0.2.3-alpha.3",
+  "isolated": true,
+  "fixtureSource": "ca7d4979b5de647a3be3f6c5d1d3998732388448",
+  "cases": [
+    {
+      "case": "bybit-read-tools",
+      "exit": 0,
+      "logSha256": "39e91050a706bcb35beb9bf54e012ecc32e6c4918a70a5640a32d02e6253a73e"
+    },
+    {
+      "case": "bybit-read-limits",
+      "exit": 0,
+      "logSha256": "18bda9ab6a4a794a146d144336e745b835fba55fa5ec6019c7f749d8055bb20f"
+    },
+    {
+      "case": "bybit-account-boundary",
+      "exit": 0,
+      "logSha256": "c85db83843a6d988f94f4f06debeb22bd11cea460212e7df4dae73ecb1211101"
+    },
+    {
+      "case": "trade-cutover",
+      "exit": 0,
+      "logSha256": "df8cf8b5749cc2a574a9464dbf9c8905c6e660b19fa041c02be98f40c5ba7e21"
+    },
+    {
+      "case": "engine",
+      "exit": 0,
+      "logSha256": "101bcf187d5334d1d75349ae14560e181eb5a7655350fa355fc2367c33592858"
+    },
+    {
+      "case": "paper",
+      "exit": 0,
+      "logSha256": "9f8fd1c456f8fa7ecee48f98f6f89a0ba1eacb08f694dc39f10097f15ed7d340"
+    },
+    {
+      "case": "research-team",
+      "exit": 0,
+      "logSha256": "db56db3f8ae90bd10845b176999d122667ac5625c5973fc5d8c78dbffbbd48d8"
+    },
+    {
+      "case": "research-thesis-challenge",
+      "exit": 0,
+      "logSha256": "0b80b42d30d7b279f0129fe7492a1a786c6db3c912fd5522dc17877e0ada9ad5"
+    },
+    {
+      "case": "research-challenge-form",
+      "exit": 0,
+      "logSha256": "8871ad5991f7776be46023df1ab780eedc7efb43e94fdcc2e47b530170aff481"
+    },
+    {
+      "case": "research-challenge-recovery",
+      "exit": 0,
+      "logSha256": "bb2c997f0bd256156ba3b3d341035833ff4d86731cc879480e2329c65d194614"
+    },
+    {
+      "case": "research-role-activity",
+      "exit": 0,
+      "logSha256": "4d0935c84f37c21987ad6c8dd70db36b498959df47d69f65f935e3456e9375d3"
+    },
+    {
+      "case": "sentiment-evidence",
+      "exit": 0,
+      "logSha256": "324f9a56328f8985f5338b6594c454ed0dcb87d98a0224e91bf3e10e0118fa94"
+    },
+    {
+      "case": "demo-dashboard",
+      "exit": 0,
+      "logSha256": "aed7c18778e053f19f66370e9dcb78093e3b7b31be3f8cf2f309041828b7f5d4"
+    },
+    {
+      "case": "demo-profile-defaults",
+      "exit": 0,
+      "logSha256": "4cb15f5e2d2556e37d8425cd9b364ee188141690eb0173d0f4548acf371d0a2e"
+    },
+    {
+      "case": "repository-reference",
+      "exit": 0,
+      "logSha256": "4e10b35826dd44bb08f4547dcf7e0ddfa14a3af4caa4403def3d1428e3752e1c"
+    },
+    {
+      "case": "repository-reference-target",
+      "exit": 0,
+      "logSha256": "5a51fc5181e9c87d05c95b13c3d700be4005f011ae467240d765c3d67ce77825"
+    },
+    {
+      "case": "test_strategy_research_through_built_host",
+      "exit": 0,
+      "logSha256": "fbae6741b157908598b86c820ec7c04e435beff3ed039c41f232d4b9e7a2c34f"
+    },
+    {
+      "case": "test_research_lab_through_built_host",
+      "exit": 0,
+      "logSha256": "c14b8a6a5109634332a7a43517e79c51991a754fe1522b50239e38174aa0187b"
+    },
+    {
+      "case": "test_mainnet_control_activation_order_revoke_and_restart",
+      "exit": 0,
+      "logSha256": "12a59405fdbdf414b2fb6003ad44e3b66c4c8d80042d840b4242bd6c386b4b25"
+    },
+    {
+      "case": "test_strategy_plan_binds_operator_roster_public_closes_reconciliation_and_entry_latch",
+      "exit": 0,
+      "logSha256": "f832f1e1e84adbb268c3e95231944d298493e7c3ef9d4f47544b6103699e803c"
+    }
+  ],
+  "actualCalls": 898,
+  "tools": {
+    "bybit_account": {
+      "ok": 0,
+      "rejected": 8,
+      "returned": 4,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 12,
+      "schemaRejected": 0
+    },
+    "bybit_get_account": {
+      "ok": 5,
+      "rejected": 11,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 16,
+      "schemaRejected": 0
+    },
+    "bybit_get_market_data": {
+      "ok": 7,
+      "rejected": 13,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 20,
+      "schemaRejected": 0
+    },
+    "bybit_get_orders": {
+      "ok": 1,
+      "rejected": 4,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 5,
+      "schemaRejected": 0
+    },
+    "bybit_get_positions": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "bybit_list_instruments": {
+      "ok": 3,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 4,
+      "schemaRejected": 0
+    },
+    "bybit_test_connection": {
+      "ok": 7,
+      "rejected": 5,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 12,
+      "schemaRejected": 0
+    },
+    "bybit_trade": {
+      "ok": 0,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 96,
+      "threw": 0,
+      "schemaAccepted": 96,
+      "schemaRejected": 0
+    },
+    "quant_analyze_market": {
+      "ok": 11,
+      "rejected": 4,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 15,
+      "schemaRejected": 0
+    },
+    "quant_analyze_sentiment": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_compare_strategies": {
+      "ok": 2,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_detect_market_regime": {
+      "ok": 5,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 6,
+      "schemaRejected": 0
+    },
+    "quant_emergency_stop": {
+      "ok": 3,
+      "rejected": 14,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 17,
+      "schemaRejected": 0
+    },
+    "quant_enable_live_trading": {
+      "ok": 1,
+      "rejected": 3,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 4,
+      "schemaRejected": 0
+    },
+    "quant_evaluate_model": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_evaluate_strategy_candidate": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_generate_strategy_candidate": {
+      "ok": 1,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 1,
+      "schemaRejected": 0
+    },
+    "quant_get_engine_status": {
+      "ok": 2,
+      "rejected": 8,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 10,
+      "schemaRejected": 0
+    },
+    "quant_get_instrument_metadata": {
+      "ok": 1,
+      "rejected": 4,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 5,
+      "schemaRejected": 0
+    },
+    "quant_get_mainnet_observation": {
+      "ok": 3,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_get_market_liquidations": {
+      "ok": 2,
+      "rejected": 5,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 7,
+      "schemaRejected": 0
+    },
+    "quant_get_market_orderbook": {
+      "ok": 1,
+      "rejected": 5,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 6,
+      "schemaRejected": 0
+    },
+    "quant_get_market_snapshot": {
+      "ok": 1,
+      "rejected": 6,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 7,
+      "schemaRejected": 0
+    },
+    "quant_get_market_trades": {
+      "ok": 2,
+      "rejected": 7,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 9,
+      "schemaRejected": 0
+    },
+    "quant_get_orders": {
+      "ok": 1,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 1,
+      "schemaRejected": 0
+    },
+    "quant_get_paper_command": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_get_paper_status": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_get_portfolio": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_get_positions": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_get_research_reference": {
+      "ok": 52,
+      "rejected": 58,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 110,
+      "schemaRejected": 0
+    },
+    "quant_get_research_report": {
+      "ok": 5,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 5,
+      "schemaRejected": 0
+    },
+    "quant_get_research_team": {
+      "ok": 20,
+      "rejected": 3,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 23,
+      "schemaRejected": 0
+    },
+    "quant_get_strategy_details": {
+      "ok": 1,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 1,
+      "schemaRejected": 0
+    },
+    "quant_get_strategy_performance": {
+      "ok": 2,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_get_testnet_observation": {
+      "ok": 2,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_get_testnet_strategy_plan": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_get_venue_strategy_evidence": {
+      "ok": 1,
+      "rejected": 6,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 7,
+      "schemaRejected": 0
+    },
+    "quant_list_strategies": {
+      "ok": 1,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 1,
+      "schemaRejected": 0
+    },
+    "quant_paper": {
+      "ok": 0,
+      "rejected": 0,
+      "returned": 20,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 20,
+      "schemaRejected": 0
+    },
+    "quant_research_factor": {
+      "ok": 1,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 2,
+      "schemaRejected": 0
+    },
+    "quant_run_backtest": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_select_strategy": {
+      "ok": 1,
+      "rejected": 4,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 5,
+      "schemaRejected": 0
+    },
+    "quant_start_paper": {
+      "ok": 1,
+      "rejected": 6,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 7,
+      "schemaRejected": 0
+    },
+    "quant_start_paper_trading": {
+      "ok": 1,
+      "rejected": 0,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 1,
+      "schemaRejected": 0
+    },
+    "quant_start_research_team": {
+      "ok": 4,
+      "rejected": 3,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 7,
+      "schemaRejected": 0
+    },
+    "quant_stop_paper": {
+      "ok": 1,
+      "rejected": 2,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 3,
+      "schemaRejected": 0
+    },
+    "quant_stop_trading": {
+      "ok": 3,
+      "rejected": 1,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 4,
+      "schemaRejected": 0
+    },
+    "quant_submit_paper_order": {
+      "ok": 1,
+      "rejected": 13,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 14,
+      "schemaRejected": 0
+    },
+    "quant_submit_research_abstention": {
+      "ok": 7,
+      "rejected": 7,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 14,
+      "schemaRejected": 0
+    },
+    "quant_submit_research_challenge": {
+      "ok": 3,
+      "rejected": 12,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 15,
+      "schemaRejected": 0
+    },
+    "quant_submit_research_report": {
+      "ok": 54,
+      "rejected": 226,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 280,
+      "schemaRejected": 0
+    },
+    "quant_submit_scheduled_review": {
+      "ok": 5,
+      "rejected": 85,
+      "returned": 0,
+      "unavailable": 0,
+      "threw": 0,
+      "schemaAccepted": 90,
+      "schemaRejected": 0
+    }
+  },
+  "namedRequired": [
+    "bybit_test_connection",
+    "bybit_get_account",
+    "bybit_list_instruments",
+    "bybit_get_market_data",
+    "bybit_get_positions",
+    "bybit_get_orders",
+    "quant_analyze_market",
+    "quant_detect_market_regime",
+    "quant_analyze_sentiment",
+    "quant_get_market_snapshot",
+    "quant_list_strategies",
+    "quant_get_strategy_details",
+    "quant_select_strategy",
+    "quant_get_strategy_performance",
+    "quant_run_backtest",
+    "quant_compare_strategies",
+    "quant_research_factor",
+    "quant_generate_strategy_candidate",
+    "quant_evaluate_model",
+    "quant_get_research_report",
+    "quant_get_portfolio",
+    "quant_get_positions",
+    "quant_get_orders",
+    "quant_start_paper_trading",
+    "quant_stop_trading",
+    "quant_enable_live_trading",
+    "quant_emergency_stop"
+  ],
+  "positiveNamed": 27,
+  "method": "Normal plugin apply() in the exact extracted bundle. An observer at tool registration validates actual returned values with the official DSH tool validator. Project fixtures exercise mock exchange responses, synthetic account approval and loopback native processes. No real financial service or funds. Each test has its own exit and retained log digest.",
+  "bundleSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c"
+}

@@ -1,0 +1,102 @@
+{
+  "environmentIsolatedBeforeImports": true,
+  "sourceCommit": "16791845f74f36878766980548bd2440c138b442",
+  "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+  "version": "1.5.2",
+  "sourceConfigSha256": "e49c91149a82164deefbf4ff8c4247d2c2a7f2e8005612b694944c8e2966acc3",
+  "cases": [
+    {
+      "mode": "fresh",
+      "loadedHostPanelRoute": true,
+      "error": null,
+      "statePath": "bybit-quant/state.json",
+      "credentialsPath": "bybit-quant/credentials.json",
+      "fallbackPairPresent": false,
+      "loadedDemoHistoryMarker": false,
+      "loadedTestnetHistoryMarker": false,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true,
+      "demoAndTestnetDefaultPathsIdentical": {
+        "state": true,
+        "credentials": true,
+        "credentialEnvironmentVariables": true
+      }
+    },
+    {
+      "mode": "testnet-marked-default",
+      "loadedHostPanelRoute": false,
+      "error": "credential_environment_mismatch",
+      "statePath": null,
+      "credentialsPath": null,
+      "fallbackPairPresent": null,
+      "loadedDemoHistoryMarker": false,
+      "loadedTestnetHistoryMarker": false,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    },
+    {
+      "mode": "testnet-state-only",
+      "loadedHostPanelRoute": true,
+      "error": null,
+      "statePath": "bybit-quant/state.json",
+      "credentialsPath": "bybit-quant/credentials.json",
+      "fallbackPairPresent": false,
+      "loadedDemoHistoryMarker": false,
+      "loadedTestnetHistoryMarker": true,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    },
+    {
+      "mode": "explicit-demo-pair",
+      "loadedHostPanelRoute": true,
+      "error": null,
+      "statePath": "explicit-demo/state.json",
+      "credentialsPath": "explicit-demo/credentials.json",
+      "fallbackPairPresent": true,
+      "loadedDemoHistoryMarker": true,
+      "loadedTestnetHistoryMarker": false,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    },
+    {
+      "mode": "explicit-demo-state-only",
+      "loadedHostPanelRoute": false,
+      "error": "credential_environment_mismatch",
+      "statePath": null,
+      "credentialsPath": null,
+      "fallbackPairPresent": null,
+      "loadedDemoHistoryMarker": false,
+      "loadedTestnetHistoryMarker": false,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    },
+    {
+      "mode": "legacy-demo-marked-default",
+      "loadedHostPanelRoute": true,
+      "error": null,
+      "statePath": "bybit-quant/state.json",
+      "credentialsPath": "bybit-quant/credentials.json",
+      "fallbackPairPresent": true,
+      "loadedDemoHistoryMarker": true,
+      "loadedTestnetHistoryMarker": false,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    },
+    {
+      "mode": "legacy-unmarked-testnet",
+      "loadedHostPanelRoute": true,
+      "error": null,
+      "statePath": "bybit-quant/state.json",
+      "credentialsPath": "bybit-quant/credentials.json",
+      "fallbackPairPresent": true,
+      "loadedDemoHistoryMarker": false,
+      "loadedTestnetHistoryMarker": true,
+      "oldStateBytesUnchanged": true,
+      "oldCredentialBytesUnchanged": true
+    }
+  ],
+  "networkCalls": 0,
+  "credentialServiceLookups": 0,
+  "scope": "Normal sealed old Host apply() and settings/store entry, synthetic owner-only files and fresh per-case DSH_HOME. No browser UI or real account exercised.",
+  "privateRuntimeRemoved": true
+}

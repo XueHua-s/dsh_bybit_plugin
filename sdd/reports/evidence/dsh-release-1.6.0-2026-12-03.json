@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "bundle": {
+    "version": "1.6.0",
+    "filename": "bybit-quant-dsh-plugin-1.6.0.tgz",
+    "sha256": "e6157ce8a80455d89c96e6577b0f23676e7af00a5e38d30e42e2da512364da8e",
+    "regularFiles": 397,
+    "verifiedNonGeneratedSourceFiles": 40,
+    "runtimeJavaScriptFiles": 151,
+    "skills": {
+      "skills/algorithm-repository-audit/SKILL.md": "f47fcaa208be1b746255ddeb8dc8c1ebb36fdf1ce373d2fcd060e480f5da3f41",
+      "skills/bybit-quant-operations/SKILL.md": "86c5ebcb833266cee7829795974c0e9caeb36a080b0f7a8e345d7967c0d29905",
+      "skills/portfolio-risk-management/SKILL.md": "092b8029886dbb891cae9399d72e2b42d849c0dd71abfb81dd3829438d11943b",
+      "skills/quantitative-backtesting/SKILL.md": "38f21e059ea5ee673076e97a06dbfb6b0ea398d907d5f46c9fe1ff81cdf216a4",
+      "skills/quantitative-market-analysis/SKILL.md": "4f3dd133b78e206f5431038ec9628e0618a36492ab2a53ce96df8afd97047fff",
+      "skills/quantitative-strategy-research/SKILL.md": "68bc43b1d9295d3ca49941d1e78f5f52b0bd63f158c2a22ded9b9223e81df3e9"
+    }
+  },
+  "wheels": [
+    {
+      "package": "bybit-quant-data",
+      "version": "0.1.1",
+      "filename": "bybit_quant_data-0.1.1-py3-none-any.whl",
+      "sha256": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+      "verifiedPackageFiles": 97
+    },
+    {
+      "package": "bybit-quant-engine",
+      "version": "0.3.0",
+      "filename": "bybit_quant_engine-0.3.0-py3-none-any.whl",
+      "sha256": "8d67c18681e81fc44f9750392c2595c094a6621d90f8ecd6ee2357f11ae5782d",
+      "verifiedPackageFiles": 180
+    },
+    {
+      "package": "bybit-quant-execution",
+      "version": "0.1.0",
+      "filename": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+      "sha256": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "verifiedPackageFiles": 38
+    },
+    {
+      "package": "bybit-quant-portfolio",
+      "version": "0.1.0",
+      "filename": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+      "sha256": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "verifiedPackageFiles": 3
+    },
+    {
+      "package": "bybit-quant-risk",
+      "version": "0.1.0",
+      "filename": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+      "sha256": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "verifiedPackageFiles": 5
+    },
+    {
+      "package": "bybit-quant-strategies",
+      "version": "0.1.0",
+      "filename": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+      "sha256": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586",
+      "verifiedPackageFiles": 13
+    }
+  ],
+  "wheelSourceFiles": 336,
+  "managers": {
+    "desktop": {
+      "manager": "official registered plugin_manager",
+      "dsh": "0.2.2-rc.5",
+      "node": "v24.21.0",
+      "exit": 0,
+      "stages": [
+        {
+          "phase": "before",
+          "version": null,
+          "archiveSha256": null,
+          "archiveMembers": 0,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": false
+        },
+        {
+          "phase": "install",
+          "version": "1.5.2",
+          "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+          "archiveMembers": 379,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "upgrade",
+          "version": "1.6.0",
+          "archiveSha256": "e6157ce8a80455d89c96e6577b0f23676e7af00a5e38d30e42e2da512364da8e",
+          "archiveMembers": 397,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "rollback",
+          "version": "1.5.2",
+          "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+          "archiveMembers": 379,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "remove",
+          "version": null,
+          "archiveSha256": null,
+          "archiveMembers": 0,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": false
+        }
+      ],
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "temporaryHomeRemoved": true,
+      "ordinaryAccountsOrTradingToolsCalled": 0,
+      "exchangeFetchesInExactLifecycle": 0,
+      "faultRecovery": {
+        "exactBaseRepacked": true,
+        "validUpgradeVersion": "1.6.1",
+        "invalidUpgradeVersion": "1.6.2",
+        "managedOAuthPreserved": true,
+        "officialSkillLoaderVerified": true,
+        "normalOperatorCliVerified": true,
+        "exchangeRequests": 0,
+        "exit": 0
+      },
+      "exactReceiptSha256": "d7bdd46fec2ca59cc50612b5cbd454d78b47fb6fc6fe67e4176d15ae99a64349",
+      "shippedSmokeReceiptSha256": "d91ea01e9f9ef588fa58d456a066b45270c8bbc567a84cd84c7391b9c9025cc0"
+    },
+    "alpha": {
+      "manager": "official registered plugin_manager",
+      "dsh": "0.2.3-alpha.3",
+      "node": "v24.23.0",
+      "exit": 0,
+      "stages": [
+        {
+          "phase": "before",
+          "version": null,
+          "archiveSha256": null,
+          "archiveMembers": 0,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": false
+        },
+        {
+          "phase": "install",
+          "version": "1.5.2",
+          "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+          "archiveMembers": 379,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "upgrade",
+          "version": "1.6.0",
+          "archiveSha256": "e6157ce8a80455d89c96e6577b0f23676e7af00a5e38d30e42e2da512364da8e",
+          "archiveMembers": 397,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "rollback",
+          "version": "1.5.2",
+          "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+          "archiveMembers": 379,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": true
+        },
+        {
+          "phase": "remove",
+          "version": null,
+          "archiveSha256": null,
+          "archiveMembers": 0,
+          "userFiles": 15,
+          "userFileBytesPreserved": true,
+          "userFilesPrivate": true,
+          "registeredToolsVerified": true,
+          "skillBodiesAndOfficialLoaderVerified": true,
+          "packagePresent": false
+        }
+      ],
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "temporaryHomeRemoved": true,
+      "ordinaryAccountsOrTradingToolsCalled": 0,
+      "exchangeFetchesInExactLifecycle": 0,
+      "faultRecovery": {
+        "exactBaseRepacked": true,
+        "validUpgradeVersion": "1.6.1",
+        "invalidUpgradeVersion": "1.6.2",
+        "managedOAuthPreserved": true,
+        "officialSkillLoaderVerified": true,
+        "normalOperatorCliVerified": true,
+        "exchangeRequests": 0,
+        "exit": 0
+      },
+      "exactReceiptSha256": "f9ca5aaff0efd4e0cdc84088421cabcf12d404ca8363428276ea86f778671e65",
+      "shippedSmokeReceiptSha256": "593fb72a3ead55aa3b9461b2051d7b1a22a0a02a6b2f8cf8c3ae9da5051e0800"
+    }
+  },
+  "signedReadOnly": {
+    "wallet": true,
+    "usdtLinearPositionsAllPages": true,
+    "usdtLinearOpenOrdersAllPages": true,
+    "signedCalls": [
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/account/wallet-balance",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/position/list",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/order/realtime",
+        "http": 200
+      }
+    ],
+    "credentialPreserved": true,
+    "officialUninstall": true
+  },
+  "orderCreationRequestsInSignedProbe": 0,
+  "economicReplay": {
+    "engine": "0.3.0",
+    "nautilusTrader": "1.231.0",
+    "comparisons": [
+      {
+        "scenario": "base",
+        "exitCode": 0,
+        "allFieldsMatch": true,
+        "summary": {
+          "dynamic_selector": -0.0089494280271513,
+          "cash": 0.0,
+          "passive_long": 0.017215687933929878
+        },
+        "inputCount": 8,
+        "dateCount": 4,
+        "resultDigest": "6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036",
+        "manifestBytesSha256": "2615d51825cb64f8bfa3442ff4d0d7f0e8124e046dd7c68190703060c5099fe5"
+      },
+      {
+        "scenario": "double_execution_costs",
+        "exitCode": 0,
+        "allFieldsMatch": true,
+        "summary": {
+          "dynamic_selector": -0.0023679675835610496,
+          "cash": 0.0,
+          "passive_long": 0.01670330028950441
+        },
+        "inputCount": 8,
+        "dateCount": 4,
+        "resultDigest": "641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7",
+        "manifestBytesSha256": "d026a22f03faf7c54c75fafc0a2a015f20ba9a145c5d2823180b37dc35b22d2a"
+      }
+    ],
+    "freshMarketData": false,
+    "baseInputsAgainstStressManifestExit": 1
+  },
+  "upgradedDatabase": {
+    "engine": "0.3.0",
+    "schema": "0031_native_protection_history",
+    "distinctClusters": true,
+    "tables": 47,
+    "rows": 28,
+    "restoredRowsExactlyMatch": true,
+    "archive": {
+      "artifact": "source-0031.dump",
+      "bytes": 273775,
+      "sha256": "sha256:d39740f39499a9c605e7ccfd0aee44494d11074fe8c7c03f05e03b56c751e382",
+      "format": "PostgreSQL custom"
+    },
+    "checks": {
+      "six_noneditable_wheel_payloads_match_delivery": true,
+      "distinct_isolated_clusters_and_empty_databases": true,
+      "all_public_table_rows_exact": true,
+      "all_persisted_timestamps_ids_content_exact": true,
+      "independent_raw_sql_and_native_read_side_agree": true,
+      "native_protection_events_restored": 2,
+      "restored_revision": "0031_native_protection_history",
+      "restored_append_only_guards_reject_update_delete_truncate": true,
+      "explicit_retry_idempotency_and_context_rejection": true,
+      "restored_sequences_and_new_events_continue": true,
+      "stale_generation_fenced_after_restore": true,
+      "installed_package_payloads_unchanged_after_run": true
+    },
+    "cleanupExitCodes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sourceReceiptSha256": "38effcaa3df5558b799484d0e32b0123bb2de874ca3e7feb8d8e18464f227c8d"
+  },
+  "publicMarketOperations": {
+    "engine": "0.3.0",
+    "samples": [
+      122,
+      91,
+      190
+    ],
+    "otlpBatches": 67,
+    "metricCount": 13,
+    "checks": {
+      "all_phases_observed_ready_and_advancing": true,
+      "all_sampled_queues_within_configured_bound": true,
+      "all_cpu_and_rss_finite_reported": true,
+      "all_sigterm_bounded_with_asgi_cleanup": true,
+      "restart_retains_old_without_presenting_live": true,
+      "controlled_same_pid_ws_reconnect_causally_observed": true,
+      "heartbeat_ping_pong_on_both_connections": true,
+      "otlp_received_from_three_testnet_instances": true,
+      "sqlite_integrity_ok": true,
+      "execution_unknown_not_fabricated": true,
+      "all_created_runtime_resources_cleaned": true
+    },
+    "samePidReconnect": {
+      "newSocketSeconds": 3.041978,
+      "readySeconds": 3.4899831359999998,
+      "http503Samples": 27
+    },
+    "orders": 0,
+    "privateExchangeMetrics": "unknown",
+    "sourceReceiptSha256": "5433e5e361f23bb58a3acfd070ebb8f773d5ef8cf485523c0002ecf0275932ce"
+  },
+  "dependencyManifests": [
+    {
+      "filename": "sbom.cdx.json",
+      "components": 234,
+      "sha256": "e555c091008c300a3a4bfdb218b389dbad4ccf2b15487fd8da3226589f899dde"
+    },
+    {
+      "filename": "sbom.python.cdx.json",
+      "components": 252,
+      "sha256": "92665fc0dbeccb9906b716dcd0fbeb95b8874c9c9bf7a31d339d90930e38a9ed"
+    }
+  ],
+  "dependencyAudit": {
+    "nodeExit": 0,
+    "pythonRegistryExit": 0,
+    "pythonLocalWorkspaceDistributionsExcluded": 6
+  },
+  "secretScans": {
+    "trackedHistoryAndCheckoutExit": 0,
+    "expandedBundleAndSixWheelsGitleaksExit": 0,
+    "findings": 0
+  },
+  "optionals": {
+    "PostgreSQL17": {
+      "selectors": 52,
+      "passed": 93,
+      "skipped": 2,
+      "exit": 0
+    },
+    "Qlib": {
+      "withoutMacOsOpenMp": {
+        "passed": 1,
+        "failed": 2,
+        "exit": 1
+      },
+      "withDocumentedOpenMpRuntime": {
+        "passed": 3,
+        "exit": 0
+      }
+    },
+    "VectorBT": {
+      "targetedPassed": 1,
+      "deselected": 9,
+      "exit": 0
+    },
+    "pinnedDockerSandboxExit": 0,
+    "composeAndPrometheusRulesExit": 0
+  },
+  "currentCustomizedDesktopUpdated": false,
+  "publishedAsFinalRelease": false
+}

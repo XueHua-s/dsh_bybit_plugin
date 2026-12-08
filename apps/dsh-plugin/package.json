@@ -1,0 +1,87 @@
+{
+  "name": "@bybit-quant/dsh-plugin",
+  "version": "1.8.2",
+  "private": true,
+  "description": "Bybit quant toolkit for DeepSeek Harness",
+  "homepage": "https://github.com/XueHua-s/dsh_bybit_plugin#readme",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XueHua-s/dsh_bybit_plugin.git"
+  },
+  "files": [
+    "dist",
+    "locale/*.json",
+    "docs",
+    "skills",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "scripts"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "bundle:check": "node scripts/check-bundle.ts",
+    "bundle:lifecycle": "node scripts/plugin-manager-smoke.ts",
+    "eval:research-team": "node scripts/eval-research-team.ts",
+    "eval:background": "node scripts/eval-research-team.ts --suite background",
+    "eval:paper": "node scripts/eval-research-team.ts --suite paper",
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit",
+    "lint": "oxlint .",
+    "test:unit": "node test/signals.ts && node test/ai.ts && node test/ai-market.ts && node test/ai-universe.ts && node test/ai-paper-cycle.ts && node test/ai-scheduler.ts && node test/ai-mainnet-loop.ts && node test/ai-scheduler-recovery.ts && node test/research-team.ts && node test/research-thesis-challenge.ts && node test/research-price-timestamp.ts && node test/research-challenge-form.ts && node test/research-challenge-recovery.ts && node test/research-agent-receipt.ts && node test/research-role-activity.ts && node test/research-model-scoring.ts && node test/sentiment-evidence.ts && node test/ai-decision-writer.ts && node test/client.ts && node test/client-snapshot.ts && node test/market-source-host.ts && node test/market-source.ts && node test/client-market-source.ts && node test/client-reconciliation.ts && node test/render.ts && node test/network-endpoint.ts && node test/smoke-outcomes.ts && node test/bybit-read-tools.ts && node test/bybit-read-limits.ts && node test/bybit-account-boundary.ts && node test/oauth.ts && node test/dashboard-origin.ts && node test/credential-vault.ts && node test/credential-keychain.ts && node test/bundle-presentation.ts && node test/credential-host.ts && node test/credential-actions.ts && node test/oauth-managed.ts && node test/agent-api.ts && node test/trade-cutover.ts && node test/backup.ts && node test/sandbox-output.ts && node test/sandbox-lifecycle.ts && node test/trust.ts && node test/engine.ts && node test/paper-capability.ts && node test/paper.ts && node test/client-paper.ts && node test/client-mainnet.ts && node test/client-exchange-book.ts && node test/instrument-panel.ts && node test/client-instruments.ts && node test/client-research.ts && node test/client-strategy-center.ts && node test/client-risk.ts && node test/demo-dashboard.ts && node test/demo-profile-defaults.ts && node test/client-settings.ts && node test/client-venue-history.ts && node test/tool-registry-contracts.ts && node test/legacy-market-tool-contracts.ts && node test/integration.ts",
+    "test:paper-process": "uv sync --project ../../python --locked --all-groups && node scripts/test-dsh-paper-process.ts",
+    "test:network": "node test/smoke.ts",
+    "test": "pnpm run test:unit && pnpm run test:network",
+    "verify": "pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run typecheck:tests && pnpm run test:unit && pnpm run bundle:check",
+    "credentials": "node dist/cli/credentials.js",
+    "oauth": "node dist/cli/bybit-oauth.js",
+    "backup": "node dist/cli/backup.js",
+    "sandbox:run": "node dist/cli/run-research-sandbox.js",
+    "sbom": "cd ../.. && COREPACK_ENABLE_PROJECT_SPEC=0 COREPACK_ENABLE_AUTO_PIN=0 node apps/dsh-plugin/scripts/sbom.ts"
+  },
+  "devDependencies": {
+    "@bybit-quant/quant-api-client": "workspace:*",
+    "@bybit-quant/quant-contracts": "workspace:*",
+    "@rgrove/parse-xml": "5.2.0",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-test-renderer": "^19.3.1",
+    "ajv": "^8.20.0",
+    "oxlint": "^1.94.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-test-renderer": "19.3.1",
+    "tsdown": "^0.23.7",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}

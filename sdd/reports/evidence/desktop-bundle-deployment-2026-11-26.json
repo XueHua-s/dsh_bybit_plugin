@@ -1,0 +1,26 @@
+{
+  "profile": "desktop",
+  "dsh": "0.2.2-rc.5",
+  "package": "@bybit-quant/dsh-plugin",
+  "previous_version": "1.4.5",
+  "installed_version": "1.4.6",
+  "before_source": "workspace_link",
+  "after_source": "local_tarball",
+  "official_desktop_manager": true,
+  "installed_artifacts_match_verified_archive": true,
+  "archive_sha256": "a3094278a6d4efc3f5be57f1c5ec5bc01fa8e8b626f10e860ee87923468b7f92",
+  "rollback_archive_sha256": "9a251c9ffffb801f52d3e91cd3a9d5d945df75d9afd6975e8cc5f9fd518b5dc6",
+  "bybit_profile_configuration_preserved": true,
+  "desktop_base_preserved": true,
+  "desktop_pet_layout_fields_refreshed": [
+    "posX",
+    "posY"
+  ],
+  "user_state_entries_preserved": 4,
+  "selected_in_profile": true,
+  "host_reported_running": true,
+  "client_dashboard_opened_after_restart": true,
+  "dashboard_sidebar_pin_present_after_restart": true,
+  "read_only_engine_check": "capability_unavailable",
+  "order_operations_invoked": 0
+}

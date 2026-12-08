@@ -1,0 +1,142 @@
+{
+  "bundleSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "independentReceiptSha256": "26156481ffe042414d2c0e586d859de83e6d0c3e038bf41d46f55b60d0d31d4a",
+  "installedRegularFiles": 420,
+  "runtime": {
+    "official_dsh": "0.2.3-alpha.3",
+    "browser": "Chrome/158.0.8127.91",
+    "mode": "actual headless Google Chrome with fresh temporary HOME/DSH_HOME/Profile; current user desktop never used"
+  },
+  "checks": {
+    "real_manager_language_and_width_views": 4,
+    "visible_state_combinations": 20,
+    "optional_mode_controls": 4,
+    "languages": [
+      "en",
+      "zh-CN"
+    ],
+    "widths": [
+      1440,
+      390
+    ],
+    "all_20_document_width_predicates": true,
+    "ordinary_and_observation": "simulation-only primary remains correct; lower help conditional",
+    "native_testnet": "strategy-request primary; no simulated-only label; separate current grant still required",
+    "unknown_without_activity_metadata": "normal parent shows unobserved and hides readiness card; no synthetic history/readiness promotion",
+    "missing_mode": "primary unknown + conditional simulation help; exact B counterexample fixed in both languages",
+    "contradictory_authority": "primary unknown + conditional grant requirement; no ready/fill claim",
+    "mainnet_protected_UI_control": "separate approval, rejected scheduler, unknown account; no generic simulation/native hint",
+    "real_default_Host": {
+      "source": "real normal Host GET; public market only; no private binding",
+      "version": "1.7.3",
+      "env": "testnet",
+      "automation": "conversation_only",
+      "backgroundLoop": "disabled",
+      "executionAuthority": "unavailable",
+      "accountReadiness": "unknown",
+      "hasKeys": false
+    },
+    "ordinary_OAuth": "real Connect with Bybit OAuth button present both languages; no authorization/check/create clicked",
+    "manager_routes": {
+      "en": {
+        "status": "found",
+        "origin": "locale",
+        "path": "docs/DETAIL.md",
+        "sha256": "86f532f659afb23950dd05d25c54a156c0754a4bef6d9e97fe0dd4132e65bab8"
+      },
+      "zh-CN": {
+        "status": "found",
+        "origin": "locale",
+        "path": "README.zh-CN.md",
+        "sha256": "42b5fab52077830aead46c568ea7da6aaf67d98f70b430906698dbc678dbf3af"
+      }
+    },
+    "actual_pinned_manual_clicks": [
+      {
+        "language": "zh",
+        "label": "配置 Bundle 步骤",
+        "url": "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle",
+        "http_status": 200,
+        "opened_in_owned_headless_chrome": true
+      },
+      {
+        "language": "zh",
+        "label": "安装、替换与回退手册",
+        "url": "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace",
+        "http_status": 200,
+        "opened_in_owned_headless_chrome": true
+      },
+      {
+        "language": "en",
+        "label": "Configuration Bundle steps",
+        "url": "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle",
+        "http_status": 200,
+        "opened_in_owned_headless_chrome": true
+      },
+      {
+        "language": "en",
+        "label": "Install and replace",
+        "url": "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace",
+        "http_status": 200,
+        "opened_in_owned_headless_chrome": true
+      }
+    ],
+    "page_errors": 0,
+    "primary_acceptance_command_exit_codes": [
+      0,
+      0
+    ],
+    "official_remove": "applied; sidebar absent after reload"
+  },
+  "inputOrigin": {
+    "actual": [
+      "official Manager installation and all420 installed file bytes",
+      "catalog/detail routes, main navigation, actual default read-only Host snapshot",
+      "Settings OAuth-button presence and actual public GitHub manual navigation",
+      "uninstall, reload, process exit and cleanup"
+    ],
+    "synthetic": [
+      "active ordinary/native/observation/live readiness fields are read-only snapshots on the actual installed Client",
+      "no real native owner, grant, private account or Mainnet status is asserted",
+      "partial optional-field inputs exactly reuse B retained wire fields; same old counterexample, no changed fields"
+    ],
+    "fixture_reuse": "normal Host-mode fixture from B is explicitly reused; all418 other members, including Host code, are byte-identical. The real C default Host was independently read."
+  },
+  "limits": [
+    "No real trade, order, native grant, venue fill, OAuth authorization, model call or Keychain used",
+    "No engine/wheel/PG lifecycle was rerun in this UI audit; companion engine remains0.4.1",
+    "No new full account-table/venue-history/risk/mobile regression suite; tested the frozen copy/readiness20+4 and its page widths. Unchanged sources bind other UI behavior to B.",
+    "Main navigation was performed through the real installed UI; the viewport predicates assess displayed state and width, not a separate narrow-sidebar keyboard/touch suite",
+    "Advanced configuration-only Bundle instructions and public links verified; no additional configuration layer deployed in this audit"
+  ],
+  "publishedScreenshot": {
+    "filename": "installed-manager-1.7.3-zh.png",
+    "sha256": "58f37b1f5574339aacdd2d8c5b6cecb543c4a7f58f21c2dcfb5056c0c8c98d0f"
+  },
+  "previousFindings": {
+    "A_archive": "242ac769d881daa575e32b4e24c4565f86dc8bb348343410fa8153e6c239bf4c",
+    "A_scope": "nonexistent Configure path and relative nonclickable links, preserved in A evidence",
+    "B_archive": "c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+    "B_scope": "supported partial-input primary unknown vs unconditional simulation help, preserved in B evidence",
+    "resolution": "optional-mode-resolution.json with same wire fields and actual C Chrome text; source-help-only.diff"
+  },
+  "supplementaryBuilderFirstAttempt": "supplement-receipt-builder-first-error.json; corrected independently, no product changes",
+  "cleanup": {
+    "officialRemoveApplication": "applied",
+    "sidebarAbsentAfterReload": true,
+    "chromeClosed": true,
+    "realDesktopUsed": false,
+    "externalManualTabsClosed": true,
+    "host_exit": 0,
+    "owned_processes": {
+      "host.pid": "absent",
+      "chrome.pid": "absent",
+      "launcher.pid": "absent",
+      "chrome-launcher.pid": "absent"
+    },
+    "browser_version": "Chrome/158.0.8127.91",
+    "private_runtime_deleted": true,
+    "temporary_key_tokens_and_browser_profile_deleted": true
+  },
+  "remainingFindingsForTestedUIStates": []
+}

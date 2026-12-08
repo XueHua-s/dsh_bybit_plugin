@@ -1,0 +1,522 @@
+{
+  "bundle": {
+    "version": "1.7.4",
+    "filename": "bybit-quant-dsh-plugin-1.7.4.tgz",
+    "sha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+    "regularFiles": 456,
+    "verifiedNonGeneratedSourceFiles": 42,
+    "runtimeJavaScriptFiles": 177,
+    "skills": {
+      "skills/algorithm-repository-audit/SKILL.md": "f8ca7ab1b9ab0290cb1251175e50cf72c54f92a0cc51a75db623b0189b6cf5c4",
+      "skills/bybit-quant-operations/SKILL.md": "86c5ebcb833266cee7829795974c0e9caeb36a080b0f7a8e345d7967c0d29905",
+      "skills/portfolio-risk-management/SKILL.md": "092b8029886dbb891cae9399d72e2b42d849c0dd71abfb81dd3829438d11943b",
+      "skills/quantitative-backtesting/SKILL.md": "38f21e059ea5ee673076e97a06dbfb6b0ea398d907d5f46c9fe1ff81cdf216a4",
+      "skills/quantitative-market-analysis/SKILL.md": "4f3dd133b78e206f5431038ec9628e0618a36492ab2a53ce96df8afd97047fff",
+      "skills/quantitative-strategy-research/SKILL.md": "9710aa45fbbf1a615123939f1a7d9fc742baa12372b14ed70b80838416b785e2"
+    }
+  },
+  "native": {
+    "version": "0.4.1",
+    "sixPreviousWheelsByteIdentical": true,
+    "verifiedPayloadFiles": 339,
+    "wheelSHA256": {
+      "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+      "bybit_quant_engine-0.4.1-py3-none-any.whl": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+      "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    }
+  },
+  "lifecycle": {
+    "hosts": [
+      {
+        "host": "0.2.2-rc.5",
+        "operations": [
+          {
+            "action": "install_bundle",
+            "targetRole": "formalPrevious",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "formalCandidate",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "formalPrevious",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          }
+        ],
+        "method": "Official remove_bundle/install_bundle product replacement plus separately retained config-only Bundle restored by Plugin Manager; no managed Profile hand edit.",
+        "externalCheckpoints": 14,
+        "externalFilesPerCheckpoint": 17,
+        "liveConfigurationCheckpoints": 4,
+        "settingsPerConfiguration": 21,
+        "sqlite": {
+          "revision": "0031_native_protection_history",
+          "integrity": "ok",
+          "fixtureRows": 3
+        },
+        "restart": true,
+        "rollbackTo": "1.7.3C",
+        "uninstalled": true,
+        "realSessionCases": 12,
+        "unexpectedRequests": 0,
+        "accountOrTradingRequests": 0
+      },
+      {
+        "host": "0.2.3-alpha.3",
+        "operations": [
+          {
+            "action": "install_bundle",
+            "targetRole": "formalPrevious",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "formalCandidate",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "formalPrevious",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "install_bundle",
+            "targetRole": "retainedSyntheticConfigBundle",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "configurationName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          },
+          {
+            "action": "remove_bundle",
+            "targetRole": "productName",
+            "application": "applied",
+            "changed": true,
+            "code": null
+          }
+        ],
+        "method": "Official remove_bundle/install_bundle product replacement plus separately retained config-only Bundle restored by Plugin Manager; no managed Profile hand edit.",
+        "externalCheckpoints": 14,
+        "externalFilesPerCheckpoint": 17,
+        "liveConfigurationCheckpoints": 4,
+        "settingsPerConfiguration": 21,
+        "sqlite": {
+          "revision": "0031_native_protection_history",
+          "integrity": "ok",
+          "fixtureRows": 3
+        },
+        "restart": true,
+        "rollbackTo": "1.7.3C",
+        "uninstalled": true,
+        "realSessionCases": 12,
+        "unexpectedRequests": 0,
+        "accountOrTradingRequests": 0
+      }
+    ],
+    "fourLifecycleCommandsExit": 0,
+    "independentReceiptSha256": "995bcb802cc66663e3c99b2172533932583a5cfd2a8c09fb0af1bb2b634b7ee1",
+    "commandReceiptSha256": "449ebd9bdc0140e67e81fb7dbe07232bc0cb0dab9b1bc4198bc1fbd6dc58d40c",
+    "initialObserver": {
+      "outer_exit_code": 1,
+      "phase": "observer-entry",
+      "product_installed_or_semantic_case_attempted": false,
+      "cause": "Private observer looked up plugin_manager before its asynchronous registration. The only entry assertion was its presence. Both corrected hosts independently recorded initiallyReady=false and readyAfterWait=true.",
+      "fix": "New private v2 observer awaits existing service registration up to10sec, identical to lifecycle readiness. Same candidate, messages, arguments and semantic oracle."
+    },
+    "successfulHostProcesses": 8,
+    "failedObserverHostProcesses": 1
+  },
+  "browser": {
+    "bundleSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+    "dsh": "0.2.3-alpha.3",
+    "manager": "applied",
+    "installedFiles": 456,
+    "officialDefault": {
+      "source": "real normal Host GET; public market only; no private binding",
+      "version": "1.7.4",
+      "env": "testnet",
+      "automation": "conversation_only",
+      "backgroundLoop": "disabled",
+      "executionAuthority": "unavailable",
+      "accountReadiness": "unknown",
+      "hasKeys": false
+    },
+    "managerViews": 4,
+    "statusViews": 20,
+    "missingOrContradictory": 4,
+    "manualClicksHttp": [
+      [
+        "zh",
+        200
+      ],
+      [
+        "zh",
+        200
+      ],
+      [
+        "en",
+        200
+      ],
+      [
+        "en",
+        200
+      ]
+    ],
+    "pageErrors": 0,
+    "browserCommands": [
+      {
+        "entry": "verify-visible-ui.mjs",
+        "exit": 0
+      },
+      {
+        "entry": "verify-final-controls.mjs",
+        "exit": 0
+      },
+      {
+        "entry": "finish-and-clean.mjs",
+        "exit": 0
+      }
+    ],
+    "uninstall": {
+      "officialRemoveApplication": "applied",
+      "sidebarAbsentAfterReload": true,
+      "chromeClosed": true,
+      "realDesktopUsed": false,
+      "externalManualTabsClosed": true
+    },
+    "scope": "New isolated Testnet Profile, real installed Manager and Chrome, real default and anonymous manual clicks. Active status variants use historical fixed synthetic responses. No private account action."
+  },
+  "repository": {
+    "registeredContract": {
+      "passed": 27,
+      "total": 27,
+      "registered_input_and_output_schema_compiled": true,
+      "credential_reads": 0
+    },
+    "READMEAndLegacy": {
+      "passed": 36,
+      "total": 36,
+      "all28_exact_README_at26_fixed_commits_verified": true,
+      "all4_legacy_IDs_have_same_original_commit_source_and_separate_license_proof": true,
+      "wrong_README_case_extension_path_rejected_without_fallback_or_reads": true,
+      "matched_README_does_not_replace_unavailable_license": true,
+      "untrusted_bounded_excerpts_only": true
+    },
+    "pinnedInputs": {
+      "v1_sha256": "de0bd0daef74f628a6f80746d666e66f8f9ce9cf842d1eb29376a452f79fb6db",
+      "v2_sha256": "9a4915d1c858d26cff9d513a2f6fc8431e10c6e9bfc374619ec0c8051f1321be",
+      "old104_record_fields_and_raw_bytes_preserved": true,
+      "28_README_raw_SHA_bytes_and_original_root_git_blobs_match": true,
+      "complete26_root_tree_response_SHA_rehashed": true,
+      "root_only_absence_scope_not_expanded": true,
+      "readme_size_range_bytes": [
+        4588,
+        44277
+      ]
+    },
+    "catalog": {
+      "ok": true,
+      "manifestSha256": "9a4915d1c858d26cff9d513a2f6fc8431e10c6e9bfc374619ec0c8051f1321be",
+      "repositories": 14,
+      "snapshots": 26,
+      "uniquePaths": 131,
+      "roles": 132,
+      "sharedPathRoles": [
+        {
+          "repository": "freqtrade/freqtrade-strategies",
+          "commit": "f3340ce11f5bdf62f598522e64d1f5638eaa13f5",
+          "path": "README.md",
+          "kinds": [
+            "dependency_metadata",
+            "repository_readme"
+          ]
+        }
+      ],
+      "allFieldMappingsMatch": true
+    },
+    "productFilesAndSkillHashesChecked": 13,
+    "realGitHubGets": 8,
+    "bilingualReadmeExample": {
+      "archiveSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+      "entry": "Extracted named read implementation, same arguments as the root README, public fixed GitHub URLs",
+      "arguments": {
+        "repository": "TauricResearch/TradingAgents",
+        "revision": "1.0.1",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+      "checks": [
+        {
+          "path": "specs/skills/thesis-review/SKILL.md",
+          "verification": "matched",
+          "rawSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114"
+        },
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "rawSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "licenses/OFL-EncodeSansExpanded.txt",
+          "verification": "matched",
+          "rawSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1"
+        },
+        {
+          "path": "licenses/OFL-JetBrainsMono.txt",
+          "verification": "matched",
+          "rawSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad"
+        },
+        {
+          "path": "package.json",
+          "verification": "matched",
+          "rawSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665"
+        }
+      ],
+      "exit": 0
+    }
+  },
+  "publicTestnet": {
+    "fixedEnvelopeOracle": {
+      "validator_unchanged": true,
+      "validator_sha256": "9c6ba9ba15848b736ceca1cc38655122c9fd3de9f037263233d6e6f38bed8553",
+      "matching_smoke_source_sha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+      "fixed_fixture_and_oracle_unchanged": true,
+      "passed": 14,
+      "total": 14,
+      "direct_error_observers": 7,
+      "same_exact_installed_payload_in_both_modes": true,
+      "all_body_canary_checks_clean": true,
+      "malformed200_optional_rejected": [
+        "invalid-json",
+        "missing-retcode",
+        "empty-ticker"
+      ],
+      "availability_optional_skip_strict_fail": [
+        "offline",
+        "http403",
+        "http429"
+      ],
+      "valid_both_modes_all5GETs_pass": true,
+      "outbound_network_OS_denied": true,
+      "payload_unchanged": true,
+      "prior_false_green_baseline_preserved": true,
+      "actual_real_Testnet_or_current_CI_not_claimed": true
+    },
+    "regressionSubprocesses": 66,
+    "operatorStrictPublicRead": {
+      "archiveSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+      "testFileSha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+      "entry": "node test/smoke.ts with strict public Testnet and extracted exact runtime",
+      "returnCode": 0,
+      "summary": [
+        [
+          "passed",
+          "validated_public_responses"
+        ]
+      ],
+      "operations": [
+        {
+          "operation": "ticker",
+          "status": "passed"
+        },
+        {
+          "operation": "klines",
+          "status": "passed"
+        },
+        {
+          "operation": "instrument",
+          "status": "passed"
+        },
+        {
+          "operation": "orderbook",
+          "status": "passed"
+        },
+        {
+          "operation": "funding",
+          "status": "passed"
+        }
+      ]
+    }
+  },
+  "workspace": {
+    "nx": {
+      "projects": 9,
+      "dependencyEdges": 9
+    },
+    "nodeSBOM": {
+      "components": 237,
+      "pluginVersion": "1.7.4",
+      "sha256": "46bbdecab2bd6e7152c485b04d7f44f6cdcc687d27565504830e4af7f0508393"
+    },
+    "pythonSBOM": {
+      "components": 252,
+      "sha256": "499333bd987733173833fe46a8cc54f3a7473dc99295fba330d8e6fa6421c03c"
+    },
+    "pnpmAuditKnown": 0,
+    "pipAuditKnown": 0,
+    "unpackedGitleaksFindings": 0,
+    "pnpmRunCheck": {
+      "exit": 0,
+      "python": {
+        "passed": 1187,
+        "skipped": 83
+      },
+      "logSha256": "35c93f1d186cc1955dec0c0316040843e452d19f6aa52c743ad7c72838eaf4c4"
+    },
+    "priorRootFailure": {
+      "exit": 1,
+      "cause": "Legacy Qlib direct lookup now independently requests same-commit LICENSE, rejected by original four-anchor fixture regex; no team/scheduled expansion.",
+      "targetedRegressionExit": 0
+    },
+    "postgres17": {
+      "exit": 0,
+      "CISelectors": 52,
+      "python": {
+        "passed": 93,
+        "skipped": 2
+      },
+      "compiledHostUnchangedDuringRun": true,
+      "logSha256": "5791812f64be308aab10a8cf9b541731d5c26f00ce601440c055b36139d70095"
+    }
+  },
+  "limits": [
+    "Synthetic data for lifecycle faults and active UI states. Actual isolated installed default and public web manual links reviewed.",
+    "Public reads separate from private exchange execution. Formal research, free-form model grades, historical out-of-sample and prospective results each have separate receipts."
+  ],
+  "independentSourceReview": {
+    "receiptSha256": "f759faa4a9e82bf122a3c9800620146d8f5831d59fe7ba165e16d861b29125d8",
+    "scope": "precommit1.7.4B source/Host evidence selection/error boundaries/Skills/public Testnet fixture/spec and previously sealed independent receipts",
+    "inspectedInputs": 36,
+    "sourceMapMatch": true,
+    "sixSkillsMatched": true,
+    "newConfirmedHighImpactFindings": 0
+  }
+}

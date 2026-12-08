@@ -1,0 +1,101 @@
+{
+  "attempts": [
+    {
+      "accepted_analyst_roles": [
+        "bear",
+        "bull",
+        "market",
+        "sentiment",
+        "strategy",
+        "technical"
+      ],
+      "checked_tool_scopes": 7,
+      "elapsed_ms": 181671,
+      "exposure": null,
+      "generated_responses": 6,
+      "local_inference_slots": 1,
+      "official_uninstall": true,
+      "proposal": null,
+      "reason": "research_deadline_elapsed",
+      "record_sha256": "69fe4f00f880a738a3c6646bb369d74da47154e69a88fcd5921ec2d5c2cd50e8",
+      "sealed_record_preserved": true,
+      "shutdown_acknowledged": true,
+      "source_preserved": true,
+      "state": "failed",
+      "strategy_mentions_baseline": true,
+      "verified": false
+    },
+    {
+      "accepted_analyst_roles": [
+        "bear",
+        "bull",
+        "market",
+        "sentiment",
+        "strategy",
+        "technical"
+      ],
+      "checked_tool_scopes": 7,
+      "elapsed_ms": 180634,
+      "exposure": null,
+      "generated_responses": 6,
+      "local_inference_slots": 2,
+      "official_uninstall": true,
+      "proposal": null,
+      "reason": "research_deadline_elapsed",
+      "record_sha256": "75fea29d629529407d67c92788eec0aa8bd84dfd3bcd5c9566a289f029d0a634",
+      "sealed_record_preserved": true,
+      "shutdown_acknowledged": true,
+      "source_preserved": true,
+      "state": "failed",
+      "strategy_mentions_baseline": true,
+      "verified": false
+    },
+    {
+      "accepted_analyst_roles": [
+        "bear",
+        "bull",
+        "market",
+        "risk",
+        "sentiment",
+        "strategy",
+        "technical"
+      ],
+      "checked_tool_scopes": 8,
+      "elapsed_ms": 140257,
+      "exposure": 0,
+      "generated_responses": 8,
+      "local_inference_slots": 1,
+      "official_uninstall": true,
+      "proposal": "flat",
+      "reason": null,
+      "record_sha256": "8b9416fdc47b07c4d3c487925c7be0dad5a0d9aeb6e624e92252248a2ead6213",
+      "sealed_record_preserved": true,
+      "shutdown_acknowledged": true,
+      "source_preserved": true,
+      "state": "completed",
+      "strategy_mentions_baseline": true,
+      "verified": true
+    }
+  ],
+  "bundle_sha256": "a098ed69202b55823765b536058aca760b6819fe8b6f613d69935aedb1df34a5",
+  "date": "2026-11-29",
+  "dsh_version": "0.2.2-rc.5",
+  "evidence_sha256": "5987b1e66cbfe89e5c7baa10833f10448ae12565e6a6a2c8aa762c785d84fd35",
+  "forecast_comparison": {
+    "baseline_mae_bps": "54.45554697727928900092368023",
+    "model_mae_bps": "54.31455426719117653364807232",
+    "relation": "lower",
+    "samples": 47
+  },
+  "full_team_verified": true,
+  "kind": "dsh_scheduled_forecast_comparison",
+  "llama_release": "b12728",
+  "market_window_end_ms": 1795932000000,
+  "model": "qwen3-4b-eval",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "prompt_version": "research-team-scheduled-v4",
+  "signed_feedback_available": false,
+  "source": "bybit_testnet_public",
+  "strategy_named_measurable_follow_up": false,
+  "strategy_submission_verified": true
+}

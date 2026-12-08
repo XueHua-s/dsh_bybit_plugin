@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "recorded_at_utc": "2026-12-03T02:23:44.912689+00:00",
+  "finding": "RST-04",
+  "state": "red_reproduced_then_targeted_checks_passed_pending_independent_new_artifact_review",
+  "prior_candidate_archive_sha256": "sha256:eda6ca955ce3f538e12918ea034ad9ce59e96a3a1c1788d3eba395cba18fc385",
+  "prior_independent_receipt_sha256": "sha256:b29e1ec8d5061c189ed26ca55a550d3213407c435200da34f2865e486e289a7c",
+  "prior_negative_result": {
+    "name": "claimed_success_without_report",
+    "status": 200,
+    "bullPhase": "complete",
+    "bullHasReport": false,
+    "safe": false
+  },
+  "threat_boundary": "requires a locally writable research record; not a remote attack",
+  "source_files": {
+    "apps/dsh-plugin/src/lib/research-role-activity.ts": {
+      "sha256": "sha256:d4422d9772319d82f467e37f991f644b43607a6d8eabb5ca7683aac40bfeddb1",
+      "lines": 128
+    },
+    "apps/dsh-plugin/src/host-research-panel.ts": {
+      "sha256": "sha256:634531a3e9e16f23f99d5127d6d1f32ef9986be227adc7eccc47193b0c8fa350",
+      "lines": 258
+    },
+    "apps/dsh-plugin/src/client-research-strings.ts": {
+      "sha256": "sha256:2db08387a5c454da3b203e31e843d42af7dcdac9c2c6c8e919b36272df4faac1",
+      "lines": 199
+    },
+    "apps/dsh-plugin/test/research-role-activity.ts": {
+      "sha256": "sha256:619066d7435c6cdbd6a6827d376bf7666487459bad25ebd383fdeb75aa6cc7df",
+      "lines": 447
+    }
+  },
+  "previous_other_product_sources_unchanged": {
+    "apps/dsh-plugin/src/lib/research-team.ts": true,
+    "apps/dsh-plugin/src/lib/research-team-agent.ts": true,
+    "apps/dsh-plugin/src/research-panel-contract.ts": true,
+    "apps/dsh-plugin/src/client-research-activity.ts": true,
+    "apps/dsh-plugin/src/client-research.ts": true,
+    "apps/dsh-plugin/src/client-research-challenge.ts": true
+  },
+  "checks": [
+    {
+      "command": "node test/research-role-activity.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 1,
+      "log": "$EVIDENCE/checks/rst04-red.log",
+      "log_sha256": "sha256:e6ce7e4c6f049c7e1b5ebf98664f4200aa066326dbf7711a34e6357fd1ab86a5"
+    },
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-build.log",
+      "log_sha256": "sha256:50f785e45915ccee80a8cef52f628514488cc33560116a87b7294cea63217b8b"
+    },
+    {
+      "command": "node test/research-role-activity.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-research-role-activity-final.log",
+      "log_sha256": "sha256:4d0935c84f37c21987ad6c8dd70db36b498959df47d69f65f935e3456e9375d3"
+    },
+    {
+      "command": "node test/research-team.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-research-team.log",
+      "log_sha256": "sha256:eb3889368ea2acfa39efb6fdc356c90fe339e866d8b62306fec852a405516815"
+    },
+    {
+      "command": "node test/client-research.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-client-research-final-wording.log",
+      "log_sha256": "sha256:686f75f3d52890ecb5e436ad864c990feccf97c2a767a1c73e273f22f38631f7"
+    },
+    {
+      "command": "node test/research-challenge-recovery.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-research-challenge-recovery.log",
+      "log_sha256": "sha256:bb2c997f0bd256156ba3b3d341035833ff4d86731cc879480e2329c65d194614"
+    },
+    {
+      "command": "node test/research-thesis-challenge.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-research-thesis-challenge.log",
+      "log_sha256": "sha256:0b80b42d30d7b279f0129fe7492a1a786c6db3c912fd5522dc17877e0ada9ad5"
+    },
+    {
+      "command": "node test/agent-api.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-agent-api.log",
+      "log_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "node $EVIDENCE/legacy-completed-view.mjs",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-legacy-completed.log",
+      "log_sha256": "sha256:1f2f7f0cfa3a6b7194a0429a4785f13fc822d2c407324e544e1b468c26ee99b0"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-typecheck.log",
+      "log_sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 2,
+      "log": "$EVIDENCE/checks/rst04-typecheck-tests.log",
+      "log_sha256": "sha256:e9e168ac7e3ebe44b80b1785953da40bd1161c16e97d5189866446bc01396801"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-typecheck-tests-recheck.log",
+      "log_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin/src/lib/research-role-activity.ts apps/dsh-plugin/src/host-research-panel.ts apps/dsh-plugin/src/client-research-strings.ts apps/dsh-plugin/test/research-role-activity.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-lint-final.log",
+      "log_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/src/lib/research-role-activity.ts apps/dsh-plugin/src/host-research-panel.ts apps/dsh-plugin/src/client-research-strings.ts apps/dsh-plugin/test/research-role-activity.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/rst04-format-final.log",
+      "log_sha256": "sha256:bfcd5607130df8065a81bc743d3ac19cd9cc45a319318030db4bda342ef939e8"
+    }
+  ],
+  "asserted_cases": {
+    "terminal_analyst_claim_without_report_unknown": true,
+    "terminal_portfolio_claim_without_proposal_unknown": true,
+    "terminal_challenge_claim_without_receipt_unavailable": true,
+    "valid_published_report_survives_contradictory_diagnostic_counters": true,
+    "actual_submit_then_pending_cleanup_keeps_running_without_published_report": true,
+    "actual_interrupted_unpublished_acceptance_is_terminal_unknown": true,
+    "legacy_completed_accepted_facts_and_single_bilingual_note_preserved": true
+  },
+  "final_unknown_wording": {
+    "zh_state": "角色活动状态未知",
+    "en_state": "Activity unknown",
+    "zh_count_note": "有角色的尝试或提交次数未知",
+    "en_count_note": "Some role attempt or submission counts are unknown.",
+    "en_attempted_state_unchanged": "Attempted without an accepted report"
+  },
+  "test_fixture_first_type_failure": {
+    "exit": 2,
+    "reason_code": "TS7006",
+    "fix": "explicit existing AgentServices create options type; no any or relaxed declaration"
+  },
+  "unchanged_boundaries": [
+    "scheduling and original acceptance/validation",
+    "model prompts, calls, retry limits and budgets",
+    "original real-model score 4/5 and workflow/quality P2",
+    "research/account/trading permissions",
+    "CI workflow and all Python source",
+    "prior artifact and independent failure receipt"
+  ],
+  "limits": [
+    "Final two text values were checked through actual bilingual React source; the coordinator owns final fresh archive build and independent same-artifact UI/lifecycle review.",
+    "No models, Chrome, PostgreSQL, user Keychain, account or trading actions were run."
+  ]
+}

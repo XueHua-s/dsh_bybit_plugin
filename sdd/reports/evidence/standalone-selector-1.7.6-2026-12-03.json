@@ -1,0 +1,136 @@
+{
+  "scope": "Mac arm64 CPython on the original sealed research platform. Original clean base installation, then a single hash-pinned six change; no source tree in the study working directory.",
+  "native_engine": "0.4.1",
+  "previous_base": {
+    "pins": 51,
+    "artifact_hashes": 716,
+    "sha256": "dcd301a0f09f4310835f3210bdeb624e3ab738a4e04ed5a798f4da1467166b81",
+    "replay_cli_exit": 1,
+    "eight_inputs_match_frozen": true,
+    "only_different_behavior_dependency": {
+      "name": "six",
+      "observed": "not_installed_on_this_platform",
+      "frozen": "1.17.0"
+    }
+  },
+  "corrected_base": {
+    "pins": 52,
+    "artifact_hashes": 718,
+    "requirements_sha256": "150e5d0330b89c1d591c61f6db2da5fe0ce1bf17b19341b9d761278775f09b87",
+    "only_added_pin": "six==1.17.0",
+    "workspace_wheel_versions_changed": false
+  },
+  "intermediate_reader": {
+    "input": "base with locked six",
+    "real_cli_exit": 0,
+    "evidence_reader_exit": 1,
+    "reason": "The acceptance reader expected authority as a scalar. The saved schema stores it in authority.authority."
+  },
+  "corrected_reader": {
+    "commit": "f546add157268debd556b0cc52e2bf30bedac489",
+    "frozen_input_package_sha256": "cebdca48ea6cb68b9a0411954da38f20662c8fe60430d9b20243b5cdcbcd39cf",
+    "fresh_market_data": false,
+    "native_engine": "0.4.1",
+    "research_only": true,
+    "wrong_inputs_exit": 1,
+    "rows": {
+      "base": {
+        "cli_exit": 0,
+        "all_output_fields_identical": true,
+        "elapsed_seconds": 33.9,
+        "frozen_manifest_sha256": "2615d51825cb64f8bfa3442ff4d0d7f0e8124e046dd7c68190703060c5099fe5",
+        "result_sha256": "6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036",
+        "two_symbol_dates": [
+          {
+            "utc": "2026-08-01",
+            "dynamic": 0.00901057720379035,
+            "cash": 0.0,
+            "passive": 0.00516855974066525
+          },
+          {
+            "utc": "2026-09-01",
+            "dynamic": 0.002488930633887,
+            "cash": 0.0,
+            "passive": 0.0035607378802621
+          },
+          {
+            "utc": "2026-10-01",
+            "dynamic": -0.0382641653640445,
+            "cash": 0.0,
+            "passive": 0.064815581696728
+          },
+          {
+            "utc": "2026-11-01",
+            "dynamic": -0.00903305458223805,
+            "cash": 0.0,
+            "passive": -0.00468212758193585
+          }
+        ],
+        "mean": {
+          "dynamic_selector": -0.0089494280271513,
+          "cash": 0.0,
+          "passive_long": 0.017215687933929878
+        },
+        "positive_vs_cash": 2,
+        "above_passive": 1,
+        "mean_gap_to_cash_pp": -0.8949428027151299,
+        "mean_gap_to_passive_pp": -2.6165115961081176
+      },
+      "double_execution_costs": {
+        "cli_exit": 0,
+        "all_output_fields_identical": true,
+        "elapsed_seconds": 33.14,
+        "frozen_manifest_sha256": "d026a22f03faf7c54c75fafc0a2a015f20ba9a145c5d2823180b37dc35b22d2a",
+        "result_sha256": "641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7",
+        "two_symbol_dates": [
+          {
+            "utc": "2026-08-01",
+            "dynamic": 0.00745163965957335,
+            "cash": 0.0,
+            "passive": 0.00475263429507225
+          },
+          {
+            "utc": "2026-09-01",
+            "dynamic": -0.0049862609654019,
+            "cash": 0.0,
+            "passive": 0.00308834085755595
+          },
+          {
+            "utc": "2026-10-01",
+            "dynamic": -0.002282213911625,
+            "cash": 0.0,
+            "passive": 0.064037176778978
+          },
+          {
+            "utc": "2026-11-01",
+            "dynamic": -0.00965503511679065,
+            "cash": 0.0,
+            "passive": -0.00506495077358855
+          }
+        ],
+        "mean": {
+          "dynamic_selector": -0.0023679675835610496,
+          "cash": 0.0,
+          "passive_long": 0.01670330028950441
+        },
+        "positive_vs_cash": 1,
+        "above_passive": 1,
+        "mean_gap_to_cash_pp": -0.23679675835610497,
+        "mean_gap_to_passive_pp": -1.907126787306546
+      }
+    }
+  },
+  "limitations": "Four fixed date blocks in one historical data set. No new prospectively observed return and no venue account access.",
+  "fresh_install_independent": {
+    "audit_sha256": "d663786e2e5d69530535a38e6aa6610f6f28d0f142392ed34763947f0828bc00",
+    "separately_created_empty_venv": true,
+    "installed_public_third_party_for_mac": 51,
+    "workspace_wheels": 6,
+    "base_cli_exit": 0,
+    "double_costs_cli_exit": 0,
+    "both_outputs_equal_all_fields": true,
+    "wrong_inputs_exit": 1,
+    "replay_receipt_sha256": "c8270b09853b311472f8340660a65e38f9fd40e3696576538801e339978c0576",
+    "archive_and_cost_inputs_preexisting": true
+  }
+}

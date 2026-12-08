@@ -1,0 +1,270 @@
+{
+  "outcome": "passed_independent_mobile_readability_and_functional_regression",
+  "bundleVersion": "1.7.1",
+  "archiveSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "engineVersion": "0.4.1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "installedBinding": {
+    "regularFiles": 415,
+    "skills": 6,
+    "allBytesMatchedBeforeAndAfterFlow": true,
+    "wheelPayloadFiles": 339
+  },
+  "predicates": [
+    {
+      "id": "MOB-00",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-01",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-02",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-03",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-04",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-05",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-06",
+      "status": "passed"
+    },
+    {
+      "id": "MOB-07",
+      "status": "passed"
+    }
+  ],
+  "oldControl": {
+    "archiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+    "version": "1.7.0",
+    "sameActualNativeFixture": true,
+    "realOfficialManagerAndChrome": true,
+    "locale": "en",
+    "width": 390,
+    "multilineAtomicTokens": 14,
+    "dataTextIntactAndPageWidthCheckCouldPass": true,
+    "receipt": "baseline-readability-control.json",
+    "sha256": "929dc59c75f69eda26fcf299665c0b2e9e01eab6e15f8e61cf3e6da8c118f53b"
+  },
+  "newMeasurements": {
+    "locales": [
+      "en",
+      "zh"
+    ],
+    "widths": [
+      390,
+      1440
+    ],
+    "tableStates": 24,
+    "atomicValues": 124,
+    "maximumVisualLines": 1,
+    "minimumBodyFontPx": 13,
+    "keyboardAndTouchRegions": 12,
+    "allLastColumnsFullyVisibleAfterBothInputMethods": true,
+    "documentHorizontalPositionUnchanged": true,
+    "pageAndPanelNoHorizontalOverflow": true,
+    "rawReceipt": "mobile-table-measurements.json",
+    "sha256": "a8477038461a7103768b8c728545a730caef993fbfaa5ca0c6403b55b575f8b2"
+  },
+  "concreteExample": {
+    "table": "positions",
+    "locale": "en",
+    "width": 390,
+    "quantityToken": "0.002",
+    "quantityLineRects": [
+      {
+        "x": 151.3046875,
+        "y": 519,
+        "width": 36.234375,
+        "height": 15,
+        "top": 519,
+        "right": 187.5390625,
+        "bottom": 534,
+        "left": 151.3046875
+      }
+    ],
+    "quantityFontPx": 13,
+    "lastColumnText": "48000",
+    "touchScrollLeft": 85,
+    "maxScrollLeft": 85,
+    "scrollRegion": {
+      "x": 31,
+      "y": 453.5,
+      "width": 328,
+      "height": 93,
+      "top": 453.5,
+      "right": 359,
+      "bottom": 546.5,
+      "left": 31
+    },
+    "lastColumnRect": {
+      "x": 306.2421875,
+      "y": 511.5,
+      "width": 52.5625,
+      "height": 30,
+      "top": 511.5,
+      "right": 358.8046875,
+      "bottom": 541.5,
+      "left": 306.2421875
+    }
+  },
+  "functionalRegression": {
+    "riskSingleAcrossNormalPolls": true,
+    "demoExplicitPaperAndBack": true,
+    "ownerLossVenueFailureRecovery": true,
+    "fixedHistoryWindowAndNextPage": true,
+    "feeSignRetained": true,
+    "actualUnsentComposerEnvironment": "demo",
+    "operatorControlEvents": 0,
+    "originalWorkingOrder": "partially_filled"
+  },
+  "visualReview": {
+    "reviewerInspectedActualSealedScreenshots": true,
+    "ordinaryTokensNowReadAsWholeValues": true,
+    "tableEdgeClippingAtIntermediateHorizontalPositionIsExpectedScrollViewportBehavior": true,
+    "wideStableFramesNoObservedRegression": true,
+    "preferredEnglishWideScreenshot": "mobile-en-1440-recent-fills-start.png",
+    "retainedRawCaptureQualityNote": "final-book-en-1440.png has partial painted glyphs immediately after refresh; retained unchanged and not used as the wide readability proof. Stable step capture and per-cell geometry support wide acceptance. No new browser session was started after cleanup."
+  },
+  "retainedDriverFailure": {
+    "stage": "before MOB assertions",
+    "reason": "Old helper did not list observed production English sidebar aria-label Bybit after upgrade/reload",
+    "correctedOnlySelector": true,
+    "originalHelperAndFailurePreserved": true
+  },
+  "cleanup": {
+    "officialManagerRemovedBundle": true,
+    "sidebarGoneAfterReload": true,
+    "chromeHostDemoPaperExitCodes": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "privateProfileTokenAndSyntheticLedgerRuntimeRemoved": true,
+    "native": {
+      "demo_stopped": true,
+      "demo_broker_removed": true,
+      "demo_control_removed": true,
+      "paper_stopped": true,
+      "paper_broker_removed": true,
+      "finalAudit": {
+        "demo_command_states": [
+          [
+            "partially_filled",
+            1
+          ]
+        ],
+        "operator_controls": 0,
+        "demo_process_running": false,
+        "demo_broker_present": false
+      }
+    }
+  },
+  "scope": [
+    "Actual officially installed production archive and registered sidebar in real Chrome.",
+    "Keyboard used ordinary Tab navigation and Arrow keys; touch used Chromium Input.dispatchTouchEvent without programmatic scrollLeft mutation.",
+    "Viewport/touch emulation; no physical-phone hardware claim.",
+    "Only Bybit signed REST/private socket boundary synthetic; native owner/paper, IPC/HTTP and ledgers real.",
+    "No submitted emergency action, real exchange account, order or hosted-model execution."
+  ],
+  "repositoryOrProductEdited": false,
+  "reproEntryPoints": [
+    "demo-backend-controller.py",
+    "launch-host.py",
+    "manager-probe.ts",
+    "chrome-launch.mjs",
+    "baseline-readability-control.mjs",
+    "final-ui-accept.mjs",
+    "mobile-readability.mjs",
+    "history-window-proof.mjs"
+  ],
+  "originalSidebarHelperSha256": "b90ac8633b6dd5d3a97cd023b3675a7c6b8e502882d0adacd5ba65bb84b7a45f",
+  "verifiedArtifacts": [
+    {
+      "file": "PLAN.json",
+      "digest": "sha256:077121ddd8384b9e6d0b93762e3fa016599141301c4aef329763bc6fc3d38e2c"
+    },
+    {
+      "file": "install-binding.json",
+      "digest": "sha256:c610f65e271c1f8f3ef3cb2eab3f0e0875ebc217da34ac54d00ad0b99086ed95"
+    },
+    {
+      "file": "baseline-install-binding.json",
+      "digest": "sha256:25339834607dec7072e61949589bcf9943804461123e85700f5c494c976e04e9"
+    },
+    {
+      "file": "post-flow-binding.json",
+      "digest": "sha256:0de9b875fef5b5a56f8784c2d16f8ecc219e0c53d42462eb1ac9a37214f24af3"
+    },
+    {
+      "file": "final-owner-wheel-binding.json",
+      "digest": "sha256:c9247be4879a0c4c9fe218878d6c5388f7c71444818d41f1b43b7ee23b1c66e6"
+    },
+    {
+      "file": "final-ui-accept.json",
+      "digest": "sha256:e387742b97bd6ecd53b69db8263cc7ef02a1231e0088239a3bb36359cd518869"
+    },
+    {
+      "file": "history-window-proof.json",
+      "digest": "sha256:40a2e2f525c45789fee97de5d836f3136bf635244b8c83ac7dfe97995fa52878"
+    },
+    {
+      "file": "native-cleanup.json",
+      "digest": "sha256:dd8e548f82a51ba2ea95376bb0bd68c013ddbac752b520ed7f6e0fe1d497d63d"
+    },
+    {
+      "file": "screenshot-manifest.json",
+      "digest": "sha256:13f74e6cdf16dd9023c911d8a0845fce259f62e56333769f5ea46aef0a2eec6f"
+    },
+    {
+      "file": "first-run-sidebar-selector.json",
+      "digest": "sha256:77a03fcf7ed81ab345f0c5aaa1b854fa0320a8cb74e6ebdcbb0558cd22614493"
+    }
+  ],
+  "verifiedDrivers": [
+    {
+      "file": "demo-backend-controller.py",
+      "digest": "sha256:2eb760a793f144d927e027dfceb2c1dfb8955ce81ca6785b7e37ebedf533aca6"
+    },
+    {
+      "file": "launch-host.py",
+      "digest": "sha256:0c2adba443d2be26a5194a8abcdb4370c90d4c2753d1000ef0042628f02e4a2c"
+    },
+    {
+      "file": "manager-probe.ts",
+      "digest": "sha256:bc2ed789dfe7d11fe360b197ffed4f1c1fe45487a1098095f36228dd6c207597"
+    },
+    {
+      "file": "chrome-launch.mjs",
+      "digest": "sha256:1cad856443be8e09f6d8c6cd94cc8a4a5d8830effa538215b7e6f9d97bf92301"
+    },
+    {
+      "file": "baseline-readability-control.mjs",
+      "digest": "sha256:7de4c1e9701c95a0dc3775de7d2cc42f3d56eba3d47f7be263a7539fb74cfbc2"
+    },
+    {
+      "file": "final-ui-accept.mjs",
+      "digest": "sha256:e50fd39b64b67c5b433f2fd1d2192852d006766c6462fa4ad88a203decf8972b"
+    },
+    {
+      "file": "mobile-readability.mjs",
+      "digest": "sha256:a0eb4a456214c8c2f7e42709f0c160154fb8e459bac72a81f45c7e2f1e7ced39"
+    },
+    {
+      "file": "history-window-proof.mjs",
+      "digest": "sha256:1f7c9162702cc222d6e02af4237d1b24c2aa0dc76e25ccb447f606033b7cd0c7"
+    }
+  ],
+  "originalReviewDigest": "sha256:db8e9ac18853228fdddbc5049ab975fd288891082b892d0ca2576e101c3af290"
+}

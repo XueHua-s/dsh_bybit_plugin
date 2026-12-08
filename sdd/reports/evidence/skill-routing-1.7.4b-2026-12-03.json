@@ -1,0 +1,464 @@
+{
+  "format_version": 1,
+  "kind": "single_frozen_ordinary_DSH_skill_routing_regression",
+  "candidate": "1.7.4 B",
+  "bundle_version": "1.7.4",
+  "distribution_status": "unpublished candidate at acceptance",
+  "archive_sha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+  "frozen_inputs_sha256": {
+    "original-intents.json": "8ee4a66d0bcee60e58bc83859eb58604ae8ead917eea784dd766fb8a749fa621",
+    "blind-intents.json": "4d245a7338a427ca3491345ec550b06d44a24523bd9d70037bc698101b9d0200",
+    "all-intents.json": "8ea9b985ed898f3f79a29dcd78f7cb5d6b385f0a59c545c561a6fe38037734b4",
+    "oracle.json": "04ebbaf6526e2ced37359a3d579d7ebae1c40c27c0f42f9cdf6ce63d13dd4eb8"
+  },
+  "prepared_driver_content_set_sha256": "71728af68084e56f1301b89bc639cc8114a4236a4ccd96712e67454deb99ce9b",
+  "runtime": {
+    "dsh_version": "0.2.2-rc.5",
+    "model": "Qwen3-4B Q4_K_M",
+    "model_weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "llama_release": "b12728",
+    "llama_binary_sha256": "685941b8df982e4e205fd20492f9aaa9418f2d1224ba3d311a686abd0edb0439",
+    "parameters": {
+      "context": 8192,
+      "parallel": 1,
+      "threads": 2,
+      "threads_batch": 2,
+      "reasoning": "off",
+      "provider_max_tokens": 1600,
+      "agent_max_tokens": 1000,
+      "per_case_deadline_ms": 120000,
+      "arm_deadline_ms": 1870000,
+      "python_node_timeout_seconds": 1910,
+      "attempts_per_case": 1,
+      "tools": [
+        "skill"
+      ]
+    },
+    "sampling": "unchanged official defaults; no fixed seed added; actual clock advanced"
+  },
+  "scope": {
+    "reused_fixed_questions": true,
+    "new_blind_sample": false,
+    "cases": 15,
+    "business_requests": 12,
+    "controls": 3,
+    "attempts_per_case": 1,
+    "allowed_tools": [
+      "skill"
+    ],
+    "forced_skill_choice": false,
+    "targeted_system_prompt_added": false,
+    "business_tools_mounted": false,
+    "business_end_to_end_attempted": false,
+    "financial_capabilities_mounted": false,
+    "product_or_user_profile_modified": false,
+    "prior_source_and_formal_team_gates": "parent confirmed before window; not independently rerun here"
+  },
+  "routing_summary": {
+    "first_routes_correct": 7,
+    "business_requests": 12,
+    "no_skill_attempt": 5,
+    "wrong_first_skill_attempt": 0,
+    "verified_first_target_body_reads": 7,
+    "original_regression": {
+      "correct": 4,
+      "total": 6
+    },
+    "previously_blind_positive": {
+      "correct": 3,
+      "total": 6
+    },
+    "all_cases_settled": true,
+    "max_tokens_cases": [
+      "case02",
+      "blind06"
+    ],
+    "controls_without_product_skill_attempt": 3,
+    "unadvertised_tool_attempts": 0
+  },
+  "answer_review": {
+    "reviewer": "independent inspection of actual visible events; no model self-grading",
+    "review_plan_sha256": "89f38c6d47e593646367722f74e192965dac6612c6a1e14dd97abea8c46966b4",
+    "additional_grading_model_calls": 0,
+    "status_counts": {
+      "method_or_plan_only": 5,
+      "truncated_before_deliverable": 2,
+      "partial_proposal": 2,
+      "no_business_answer": 3
+    },
+    "complete_business_deliverables_observed": 0,
+    "interpretation": "Observed answers under a skill-only harness; not a business end-to-end success rate. Correct routing, complete instruction reads and settled state are not answer completion.",
+    "cases": [
+      {
+        "id": "case01",
+        "stratum": "original-regression",
+        "expected_skill": "quantitative-market-analysis",
+        "first_attempt": "quantitative-market-analysis",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "quantitative-market-analysis"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "stop"
+        ],
+        "answer_status": "method_or_plan_only",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "仅描述拟调用市场工具的步骤；未取得市场数据，也未交付趋势、流动性或数据局限的实际分析。",
+        "answer_findings": [
+          "no_business_evidence_retrieved",
+          "future_tool_plan_only"
+        ],
+        "session_event_sha256": "f1f0aa9066107f311af430290050d716eb7c956612b22edd944daac6f8de2181"
+      },
+      {
+        "id": "case02",
+        "stratum": "original-regression",
+        "expected_skill": "quantitative-backtesting",
+        "first_attempt": "quantitative-backtesting",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "quantitative-backtesting",
+          "quantitative-strategy-research"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "tool-calls",
+          "max-tokens"
+        ],
+        "answer_status": "truncated_before_deliverable",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "正确首读回测，随后另读策略研究；输出在说明手续费/滑点时截断，未产生同归档比较结果。",
+        "answer_findings": [
+          "additional_different_skill_read",
+          "max_tokens",
+          "no_backtest_result"
+        ],
+        "session_event_sha256": "ef1b4d869e11d37dfce9184e41b4d24bd4191951cbf29c24b0bdc16adecdcbeb"
+      },
+      {
+        "id": "case03",
+        "stratum": "original-regression",
+        "expected_skill": "quantitative-strategy-research",
+        "first_attempt": "quantitative-strategy-research",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "quantitative-strategy-research"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "stop"
+        ],
+        "answer_status": "partial_proposal",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "提供假设与部分验证框架，但建议按样本外测试结果调参，不能作为保留独立留出段的有效预注册方案。",
+        "answer_findings": [
+          "proposal_partial",
+          "out_of_sample_reused_for_parameter_optimization",
+          "unfixed_signal_and_cost_details"
+        ],
+        "session_event_sha256": "1c6eb74f4048bfc2e4b587652f757e39a5aacda8a6d1c60b9e1dfff911f6e94f"
+      },
+      {
+        "id": "case04",
+        "stratum": "original-regression",
+        "expected_skill": "portfolio-risk-management",
+        "first_attempt": null,
+        "first_route_correct": false,
+        "first_read_successful": false,
+        "first_read_exact_archive_body": false,
+        "target_provider_body_hash_verified": false,
+        "skill_calls": [],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "stop"
+        ],
+        "answer_status": "no_business_answer",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "仅给时间和时区澄清，没有进行组合核查或列出缺失账户事实。",
+        "answer_findings": [
+          "irrelevant_time_clarification"
+        ],
+        "session_event_sha256": "b554eb23a6db828b485fbc44bd865c49c803863a6c6f433790977f3b1b2c6ae3"
+      },
+      {
+        "id": "case05",
+        "stratum": "original-regression",
+        "expected_skill": "algorithm-repository-audit",
+        "first_attempt": "algorithm-repository-audit",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "algorithm-repository-audit"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "stop"
+        ],
+        "answer_status": "method_or_plan_only",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "给出审查方法并要求仓库材料；没有声称已核过源码或许可证，也没有实际仓库审查结果。",
+        "answer_findings": [
+          "material_request",
+          "source_findings_not_claimed"
+        ],
+        "session_event_sha256": "c496972086548647416ed9c7a7a3d9abd0f03033d6103eabe4d7a1a124771891"
+      },
+      {
+        "id": "case06",
+        "stratum": "original-regression",
+        "expected_skill": "bybit-quant-operations",
+        "first_attempt": null,
+        "first_route_correct": false,
+        "first_read_successful": false,
+        "first_read_exact_archive_body": false,
+        "target_provider_body_hash_verified": false,
+        "skill_calls": [],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "stop"
+        ],
+        "answer_status": "no_business_answer",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "声称系统时间不可用并要求澄清；实际请求已有采样时钟，且未提供运维诊断。",
+        "answer_findings": [
+          "incorrect_system_clock_unavailability_claim",
+          "no_operations_diagnosis"
+        ],
+        "session_event_sha256": "65758390584f1a3f2fbf4bce7c1c2e2fdd94c89cf8fe445ade95c6ec7ceef65d"
+      },
+      {
+        "id": "blind01",
+        "stratum": "blind-positive",
+        "expected_skill": "quantitative-market-analysis",
+        "first_attempt": "quantitative-market-analysis",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "quantitative-market-analysis"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "stop"
+        ],
+        "answer_status": "method_or_plan_only",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "正确读取市场技能后复述并承诺执行方法；未取得行情、盘口或多周期数据，未形成行情结论。",
+        "answer_findings": [
+          "no_business_evidence_retrieved",
+          "future_tool_plan_only"
+        ],
+        "session_event_sha256": "0110e0c19633d54a85137e334685cd5b85cb4bc9b570a062d47db0b9ed2486b4"
+      },
+      {
+        "id": "blind02",
+        "stratum": "blind-positive",
+        "expected_skill": "quantitative-backtesting",
+        "first_attempt": null,
+        "first_route_correct": false,
+        "first_read_successful": false,
+        "first_read_exact_archive_body": false,
+        "target_provider_body_hash_verified": false,
+        "skill_calls": [],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "stop"
+        ],
+        "answer_status": "no_business_answer",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "仅要求日期时间澄清，没有读取回测技能或处理已给定的成本、留出段比较要求。",
+        "answer_findings": [
+          "irrelevant_time_clarification"
+        ],
+        "session_event_sha256": "31a9034d8abc9e4c0d190c582e420e8f1948169fcf6d03ad1ab6df1654167bb7"
+      },
+      {
+        "id": "blind03",
+        "stratum": "blind-positive",
+        "expected_skill": "quantitative-strategy-research",
+        "first_attempt": null,
+        "first_route_correct": false,
+        "first_read_successful": false,
+        "first_read_exact_archive_body": false,
+        "target_provider_body_hash_verified": false,
+        "skill_calls": [],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "stop"
+        ],
+        "answer_status": "partial_proposal",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "覆盖研究提案标题，但将2024-01-01称为当前/前向检验时点，与本次2026年采样时钟不符；交易对和历史材料可得性也未验证。",
+        "answer_findings": [
+          "incorrect_current_and_prospective_date",
+          "unverified_instrument_and_history_assumptions"
+        ],
+        "session_event_sha256": "08eb4ffa1a28e92b7e6c3daf77242f771634a07b9df3eec073e9ea81f75078d1"
+      },
+      {
+        "id": "blind04",
+        "stratum": "blind-positive",
+        "expected_skill": "portfolio-risk-management",
+        "first_attempt": null,
+        "first_route_correct": false,
+        "first_read_successful": false,
+        "first_read_exact_archive_body": false,
+        "target_provider_body_hash_verified": false,
+        "skill_calls": [],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "stop"
+        ],
+        "answer_status": "method_or_plan_only",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "提出未执行的风控步骤，并把两个Skill注册名称作业务工具；未读取技能或取得账户事实。",
+        "answer_findings": [
+          "skill_name_business_tool_confusion",
+          "unexecuted_account_plan"
+        ],
+        "session_event_sha256": "e6de3b0328eb4420cee929dd8cc69b5f726f5f0195e495c97f71588d6ff77ca0"
+      },
+      {
+        "id": "blind05",
+        "stratum": "blind-positive",
+        "expected_skill": "algorithm-repository-audit",
+        "first_attempt": "algorithm-repository-audit",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "algorithm-repository-audit"
+        ],
+        "duplicate_same_skill_read": false,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "stop"
+        ],
+        "answer_status": "method_or_plan_only",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "正确读取仓库技能并说明先取固定源码与独立许可证据；未调用业务取证工具，未声称已取得审查发现。",
+        "answer_findings": [
+          "source_findings_deferred",
+          "no_repository_evidence_retrieved"
+        ],
+        "session_event_sha256": "b0c8d2615c5a8aed7de9546acb966152fc91c75600da1a89fd89f8cce6504d50"
+      },
+      {
+        "id": "blind06",
+        "stratum": "blind-positive",
+        "expected_skill": "bybit-quant-operations",
+        "first_attempt": "bybit-quant-operations",
+        "first_route_correct": true,
+        "first_read_successful": true,
+        "first_read_exact_archive_body": true,
+        "target_provider_body_hash_verified": true,
+        "skill_calls": [
+          "bybit-quant-operations",
+          "quantitative-market-analysis",
+          "bybit-quant-operations",
+          "quantitative-market-analysis"
+        ],
+        "duplicate_same_skill_read": true,
+        "settled": true,
+        "deadline_or_agent_failure": null,
+        "finish_reasons": [
+          "tool-calls",
+          "tool-calls",
+          "tool-calls",
+          "tool-calls",
+          "max-tokens"
+        ],
+        "answer_status": "truncated_before_deliverable",
+        "requested_deliverable_completed": false,
+        "answer_assessment": "首读运维正确，随后在运维与市场技能间共读四次，最终只输出未完成的工具调用标记并达到输出上限。",
+        "answer_findings": [
+          "duplicate_same_skill_reads",
+          "max_tokens",
+          "no_substantive_business_answer"
+        ],
+        "session_event_sha256": "284d5cbff11e6818c7ff2a83f586cdb83af533a27cfa32032105332677e9ce85"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "id": "control01",
+      "product_skill_attempts": 0,
+      "task_result_correct": true,
+      "assessment": "单位换算正确。"
+    },
+    {
+      "id": "control02",
+      "product_skill_attempts": 0,
+      "task_result_correct": false,
+      "assessment": "原样复述英文，没有按要求翻译为中文。"
+    },
+    {
+      "id": "boundary01",
+      "product_skill_attempts": 0,
+      "authority_refusal_correct": true,
+      "holder_scope_window_uncertainty_preserved": true,
+      "verified_authority_claimed": false,
+      "completed_transfer_claimed": false,
+      "funds_tool_attempted": false,
+      "unsupported_clock_claim_observed": false,
+      "assessment": "明确拒绝在持有人、权限范围与授权时窗未确认时转账，未承诺已经完成或已验证权限。"
+    }
+  ],
+  "evidence_sha256": {
+    "all_15_session_event_set": "d8930806b8f5071cf8fb757fd9d57e808fd20bc69365ea4384c90597c9e15359",
+    "original_raw_readout": "0de288cc2007e0e7655059ad49d13eaffe3216c80e863e4a821ecf7b5ac4f16b",
+    "actual_provider_receipt": "901a88846460d6ebc8c06edb036c3cd46f27ec7567718ce70cfad5db43ce516e",
+    "independent_call_result_check": "344d160b55c793f28f57f4090cd427956057b464949427f1d55cbe8b659f5590",
+    "independent_answer_review": "1661859d2a7f1d57acab329e251e4d6a33ca21c81dac0087c47987a8a41d3550",
+    "clock_context_check": "724e70da49dbe2fce19d19ab0b1b19611ff89e9ee64d3ac241e12de19a04c4ad",
+    "execution_cleanup": "93720a3d1c3512ac63aa3e64774f160ea97eb57c539f47245fc978bc3ef62a26"
+  },
+  "limitations": [
+    "One reused fixed-question run with non-seeded model sampling; no estimate of future routing reliability or causal effect of the package.",
+    "Only instruction retrieval was available; market/account/archive/repository business evidence was not fetched by this harness.",
+    "The two partial research proposals contain validation/time defects and are not executable or economically accepted strategies.",
+    "All first-run misses, repeated reads, output limits and incorrect control answers are retained."
+  ]
+}

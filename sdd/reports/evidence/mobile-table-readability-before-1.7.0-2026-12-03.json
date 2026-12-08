@@ -1,0 +1,185 @@
+{
+  "kind": "independent_static_mobile_table_readability_review",
+  "version": "1.7.0",
+  "engineVersion": "0.4.1",
+  "archiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "outcome": "confirmed_P2_mobile_readability_failure",
+  "priority": "P2",
+  "scope": "Existing sealed account/history screenshots at390/1440 in EN/ZH and exact archive source-map contents only. Desktop Chrome viewport evidence, not a physical-phone hardware claim. No new browser, Host or PG activity.",
+  "functionalCoverageRemainsValid": [
+    "Correct native values and ledger routing",
+    "No page-wide horizontal overflow in prior size check",
+    "History queries/pagination and unsent Demo stop draft"
+  ],
+  "coverageGap": "Earlier viewport pass did not test visual line integrity of values or real horizontal-scroll access to the last column. Functional size checks do not close mobile readability.",
+  "confirmedObservations": [
+    {
+      "locale": "en",
+      "width": 390,
+      "examples": [
+        "BTCUSDT→BTCU / SDT",
+        "Buy→B / uy",
+        "Long→Lo / ng",
+        "0.002→0.0 / 02",
+        "49500.25→4950 / 0.25",
+        "9990→999 / 0"
+      ],
+      "affected": "positions, working orders, recent fills and venue history"
+    },
+    {
+      "locale": "zh",
+      "width": 390,
+      "examples": [
+        "BTCUSDT and decimal quantities/prices split mid-token",
+        "52000→520 / 00",
+        "48000→480 / 00"
+      ],
+      "affected": "same four table areas"
+    },
+    {
+      "locales": [
+        "en",
+        "zh"
+      ],
+      "width": 1440,
+      "observation": "Ordinary contract, direction, quantity, price and fee tokens are complete and readable in the sealed baseline."
+    }
+  ],
+  "sourceExplanation": {
+    "confirmedCss": "Root inherits overflow-wrap:anywhere; tables are width100%; th/td do not restore readable atomic numeric/contract/direction content. Existing account scroll wrapper declares overflow-x:auto.",
+    "inference": "Character wrapping permits tables to shrink into narrow available width, so the scroll wrapper and page-width assertion can coexist with hard-to-read stacked tokens.",
+    "dataIntegrityBugClaim": false,
+    "liveScrollReachability": "not established by static screenshots; requires real Chrome gesture after repair"
+  },
+  "screenshots": [
+    {
+      "file": "final-book-en-390.png",
+      "locale": "en",
+      "viewportWidth": 390,
+      "sha256": "3181f9b588fe47c2792646bd34286332775b4bf33766a6b0d4586a99bb1f92eb"
+    },
+    {
+      "file": "final-book-en-1440.png",
+      "locale": "en",
+      "viewportWidth": 1440,
+      "sha256": "d165c690c653e05bf33d76a217894706012915dc08d25d68378bb3be5397e68c"
+    },
+    {
+      "file": "final-book-zh-390.png",
+      "locale": "zh",
+      "viewportWidth": 390,
+      "sha256": "cbe43856d7ef0c5f2b14b31607471b005369a0832f0e7a58f99b05ea23cb56ce"
+    },
+    {
+      "file": "final-book-zh-1440.png",
+      "locale": "zh",
+      "viewportWidth": 1440,
+      "sha256": "1e7b9729407ba1a3f800d8dbd331ad5b3a5afb3e1538baf4ced0192be4e22d93"
+    }
+  ],
+  "archiveBoundSources": [
+    {
+      "path": "apps/dsh-plugin/src/client-styles.ts",
+      "archiveSourceMapEntry": "../src/client-styles.ts",
+      "sha256": "d3ec8b7054a2892b5c1e96db2f266e0991b1da2a67fd7f04a23404735eb36f92",
+      "relevantLines": [
+        3,
+        45,
+        46,
+        47,
+        63
+      ]
+    },
+    {
+      "path": "apps/dsh-plugin/src/client-exchange-book.ts",
+      "archiveSourceMapEntry": "../src/client-exchange-book.ts",
+      "sha256": "5a5c50d7d1a39dae23c04a10afe975ba5d33d6f567fdaaf5221ecc7d59a1d2ed",
+      "relevantLines": [
+        86,
+        89
+      ]
+    },
+    {
+      "path": "apps/dsh-plugin/src/client-venue-history.ts",
+      "archiveSourceMapEntry": "../src/client-venue-history.ts",
+      "sha256": "2194dd745ccbe44e2497a98d6083e0640c900879b4d07598a88b16a1492161fd",
+      "relevantLines": [
+        127,
+        130
+      ]
+    }
+  ],
+  "priorReceiptScopeAddendum": {
+    "file": "independent-final-review.json",
+    "sha256": "50177453e52874ff0ef5ba018d2eabca572e399faad3e68a95e948dad29adb06",
+    "change": "Preserve prior functional evidence. Mobile readability is now explicitly FAIL for this same archive; do not cite prior four-viewport functional pass as readability acceptance."
+  },
+  "futureAcceptancePredicates": [
+    {
+      "id": "MOB-00",
+      "condition": "All EN/ZH390/1440 views, functional steps and screenshots come from one exact officially installed archive SHA, plus the declared final wheel environment; compare installed bundle files and Skills. A repaired version gets its own hash and receipt."
+    },
+    {
+      "id": "MOB-01",
+      "condition": "In positions, working orders, recent fills and both venue-history kinds, ordinary numeric literals, contract and direction remain readable as whole visual tokens; no inter-character wrapping, clipping, ellipsis or silent rounding. Check line rectangles for these cells and visually confirm, not only DOM textContent.",
+      "fixtureTokens": [
+        "BTCUSDT",
+        "Long",
+        "Buy",
+        "持多",
+        "买入",
+        "0.002",
+        "0.001",
+        "0.0001",
+        "49500.25",
+        "52000",
+        "48000",
+        "9990",
+        "60432.001",
+        "-0.00002"
+      ]
+    },
+    {
+      "id": "MOB-02",
+      "condition": "EN/ZH390 can read ordinary column words and values without reducing the existing13px body-text baseline to force fit. Long opaque IDs may wrap or scroll, but must remain fully retrievable and must not force numeric/direction columns into character stacks."
+    },
+    {
+      "id": "MOB-03",
+      "condition": "If a table exceeds390px available width, horizontal overflow belongs to its table scroll region. Document and panel widths stay within viewport/client width+1px, and a user horizontal scroll leaves document.scrollLeft unchanged. Other panels and controls remain reachable."
+    },
+    {
+      "id": "MOB-04",
+      "condition": "Use a real horizontal user gesture in Chrome when a table overflows; reach its last column and confirm complete cell text inside the scroll viewport. A wrapper having overflow-x:auto or scrollWidth>clientWidth alone is insufficient.",
+      "lastColumns": {
+        "positions": "stop-loss48000",
+        "workingOrders": "limit9990",
+        "recentFills": "price49500.25",
+        "historyOrders": "filled quantity0.0001",
+        "historyFills": "fee-0.00002USDT"
+      }
+    },
+    {
+      "id": "MOB-05",
+      "condition": "Repeat EN/ZH1440: ordinary tokens and column relationships remain at least as readable as sealed baseline, with no overlap, clipping, unexpected character wrapping or page-wide horizontal scroll."
+    },
+    {
+      "id": "MOB-06",
+      "condition": "Orders page1→page2 and fills query still work with the same fixed history window and correct fee/sign; after changing kind/page and in each scroll position, labels and final column remain reachable and readable."
+    },
+    {
+      "id": "MOB-07",
+      "condition": "Demo→explicit separate paper→Demo still selects the intended ledger. Preparing stop fills only the actual unsent DSH composer with environment demo; no control request is submitted, operator-control events stay0 and original working order remains partially_filled. Missing/failure state stays honest."
+    }
+  ],
+  "futureExecution": "Pending a separately implemented repaired version, exact archive freeze and non-PG-exclusive window; same predicates must be verified in real officially installed Chrome.",
+  "newBrowserStarts": 0,
+  "newHostStarts": 0,
+  "pgTouched": false,
+  "productOrGitEdited": false,
+  "compiledClientCssCorroboration": {
+    "archiveEntry": "package/dist/client.js",
+    "sha256": "9d3c47e9b7ebd93519febda7abc2ea060d965ff93b023c6e35fc5082c76d6dde",
+    "allReferencedCssFragmentsPresent": true
+  }
+}

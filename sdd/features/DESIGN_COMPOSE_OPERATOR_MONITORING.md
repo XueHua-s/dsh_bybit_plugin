@@ -1,0 +1,9 @@
+# Local operator monitoring
+
+The deployment review found that Compose starts PostgreSQL and the Collector but keeps telemetry in diagnostic logs. The runtime already produces fixed, redacted OTel metrics. Add a local metrics history and evaluate operator alert rules in Compose, reusing the existing telemetry and public engine configuration.
+
+The Collector forwards the existing OTLP metrics to a digest-pinned Prometheus LTS instance on the Compose network. Prometheus UI and ingestion publish only on host loopback. Store metrics in a separate named volume with time and block-size retention. Readiness, WebSocket, queue, memory, CPU, rejection and reconciliation rules use current engine samples. The public market runtime is expected for the local stack and has a missing-telemetry alert. Optional owners and DSH are monitored when present. Alert evaluation has no trading authority. [Prometheus OTLP model](https://prometheus.io/docs/guides/opentelemetry/) · [Prometheus LTS](https://prometheus.io/docs/introduction/release-cycle/)
+
+Use stable `job` and one `instance` label per emitter. Limit resource promotion to the environment label. Suppress readiness and risk rules on stale sample data so restart or collector loss does not present yesterday's state as current. Preserve the last observed native order latency for diagnosis without treating it as a continuous measurement.
+
+The file manifest comprises the root Compose services, Collector forwarding settings, Prometheus configuration and rule files, rule fixtures, CI validation, operator runbooks and verification evidence. Exercise the exact configured pipeline from wheel-installed public market engine to Prometheus, break and restore Collector delivery, and verify TSDB history after recreation. The design diagnostic scores 8.75 out of 10. Design effort as a percentage of implementation was unmeasured.

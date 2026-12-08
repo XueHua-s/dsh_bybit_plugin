@@ -1,0 +1,475 @@
+{
+  "bundleSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "previousBundleSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "hosts": {
+    "desktop": {
+      "dsh_version": "0.2.2-rc.5",
+      "exact_process_exit": 0,
+      "shipped_script_exit": 0,
+      "lifecycle_checkpoints": 14,
+      "private_fixtures_at_each_checkpoint": 17,
+      "actual_R_loaded_namespace_to_exact_archive_checks": 10,
+      "configuration_checkpoints": [
+        "configured172C",
+        "configured173BeforeRestart",
+        "configured173AfterRestart",
+        "configuredRollback172C"
+      ],
+      "effective_fields_and_paths_per_checkpoint": 21,
+      "P_saved_and_R_loaded_versions_match": true,
+      "same_owned_Profile_restart_verified": true,
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_and_post_cycle_decrypt_verified": true,
+      "migrated_SQLite_revision_integrity_and_three_canary_rows_preserved": true,
+      "same_version_repack_byte_identical_to_formal_C": true,
+      "synthetic_good_upgrade": "1.7.4",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.5",
+        "code": "not-bundle"
+      },
+      "automatic_restore": "1.7.4",
+      "owned_homes_and_external_key_mounts_removed": true,
+      "exactArchiveSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+      "shippedSourceSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+      "exactReceiptSha256": "c615030796a2ebe55b6ff0f95ce6c1085576e3c87932c232ec70808388d18a1e",
+      "shippedInvocationReceiptSha256": "1ec9f7b584d3e494b82edef3e302cd256f500d3a2eb8348e0a83b6a2fe93435a"
+    },
+    "alpha": {
+      "dsh_version": "0.2.3-alpha.3",
+      "exact_process_exit": 0,
+      "shipped_script_exit": 0,
+      "lifecycle_checkpoints": 14,
+      "private_fixtures_at_each_checkpoint": 17,
+      "actual_R_loaded_namespace_to_exact_archive_checks": 10,
+      "configuration_checkpoints": [
+        "configured172C",
+        "configured173BeforeRestart",
+        "configured173AfterRestart",
+        "configuredRollback172C"
+      ],
+      "effective_fields_and_paths_per_checkpoint": 21,
+      "P_saved_and_R_loaded_versions_match": true,
+      "same_owned_Profile_restart_verified": true,
+      "six_skills_and_official_loader_verified": true,
+      "native_0_4_1_fresh_ciphertext_and_post_cycle_decrypt_verified": true,
+      "migrated_SQLite_revision_integrity_and_three_canary_rows_preserved": true,
+      "same_version_repack_byte_identical_to_formal_C": true,
+      "synthetic_good_upgrade": "1.7.4",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.5",
+        "code": "not-bundle"
+      },
+      "automatic_restore": "1.7.4",
+      "owned_homes_and_external_key_mounts_removed": true,
+      "exactArchiveSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+      "shippedSourceSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+      "exactReceiptSha256": "e8be64521b1d4a538c1f09238f74d59c15761d57ecd703cba3caaa2f58e95916",
+      "shippedInvocationReceiptSha256": "0c8743b5beca3ad4eac5cb345d57149955d1bb5da1396f6fb94c58db3cc95f26"
+    }
+  },
+  "archiveMembersFinalAndPrevious": {
+    "1.7.3 C": 420,
+    "1.7.2 C": 419
+  },
+  "formalSequence": [
+    "install 1.7.2 C",
+    "install 1.7.3 C",
+    "restart",
+    "restore 1.7.2 C",
+    "uninstall"
+  ],
+  "configurationActions": [
+    "plugin_manager install_bundle for the full local config-only Bundle after product installation",
+    "plugin_manager remove_bundle for the config-only layer before replacing or removing the product",
+    "Reinstall the retained unchanged config-only archive after each formal product install; verify saved layer order, actual loaded config and restart recovery"
+  ],
+  "limitsOnConfiguration": [
+    "19 normalized supported Host settings plus2 explicit paths were checked at4 checkpoints per host. Full config was a replacement unit, not an inferred partial merge.",
+    "Starting balances and aiSymbols include initial defaults; preserving an existing book/watchlist does not mean these settings reset its state.",
+    "The17 fixtures include arbitrary strategy/history labels and unknown fields as byte-preservation canaries. They do not prove active native strategy policy or economic history semantics.",
+    "Native engine version, policy, strategy registry and database upgrades remain separately managed; no schema downgrade or actual account authorization is inferred.",
+    "Real Profile/Home/invocation overrides were never read; higher-priority real overrides need target-specific inspection.",
+    "The deliberately retained1.4.10 package-internal source customization is not automatically merged into a formal package replacement."
+  ],
+  "independentSummarySha256": "5a5f6e69ce6a71dc8002d1aa61417ad2f1d23b88575f0437e38fd592b8aafe65",
+  "commandReceiptSha256": "94ef9c1393c64fe5c7edd1978fb67d435da66c6dc55121b1ab890118577e9edd",
+  "commands": [
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 1,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:35271edafaf9dd7b32b2724e1caf1dc804d3ddbbb64581053ea0dae2b224ea93>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 2,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-m",
+        "quant_data.migrations",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 3,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:3090fe77880c3f713f3457b825e1c4a558d41407c4c450faade7799826d38550>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 4,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "-c",
+        "<synthetic program sha256:4dd8079f10ca79f2ede26f3b5026666faf9d461d4a47a6fc35e4051f2bf44e3d>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 5,
+      "argv_redacted": [
+        "tar",
+        "-xzf",
+        "<retained-172C>/bybit-quant-dsh-plugin-1.7.2.tgz",
+        "-C",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 6,
+      "argv_redacted": [
+        "tar",
+        "-xzf",
+        "<delivery-173C>/bybit-quant-dsh-plugin-1.7.3.tgz",
+        "-C",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 7,
+      "argv_redacted": [
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh",
+        "--version"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 8,
+      "argv_redacted": [
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh",
+        "--profile",
+        "sdk",
+        "--patch",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 9,
+      "argv_redacted": [
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh",
+        "--profile",
+        "sdk",
+        "--patch",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 10,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:3090fe77880c3f713f3457b825e1c4a558d41407c4c450faade7799826d38550>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "desktop",
+      "ordinal": 11,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "-c",
+        "<synthetic program sha256:5e371ff14eb024762586a1ab981df65821e7dd1d4870b351a1ec2125ac841b67>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "unchanged_shipped_script",
+      "host": "desktop",
+      "argv_redacted": [
+        "node",
+        "--import",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/lifecycle-pack-observer.mjs",
+        "<owned-temporary-path>"
+      ],
+      "cwd": "<owned exact-C archive extraction>",
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 1,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:35271edafaf9dd7b32b2724e1caf1dc804d3ddbbb64581053ea0dae2b224ea93>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 2,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-m",
+        "quant_data.migrations",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 3,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:3090fe77880c3f713f3457b825e1c4a558d41407c4c450faade7799826d38550>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 4,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "-c",
+        "<synthetic program sha256:4dd8079f10ca79f2ede26f3b5026666faf9d461d4a47a6fc35e4051f2bf44e3d>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 5,
+      "argv_redacted": [
+        "tar",
+        "-xzf",
+        "<retained-172C>/bybit-quant-dsh-plugin-1.7.2.tgz",
+        "-C",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 6,
+      "argv_redacted": [
+        "tar",
+        "-xzf",
+        "<delivery-173C>/bybit-quant-dsh-plugin-1.7.3.tgz",
+        "-C",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 7,
+      "argv_redacted": [
+        "<official-alpha-dsh>",
+        "--version"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 8,
+      "argv_redacted": [
+        "<official-alpha-dsh>",
+        "--profile",
+        "sdk",
+        "--patch",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 9,
+      "argv_redacted": [
+        "<official-alpha-dsh>",
+        "--profile",
+        "sdk",
+        "--patch",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 10,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-c",
+        "<synthetic program sha256:3090fe77880c3f713f3457b825e1c4a558d41407c4c450faade7799826d38550>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "exact_recorded_command",
+      "host": "alpha",
+      "ordinal": 11,
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "-c",
+        "<synthetic program sha256:5e371ff14eb024762586a1ab981df65821e7dd1d4870b351a1ec2125ac841b67>",
+        "<owned-temporary-path>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "kind": "unchanged_shipped_script",
+      "host": "alpha",
+      "argv_redacted": [
+        "node",
+        "--import",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/lifecycle-pack-observer.mjs",
+        "<owned-temporary-path>"
+      ],
+      "cwd": "<owned exact-C archive extraction>",
+      "exit_code": 0
+    },
+    {
+      "kind": "outer_driver",
+      "host": "desktop",
+      "case": "exact",
+      "argv_redacted": [
+        "<node22.20.0>",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/combined-lifecycle-driver.ts",
+        "<owned-temporary-path>",
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh",
+        "<retained-172C>/bybit-quant-dsh-plugin-1.7.2.tgz",
+        "<delivery-173C>/bybit-quant-dsh-plugin-1.7.3.tgz",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/exact-lifecycle-desktop.json"
+      ],
+      "exit_code": 0,
+      "seconds": 44.625
+    },
+    {
+      "kind": "outer_driver",
+      "host": "alpha",
+      "case": "exact",
+      "argv_redacted": [
+        "<node24.23.0>",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/combined-lifecycle-driver.ts",
+        "<owned-temporary-path>",
+        "<official-alpha-dsh>",
+        "<retained-172C>/bybit-quant-dsh-plugin-1.7.2.tgz",
+        "<delivery-173C>/bybit-quant-dsh-plugin-1.7.3.tgz",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/exact-lifecycle-alpha.json"
+      ],
+      "exit_code": 0,
+      "seconds": 39.335
+    },
+    {
+      "kind": "outer_driver",
+      "host": "desktop",
+      "case": "shipped",
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/run-shipped-lifecycle.py",
+        "<delivery-173C>",
+        "desktop",
+        "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"
+      ],
+      "exit_code": 0,
+      "seconds": 46.999
+    },
+    {
+      "kind": "outer_driver",
+      "host": "alpha",
+      "case": "shipped",
+      "argv_redacted": [
+        "<frozen-wheel-python>",
+        "-I",
+        "<delivery-173C>/evidence/independent-lifecycle-173c/drivers/run-shipped-lifecycle.py",
+        "<delivery-173C>",
+        "alpha",
+        "<official-alpha-dsh>"
+      ],
+      "exit_code": 0,
+      "seconds": 41.09
+    }
+  ],
+  "drivers": 4,
+  "allSixHostExitsZero": true,
+  "unchangedWheelPayloads": 339,
+  "sixWheelsSameAcrossCandidates": true,
+  "cleanup": {
+    "owned_lifecycle_processes_remaining": 0,
+    "owned_working_root_removed": true,
+    "owned_key_mounts_and_Profile_homes_removed": true
+  },
+  "scope": "Isolated official Manager and synthetic user data. All four actual driver source digests were verified directly against the frozen C archive.",
+  "originalReportCorrection": {
+    "originalField": "hosts.{desktop,alpha}.formal_payload_members",
+    "observedLabel": "1.7.3B",
+    "verifiedLabel": "1.7.3C",
+    "members": 420,
+    "cause": "Two presentation keys in the retained summary came from the B candidate. Both exact drivers and both repacked runs recorded the C archive SHA and its 420 members.",
+    "independentCorrectionSha256": "4318bd8c30e9d90aaf59815e11d64ab91a1e93240f26509e2ff25b54e58f9b99",
+    "correctedProjectionSha256": "a075dc19377eb6cc67cfdb921a468c887de81a34a43fe736f3bda8c804d44e2e"
+  }
+}

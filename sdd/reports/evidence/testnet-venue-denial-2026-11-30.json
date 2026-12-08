@@ -1,0 +1,13 @@
+{
+  "environment": "testnet",
+  "account_identity_verified": true,
+  "original_intents_checked": 2,
+  "signed_exact_order_rows": 0,
+  "signed_exact_execution_rows": 0,
+  "signed_usdt_perpetual_open_positions": 0,
+  "signed_usdt_perpetual_open_orders": 0,
+  "both_owners_stopped": true,
+  "credential_bytes_preserved": true,
+  "native_ws_order_rejection_observed": true,
+  "signed_pre_check_ret_code": 10024
+}

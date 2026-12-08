@@ -1,0 +1,22 @@
+[project]
+name = "bybit-quant-execution"
+version = "0.1.0"
+description = "Nautilus native replay, synthetic paper and gated Bybit Testnet execution components"
+license = "MIT AND LGPL-3.0-only"
+license-files = ["LICENSES/*.txt", "NOTICE.md"]
+requires-python = ">=3.12,<3.15"
+dependencies = ["bybit-quant-data", "bybit-quant-strategies", "nautilus-trader==1.231.0", "fsspec==2026.6.0", "msgspec>=0.22,<1"]
+
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quant_execution"]
+
+[tool.uv.sources]
+bybit-quant-data = { workspace = true }
+bybit-quant-strategies = { workspace = true }
+
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]

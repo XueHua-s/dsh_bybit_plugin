@@ -1,0 +1,64 @@
+- insert:
+    - id: bybit-quant
+      name: '@bybit-quant/dsh-plugin'
+      config:
+        # 'demo' uses Bybit demo-trading funds, 'testnet' the testnet, 'live' real money.
+        env: testnet
+        # Independently operated read-only public linear Testnet engine.
+        engineBaseUrl: http://127.0.0.1:8765
+        # engineCapabilitySocket: /private/tmp/bq-market-UID/engine.sock
+        # Optional local OTLP/HTTP collector for Agent execution metrics.
+        # telemetryPort: 4318
+        # Optional independent native synthetic paper service; see the paper runbook.
+        # All settings below are nonsecret. Configure through supported DSH controls.
+        # paperBaseUrl: http://127.0.0.1:8766
+        # paperSessionId: native-paper-demo
+        # paperCapabilitySocket: /private/tmp/bqp-UID/session.sock
+        # paperControlEnabled: false
+        # Optional read-only Demo owner, only in a Demo Profile.
+        # demoStatusBaseUrl: http://127.0.0.1:8769
+        # demoSessionId: demo-session
+        # demoObservationSocket: /private/tmp/bqd-UID/observe.sock
+        # Optional independent Demo freeze/stop principal, never the observation socket.
+        # demoEntryControlSocket: /private/tmp/bqd-UID/entry-control.sock
+        # Optional Testnet owner observation with same-user capability provisioning.
+        # testnetStatusBaseUrl: http://127.0.0.1:8767
+        # testnetSessionId: testnet-session
+        # testnetObservationSocket: /private/tmp/bqtn-UID/status.sock
+        # Set only for explicitly authorized native Testnet background requests.
+        # testnetProposalSocket: /private/tmp/bqtn-UID/proposal.sock
+        # Optional separate capability for individually approved freeze and stop.
+        # testnetControlSocket: /private/tmp/bqtn-UID/control.sock
+        # Optional protected Mainnet owner, only in a live Profile.
+        # mainnetStatusBaseUrl: http://127.0.0.1:8768
+        # mainnetSessionId: mainnet-session
+        # mainnetObservationSocket: /private/tmp/bqmn-UID/status.sock
+        # Optional separate capability for Mainnet enable, stop and emergency cancellation.
+        # mainnetControlSocket: /private/tmp/bqmn-UID/control.sock
+        # Optional separate capability for unattended Mainnet strategy proposals.
+        # Requires a configured Mainnet observation binding and an owner launched
+        # with --proposal-capability-socket and a reviewed strategy_roster policy.
+        # mainnetProposalSocket: /private/tmp/bqmn-UID/proposal.sock
+        # TypeScript order preview ceiling. Owner policy supplies native limits.
+        maxOrderNotionalUsd: 24
+        # Credential variable names are environment-scoped by host-config:
+        # Testnet uses BYBIT_API_KEY/BYBIT_API_SECRET; Mainnet uses
+        # BYBIT_MAINNET_API_KEY/BYBIT_MAINNET_API_SECRET. Values never belong here.
+        # Starting cash of the simulated (paper) book.
+        paperBalanceUsd: 10000
+        defaultSymbol: BTCUSDT
+        defaultCategory: linear
+        # AI decision track: the model proposes, these limits decide what is allowed.
+        aiEnabled: true
+        aiScheduledReviewEnabled: false
+        aiRiskPerTradePct: 1
+        aiMaxOpenPositions: 2
+        aiMaxDailyLossPct: 3
+        aiMaxDrawdownPct: 20
+        # Starting default only: quant_watchlist owns the list afterwards.
+        aiSymbols: []
+        # AI wake-ups are opt-in. Default cycles simulate. Authorized native Testnet strategy requests need separate setup.
+        # Dashboard chart filters never change the AI candidate universe.
+        aiBackgroundLoopEnabled: false
+        aiBackgroundLoopIntervalMs: 900000
+        aiBackgroundEnvironment: testnet

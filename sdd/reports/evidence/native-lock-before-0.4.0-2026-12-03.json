@@ -1,0 +1,76 @@
+{
+  "kind": "independent_native_lock_failure_receipt",
+  "state": "reproduced_release_blocking_concurrency_defect",
+  "finding_id": "NATIVE-LOCK-01",
+  "priority": "P2",
+  "engine_version": "0.4.0",
+  "engine_wheel_sha256": "e4079742869e9710f9b83b0ed0a8fc0e8fcd63af898bdb1d04c24377bb045c14",
+  "bundle_ui_sha256_unchanged": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+  "conditions": "Fresh owner-only directories and absent .owner.json.lock; ThreadPoolExecutor(max_workers=4), eight ordinary protect calls per round. Separate-process normal CLI also exercised. No fault injection or monkeypatch.",
+  "phases": {
+    "process-cli-cold": {
+      "rounds": 6,
+      "calls": 24,
+      "failures": 1,
+      "all_final_payloads_intact": true,
+      "observed_error_types": {
+        "CLI_exit_2": 1
+      }
+    },
+    "thread-cli-cold": {
+      "rounds": 7,
+      "calls": 56,
+      "failures": 3,
+      "all_final_payloads_intact": true,
+      "observed_error_types": {
+        "SystemExit": 3
+      }
+    },
+    "thread-cold": {
+      "rounds": 12,
+      "calls": 96,
+      "failures": 4,
+      "all_final_payloads_intact": true,
+      "observed_error_types": {
+        "FileNotFoundError": 4
+      }
+    },
+    "thread-warm": {
+      "rounds": 30,
+      "calls": 240,
+      "failures": 0,
+      "all_final_payloads_intact": true,
+      "observed_error_types": {}
+    }
+  },
+  "direct_error": {
+    "type": "FileNotFoundError",
+    "errno": 2,
+    "filename": ".owner.json.lock",
+    "product_file": "credential_files.py",
+    "line": 96,
+    "function": "record_lock"
+  },
+  "wrong_key": {
+    "calls": 8,
+    "all_refused": true,
+    "ciphertext_bytes_preserved": true,
+    "correct_original_key_still_recovers_payload": true,
+    "observed_error_types": {
+      "ValueError": 8
+    }
+  },
+  "no_actual_data_loss_or_secret_output_observed": true,
+  "no_product_modifications_or_real_user_resource_access": true,
+  "exact_normal_CLI_failure_exit": 2,
+  "harness_exit": 0,
+  "harness_exit_means": "Probe completed and sealed the reproduced product failure; not a product pass.",
+  "scope": "Does not invalidate existing Bundle UI checks; native storage concurrency acceptance remains open until a new exact wheel is independently retested.",
+  "raw_receipt_sha256": "12bdd68cb8096d91b680e03d887820500f0f9c2259f9af651a2690e00f233d02",
+  "at_utc": "2026-12-03T00:04:59.734214+00:00",
+  "reviewedSource": {
+    "packageMember": "quant_engine/credential_files.py",
+    "digest": "sha256:46e262a8641768965ce908db389028c07c00be14a91e6e191ea72217714c2928"
+  },
+  "originalReviewDigest": "sha256:afffbe7978fad2118b3c3de3a368152fb9e14f432f5367bb904f2a25e5311c09"
+}

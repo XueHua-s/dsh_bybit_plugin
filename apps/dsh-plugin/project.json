@@ -1,0 +1,61 @@
+{
+  "name": "@bybit-quant/dsh-plugin",
+  "sourceRoot": "apps/dsh-plugin/src",
+  "targets": {
+    "build": {
+      "command": "./apps/dsh-plugin/node_modules/.bin/tsdown -c apps/dsh-plugin/tsdown.config.ts",
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {
+      "command": "oxlint apps/dsh-plugin"
+    },
+    "typecheck": {
+      "command": "tsc -p apps/dsh-plugin/tsconfig.json --noEmit",
+      "dependsOn": ["build"]
+    },
+    "typecheck:tests": {
+      "command": "tsc -p apps/dsh-plugin/tsconfig.tests.json --noEmit",
+      "dependsOn": ["build"]
+    },
+    "test:unit": {
+      "command": "COREPACK_ENABLE_PROJECT_SPEC=0 COREPACK_ENABLE_AUTO_PIN=0 npm_config_manage_package_manager_versions=false pnpm --dir apps/dsh-plugin run test:unit",
+      "dependsOn": ["build"]
+    },
+    "test:paper-process": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "commands": [
+          "uv sync --project python --locked --all-groups",
+          "node apps/dsh-plugin/scripts/test-dsh-paper-process.ts"
+        ],
+        "parallel": false
+      }
+    },
+    "test:network": {
+      "command": "node apps/dsh-plugin/test/smoke.ts"
+    },
+    "test:testnet-status-process": {
+      "dependsOn": ["build"],
+      "command": "BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_bybit_status_process.py python/apps/quant-engine/tests/test_bybit_strategy_plan_process.py python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py python/apps/quant-engine/tests/test_bybit_strategy_transitions_process.py python/apps/quant-engine/tests/test_research_history.py python/apps/quant-engine/tests/test_research_lab_api.py python/apps/quant-engine/tests/test_bybit_operator_launcher.py::test_dsh_link_reuses_managed_oauth_after_host_exit",
+      "cache": false
+    },
+    "test:demo-process": {
+      "dependsOn": ["build"],
+      "command": "BYBIT_QUANT_TESTNET_HOST_PROBE=1 uv run --project python --locked pytest -q python/apps/quant-engine/tests/test_bybit_demo_owner_process.py python/apps/quant-engine/tests/test_bybit_demo_order_process.py python/apps/quant-engine/tests/test_bybit_demo_cancel_process.py",
+      "cache": false
+    },
+    "bundle:check": {
+      "command": "node apps/dsh-plugin/scripts/check-bundle.ts"
+    },
+    "bundle:lifecycle": {
+      "command": "node apps/dsh-plugin/scripts/plugin-manager-smoke.ts",
+      "cache": false,
+      "outputs": []
+    },
+    "security": {
+      "command": "pnpm audit --audit-level high"
+    }
+  }
+}

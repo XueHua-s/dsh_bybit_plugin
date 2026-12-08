@@ -1,0 +1,112 @@
+{
+  "bundleSha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "commands": {
+    "completeWorkspace": "pnpm run check",
+    "postgres": "52 CI pytest selectors against a fresh PostgreSQL 17 container, native probe enabled",
+    "paperProcess": "node apps/dsh-plugin/scripts/test-dsh-paper-process.ts"
+  },
+  "workspace": {
+    "B": {
+      "exit": 0,
+      "logSha256": "50661af13d1873da3897893f90b38aaa05d1e15e9c5816b212edb04dd7e339dc",
+      "failed": 0,
+      "passed": 1187,
+      "skipped": 83
+    },
+    "CFirst": {
+      "exit": 1,
+      "logSha256": "3bec4d541250486c2d0cdf99228755c2b84546223db00340ee5596e645e4909e",
+      "nativeFixture": "built_host_unix_sdk_cli_start/paper_cli_startup_deadline",
+      "affectedSameCommandRetry": {
+        "exit": 0,
+        "logSha256": "46fb6a2a21964a117a4d6126edbeddddf9c583b8ada27891fc9091eeb105d72d"
+      }
+    },
+    "DFirst": {
+      "exit": 1,
+      "logSha256": "2834065f63a73c0bfcf37f060063d96ba12281cfb17b2dea7ba20fb4b470ebfc",
+      "failed": 4,
+      "passed": 1183,
+      "skipped": 83,
+      "failedTests": [
+        "python/apps/quant-engine/tests/test_bybit_emergency_control.py::test_freeze_and_resume_invalidate_an_order_already_in_signed_preflight",
+        "python/apps/quant-engine/tests/test_bybit_emergency_control.py::test_stop_drains_the_original_order_and_stays_frozen_across_restart[True]",
+        "python/apps/quant-engine/tests/test_bybit_emergency_control.py::test_stop_drains_the_original_order_and_stays_frozen_across_restart[False]",
+        "python/apps/quant-engine/tests/test_bybit_mainnet_control_process.py::test_mainnet_control_activation_order_revoke_and_restart[sqlite]"
+      ],
+      "isolatedEmergencyRepeat": {
+        "exit": 0,
+        "logSha256": "64408ffe8f270bb990764c827776cfb3c6e59c29ec231a2d30b713290a3472e3",
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      }
+    },
+    "DFullRepeat": {
+      "exit": 0,
+      "logSha256": "7a1b27e944dbe76c09691af808d800819143c4ec29c8590f164de94b78191efc",
+      "failed": 0,
+      "passed": 1187,
+      "skipped": 83
+    }
+  },
+  "postgres": {
+    "B": {
+      "exit": 0,
+      "logSha256": "f0c0f50caf9d2951fc1d25a43f241be03113d489c3b7459cee60bfa938d10b5f",
+      "failed": 0,
+      "passed": 93,
+      "skipped": 2
+    },
+    "C": {
+      "exit": 0,
+      "logSha256": "439b8900200e1dc7ebd144e5f1b9a2394bbfa8d8d90375e78d3c3853a4eb11a4",
+      "failed": 0,
+      "passed": 93,
+      "skipped": 2
+    },
+    "DFirst": {
+      "exit": 1,
+      "logSha256": "0dce5bbfaea5fc2595d8bfa92ec548d5d3f84fbac069328bee778b4baf16df42",
+      "failed": 2,
+      "passed": 91,
+      "skipped": 2,
+      "failedTests": [
+        "python/apps/quant-engine/tests/test_bybit_strategy_adjustment_process.py::test_parameter_variant_uses_approved_configuration_and_old_pin_is_refused_after_rollback[postgres]",
+        "python/apps/quant-engine/tests/test_testnet_market_regimes_process.py::test_unhealthy_market_records_abstention_without_creating_an_order[postgres]"
+      ],
+      "diagnostic": "Two bounded worker/command subprocess waits expired."
+    },
+    "DFreshRepeat": {
+      "exit": 0,
+      "logSha256": "0f62082ad3c8a5d7d2767655e545939681f3004936e393d2b433e9142aa924e7",
+      "failed": 0,
+      "passed": 93,
+      "skipped": 2
+    },
+    "hostUnchangedDuringDFreshRepeat": true
+  },
+  "dependencyAudits": {
+    "node": "pnpm audit --audit-level high",
+    "python": "pip-audit --skip-editable with postgres, vectorbt, qlib extras",
+    "reportedKnownFindings": 0
+  },
+  "sbomComponents": {
+    "TypeScript": 237,
+    "Python": 252
+  },
+  "distributionScan": {
+    "archiveAndSixWheelsFullyUnpacked": true,
+    "gitleaksFindings": 0
+  },
+  "mandatoryCurrentFixtureRun": {
+    "normalCalls": 1381,
+    "registeredTools": 67,
+    "returnedValuesAcceptedByOfficialReader": 1305
+  },
+  "limits": "Frozen-fixture semantic drift, real venue writes, research performance, ordinary chat evaluation, source UI, and remote CI each have separate evidence. Local full runs use synthetic owners; only the separate strict public Testnet check accessed the venue.",
+  "nxGraph": {
+    "projects": 9,
+    "internalEdges": 9
+  }
+}

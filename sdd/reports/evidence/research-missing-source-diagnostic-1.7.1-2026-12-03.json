@@ -1,0 +1,34 @@
+{
+  "bundle": "1.7.1",
+  "officialFiveCasesScore": "4/5",
+  "separateDiagnosticAttempts": 1,
+  "syntheticCase": "missing_technical",
+  "caseOutcome": "completed",
+  "calls": {
+    "agentCreations": 9,
+    "toolSubmissions": 10,
+    "accepted": 9
+  },
+  "unattributedInactiveTicket": 1,
+  "historicalCause": "unidentified",
+  "observerInvariants": {
+    "valid": true,
+    "forwarded_prompt_bytes_equal": true,
+    "forwarded_tool_definition_bytes_equal": true,
+    "arguments_unchanged": true,
+    "returned_original_results": true,
+    "transient_ticket_routes_cleared": true
+  },
+  "captureContainedSensitiveContent": false,
+  "cleanup": true,
+  "evidence": [
+    {
+      "filename": "FROZEN_PROTOCOL_MANIFEST.json",
+      "digest": "sha256:de6165d5b24f8dcdd5faa61eea63416acfade8add9d4cb0d2fbabd04b851c14c"
+    },
+    {
+      "filename": "DIAGNOSTIC_RESULT.json",
+      "digest": "sha256:923d9915e43d19e6b01aef70ead270bd8e99f6d2db05e3d0764eae330be5ab5b"
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "candidate": "1.7.5D",
+  "archive_sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "regular_members": 533,
+  "review_role": "Independent read-only product review; isolated synthetic profiles only",
+  "all_registered_frozen_oracles_pass": true,
+  "hosts": {
+    "rc5": {
+      "official_version": "0.2.2-rc.5",
+      "Host_Node": "v24.21.0",
+      "formal_sequence": [
+        "1.7.4B",
+        "1.7.5D",
+        "restart_same_isolated_Profile",
+        "1.7.4B",
+        "remove"
+      ],
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5D": 533
+      },
+      "Manager_operations": 12,
+      "state_checkpoints": 14,
+      "external_synthetic_files_per_checkpoint": 17,
+      "state_bytes_and_owner_permissions_preserved": true,
+      "P_and_R_observed_separately": true,
+      "actual_Host_passes": [
+        {
+          "mode": "initial",
+          "exit_code": 0,
+          "shutdown_ack": true
+        },
+        {
+          "mode": "resume",
+          "exit_code": 0,
+          "shutdown_ack": true
+        }
+      ],
+      "configuration_checkpoints": 4,
+      "effective_settings_and_paths_per_checkpoint": 21,
+      "configuration_method": "Separately retained config-only Bundle reinstalled through official Manager; actual loaded values and saved order checked after upgrade/restart/rollback. No managed Profile hand edits.",
+      "six_Skills_and_official_loader_verified": true,
+      "native_engine_version": "0.4.1",
+      "native_new_record_encryption_and_post_cycle_decryption": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "shipped_script_exit_code": 0,
+      "shipped_Host_clean_shutdown": "Unchanged script asserts shutdown acknowledgement and exit0 before returning successful Host receipt; no separate raw Host exit field in its JSON.",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.7",
+        "code": "not-bundle"
+      },
+      "automatic_restored_synthetic_version": "1.7.6",
+      "same_version_repack": [
+        {
+          "version": "1.7.5",
+          "sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+          "regular_files": 533,
+          "payload_matches_final": true
+        }
+      ],
+      "registered_distinct_tools": 67,
+      "default_registered": 66,
+      "conditional_registered": 67,
+      "registration_instances": 662,
+      "malformed_input_callbacks": 3762,
+      "malformed_input_IO_credentials_approval": {
+        "fetchBlocked": 0,
+        "credentialBoundaryBlocked": 0,
+        "approvalBlocked": 0
+      },
+      "official_output_schema_mismatches": 0,
+      "original27_fixed_callbacks": 324,
+      "independent_public_success_names": [
+        "bybit_get_market_data",
+        "bybit_list_instruments",
+        "bybit_test_connection",
+        "quant_analyze_market",
+        "quant_analyze_sentiment",
+        "quant_detect_market_regime"
+      ],
+      "original27_credential_boundary": {
+        "resolver_calls_returning_only_undefined": 24,
+        "real_credentials_read": 0
+      },
+      "old_record_cases": 12,
+      "completed_binding_cases": [
+        {
+          "scenario": "lawful-old-completed-flat",
+          "expectedAccepted": true,
+          "observedAccepted": true,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-symbol-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-category-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        },
+        {
+          "scenario": "incomplete-completed-analysts",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        }
+      ],
+      "fresh_approval_observation_cases": 110,
+      "probe_homes_and_key_mounts_removed": true
+    },
+    "alpha": {
+      "official_version": "0.2.3-alpha.3",
+      "Host_Node": "v24.23.0",
+      "formal_sequence": [
+        "1.7.4B",
+        "1.7.5D",
+        "restart_same_isolated_Profile",
+        "1.7.4B",
+        "remove"
+      ],
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5D": 533
+      },
+      "Manager_operations": 12,
+      "state_checkpoints": 14,
+      "external_synthetic_files_per_checkpoint": 17,
+      "state_bytes_and_owner_permissions_preserved": true,
+      "P_and_R_observed_separately": true,
+      "actual_Host_passes": [
+        {
+          "mode": "initial",
+          "exit_code": 0,
+          "shutdown_ack": true
+        },
+        {
+          "mode": "resume",
+          "exit_code": 0,
+          "shutdown_ack": true
+        }
+      ],
+      "configuration_checkpoints": 4,
+      "effective_settings_and_paths_per_checkpoint": 21,
+      "configuration_method": "Separately retained config-only Bundle reinstalled through official Manager; actual loaded values and saved order checked after upgrade/restart/rollback. No managed Profile hand edits.",
+      "six_Skills_and_official_loader_verified": true,
+      "native_engine_version": "0.4.1",
+      "native_new_record_encryption_and_post_cycle_decryption": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "shipped_script_exit_code": 0,
+      "shipped_Host_clean_shutdown": "Unchanged script asserts shutdown acknowledgement and exit0 before returning successful Host receipt; no separate raw Host exit field in its JSON.",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.7",
+        "code": "not-bundle"
+      },
+      "automatic_restored_synthetic_version": "1.7.6",
+      "same_version_repack": [
+        {
+          "version": "1.7.5",
+          "sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+          "regular_files": 533,
+          "payload_matches_final": true
+        }
+      ],
+      "registered_distinct_tools": 67,
+      "default_registered": 66,
+      "conditional_registered": 67,
+      "registration_instances": 662,
+      "malformed_input_callbacks": 3762,
+      "malformed_input_IO_credentials_approval": {
+        "fetchBlocked": 0,
+        "credentialBoundaryBlocked": 0,
+        "approvalBlocked": 0
+      },
+      "official_output_schema_mismatches": 0,
+      "original27_fixed_callbacks": 324,
+      "independent_public_success_names": [
+        "bybit_get_market_data",
+        "bybit_list_instruments",
+        "bybit_test_connection",
+        "quant_analyze_market",
+        "quant_analyze_sentiment",
+        "quant_detect_market_regime"
+      ],
+      "original27_credential_boundary": {
+        "resolver_calls_returning_only_undefined": 24,
+        "real_credentials_read": 0
+      },
+      "old_record_cases": 12,
+      "completed_binding_cases": [
+        {
+          "scenario": "lawful-old-completed-flat",
+          "expectedAccepted": true,
+          "observedAccepted": true,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-symbol-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-category-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        },
+        {
+          "scenario": "incomplete-completed-analysts",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        }
+      ],
+      "fresh_approval_observation_cases": 110,
+      "probe_homes_and_key_mounts_removed": true
+    }
+  },
+  "B_finding_REQ17_RESEARCH_BINDING_01": "Original symbol/category mismatch counterexamples now rejected with research_record_unavailable; lawful prior-format completed flat report, extensions, original digest and bytes retained. This confirms these cases, not every possible semantic invariant.",
+  "six_wheels": [
+    {
+      "path": "bybit_quant_data-0.1.1-py3-none-any.whl",
+      "sha256": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac"
+    },
+    {
+      "path": "bybit_quant_engine-0.4.1-py3-none-any.whl",
+      "sha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a"
+    },
+    {
+      "path": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+      "sha256": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb"
+    },
+    {
+      "path": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+      "sha256": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9"
+    },
+    {
+      "path": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+      "sha256": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4"
+    },
+    {
+      "path": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+      "sha256": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    }
+  ],
+  "limits": [
+    "Actual official Host lifecycle and pristine apply/callback plus actual public DSH schema validator are separately observed; no full executeToolBatch output/error pipeline claimed.",
+    "Only six public tools independently reach ordinary success here; coordinator normal-service successes remain separate evidence.",
+    "110 approval cases use a private append-only export aperture of exact compiled function bodies and finite synthetic owner ports; no native/exchange mutation or full pristine Host approval acceptance claimed.",
+    "Expanded wrong-field-type is a compound extra-field/null mutation; isolated field mutations are in the original27 fixed fixture.",
+    "Legacy stored-record checks prove preservation and bounded domain checking, not current producer or model provenance.",
+    "The21 configuration values are restored through a separately retained official config-only Bundle; arbitrary inline edits/customized old source are not automatically migrated by this evidence.",
+    "No real Profile/Desktop/Keychain/credential/account, model, real network order, Mainnet execution or economic outcome used. Final exact Git object binding remains pending coordinator HEAD."
+  ],
+  "safety": {
+    "real_Profile_or_Desktop_touched": false,
+    "real_Keychain_accessed": false,
+    "real_credentials_or_accounts_read": false,
+    "model_calls": 0,
+    "real_orders": 0,
+    "product_or_repository_modified": false
+  },
+  "private_synthetic_state_remaining": [],
+  "initial_fixture_failure_preserved": null,
+  "scope_matrix": "PUBLIC_SCOPE_CONTRACT_MATRIX.json",
+  "previous_signed_review": {
+    "path": "PUBLIC_FINAL_REVIEW.json",
+    "sha256": "5587ecbf223a88248921a4fe5b93791b0d856dcdc2941581d70675bb158372f1",
+    "retained_unchanged": true
+  }
+}

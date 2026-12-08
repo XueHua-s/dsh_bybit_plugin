@@ -1,0 +1,156 @@
+{
+  "format_version": 1,
+  "purpose": "local_mock_native_protection_regression",
+  "date": "2026-12-03",
+  "state": "implementation_ready_independent_full_gate_pending",
+  "requirement": "F25-38",
+  "packages": {
+    "bybit-quant-data": "0.1.1",
+    "bybit-quant-engine": "0.2.1"
+  },
+  "migration": {
+    "prior": "0030_strategy_selection",
+    "head": "0031_native_protection_history",
+    "legacy_backfill": false,
+    "sqlite_verified_backup_restore": true,
+    "postgres_disposable_schema_preserved": true,
+    "user_databases_modified": false,
+    "new_history_retention": "append_only; refuse destructive downgrade with history"
+  },
+  "contract": {
+    "operator_emergency_rows_added": false,
+    "new_http_routes": false,
+    "new_http_event_kinds": false,
+    "risk_event_kind": "emergency",
+    "detail_query": "protection_history(after=0, limit=100)",
+    "summary_limit": 20,
+    "distinct_reasons_retained": true,
+    "repeated_default_calls": "distinct_observations",
+    "explicit_occurrence_retry": "idempotent_same_context; conflicts_rejected",
+    "atomic_rollback": true,
+    "generation_fence": true,
+    "physical_postgres_owner_connection": true,
+    "backend_terminated_before_audit_insert_rollback": true
+  },
+  "checks": [
+    {
+      "command": "uv run --project python --locked pytest python/packages/quant-data/tests/test_native_protection.py python/packages/quant-data/tests/test_native_protection_migration.py python/apps/quant-engine/tests/test_native_protection_session.py -q --tb=short",
+      "exit": 0,
+      "passed": 17,
+      "skipped": 20,
+      "skip_scope": "PG not injected; SQLite has no physical PG ownership"
+    },
+    {
+      "command": "python3 $ACCEPTANCE_TMP/run-review-postgres.py python/packages/quant-data/tests/test_native_protection.py python/packages/quant-data/tests/test_native_protection_migration.py python/apps/quant-engine/tests/test_native_protection_session.py -k postgres",
+      "exit": 0,
+      "passed": 18,
+      "skipped": 2,
+      "deselected": 17,
+      "skip_scope": "SQLite cases of PG-only ownership tests"
+    },
+    {
+      "command": "uv run --project python --locked pyright python/packages python/apps",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "command": "uv run --project python --locked ruff check python/packages python/apps",
+      "exit": 0
+    },
+    {
+      "command": "uv run --project python --locked ruff format --check python/packages python/apps",
+      "exit": 0
+    },
+    {
+      "command": "pnpm exec nx run quant-engine:openapi-check",
+      "exit": 0,
+      "schemas": 6
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    },
+    {
+      "command": "uv run --project python --locked pytest python/apps/quant-engine/tests/test_bybit_admission.py -q -k preparation --tb=short",
+      "exit": 0,
+      "passed": 1,
+      "deselected": 7
+    },
+    {
+      "command": "gitleaks stdin --no-banner < sdd/reports/evidence/native-protection-audit-2026-12-03.json",
+      "exit": 0,
+      "leaks": 0
+    },
+    {
+      "command": "gitleaks stdin --no-banner < sdd/reports/BUILD_REPORT_NATIVE_PROTECTION_AUDIT_2026-12-03.md",
+      "exit": 0,
+      "leaks": 0
+    }
+  ],
+  "broad_regression": {
+    "command": "uv run --project python --locked pytest python/packages/quant-data/tests python/apps/quant-engine/tests -q -x --tb=short",
+    "exit": 1,
+    "passed": 249,
+    "skipped": 36,
+    "failure": "test_bybit_operator_exit.py sqlite-close_position: original 8-second filled status wait",
+    "single_reruns": [
+      {
+        "exit": 1,
+        "failure": "original 8-second filled status wait"
+      },
+      {
+        "exit": 1,
+        "first_filled_wait_passed": true,
+        "failure": "replacement original 8-second existing status wait"
+      }
+    ],
+    "final_full_gate": "coordinator runs exclusively; not claimed passed"
+  },
+  "exit_timing_diagnostic": {
+    "first_filled_report_seconds": 5.233,
+    "original_test_wait_seconds": 8,
+    "business_grant_seconds": 10,
+    "worker_exit": 0,
+    "stderr_empty": true,
+    "rows_read": 3,
+    "admission_before_authority_expiry": true,
+    "admission_seconds_before_grant_expiry": 4.887
+  },
+  "research_v4": {
+    "behavior_dependencies_equal": true,
+    "compared_dependencies": 96,
+    "changed_keys": [],
+    "archive_or_economics_modified": false
+  },
+  "source_files": {
+    "python/packages/quant-data/src/quant_data/native_protection.py": "sha256:793f19c10dea9084b01e2c5d920047a321a793e97b656b5043313a01da5b157e",
+    "python/packages/quant-data/src/quant_data/reconciliation_store.py": "sha256:992e9efb76a94426673e44c30a24ecb1e054d848eb4a343fced9e4189f7b93ef",
+    "python/packages/quant-data/src/quant_data/risk_observation.py": "sha256:dee4e1dcf95ffbb4b158045a292f28ee52893467f5c2fcd73b303a7e7c278909",
+    "python/packages/quant-data/alembic/env.py": "sha256:fd0d15badd3f72aa4d346ce13d84b87394bf2def5d3e2f0add88cdd5e6534005",
+    "python/packages/quant-data/alembic/versions/0031_native_protection_history.py": "sha256:aba5c554e31ceda8865c2a94abdd194a339b627b26badcbe62a85a2ead3f0a08",
+    "python/packages/quant-data/tests/test_native_protection.py": "sha256:98e0ea1e05db2aeaea415c856b6bb34393c12c77285f5cd4807abcce59e284d1",
+    "python/packages/quant-data/tests/test_native_protection_migration.py": "sha256:e53aa761fbda2d670dfc4c930efe037ff43a5810dde3c41fd6de2878fe5dd262",
+    "python/packages/quant-data/tests/test_command_ledger.py": "sha256:c3bc916755414e1fa92ef5f6b97bdf27bb2bf46d05b2faf266c2e65bbc5730e4",
+    "python/packages/quant-data/tests/test_mainnet_authorization.py": "sha256:2de6a61444ecd0a74325c4a2d057a4f1d083cb5eb98365c7affdc5812df0a1d0",
+    "python/packages/quant-data/tests/test_migrations.py": "sha256:b0dd58ec7411bc20e766754a20ffb61afb1e57a9dff035095a0be09aabc1eb69",
+    "python/packages/quant-data/tests/test_postgresql_migrations.py": "sha256:8b67f22d05a21b4a1d51a95171ae40a71876b56374f8786fb94b8ff1f5ed1cbb",
+    "python/packages/quant-data/tests/test_reconciliation_store.py": "sha256:2fd3b6b9c7b083e45a355da88b4fc321e0a0ad106082faa877f2123912a52168",
+    "python/apps/quant-engine/src/quant_engine/bybit_session.py": "sha256:6b883799dd3448ec6017318a006cd21407c676540888470481819250fc1f7404",
+    "python/apps/quant-engine/src/quant_engine/bybit_owner.py": "sha256:d3fcdcafa6548814971803afa3972e2ab20ecca830ccd4db36bd6b9963f53976",
+    "python/apps/quant-engine/src/quant_engine/bybit_demo_owner.py": "sha256:4bccd30c7c0cb14591b662a862c7def902a16a1b1fdd4eed3dac428db5ed126f",
+    "python/apps/quant-engine/src/quant_engine/bybit_mainnet_owner.py": "sha256:d11b73e7072a516704f098ee9344eeca568681dbb9079d45b7030a7688906df7",
+    "python/apps/quant-engine/src/quant_engine/native_handoff.py": "sha256:0ad6fab24b11df757f30c7a90c99354fb89b577875409b950a711d39e8c6bca0",
+    "python/apps/quant-engine/src/quant_engine/native_risk_observation.py": "sha256:b5e5c4baccd1c809cfff71eb5ae145e9a8d68bab8f844cfc20221415d0a3c93e",
+    "python/apps/quant-engine/tests/test_bybit_admission.py": "sha256:88cbc3a012390d74d6553decde4fff6eb40f0a84f148c0097383d38c23888813",
+    "python/apps/quant-engine/tests/test_native_protection_session.py": "sha256:5c50e8931bda418f3ea94d8c4bea7c5cb8fa0ce06ab278e0359d1461e9edac62"
+  },
+  "max_source_lines": 500,
+  "limits": [
+    "Mock only; no account or venue order",
+    "No user SQLite/PG migrations",
+    "No preserved DSH/archive changes",
+    "No commit/push by implementer",
+    "Independent full gate and exact new wheel acceptance pending"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "first": {
+    "archiveSha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+    "testFileSha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+    "entry": "node test/smoke.ts with strict public Testnet and extracted exact runtime",
+    "returnCode": 1,
+    "summary": [
+      [
+        "failed",
+        "request_unavailable"
+      ]
+    ],
+    "operations": [
+      {
+        "operation": "ticker",
+        "status": "failed",
+        "category": "no_http_response"
+      }
+    ]
+  },
+  "retry": {
+    "archiveSha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+    "testFileSha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+    "entry": "node test/smoke.ts with strict public Testnet and extracted exact runtime",
+    "returnCode": 0,
+    "summary": [
+      [
+        "passed",
+        "validated_public_responses"
+      ]
+    ],
+    "operations": [
+      {
+        "operation": "ticker",
+        "status": "passed"
+      },
+      {
+        "operation": "klines",
+        "status": "passed"
+      },
+      {
+        "operation": "instrument",
+        "status": "passed"
+      },
+      {
+        "operation": "orderbook",
+        "status": "passed"
+      },
+      {
+        "operation": "funding",
+        "status": "passed"
+      }
+    ]
+  }
+}

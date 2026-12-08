@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-29",
+  "installed_web_profile": {
+    "access": "read_write",
+    "anonymousStatus": 401,
+    "authenticatedPermissionChecks": 1,
+    "bundleSha256": "abe9cb43c38b8ba39d224cebea457734303aa22cfbc5a95ac88413e4cb3f387b",
+    "existingOAuthGrantPreserved": true,
+    "installedWebClient": true,
+    "officialUninstall": true,
+    "projectionVerified": true,
+    "signedNetwork": "testnet",
+    "testnet": {
+      "additionalPermissions": "reported",
+      "availableBalance": "non_positive",
+      "ipBinding": "unbound",
+      "orderPermission": "reported"
+    },
+    "visibleDiagnostics": true
+  },
+  "kind": "dsh_testnet_oauth_diagnostics",
+  "native_owner_preflight": {
+    "elapsed_seconds": 12.049,
+    "existing_oauth_grant_preserved": true,
+    "exit": 1,
+    "funds_observed_positive": false,
+    "order_submission_allowed": false,
+    "reason_codes": [
+      "ip_binding_missing",
+      "permissions_unknown_or_excessive"
+    ],
+    "status": "denied"
+  }
+}

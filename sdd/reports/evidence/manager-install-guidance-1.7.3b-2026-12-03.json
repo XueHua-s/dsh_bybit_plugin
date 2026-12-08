@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-03",
+  "candidate": "1.7.3B",
+  "comparison": {
+    "a_sha256": "sha256:242ac769d881daa575e32b4e24c4565f86dc8bb348343410fa8153e6c239bf4c",
+    "b_sha256": "sha256:c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+    "regular_files": 420,
+    "changed_members": [
+      "locale/en.json",
+      "locale/zh.json",
+      "docs/DETAIL.md",
+      "README.md",
+      "README.zh-CN.md",
+      "cordis.patch.yml"
+    ],
+    "unchanged_member_count": 414,
+    "stable_https_links": [
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/credential-storage.md",
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/desktop-public-market.md#apply-a-configuration-only-bundle",
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md",
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/dsh-bundle-upgrade.md#install-or-replace",
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/mainnet-reconciliation-owner.md",
+      "https://github.com/XueHua-s/dsh_bybit_plugin/blob/b562a192ccd658378cb46d0db3318fdd7a4bf360/docs/runbooks/testnet-reconciliation-owner.md"
+    ],
+    "targets_verified_in_pushed_commit": "b562a192ccd658378cb46d0db3318fdd7a4bf360",
+    "manager_actual_click_test": "pending independent installed review",
+    "bytes": 1048016,
+    "versions": {
+      "bundle": "1.7.3",
+      "python_engine": "0.4.1 unchanged"
+    }
+  },
+  "scope": {
+    "unchanged_families": {
+      "runtime_js": 161,
+      "declarations": 133,
+      "source_maps": 83,
+      "skills": 6,
+      "scripts": 26
+    },
+    "yaml_changed_lines": 1,
+    "yaml_change_comment_only": true,
+    "archive_sha256": "sha256:c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+    "A_retained_unchanged": true,
+    "root_detail": "docs/DETAIL.md remains as bilingual index",
+    "no_rebuild": true
+  },
+  "yaml": {
+    "parser": "yaml",
+    "version": "2.9.0",
+    "contentObjectsEqual": true,
+    "canonicalObjectSha256": "sha256:395fee73abb1cc61a6c521c2de8ed56e838d3b9d5af2c2d79eab812032c9a263"
+  },
+  "commands": [
+    {
+      "command": "pnpm pack --pack-destination [B delivery]",
+      "cwd": "isolated exact-A extracted package",
+      "exit": 0
+    },
+    {
+      "command": "node apps/dsh-plugin/scripts/check-bundle.ts --archive [B archive]",
+      "exit": 0
+    },
+    {
+      "command": "node --input-type=module [existing yaml parse/deepEqual]",
+      "exit": 0
+    },
+    {
+      "command": "gitleaks dir [isolated package] --redact --no-banner --report-format json",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    }
+  ],
+  "configuration_evidence": {
+    "version": "1.7.2C",
+    "supported_settings_and_paths": 21,
+    "complete_host_config_preserved": true,
+    "official_manager": "0.2.2-rc.5",
+    "canonical_review_sha256": "sha256:3c105babfded706c169610746866b5757160f1c230baca400a4a7ae80e753a40",
+    "scope": "Prior independent synthetic configuration-layer review; not newly repeated on B, not connection or trade evidence"
+  },
+  "changes": [
+    "apps/dsh-plugin/README.md",
+    "apps/dsh-plugin/README.zh-CN.md",
+    "apps/dsh-plugin/docs/DETAIL.md",
+    "apps/dsh-plugin/locale/en.json",
+    "apps/dsh-plugin/locale/zh.json",
+    "apps/dsh-plugin/cordis.patch.yml [one comment only]",
+    "docs/DETAIL.md [repository-only current bilingual index]"
+  ],
+  "pending": [
+    "independent installed Manager hyperlink clicks and user flow",
+    "coordinator copies six unchanged wheels"
+  ],
+  "no_build_install_remote_or_real_account_action": true
+}

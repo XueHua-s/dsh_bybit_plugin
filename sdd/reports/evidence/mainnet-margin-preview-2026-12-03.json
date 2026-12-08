@@ -1,0 +1,63 @@
+{
+  "venue": {
+    "observedUtc": "2026-12-02T17:11:20+00:00",
+    "mainnet": true,
+    "accountIsSubaccount": true,
+    "identityForReadOnlyDiagnostic": "signed exchange reply, independent operator binding not inferred",
+    "walletAccountTransfer": true,
+    "subMemberTransferList": true,
+    "withdrawListed": false,
+    "derivativesOrder": true,
+    "native": {
+      "exit": 1,
+      "status": "denied",
+      "reasonCodes": [
+        "permissions_unknown_or_excessive"
+      ],
+      "orderSubmissionAllowed": false
+    },
+    "marginSimulation": {
+      "endpoint": "/v5/order/pre-check",
+      "symbol": "ETHUSDT",
+      "notional_usdt": "16.6488",
+      "retCode": 0,
+      "marginFieldsReceived": true,
+      "workingRows": 0,
+      "historicalOrderRows": 0,
+      "executionRows": 0
+    },
+    "credentialPreserved": true,
+    "orderCreationRequests": 0
+  },
+  "installedHost": {
+    "ok": true,
+    "observedUtc": "2026-12-02T17:40:16.633Z",
+    "wallet": true,
+    "usdtLinearPositionsAllPages": true,
+    "usdtLinearOpenOrdersAllPages": true,
+    "archiveSha256": "5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+    "version": "1.5.1",
+    "signedCalls": [
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/account/wallet-balance",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/position/list",
+        "http": 200
+      },
+      {
+        "method": "GET",
+        "signed": true,
+        "path": "/v5/order/realtime",
+        "http": 200
+      }
+    ],
+    "credentialPreserved": true,
+    "officialUninstall": true
+  }
+}

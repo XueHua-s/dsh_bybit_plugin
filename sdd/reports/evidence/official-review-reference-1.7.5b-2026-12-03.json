@@ -1,0 +1,8 @@
+{
+  "original_review_sha256": "42c184d42e436f4cfe08af825f520170d6d781a3a8e5202a15f4ce20bab43fc8",
+  "correction": "Reference path only; original signed review/evidence manifest retained unchanged.",
+  "json_pointer": "/previous_failures_preserved/0/receipt",
+  "actual_A_receipt_sha256": "b75a7c290774c40ddce8c52c24b379b909283614eb71c5279168437e7fc72696",
+  "product_archive_or_test_results_changed": false,
+  "artifactReferenceScope": "The initial rc.5 setup receipt belongs to A, independently retained with its SHA. Raw operator paths have been omitted from this public addendum."
+}

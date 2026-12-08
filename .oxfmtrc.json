@@ -1,0 +1,8 @@
+{
+  "printWidth": 120,
+  "singleQuote": true,
+  "semi": false,
+  "quoteProps": "preserve",
+  "embeddedLanguageFormatting": "off",
+  "ignorePatterns": ["/packages/ts/quant-api-client/src/generated/"]
+}

@@ -1,0 +1,132 @@
+{
+  "candidate": "C",
+  "version": "1.7.2",
+  "outcome": "PASSED_SCOPED_C_OFFICIAL_INSTALL_UI_AND_B_BYTE_BINDING",
+  "archiveSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "engineVersion": "0.4.1",
+  "engineWheelSha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+  "installedBinding": {
+    "installedRegularFiles": 419,
+    "installedJavaScriptFiles": 161,
+    "installedSkillFiles": 6,
+    "allPackageBytesMatch": true,
+    "wheelPayloadFiles": 339,
+    "allWheelPayloadsMatch": true
+  },
+  "noRealAccountOrOrderOrStopRequest": true,
+  "modelCalls": 0,
+  "BToCBinding": {
+    "BArchiveSha256": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+    "embeddedLogicalSources": 279,
+    "hashedArchiveFilenamesNotAssumedIdentical": true,
+    "modelRelatedJavaScriptByteEqualCount": 25,
+    "BFullReviewSha256": "1cb5b3f950cb7a3d78032745d70afab73668407dc08ccdce0b6f77e07a47ec63",
+    "BManifestSha256": "8aa2097c0fe0a2c54b36316f45bfb4427e918d35d866929edcc218f4b6c8757c",
+    "BFullReviewAndHistoricalFailuresUnchanged": true,
+    "clientImportGraphAllBytesEqual": true
+  },
+  "cleanup": {
+    "officialManagerRemoved": true,
+    "ownedChromeClosedViaPuppeteer": true,
+    "sidebarGoneAfterReload": true,
+    "hostExit": 0,
+    "testnetHostExit": 0,
+    "privateProfileSyntheticMasterKeyCredentialsTokensAndLedgersRemoved": true
+  },
+  "credentialUiFixtureBoundary": {
+    "syntheticProtectedIndependentExternalKey": true,
+    "credentialsFilesAbsent": true,
+    "KeychainBranchNotRequired": true,
+    "doesNotAttestMacOsKeychainStdinFix": true
+  },
+  "sourceDigest": "sha256:7bf7c9c39636b2cb024d8a1ed8a934ab5e34fe0ec5ef07a925638e81605cccaa",
+  "screenshots": [
+    {
+      "filename": "research-human-zh-1440.png",
+      "digest": "sha256:829ca9ff8101dd6af0c112dc19f20ce7e626fb7d1da2607676f16011694f54c7",
+      "synthetic": true
+    },
+    {
+      "filename": "research-human-en-1440.png",
+      "digest": "sha256:b14dc6fe5c4a43802f9bdff0c7cce233f35869109461bdac93ea998f2391a7dd",
+      "synthetic": true
+    }
+  ],
+  "freshCChrome": {
+    "version": "Chrome/158.0.8127.91",
+    "locales": [
+      "en",
+      "zh"
+    ],
+    "widths": [
+      390,
+      1440
+    ],
+    "normalCasesEach": [
+      "mixed",
+      "legacy",
+      "complete"
+    ],
+    "threeContradictionCases": 12,
+    "allContradictionsSafelyUnknownInUi": true,
+    "challengeNullActivityMeansUnknown": true,
+    "technicalUnavailableStillAccepted": true,
+    "mixedBullAttempted": true,
+    "mixedRiskPortfolioNotStarted": true,
+    "fullSevenAnalystsPortfolioAndChallengeValidated": true,
+    "tableStates": 24,
+    "atomicTokens": 124,
+    "narrowKeyboardAndTouchRegions": 12,
+    "riskSwitchFailureOwnerRecoveryPassed": true,
+    "historyPaginationAndFeePassed": true,
+    "correctDemoUnsentDraft": true,
+    "operatorControlEvents": 0,
+    "originalOrderState": "partially_filled",
+    "pageErrors": [],
+    "allCDriversFirstAttemptExit0": true,
+    "physicalPhoneNotClaimed": true
+  },
+  "researchCriteria": [
+    {
+      "id": "RST-00",
+      "status": "passed",
+      "evidence": "C exact archive/install/wheel binding; B-to-C Client and source-map equality"
+    },
+    {
+      "id": "RST-01",
+      "status": "passed",
+      "evidence": "C normal mixed/legacy/complete EN/ZH390/1440"
+    },
+    {
+      "id": "RST-02",
+      "status": "passed_scoped",
+      "evidence": "C installed collector running and terminal; real Host persisted status and Chrome reload",
+      "limit": "Live running-phase Chrome not exercised."
+    },
+    {
+      "id": "RST-03",
+      "status": "passed",
+      "evidence": "Legacy unknown, accepted facts retained, synthetic terminal bytes unchanged"
+    },
+    {
+      "id": "RST-04",
+      "status": "passed",
+      "evidence": "C three artifact-absence contradictions12 normal Host/Chrome cases plus malformed metadata cases"
+    },
+    {
+      "id": "RST-05",
+      "status": "passed",
+      "evidence": "Mixed failed/no proposal or freeze/challenge; full synthetic validation chain, no trading grant"
+    },
+    {
+      "id": "RST-06",
+      "status": "passed_scoped",
+      "evidence": "Synthetic canary/ticket projection and normal Host/DOM checks; no raw model material"
+    },
+    {
+      "id": "RST-07",
+      "status": "passed_first_C_run",
+      "evidence": "C24 table states/124 atoms/12 keyboard-touch regions, pagination/risk recovery/unsent Demo draft"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "recorded_at_utc": "2026-12-03T08:29:27.906035+00:00",
+  "scope": "test-only public Testnet smoke boundary; no product transport or permissions changed",
+  "source": [
+    {
+      "path": "apps/dsh-plugin/test/smoke.ts",
+      "sha256": "sha256:5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+      "lines": 286
+    },
+    {
+      "path": "apps/dsh-plugin/test/smoke-outcomes.ts",
+      "sha256": "sha256:406ba8b482752e26436261e7f0cf646b7619cdeaf226b076691927c58e7ced3a",
+      "lines": 83
+    },
+    {
+      "path": "apps/dsh-plugin/test/fixtures/public-smoke-response.ts",
+      "sha256": "sha256:08b64fd63f477b0eac631deb4759ee8b0bb14d4e5070354cf549084c90b92a4b",
+      "lines": 165
+    }
+  ],
+  "before_source_sha256": "sha256:3d74672fd9390c3eb082231552cb661efede4d3327fa1faeb05574e6ab529cd1",
+  "existing_five_groups_final": [
+    {
+      "case": "offline",
+      "strict": false,
+      "exit": 0,
+      "summary": "public_testnet status=skipped category=request_unavailable"
+    },
+    {
+      "case": "offline",
+      "strict": true,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=request_unavailable"
+    },
+    {
+      "case": "forbidden",
+      "strict": false,
+      "exit": 0,
+      "summary": "public_testnet status=skipped category=request_unavailable"
+    },
+    {
+      "case": "forbidden",
+      "strict": true,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=request_unavailable"
+    },
+    {
+      "case": "empty-ticker",
+      "strict": false,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=unclassified_error"
+    },
+    {
+      "case": "empty-ticker",
+      "strict": true,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=unclassified_error"
+    },
+    {
+      "case": "missing-retcode",
+      "strict": false,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=invalid_response"
+    },
+    {
+      "case": "missing-retcode",
+      "strict": true,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=invalid_response"
+    },
+    {
+      "case": "invalid-json",
+      "strict": false,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=invalid_response"
+    },
+    {
+      "case": "invalid-json",
+      "strict": true,
+      "exit": 1,
+      "summary": "public_testnet status=failed category=invalid_response"
+    }
+  ],
+  "regression": {
+    "scenarios": 33,
+    "modes": 2,
+    "subprocess_outcomes": 66,
+    "exit": 0,
+    "normal_entry": "test/smoke.ts",
+    "fixture": "test/fixtures/public-smoke-response.ts",
+    "fixture_typechecked": true,
+    "mandatory_unit_registered_by_coordinator": true
+  },
+  "checks": [
+    {
+      "command": "node apps/dsh-plugin/test/smoke-outcomes.ts",
+      "exit": 0,
+      "log": "outcomes-typed-fixture.log",
+      "sha256": "sha256:b6e8030e4312714c6b537632a4db80b02cf3e0e51ef3aa84925236b5472182e6"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "exit": 0,
+      "log": "types-typed-fixture.log",
+      "sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm exec oxlint [three test files]",
+      "exit": 0,
+      "log": "lint-typed-fixture.log",
+      "sha256": "sha256:17ca823a20b5b616235483881bd82df9e275b40d7b100bd4904a38ccaa49a66c"
+    },
+    {
+      "command": "pnpm exec oxfmt --check [three test files]",
+      "exit": 0,
+      "log": "format-typed-fixture.log",
+      "sha256": "sha256:270fcfe30f9043d3b1b33c7bf2b8ea01c8d79d19aa18a6df7c63df175c24d5c8"
+    },
+    {
+      "command": "BYBIT_QUANT_REQUIRE_PUBLIC_TESTNET=1 node apps/dsh-plugin/test/smoke.ts",
+      "exit": 0,
+      "log": "public-strict.log",
+      "sha256": "sha256:39f79b45d39120ee2cf96312931bb3dd4abe0285b7a5a8fce7754ff4ec28244c"
+    },
+    {
+      "command": "gitleaks dir [five-file delivery scope] --redact --no-banner --report-format json",
+      "exit": 0,
+      "findings": 0,
+      "log": "gitleaks.log",
+      "sha256": "sha256:0cc3c901f64a828a3e3ce744220715c2b1e7d161ea9af13ff4cf395bab6ea793"
+    }
+  ],
+  "public_success_marker": "public_testnet status=passed category=validated_public_responses",
+  "skip_scope": {
+    "client_error_type": "BybitError",
+    "fixed_endpoint_required": true,
+    "no_http_observation": "status and retCode both absent; no inference about cause",
+    "temporary_http": [
+      403,
+      408,
+      429,
+      502,
+      503,
+      504
+    ],
+    "valid_venue_error_never_skipped": true
+  },
+  "diagnostics": {
+    "operation_names": [
+      "ticker",
+      "klines",
+      "instrument",
+      "orderbook",
+      "funding"
+    ],
+    "http_bounds": [
+      100,
+      599
+    ],
+    "retcode_abs_max": 999999,
+    "no_message_cause_headers_body_url_or_prices": true,
+    "status_first_summary_preserved": true
+  },
+  "implementation_iteration_limits": [
+    "Initial current checkout had no dist; pre-probe failure was not counted as a business failure. Private exact-C program stage used first, then current normal build rerun.",
+    "TS7022 test inference fixed with explicit outcome type.",
+    "Original five-case replay and earlier pre-summary diagnostics retained privately."
+  ],
+  "no_dist_build_or_product_release_changes_by_implementer": true,
+  "no_real_account_credentials_or_orders": true,
+  "no_commit_or_push": true
+}
