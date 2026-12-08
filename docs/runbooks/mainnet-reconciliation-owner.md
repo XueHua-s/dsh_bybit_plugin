@@ -8,6 +8,16 @@ Local credential storage and explicit legacy-record protection: [encrypted stora
 
 Stop the owner, verify a recovery backup of its dedicated SQLite database and apply Alembic revision `0035_mainnet_proposal_timing` or newer before launching engine 0.5.2. The database retains reconciliation evidence, approvals, emergency revocations, position-exit records, strategy requests, request admission times and the IDs abandoned during Host recovery. Existing requests without a recorded time retain an unknown age. Downgrade refuses to erase existing authority, dispatch, emergency, position-exit, strategy-audit or proposal-timing records. Keep the database in an operator-controlled directory. The owner keeps a second lock for the Bybit UID under the current user's private `~/.bybit-quant-mainnet` directory, which prevents the same user from running a second owner for the same UID through another database. [Migration and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md)
 
+For a new SQLite owner, initialize a database in a private directory and migrate it from the workspace. For an existing owner, set `MAINNET_DB` to its migrated ledger.
+
+```sh
+umask 077
+MAINNET_DB="$(mktemp -d "$HOME/.bybit-quant-ledger.XXXXXX")/mainnet-owner.sqlite"
+sqlite3 "$MAINNET_DB" 'PRAGMA user_version=0;'
+pnpm db:upgrade "$MAINNET_DB"
+sqlite3 "$MAINNET_DB" 'SELECT version_num FROM alembic_version;'
+```
+
 ### Connect with Bybit OAuth
 
 Bybit OAuth authorizes the selected AI subaccount and retrieves its credential pair for signing V5 requests. For dashboard reads, authorize in **Bybit → Settings → Connect with Bybit OAuth**. The DSH-managed Mainnet grant stays in DSH. For the independent owner, use the terminal OAuth flow to write a private source the launcher can read. [Bybit OAuth guide](https://www.bybit.com/en/learn/ai-subaccount/agent-connect) · [Bybit V5 authentication](https://bybit-exchange.github.io/docs/v5/guide#authentication)
@@ -45,7 +55,7 @@ After preflight, start the protected owner against the prepared database. Repeat
 
 ```sh
 pnpm mainnet:owner start \
-  --database /secure/mainnet.sqlite \
+  --database "$MAINNET_DB" \
   --session mainnet-session \
   --account-ref mainnet-account \
   --profile-ref mainnet-account-profile \
@@ -60,7 +70,7 @@ The owner runs signed preflight before opening the persisted account. Its JSON s
 
 ### PostgreSQL storage
 
-Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0035_mainnet_proposal_timing` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database /secure/mainnet.sqlite` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
+Back up the dedicated PostgreSQL database and migrate it through Alembic revision `0035_mainnet_proposal_timing` or later while the owner is stopped. Apply the current Alembic head for new installations. Configure a trusted libpq service with a direct or session-pooled connection. Use `--postgres-service bybit-quant-mainnet` in place of `--database "$MAINNET_DB"` and add `--extra postgres` to `uv run`. Keep the same session name and verified UID across service replacements. [PostgreSQL backup and recovery](../../sdd/reports/ADR_MIGRATION_BACKUP.md#postgresql-logical-recovery)
 
 Service aliases to the same database share one exclusive Mainnet owner lease. The worker checks the lease before a native entry, reduce-only exit, or emergency cancellation. If it loses ownership, the worker closes its capability sockets and native runtime. Restart against the same database to reconcile the original records and begin in protected mode. Approvals from an earlier private generation cannot start native activity on the new generation.
 
