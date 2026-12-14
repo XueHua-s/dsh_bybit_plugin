@@ -1,0 +1,48 @@
+{
+  "bundleSha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "name": "@bybit-quant/dsh-plugin",
+  "version": "1.7.5",
+  "declaredEntries": {
+    "patch": {
+      "entry": "./cordis.patch.yml",
+      "sha256": "fd875fffe7dcaf986cc6afbd1c4d2fdb6f7bcaac828a3852c006198febd1af52"
+    },
+    "host": {
+      "entry": "./dist/index.js",
+      "sha256": "af6a7f8f3bbbc699c0f28a288f72a31bbb7fb9b4da9fd194871aecead98ad957"
+    },
+    "client": {
+      "entry": "./dist/client.js",
+      "sha256": "82eccb857065928a7a95747458257d5e3fee1eb16324947676385dc390c98f21"
+    }
+  },
+  "distHostExports": {
+    "inject": [
+      "tools",
+      "systemPrompt",
+      "credentials"
+    ],
+    "apply": "function",
+    "name": "bybit-quant"
+  },
+  "clientManifest": {
+    "platform": "web",
+    "immediately": true,
+    "inject": [
+      "@deepseek-ai/dsh-client-locale",
+      "@deepseek-ai/dsh-client-ui-layout",
+      "@deepseek-ai/dsh-client-ui-sidebar"
+    ]
+  },
+  "entryDefaultEnvironment": "testnet",
+  "checkedPatchAgainstSource": true,
+  "declaredSkillDirectories": [
+    "algorithm-repository-audit",
+    "bybit-quant-operations",
+    "portfolio-risk-management",
+    "quantitative-backtesting",
+    "quantitative-market-analysis",
+    "quantitative-strategy-research"
+  ],
+  "executionEvidence": "Official Manager lifecycle and actual browser registration are recorded in the accompanying independent scope and UI receipts."
+}

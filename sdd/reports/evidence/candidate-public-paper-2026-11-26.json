@@ -1,0 +1,162 @@
+{
+  "kind": "candidate_paper_public_testnet_acceptance",
+  "research": {
+    "session_id": "public-forward-evaluation",
+    "state": "complete",
+    "started_at_ns": 1795649642175612000,
+    "source_candidate_sha256": "2adc890ed8c4884d8f67538fb0012ccdf2bea71354d7c4ec01fa899734f7a6c5",
+    "candidate_validation_sha256": "da550d7b5799b58c8a94395a24d088f3c103f71a8b37616271284402cc4874bd",
+    "observations": 5,
+    "candidate_paper_sha256": "6840c61f281ee38339cbbd0e48ff5ea39dedbc88c635fbae1df1851959a2fe29",
+    "deployment_eligible": false,
+    "end_ms": 1795649671266,
+    "environment": "internal_paper",
+    "final_equity": "10000",
+    "format_version": 1,
+    "max_drawdown": "0",
+    "net_return": "0",
+    "paper_evidence_sha256": "709f178a48e987641215043d78955c2563be3fc75806a2ee3272db8970b03091",
+    "purpose": "research_strategy_candidate_prospective_paper",
+    "research_only": true,
+    "simulated_filled_orders": 0,
+    "start_ms": 1795649650276,
+    "starting_balance": "10000",
+    "symbol": "BTCUSDT"
+  },
+  "binding": {
+    "candidate_validation_sha256": "da550d7b5799b58c8a94395a24d088f3c103f71a8b37616271284402cc4874bd",
+    "configuration": {
+      "fast": 12,
+      "max_exposure": 1.0,
+      "slow": 30
+    },
+    "delay_hours": 1,
+    "engine_version": "1.231.0",
+    "exposure_fraction": "0.25",
+    "implementation_sha256": "c1a84c41a3bf36929ee544975a169ce91ac4d86c82ea42204ec672d7b4dfb297",
+    "instrument": {
+      "base_currency": "BTC",
+      "maker_fee": "0.0002",
+      "max_quantity": "1190.000",
+      "min_notional": "5",
+      "min_quantity": "0.001",
+      "price_increment": "0.10",
+      "size_increment": "0.001",
+      "symbol": "BTCUSDT",
+      "taker_fee": "0.0006"
+    },
+    "interval_seconds": 4,
+    "market_retry_seconds": 5,
+    "observations": 5,
+    "policy": {
+      "account_id": "SIM-001",
+      "cooldown_ms": 0,
+      "correlation_threshold": "0.8",
+      "environment": "internal_paper",
+      "fee_buffer_fraction": "0.001",
+      "max_abs_funding_rate": "0.001",
+      "max_account_exposure": "2000",
+      "max_concentration_fraction": "0.2",
+      "max_concurrent_positions": 10,
+      "max_correlated_exposure_fraction": "0.2",
+      "max_daily_loss_fraction": "0.05",
+      "max_drawdown_fraction": "0.1",
+      "max_leverage": "1",
+      "max_liquidity_participation": "0.2",
+      "max_order_notional": "1000",
+      "max_position_notional": "2000",
+      "max_slippage_fraction": "0.001",
+      "max_spread_fraction": "0.001",
+      "min_liquidation_distance": "0.1",
+      "snapshot_ttl_ms": 60000
+    },
+    "source_candidate_sha256": "2adc890ed8c4884d8f67538fb0012ccdf2bea71354d7c4ec01fa899734f7a6c5",
+    "starting_balance": "10000",
+    "strategy": {
+      "strategy_id": "sma_cross",
+      "version": "0.1.0"
+    },
+    "symbol": "BTCUSDT",
+    "validation_archive": {
+      "archive_bytes_sha256": "22c351e2d7d97bda7472e5744fb75d7afa078e479f3c775b30440c3f2af3a3b1",
+      "assumptions_sha256": "9e07aad607db6371077afcc86fe1db8aed80df77abee8332482e0e2a7476b7ae",
+      "candles": 386,
+      "cost_model_sha256": "0f97f32720c3655160e34be63739ce0cab279e0aac1ba09306174f7dc9f5e715",
+      "data_sha256": "793a34b89b33e36926357fb8bcee894065b682bd78540e170c90269b324cc6c5",
+      "dataset_version": "btc-public-independent-1795644000000",
+      "first_bar_ms": 1794254400000,
+      "last_close_ms": 1795644000000,
+      "source": "bybit_testnet_public",
+      "symbol": "BTCUSDT"
+    }
+  },
+  "samples": [
+    {
+      "command_id": "c1ecddb3-e87a-430a-9a2a-2cf73527bf7b",
+      "command_state": "risk_rejected",
+      "risk_reasons": [
+        "funding_risk"
+      ],
+      "quote_timestamp_ns": 1795649650276000000,
+      "live_funding_rate": "-0.00333",
+      "signal_cutoff_ms": 1795644000000,
+      "settled_signal_funding_rate": "-0.00333",
+      "settled_signal_funding_ms": 1795622400000,
+      "target_exposure": -1.0
+    },
+    {
+      "command_id": "473ca448-b526-4fd3-86d1-6e6d68f2270d",
+      "command_state": "risk_rejected",
+      "risk_reasons": [
+        "funding_risk"
+      ],
+      "quote_timestamp_ns": 1795649655376000000,
+      "live_funding_rate": "-0.00333",
+      "signal_cutoff_ms": 1795644000000,
+      "settled_signal_funding_rate": "-0.00333",
+      "settled_signal_funding_ms": 1795622400000,
+      "target_exposure": -1.0
+    },
+    {
+      "command_id": "2cea0980-fc9d-4131-8c4a-e632b8ead1fb",
+      "command_state": "risk_rejected",
+      "risk_reasons": [
+        "funding_risk"
+      ],
+      "quote_timestamp_ns": 1795649660486000000,
+      "live_funding_rate": "-0.00333",
+      "signal_cutoff_ms": 1795644000000,
+      "settled_signal_funding_rate": "-0.00333",
+      "settled_signal_funding_ms": 1795622400000,
+      "target_exposure": -1.0
+    },
+    {
+      "command_id": "06aee571-3684-49d0-8b49-9a286f250e09",
+      "command_state": "risk_rejected",
+      "risk_reasons": [
+        "funding_risk"
+      ],
+      "quote_timestamp_ns": 1795649666266000000,
+      "live_funding_rate": "-0.00333",
+      "signal_cutoff_ms": 1795644000000,
+      "settled_signal_funding_rate": "-0.00333",
+      "settled_signal_funding_ms": 1795622400000,
+      "target_exposure": -1.0
+    },
+    {
+      "command_id": "7c629d88-c6e8-4ede-b769-85e58492215f",
+      "command_state": "risk_rejected",
+      "risk_reasons": [
+        "funding_risk"
+      ],
+      "quote_timestamp_ns": 1795649671266000000,
+      "live_funding_rate": "-0.00333",
+      "signal_cutoff_ms": 1795644000000,
+      "settled_signal_funding_rate": "-0.00333",
+      "settled_signal_funding_ms": 1795622400000,
+      "target_exposure": -1.0
+    }
+  ],
+  "approval_count": 0,
+  "sqlite_backup_sha256": "e5c08a0195aa0d426eca55b482662a6b8bb4a0a37b95a186b38c0e05ae5a39c7"
+}

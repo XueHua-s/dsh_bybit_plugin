@@ -1,0 +1,85 @@
+groups:
+  - name: bybit-quant-runtime
+    rules:
+      - record: bybit_quant:runtime_sample_fresh
+        expr: >-
+          1 + 0 * (bybit_quant_runtime_sample_age_seconds <= 30
+            and time() - timestamp(bybit_quant_runtime_sample_age_seconds) <= 20)
+      - alert: BybitMarketTelemetryMissing
+        expr: absent(bybit_quant:runtime_sample_fresh{job="bybit-quant-market"})
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: No fresh public market runtime telemetry
+      - alert: BybitMarketNotReady
+        expr: >-
+          bybit_quant_runtime_ready_ratio{job="bybit-quant-market"} == 0
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Public market engine reports degraded readiness
+      - alert: BybitMarketQueueBacklog
+        expr: >-
+          bybit_quant_market_queue_depth > 192
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Market ingress backlog persists
+      - alert: BybitWebSocketUnhealthy
+        expr: >-
+          bybit_quant_websocket_healthy_ratio == 0
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: Market or private WebSocket is unhealthy
+      - alert: BybitWebSocketReconnects
+        expr: >-
+          changes(bybit_quant_websocket_reconnects[2m]) >= 3
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        labels:
+          severity: warning
+        annotations:
+          summary: WebSocket reconnect count changed at least three times in two minutes
+      - alert: BybitProcessMemoryHigh
+        expr: >-
+          bybit_quant_process_memory_rss_bytes > 1073741824
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Process resident memory exceeds one GiB
+      - alert: BybitProcessCPUHigh
+        expr: >-
+          (clamp_min(deriv(bybit_quant_process_cpu_user_seconds[1m]), 0)
+            + clamp_min(deriv(bybit_quant_process_cpu_system_seconds[1m]), 0)) > 0.8
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Process used over 0.8 CPU cores for two minutes
+      - alert: BybitOrderRejectedRecently
+        expr: >-
+          increase(bybit_quant_orders_responses_total{outcome="rejected"}[5m]) > 0
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        labels:
+          severity: warning
+        annotations:
+          summary: Execution recorded a verified order rejection
+      - alert: BybitReconciliationFailed
+        expr: >-
+          bybit_quant_reconciliation_failed_ratio == 1
+            and on (job, instance) bybit_quant:runtime_sample_fresh
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: An execution owner reports failed reconciliation

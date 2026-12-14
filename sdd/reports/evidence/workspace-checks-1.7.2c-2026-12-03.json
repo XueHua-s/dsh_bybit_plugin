@@ -1,0 +1,106 @@
+{
+  "version": "1.7.2",
+  "candidate": "C",
+  "engine": "0.4.1",
+  "archiveSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "fullWorkspace": {
+    "command": "pnpm run check",
+    "exitCode": 0,
+    "python": {
+      "passed": 1187,
+      "skipped": 83,
+      "failed": 0,
+      "durationSeconds": 707.79
+    }
+  },
+  "isolatedPostgres": {
+    "command": "python -m pytest -q using the 52 PostgreSQL selectors in .github/workflows/ci.yml",
+    "selectors": 52,
+    "database": "disposable PostgreSQL 17",
+    "client": "psycopg 3.3.8 plus matching psycopg-binary in the disposable local test environment",
+    "workflowDigest": "sha256:f460dffd2ce9cc575cf0dfb71ed7c5c81da70d2023143a0c2bf1d379ed4ab53c",
+    "exitCode": 0,
+    "pytest": {
+      "passed": 93,
+      "skipped": 2,
+      "failed": 0,
+      "durationSeconds": 280.69
+    }
+  },
+  "externalKeyFileInterop": {
+    "command": "BYBIT_QUANT_TEST_VAULT_BACKEND=file python -m pytest -q -s --tb=no python/apps/quant-engine/tests/test_credential_store_interop.py",
+    "exitCode": 0,
+    "passed": 2,
+    "distinctExpectedWriterAndReadbackEvents": 6,
+    "usesActualMacOSKeychain": false,
+    "timing": "Run on the candidate C checkout, independently of the hosted macOS Keychain job."
+  },
+  "dependencies": {
+    "SBOM": [
+      {
+        "filename": "sbom.cdx.json",
+        "components": 237,
+        "digest": "sha256:bb845c49c83fb9a31c94ffc3d84bb34242c63d95a2fe89d11ce092c70a2a30bf"
+      },
+      {
+        "filename": "sbom.python.cdx.json",
+        "components": 252,
+        "digest": "sha256:499333bd987733173833fe46a8cc54f3a7473dc99295fba330d8e6fa6421c03c"
+      }
+    ],
+    "dependencyAuditsReportingZeroKnownVulnerabilities": 2,
+    "expandedSecretScanFindingCount": 0
+  },
+  "previousCandidateB": {
+    "workspaceExit": 1,
+    "python": {
+      "passed": 1185,
+      "skipped": 83,
+      "failed": 1,
+      "durationSeconds": 1118.78
+    },
+    "postgresExit": 1,
+    "postgres": {
+      "passed": 92,
+      "skipped": 2,
+      "failed": 1,
+      "durationSeconds": 535.34
+    },
+    "testNames": [
+      "test_operator_order_fills_through_native_owner_and_cannot_replay",
+      "test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant[postgres]"
+    ],
+    "workspaceLogDigest": "sha256:610f7f29857ad3db670a35a505e3b65d2de310f3b7387766b3cc0598bc586cd2",
+    "postgresLogDigest": "sha256:5de466cb101901eca3c2f4fbb5839e9b903c33e9a924e2ea4b2870411805a292"
+  },
+  "receipts": [
+    {
+      "filename": "full-root.log",
+      "digest": "sha256:46544e20e6c3fe3b241cb1c624fa06ab4502f01ef889f42454150e19885106a2"
+    },
+    {
+      "filename": "full-postgres.log",
+      "digest": "sha256:6c35316a7cc68b0804d57e3aa24f7cd0f6fdbb1ca42a1a3cb2b17fba246aff67"
+    },
+    {
+      "filename": "postgres-tests.log",
+      "digest": "sha256:07b55f89176cb860d5fc8b3a7a26654648f0343a7c2ffd946393f19ef2a26aaa"
+    },
+    {
+      "filename": "external-key-interop.log",
+      "digest": "sha256:d6aa45c4330c61ccb3e082d7b1a64e4072fc2c4750b44a40f726e3560867785b"
+    },
+    {
+      "filename": "ts-sbom.log",
+      "digest": "sha256:3f9f576b5467f60351e6d84576d11bbe0ff0f1db13d42fa426fe7b049feb18dc"
+    },
+    {
+      "filename": "python-sbom-clean.log",
+      "digest": "sha256:f5b6448535dc9816e4b403c58cdf5a840b9425a3ad4ea12f91a1ccdbc6cb220b"
+    },
+    {
+      "filename": "unpacked-gitleaks.json",
+      "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "runtime": "colima_linux_arm64",
+  "images": [
+    {
+      "registry": "registry-1.docker.io",
+      "repository": "library/postgres",
+      "tag": "17.12-bookworm",
+      "digest": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+      "platforms": [
+        "386",
+        "amd64",
+        "arm",
+        "arm64",
+        "ppc64le"
+      ]
+    },
+    {
+      "registry": "ghcr.io",
+      "repository": "open-telemetry/opentelemetry-collector-releases/opentelemetry-collector",
+      "tag": "0.166.0",
+      "digest": "sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334",
+      "platforms": [
+        "386",
+        "amd64",
+        "arm",
+        "arm64",
+        "ppc64le",
+        "riscv64",
+        "s390x"
+      ]
+    },
+    {
+      "registry": "registry-1.docker.io",
+      "repository": "prom/prometheus",
+      "tag": "v3.13.5",
+      "digest": "sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9"
+    }
+  ],
+  "published_interfaces": [
+    "127.0.0.1"
+  ],
+  "postgres_version": "17.12",
+  "wrong_password_refused": true,
+  "migration_head": "0026_candidate_validation",
+  "public_market_role": "bq_market",
+  "market_role_delete_denied": true,
+  "market_role_revision_update_denied": true,
+  "same_process_recovered_after_database_outage": true,
+  "parity_after_logical_restore": true,
+  "backup_sha256": "840e400a2dceb6a8d1dce78b2a44f3d04d7be50e2e47681df596adaaa9ab6eff",
+  "volume_retained_after_compose_recreation": true,
+  "public_symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "collector_metrics": [
+    "bybit_quant.market.queue.depth",
+    "bybit_quant.runtime.ready",
+    "bybit_quant.process.memory.rss",
+    "bybit_quant.http.server.duration"
+  ],
+  "credentials_absent_from_rendered_manifest_and_runtime_logs": true,
+  "prometheus_metrics_observed": [
+    "bybit_quant_http_server_duration_seconds_count",
+    "bybit_quant_market_exchange_lag_max_seconds",
+    "bybit_quant_market_queue_depth",
+    "bybit_quant_process_cpu_user_seconds",
+    "bybit_quant_process_memory_rss_bytes",
+    "bybit_quant_websocket_reconnects"
+  ],
+  "prometheus_volume_retained_after_recreation": true,
+  "collector_outage_alert_fired_and_cleared": true,
+  "collector_outage_did_not_stop_market_process": true,
+  "operator_fixture": {
+    "native_order_source": "Nautilus Sandbox",
+    "transport": "mock",
+    "exchange_orders_sent": 0,
+    "dsh_profile": "disposable_official_web",
+    "metrics": [
+      "bybit_quant_orders_native_acceptance_last_milliseconds",
+      "bybit_quant_orders_rejection_rate_ratio",
+      "bybit_quant_reconciliation_complete_ratio",
+      "bybit_quant_orders_responses_total",
+      "bybit_quant_agent_background_state_ratio",
+      "bybit_quant_agent_research_state_ratio"
+    ]
+  }
+}

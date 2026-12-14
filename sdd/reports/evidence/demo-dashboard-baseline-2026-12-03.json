@@ -1,0 +1,23 @@
+{
+  "head": "16791845f74f36878766980548bd2440c138b442",
+  "riskPanelDemoScope": "internal_paper",
+  "riskReaderCalls": {
+    "paper": 1,
+    "testnet": 0,
+    "mainnet": 0,
+    "demo": 0
+  },
+  "demoEmergencyDraftUsesInternalPaper": true,
+  "demoTradingRender": {
+    "fillsSection": false,
+    "venueHistoryComponent": 0
+  },
+  "testnetTradingRender": {
+    "fillsSection": true,
+    "venueHistoryComponent": 1
+  },
+  "networkCalls": 0,
+  "accountCalls": 0,
+  "tradeCalls": 0,
+  "compiledModules": 7
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "dshVersion": "0.2.2-rc.5",
+    "versions": {
+      "installed": "1.4.5",
+      "upgraded": "1.4.6",
+      "downgraded": "1.4.5"
+    },
+    "lifecycle": [
+      "install",
+      "upgrade",
+      "downgrade",
+      "remove"
+    ],
+    "statePreserved": true,
+    "missingBundleDeclarationRejectedBeforeLocalInstall": true,
+    "host": {
+      "linkedCutover": {
+        "automaticUpdateRefused": true,
+        "packedVersion": "1.4.6",
+        "restoredArchiveVersion": "1.4.5"
+      },
+      "rejectedRegistryVersion": {
+        "version": "1.4.7",
+        "code": "not-bundle"
+      },
+      "restoredRegistryVersion": "1.4.6",
+      "removed": true,
+      "statePreserved": true,
+      "activatedSkills": [
+        "bybit-quant-operations",
+        "quantitative-market-analysis",
+        "quantitative-strategy-research",
+        "quantitative-backtesting",
+        "portfolio-risk-management",
+        "algorithm-repository-audit"
+      ],
+      "skillLoaderVerified": true
+    },
+    "exchangeRequests": 0,
+    "dshHome": "<temporary>"
+  },
+  {
+    "dshVersion": "0.2.3-alpha.2",
+    "versions": {
+      "installed": "1.4.5",
+      "upgraded": "1.4.6",
+      "downgraded": "1.4.5"
+    },
+    "lifecycle": [
+      "install",
+      "upgrade",
+      "downgrade",
+      "remove"
+    ],
+    "statePreserved": true,
+    "missingBundleDeclarationRejectedBeforeLocalInstall": true,
+    "host": {
+      "linkedCutover": {
+        "automaticUpdateRefused": true,
+        "packedVersion": "1.4.6",
+        "restoredArchiveVersion": "1.4.5"
+      },
+      "rejectedRegistryVersion": {
+        "version": "1.4.7",
+        "code": "not-bundle"
+      },
+      "restoredRegistryVersion": "1.4.6",
+      "removed": true,
+      "statePreserved": true,
+      "activatedSkills": [
+        "bybit-quant-operations",
+        "quantitative-market-analysis",
+        "quantitative-strategy-research",
+        "quantitative-backtesting",
+        "portfolio-risk-management",
+        "algorithm-repository-audit"
+      ],
+      "skillLoaderVerified": true
+    },
+    "exchangeRequests": 0,
+    "dshHome": "<temporary>"
+  }
+]

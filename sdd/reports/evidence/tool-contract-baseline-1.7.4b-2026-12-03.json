@@ -1,0 +1,79 @@
+{
+  "entrySha256": "c1a11e8f069fe17c07a42101963c6e969d01847ec3c70e16d5e95cc85a7f0378",
+  "profile": "isolated Testnet, default control endpoints absent; no credentials",
+  "registered": 66,
+  "compiled": 66,
+  "schemaErrors": [],
+  "allowArbitraryObjects": [
+    "quant_get_testnet_strategy_receipt",
+    "quant_get_testnet_strategy_plan",
+    "quant_get_testnet_observation",
+    "quant_get_engine_status",
+    "quant_get_market_snapshot",
+    "quant_get_market_orderbook",
+    "quant_get_market_liquidations",
+    "quant_get_paper_status",
+    "quant_start_paper",
+    "quant_stop_paper",
+    "quant_submit_paper_order",
+    "quant_get_paper_command",
+    "bybit_market",
+    "bybit_trade",
+    "quant_backtest",
+    "quant_paper",
+    "bybit_instruments",
+    "quant_watchlist",
+    "quant_signals",
+    "quant_brief",
+    "quant_decide",
+    "quant_decide_background",
+    "quant_review",
+    "quant_start_research_team",
+    "quant_get_research_team",
+    "quant_submit_research_challenge",
+    "quant_submit_research_report",
+    "quant_submit_research_abstention",
+    "quant_submit_scheduled_review"
+  ],
+  "example": {
+    "name": "quant_get_market_snapshot",
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "actualInvalidInputResult": {
+      "ok": false,
+      "code": "invalid_arguments"
+    }
+  },
+  "externalRequests": 0,
+  "credentialReads": 0,
+  "referenceCommit": "ca7d4979b5de647a3be3f6c5d1d3998732388448",
+  "bundleSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+  "probeObjects": [
+    {
+      "notAResult": 1
+    },
+    {
+      "unrelatedObject": {
+        "returnAnything": true
+      }
+    }
+  ],
+  "input": "Actual isolated apply() registration plus Ajv 8. Public network denied and account credentials unavailable. The single normal execute call supplies a surplus key and returns before market I/O.",
+  "command": "node registered-check.mjs <exact archive unpacked dist/index.js> <workspace> <isolated profile> <receipt>",
+  "exit": 0,
+  "scope": "Default Testnet registration only. Environment-specific registrations require additional checks. Compilation measures schema validity; the two probe objects measure response specificity.",
+  "legacyInputProbe": {
+    "version": "1.7.4B",
+    "entry": "bybit_market",
+    "declaredInputAccepted": false,
+    "unknownKey": "unrecognizedField",
+    "publicTickerFixtureCalled": 1,
+    "returned": false,
+    "thrown": true,
+    "credentialReads": 0,
+    "realHTTP": 0,
+    "meaning": "A bybit_market ticker input with an undeclared property reached an offline fixture before failure. No real exchange request occurred."
+  }
+}

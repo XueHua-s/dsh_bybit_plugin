@@ -1,0 +1,50 @@
+{
+  "head": "09163e5dff2949d4e7ef67fbee68509982aef6f0",
+  "checkout": "4637bbae268fabbd426c63efb3f80bc24b30bda5",
+  "checkoutParents": [
+    "aae92957f4cb67af190d0809caa3d475dcf13241",
+    "09163e5dff2949d4e7ef67fbee68509982aef6f0"
+  ],
+  "run": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47022929290",
+  "status": "failure",
+  "jobs": {
+    "Bybit Testnet smoke (non-blocking)": "success",
+    "Nx, TypeScript, Python, Bundle, and security checks": "success",
+    "macOS Keychain credential round trip": "failure",
+    "PostgreSQL migration and execution ownership": "success"
+  },
+  "checkoutValidatedForJobs": [
+    "Bybit Testnet smoke (non-blocking)",
+    "Nx, TypeScript, Python, Bundle, and security checks",
+    "PostgreSQL migration and execution ownership",
+    "macOS Keychain credential round trip"
+  ],
+  "publicTestnetStep": "success",
+  "draftAtReview": true,
+  "verifiedUtc": "2026-12-03T03:22:55.491482+00:00",
+  "observedHostedKeychain": {
+    "job": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47022929290/job/143968834263",
+    "conclusion": "failure",
+    "stages": [
+      "ci_keychain stage=private_base rc=0",
+      "ci_keychain stage=storage_path_guard rc=0",
+      "ci_keychain stage=snapshot_search rc=0",
+      "ci_keychain stage=snapshot_default rc=0",
+      "ci_keychain stage=snapshot_valid rc=0",
+      "ci_keychain stage=stage_failed rc=1",
+      "ci_keychain stage=restore_default rc=0",
+      "ci_keychain stage=restore_search rc=0",
+      "ci_keychain stage=verify_restored_search rc=0",
+      "ci_keychain stage=verify_restored_default rc=0",
+      "ci_keychain stage=cleanup rc=0"
+    ]
+  },
+  "sourceCheck": {
+    "offset": "after a valid default/search list and before the first completed subprocess with standard input",
+    "firstCommandWithInput": "create",
+    "localNode": "v22.20.0",
+    "probe": "spawnSync of a harmless child with identical options and synthetic string input throws ERR_UNKNOWN_ENCODING before invoking the child. With byte input the child exits 0.",
+    "nodeImplementation": "https://github.com/nodejs/node/blob/v22.20.0/lib/child_process.js#L830-L849"
+  },
+  "credentialRoundTripObserved": false
+}

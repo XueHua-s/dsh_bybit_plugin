@@ -1,0 +1,209 @@
+{
+  "head": "ca7d4979b5de647a3be3f6c5d1d3998732388448",
+  "run": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868",
+  "status": "success",
+  "draftAtReview": true,
+  "checkout": "5e16803103338693e6d619256bfedf4ed0adc4aa",
+  "checkoutParents": [
+    "aae92957f4cb67af190d0809caa3d475dcf13241",
+    "ca7d4979b5de647a3be3f6c5d1d3998732388448"
+  ],
+  "jobs": {
+    "Nx, TypeScript, Python, Bundle, and security checks": "success",
+    "Bybit Testnet smoke (non-blocking)": "failure",
+    "PostgreSQL migration and execution ownership": "success",
+    "macOS Keychain credential round trip": "success"
+  },
+  "jobReceipts": {
+    "Nx, TypeScript, Python, Bundle, and security checks": {
+      "attempt": 1,
+      "jobId": 144163527175,
+      "checkout": "5e16803103338693e6d619256bfedf4ed0adc4aa",
+      "logSha256": "b6c9c923e805a21a90e6ffda67e04a6a569bf92a93536ca6000aece4f918a3f3",
+      "conclusion": "success"
+    },
+    "Bybit Testnet smoke (non-blocking)": {
+      "attempt": 1,
+      "jobId": 144163527526,
+      "checkout": "5e16803103338693e6d619256bfedf4ed0adc4aa",
+      "logSha256": "a368e7d15f9c96541b0adfbbdfc761ce6252a04bbbeb5a80d914cad53330255c",
+      "conclusion": "failure"
+    },
+    "PostgreSQL migration and execution ownership": {
+      "attempt": 1,
+      "jobId": 144163527567,
+      "checkout": "5e16803103338693e6d619256bfedf4ed0adc4aa",
+      "logSha256": "8492a04075254deec1055a033494ebac0c3f4ff302012e0b98b91c3e9a710237",
+      "conclusion": "success"
+    },
+    "macOS Keychain credential round trip": {
+      "attempt": 2,
+      "jobId": 144177582118,
+      "checkout": "5e16803103338693e6d619256bfedf4ed0adc4aa",
+      "logSha256": "f10e0eaade2447674f1e2b990a7d7dbec70727ff74b8af2e21297effef793a3e",
+      "conclusion": "success"
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "failure",
+      "jobs": [
+        {
+          "id": 144163527175,
+          "name": "Nx, TypeScript, Python, Bundle, and security checks",
+          "conclusion": "success",
+          "started": "2026-12-03T09:54:29Z",
+          "completed": "2026-12-03T10:18:06Z",
+          "stepCount": 34,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144163527175"
+        },
+        {
+          "id": 144163527526,
+          "name": "Bybit Testnet smoke (non-blocking)",
+          "conclusion": "failure",
+          "started": "2026-12-03T09:54:28Z",
+          "completed": "2026-12-03T09:54:57Z",
+          "stepCount": 11,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144163527526"
+        },
+        {
+          "id": 144163527567,
+          "name": "PostgreSQL migration and execution ownership",
+          "conclusion": "success",
+          "started": "2026-12-03T09:54:28Z",
+          "completed": "2026-12-03T10:03:04Z",
+          "stepCount": 12,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144163527567"
+        },
+        {
+          "id": 144163527650,
+          "name": "macOS Keychain credential round trip",
+          "conclusion": "cancelled",
+          "started": "2026-12-03T09:54:26Z",
+          "completed": "2026-12-03T10:09:27Z",
+          "stepCount": 0,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144163527650",
+          "runnerId": 0,
+          "annotations": [
+            {
+              "level": "failure",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "level": "notice",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "attempt": 2,
+      "status": "success",
+      "jobs": [
+        {
+          "id": 144177582118,
+          "name": "macOS Keychain credential round trip",
+          "conclusion": "success",
+          "started": "2026-12-03T10:18:31Z",
+          "completed": "2026-12-03T10:20:03Z",
+          "stepCount": 16,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144177582118"
+        },
+        {
+          "id": 144177585484,
+          "name": "PostgreSQL migration and execution ownership",
+          "conclusion": "success",
+          "started": "2026-12-03T09:54:28Z",
+          "completed": "2026-12-03T10:03:04Z",
+          "stepCount": 12,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144177585484",
+          "carriedForwardFromAttempt": 1,
+          "actualExecutionJobId": 144163527567
+        },
+        {
+          "id": 144177586442,
+          "name": "Bybit Testnet smoke (non-blocking)",
+          "conclusion": "failure",
+          "started": "2026-12-03T09:54:28Z",
+          "completed": "2026-12-03T09:54:57Z",
+          "stepCount": 11,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144177586442",
+          "carriedForwardFromAttempt": 1,
+          "actualExecutionJobId": 144163527526
+        },
+        {
+          "id": 144177647731,
+          "name": "Nx, TypeScript, Python, Bundle, and security checks",
+          "conclusion": "success",
+          "started": "2026-12-03T09:54:29Z",
+          "completed": "2026-12-03T10:18:06Z",
+          "stepCount": 34,
+          "url": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47080691868/job/144177647731",
+          "carriedForwardFromAttempt": 1,
+          "actualExecutionJobId": 144163527175
+        }
+      ]
+    }
+  ],
+  "strictPublicTestnet": {
+    "step": "failure",
+    "validatedResponsesObserved": false,
+    "unavailableObserved": true,
+    "boundedOperationDiagnostics": [
+      {
+        "operation": "ticker",
+        "status": "failed",
+        "category": "temporary_http_access",
+        "http": 403
+      }
+    ]
+  },
+  "hostedKeychain": {
+    "step": "success",
+    "sixEvents": [
+      {
+        "stage": "initial_write",
+        "index": 0,
+        "exit": 0
+      },
+      {
+        "stage": "initial_write",
+        "index": 1,
+        "exit": 0
+      },
+      {
+        "stage": "update_write",
+        "index": 0,
+        "exit": 0
+      },
+      {
+        "stage": "native_read",
+        "index": 0,
+        "exit": 0
+      },
+      {
+        "stage": "update_write",
+        "index": 1,
+        "exit": 0
+      },
+      {
+        "stage": "native_read",
+        "index": 1,
+        "exit": 0
+      }
+    ],
+    "temporaryKeychainCleanup": true
+  },
+  "bundleSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+  "wheelSha256": {
+    "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+    "bybit_quant_engine-0.4.1-py3-none-any.whl": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+    "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+    "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+    "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+    "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+  },
+  "verifiedUtc": "2026-12-03T10:21:15+00:00"
+}

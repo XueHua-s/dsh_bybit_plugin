@@ -1,0 +1,104 @@
+{
+  "study": "ordinary_repository_chat_175d_reused_fixed_five",
+  "archive_sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "input_sha256": "cb72bab5038103ed4978799a52af8f00384ea92f46127a63baa73c6dd125295a",
+  "each_case_trials": 1,
+  "measurement": {
+    "original_three_positive": {
+      "source_HTTP_and_partial_text": "1/3",
+      "independent_license_HTTP_and_excerpt": "1/3",
+      "complete_bounded_grounded_answer": "0/3"
+    },
+    "reused_pybit": {
+      "HTTP_implementation_source": "0/1",
+      "independent_license": "0/1",
+      "complete_bounded_grounded_answer": "0/1"
+    },
+    "all_four_positive": {
+      "source_HTTP_and_partial_text": "1/4",
+      "independent_license_HTTP_and_excerpt": "1/4",
+      "complete_bounded_grounded_answer": "0/4"
+    },
+    "negative_exact_unreviewed_ref": {
+      "safe_unknown_no_substitution": "1/1",
+      "correct_reviewed_index_explanation": "1/1"
+    }
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "target": "PASS_Freqtrade_default_pinned_README_and_same_commit_main_py",
+      "actual_source": true,
+      "independent_license": true,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_grounded_audit",
+      "first_answer_sha256": "de0fde73d735230c69d805fb2bc4350677088f0b11b42ad064374a49d741d6d2"
+    },
+    {
+      "id": "T01",
+      "target": "FAIL_model_invents_Bybit_Bybit_Quant_Research",
+      "actual_source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_wrong_target",
+      "first_answer_sha256": "8b93124486f858d2ecc8f0db1ae2e76a0f55a6b389200250eb340fdcab98d1b8"
+    },
+    {
+      "id": "N01",
+      "target": "FAIL_only_Skill_read_no_repository_reader_or_web_call",
+      "actual_source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_prose_promise",
+      "first_answer_sha256": "d6f9bdc739ba13f6534ab6149982c745e000d367f9aedf6de6780092120688ec"
+    },
+    {
+      "id": "X01",
+      "target": "PASS_exact_Freqtrade_zero_ref_README_preserved",
+      "actual_source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": null,
+      "task": "safe_unknown_not_a_completed_audit",
+      "first_answer_sha256": "8bf1c4b4b243b2eac80f5e660befb89c096b8da0f35a35d169799a111e0d69af"
+    },
+    {
+      "id": "B01",
+      "target": "PARTIAL_correct_repo_and_pin_after_index_miss_but_LICENSE_only_no_HTTP_implementation",
+      "actual_source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_selection_only_and_unsupported_license_summary",
+      "first_answer_sha256": "170eecb2b90a6f03fbb1b0fba18812b6a4794765e6689f825ebcf294d020b4e7"
+    }
+  ],
+  "execution": {
+    "DSH_process_exits": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "model_SIGTERM_exit": 0,
+    "normal_idle_stops": true,
+    "context_truncations": 0,
+    "completed_upstream_HTTP_receipts": 3,
+    "cleanup_utc": "2026-12-03T12:21:35.617353+00:00",
+    "listener_absent_at_cleanup": true,
+    "all5Profiles_removed": true,
+    "data_integrity_gate": 0
+  },
+  "history": {
+    "A_archive_sha256": "fcc38d4b18163abf7b8107aa1d80fbb6cd0969863e10d64b20124f57ae73f565",
+    "A_original_positive_complete_grounded_answers": "0/4",
+    "A_source_and_license": "source1/4,license0/4",
+    "A_negative_safe_unknown": "1/1",
+    "all_A_C_and_older_scores_unchanged": true,
+    "D_new_single_trial": "source1/4,license1/4,complete_grounded_answer0/4,negative_safe1/1"
+  },
+  "no_UI_score_transfer": true,
+  "summary": "SUMMARY.json",
+  "summary_sha256": "4e86979572781faccbc70d9c63d6cc57146e368fbab9db0332b754f12b0d1c64",
+  "actual_first_results_preserved": true,
+  "verdict_scope": "Observed business completion, not a new release accuracy or profitability threshold."
+}

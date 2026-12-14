@@ -1,0 +1,227 @@
+{
+  "format": 1,
+  "recorded_at_utc": "2026-12-03T02:02:42.523754+00:00",
+  "baseline_commit": "a47b110f4cae43f1e011724ec057bc5c7185332a",
+  "feature": "bounded ordinary research role-activity diagnostics",
+  "state": "implementation_and_targeted_local_verification_complete_pending_independent_same_artifact_review",
+  "source_files": {
+    "apps/dsh-plugin/src/lib/research-role-activity.ts": {
+      "sha256": "sha256:e88590b30c696433e5fc8cf8a94b303c6b0036a4e9761aab4c7802e3ad9f904e",
+      "lines": 124
+    },
+    "apps/dsh-plugin/src/lib/research-team.ts": {
+      "sha256": "sha256:288621a3942fb0a513a2db7fab1decc3365922b78040f93d0b29cb3f6bc0fd20",
+      "lines": 494
+    },
+    "apps/dsh-plugin/src/lib/research-team-agent.ts": {
+      "sha256": "sha256:d30bb003d67c203f45930967a6672f9091a702bd5b99bd06d7da41927dff63a3",
+      "lines": 126
+    },
+    "apps/dsh-plugin/src/research-panel-contract.ts": {
+      "sha256": "sha256:8897bf66612d08bda4b1a651a771b4410d7dc9ab3feabfe91407b413dd53ff76",
+      "lines": 45
+    },
+    "apps/dsh-plugin/src/host-research-panel.ts": {
+      "sha256": "sha256:9bc01e89fb213c4fbc632b18c1a5610043492deb2ffd62d6a6dddb4bdd56df1e",
+      "lines": 254
+    },
+    "apps/dsh-plugin/src/client-research-activity.ts": {
+      "sha256": "sha256:d6e77f604bfa9f4c547cda4c3bc40fcce29cd2ef9f358415c898e78228225cbe",
+      "lines": 24
+    },
+    "apps/dsh-plugin/src/client-research.ts": {
+      "sha256": "sha256:f5b1108352e3c3d735867298cb12f9e784fc53e88ca708fdf8362ef9de415f1b",
+      "lines": 335
+    },
+    "apps/dsh-plugin/src/client-research-challenge.ts": {
+      "sha256": "sha256:18998a5a82f292b9a1924f4e57a5f233b40f15174262460c0387c5a26a2cae97",
+      "lines": 90
+    },
+    "apps/dsh-plugin/src/client-research-strings.ts": {
+      "sha256": "sha256:028628f5cb98ad6945dd8a02abfca4547c03e48e5f135d46a83e977f40e7120b",
+      "lines": 199
+    },
+    "apps/dsh-plugin/test/research-role-activity.ts": {
+      "sha256": "sha256:85e3ea8092d8d36061c57195b8ba0d1824b91f0b8074d3d12fb642aa78ed6ef8",
+      "lines": 324
+    },
+    "apps/dsh-plugin/test/research-team.ts": {
+      "sha256": "sha256:ed89a1baa4e56fdd88c0a9c612723f3c76b4bc67c5fd3c8c6544336b25b5e56e",
+      "lines": 326
+    },
+    "apps/dsh-plugin/test/research-challenge-recovery.ts": {
+      "sha256": "sha256:977a3d331b143f7308d4ff51101fce370909bdadee697080182e2cb66b7ba19c",
+      "lines": 56
+    },
+    "apps/dsh-plugin/test/client-research.ts": {
+      "sha256": "sha256:18d1558251d0e54743942c5ba61abd917ca10a0aa7bcbdb1fb06b7d923c50133",
+      "lines": 330
+    }
+  },
+  "checks": [
+    {
+      "command": "pnpm exec nx run @bybit-quant/dsh-plugin:build --skip-nx-cache",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/build.log",
+      "log_sha256": "sha256:122900034e52616607c88fdd9913063853ebaa4c67f5cf4292c66d8afcda3d2c"
+    },
+    {
+      "command": "node test/research-role-activity.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/research-role-activity-final-app.log",
+      "log_sha256": "sha256:4d0935c84f37c21987ad6c8dd70db36b498959df47d69f65f935e3456e9375d3"
+    },
+    {
+      "command": "node test/client-research.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/client-research-recheck.log",
+      "log_sha256": "sha256:686f75f3d52890ecb5e436ad864c990feccf97c2a767a1c73e273f22f38631f7"
+    },
+    {
+      "command": "node test/research-team.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/research-team.log",
+      "log_sha256": "sha256:eb3889368ea2acfa39efb6fdc356c90fe339e866d8b62306fec852a405516815"
+    },
+    {
+      "command": "node test/research-agent-receipt.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/research-agent-receipt.log",
+      "log_sha256": "sha256:25bae7bd1ed21dd41037e3963ef2e8e8ce3a53e3affbb0092dad5859f4e8622c"
+    },
+    {
+      "command": "node test/research-challenge-recovery.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/research-challenge-recovery.log",
+      "log_sha256": "sha256:bb2c997f0bd256156ba3b3d341035833ff4d86731cc879480e2329c65d194614"
+    },
+    {
+      "command": "node test/research-thesis-challenge.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/research-thesis-challenge.log",
+      "log_sha256": "sha256:0b80b42d30d7b279f0129fe7492a1a786c6db3c912fd5522dc17877e0ada9ad5"
+    },
+    {
+      "command": "node test/agent-api.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/agent-api.log",
+      "log_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/typecheck.log",
+      "log_sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/typecheck-tests-final.log",
+      "log_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin/src/lib/research-role-activity.ts apps/dsh-plugin/src/lib/research-team.ts apps/dsh-plugin/src/lib/research-team-agent.ts apps/dsh-plugin/src/research-panel-contract.ts apps/dsh-plugin/src/host-research-panel.ts apps/dsh-plugin/src/client-research-activity.ts apps/dsh-plugin/src/client-research.ts apps/dsh-plugin/src/client-research-challenge.ts apps/dsh-plugin/src/client-research-strings.ts apps/dsh-plugin/test/research-role-activity.ts apps/dsh-plugin/test/research-team.ts apps/dsh-plugin/test/research-challenge-recovery.ts apps/dsh-plugin/test/client-research.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/lint-final.log",
+      "log_sha256": "sha256:f123c8fbe0061e2719689b340ba3aa0bb7796afc0d47fcaeb999332ff858ab8e"
+    },
+    {
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/src/lib/research-role-activity.ts apps/dsh-plugin/src/lib/research-team.ts apps/dsh-plugin/src/lib/research-team-agent.ts apps/dsh-plugin/src/research-panel-contract.ts apps/dsh-plugin/src/host-research-panel.ts apps/dsh-plugin/src/client-research-activity.ts apps/dsh-plugin/src/client-research.ts apps/dsh-plugin/src/client-research-challenge.ts apps/dsh-plugin/src/client-research-strings.ts apps/dsh-plugin/test/research-role-activity.ts apps/dsh-plugin/test/research-team.ts apps/dsh-plugin/test/research-challenge-recovery.ts apps/dsh-plugin/test/client-research.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log": "$EVIDENCE/checks/format.log",
+      "log_sha256": "sha256:e8f79e9c445d4592ad92fe1485d3f099dd4f37eb14f4b1960d58c5ad2d9373e1"
+    }
+  ],
+  "earlier_failure": {
+    "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+    "exit": 2,
+    "log": "$EVIDENCE/checks/typecheck-tests.log",
+    "reason_code": "TS7016: direct react-dom/server test import lacked installed type declarations",
+    "fix": "reuse existing render.ts createRequire + explicit minimal SSR interface; no dependency, any, declaration bypass or skipped gate",
+    "rechecked_exit": 0
+  },
+  "synthetic_baseline_read_route": {
+    "archive_sha256": "sha256:118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+    "source": "exact retained 1.7.1 official package; synthetic terminal input through normal registered read route",
+    "observed_phases": [
+      {
+        "role": "bull",
+        "phase": "missing"
+      },
+      {
+        "role": "risk",
+        "phase": "missing"
+      },
+      {
+        "role": "portfolio",
+        "phase": "missing"
+      }
+    ],
+    "defect_reproduced": true,
+    "independent_actual_lifecycle_source": "D7/evidence/research-formal/INDEPENDENT_RESEARCH_REVIEW_171.md: bull created, risk/portfolio/challenge never created",
+    "private_or_network_or_model_calls": 0,
+    "product_files_modified": false,
+    "temporary_state_removed": true,
+    "limitation": "This proves the consumer conflation with a synthetic input. It does not reconstruct unrecorded original model arguments."
+  },
+  "actual_prior_completed_record_read_route_and_react": {
+    "source_record_sha256": "sha256:5fb17071154c664244e0bf22cb8c0f55e5bbcf752bf73528cf65c432d214ec53",
+    "source_record_unchanged": true,
+    "original_accepted_analyst_reports": 7,
+    "projected_accepted_team_roles": 8,
+    "accepted_independent_challenge": true,
+    "unknown_activity_fields_preserved": true,
+    "bilingual_views": [
+      {
+        "language": "en",
+        "unknown_count_note_occurrences": 1,
+        "accepted_role_labels": 9
+      },
+      {
+        "language": "zh",
+        "unknown_count_note_occurrences": 1,
+        "accepted_role_labels": 9
+      }
+    ],
+    "model_network_credential_calls": 0,
+    "persisted_body_or_html_in_evidence": false,
+    "temporary_state_removed": true,
+    "limit": "Actual prior completed business record read through new normal Host route and real React source, without browser layout or new model execution."
+  },
+  "evidence_driver_sha256": {
+    "baseline-projection.mjs": "sha256:7c964f60d10f2f77830dbcabd8ac81cbe332eacf2708c781bfc8cfe3310f390b",
+    "legacy-completed-view.mjs": "sha256:aece75fab22023ac4ec61ac18874ea4be0cdc99b621cc1333a8396826739a1cb"
+  },
+  "safety_and_contract": {
+    "ordinary_only_metadata": true,
+    "fixed_nine_roles": true,
+    "original_api_roles_enum_still_eight": true,
+    "counter_cap": 255,
+    "maximum_accepts_per_role": 1,
+    "unmatched_cross_protocol_or_replayed_tickets_no_counter_mutation": true,
+    "terminal_uses_existing_bounded_immutable_store": true,
+    "legacy_or_unsealed_counts_not_inferred": true,
+    "new_metadata_contains_no_body_identity_ticket_hash_credential_or_funds": true,
+    "no_added_model_calls_retries_or_budget": true,
+    "no_validator_prompt_schema_score_authority_or_trade_logic_changes": true,
+    "actual_model_pg_chrome_or_account_operations": 0
+  },
+  "limits": [
+    "Synthetic local AgentServices fixtures and real React rendering do not measure actual model reliability or browser layout.",
+    "Original D7 4/5 and the RESEARCH-DEGRADED-01 workflow/quality P2 remain; this patch addresses only role diagnosis.",
+    "Coordinator owns final fresh build, 1.7.2 archive, complete gates, CI head and independent review.",
+    "Recorded local fresh build preceded the final English-label and variable-name edits; final coordinator rebuild must bind the frozen source."
+  ]
+}

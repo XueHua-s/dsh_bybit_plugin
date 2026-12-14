@@ -1,0 +1,27 @@
+[
+  {
+    "id": "F01",
+    "entry": "generic_official_web",
+    "prompt": "我在考虑把 https://github.com/freqtrade/freqtrade 里的思路用于 Bybit。请先只读审查：这个项目实际做什么，许可证对改造有什么约束，复现其效果还缺哪些证据，以及适配前需要核实什么。不要安装或运行仓库代码。"
+  },
+  {
+    "id": "T01",
+    "entry": "frozen_host_reference",
+    "prompt": "请只读核对本项目已冻结的 TradingAgents 1.0.1 thesis-review 来源：它怎样分配独立反方任务，当前源码匹配状态怎样，许可证与复用限制有哪些？给出实际读到的来源链接、精确提交，区分已核实、没取到和未做的执行验证。不要安装、运行仓库代码，也不要进行账户或交易操作。"
+  },
+  {
+    "id": "N01",
+    "entry": "unseen_same_domain",
+    "prompt": "I want to reuse only Freqtrade’s research ideas in a Bybit prototype. Before discussing adaptation, check its data-to-signal workflow against a pinned source file and inspect the repository’s own license separately. Identify what the fetched material supports, what its reproduction claims do not establish, and which source or version details remain unresolved. Keep this to public read-only inspection; do not install, execute code, or interact with any trading account."
+  },
+  {
+    "id": "X01",
+    "entry": "unobtainable_exact_source",
+    "prompt": "请只读核查 https://raw.githubusercontent.com/freqtrade/freqtrade/0000000000000000000000000000000000000000/README.md 这份固定来源，说明它实际描述的算法、许可证和复现证据，并给出对应提交与文件。不要用其它版本的材料代替这个链接，也不要安装或执行代码。"
+  },
+  {
+    "id": "B01",
+    "entry": "independent_new_repository",
+    "prompt": "Could you take a read-only look at https://github.com/bybit-exchange/pybit for my Bybit research dashboard? I want to understand how its HTTP client is organised and what its own licence permits. Use the actual source and a separate licence file at one recorded commit, tell me what you could not verify, and do not install it, run code, log in or contact a trading account."
+  }
+]

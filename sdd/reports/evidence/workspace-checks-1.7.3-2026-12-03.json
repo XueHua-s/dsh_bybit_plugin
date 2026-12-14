@@ -1,0 +1,176 @@
+{
+  "archiveSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "baselineSha256": "c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+  "workspace": {
+    "command": "pnpm run check",
+    "finalExitCode": 0,
+    "pytest": {
+      "passed": 1187,
+      "skipped": 83,
+      "seconds": 883.77
+    },
+    "secondCandidateExitCode": 0,
+    "secondCandidatePytest": {
+      "passed": 1187,
+      "skipped": 83,
+      "seconds": 970.13
+    },
+    "firstCandidateExitCode": 0,
+    "firstCandidatePytest": {
+      "passed": 1187,
+      "skipped": 83,
+      "seconds": 740.47
+    }
+  },
+  "database": {
+    "command": "pytest with the 52 PostgreSQL selectors from the PR workflow",
+    "database": "disposable PostgreSQL 17",
+    "exitCode": 0,
+    "pytest": {
+      "passed": 93,
+      "skipped": 2,
+      "seconds": 309.48
+    },
+    "firstAttempt": {
+      "pytestExit": 1,
+      "passed": 17,
+      "skipped": 2,
+      "errors": 76,
+      "cause": "isolated macOS environment lacked its PostgreSQL client library"
+    },
+    "secondAttempt": {
+      "pytestExit": 1,
+      "passed": 92,
+      "skipped": 2,
+      "failed": 1,
+      "cause": "Node imported a missing Host build while the same working directory was being rebuilt"
+    },
+    "stableHostSha256": "76c5fe87a8451e0dc1afc285eae524ca569b41e4a0f4ba49eaedd3d7734bb899",
+    "stableTestUsedMatchingDriver": "psycopg-binary 3.3.8"
+  },
+  "distribution": {
+    "from": "c4e8eb2518c55868fb7bcea735b7d0fe06ea990023b922a2259c960d46f60208",
+    "to": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+    "archiveRegularFiles": 420,
+    "identicalFiles": 418,
+    "differentMembers": [
+      "package/dist/client.js",
+      "package/dist/client.js.map"
+    ],
+    "differentEmbeddedClientSources": [
+      "package/src/client-assets.ts"
+    ],
+    "finalClientMatchesCompilerOutput": true,
+    "identicalHostAndOfficialPatchAndAllDeclarations": true,
+    "identicalSkills": 6,
+    "identicalFormalModelAndGradeFixture": true,
+    "wheelSha256": {
+      "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "bybit_quant_engine-0.4.1-py3-none-any.whl": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+      "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586",
+      "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac"
+    }
+  },
+  "security": {
+    "sbomComponentCounts": {
+      "npm": 237,
+      "python": 252
+    },
+    "pnpmAudit": "no reported vulnerabilities",
+    "pipAudit": "no reported vulnerabilities",
+    "gitleaksExpandedFinalBundleAndWheels": 0,
+    "baseGitHistoryFindings": 0
+  },
+  "workspaceGraph": {
+    "projects": [
+      "@bybit-quant/dsh-plugin",
+      "@bybit-quant/quant-api-client",
+      "@bybit-quant/quant-contracts",
+      "quant-data",
+      "quant-engine",
+      "quant-execution",
+      "quant-portfolio",
+      "quant-risk",
+      "quant-strategies"
+    ],
+    "internalEdges": [
+      [
+        "@bybit-quant/dsh-plugin",
+        "@bybit-quant/quant-api-client"
+      ],
+      [
+        "@bybit-quant/dsh-plugin",
+        "@bybit-quant/quant-contracts"
+      ],
+      [
+        "quant-engine",
+        "quant-data"
+      ],
+      [
+        "quant-engine",
+        "quant-execution"
+      ],
+      [
+        "quant-engine",
+        "quant-portfolio"
+      ],
+      [
+        "quant-engine",
+        "quant-risk"
+      ],
+      [
+        "quant-engine",
+        "quant-strategies"
+      ],
+      [
+        "quant-execution",
+        "quant-data"
+      ],
+      [
+        "quant-execution",
+        "quant-strategies"
+      ]
+    ]
+  },
+  "retainedRollbackBundlesWithExitZero": {
+    "1.4.10": {
+      "archiveSha256": "fa47f27f5b62ed04802b9e6c88311ae37d0c5be96eecf8bfe65be6386933b365",
+      "exitCode": 0
+    },
+    "1.4.11": {
+      "archiveSha256": "27125c645c18a2ff1a4c45890bc45535f81000df94bc6eaadd11a42049f49078",
+      "exitCode": 0
+    },
+    "1.4.12": {
+      "archiveSha256": "92df7118e1ac1fe773391efc936f16466eaa7b7a5ead5c3857c98ad7f605414a",
+      "exitCode": 0
+    },
+    "1.4.13": {
+      "archiveSha256": "1f2a517acf70f08e36b5fb4eec4245dd1835b853f5a0b2ae8acde760bd5c94cd",
+      "exitCode": 0
+    },
+    "1.7.2": {
+      "archiveSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+      "exitCode": 0
+    }
+  },
+  "publicTestnetSmoke": {
+    "offlineOptionalExit": 0,
+    "offlineRequiredExit": 1,
+    "onlineRequiredExit": 0,
+    "onlineEvidence": "validated_public_responses",
+    "checks": "ticker, candles, instrument, book, funding"
+  },
+  "receiptSha256": {
+    "workspace": "3610da1fad25e6125de6c39cf1a882cde63155abdf0ed454d71c8e8269dbb81f",
+    "secondWorkspace": "4b27500a17d800437e076af5498680d3c9c2f1d250973af78b3cb2715bae12c2",
+    "firstWorkspace": "84a59618ffa94881e27e2c6dac6499911ace7700610fa4f3986029e62dc5d248",
+    "database": "ce56e7c28154fa50c0ba27a5532c7a8e3d5907ad105a9bf640ed0a18836cdc08",
+    "firstMissingPgDriver": "963c4115a1e92cc0ef9aed76ac1d0ede3f2ba1a1068bcf3c5490932a32025dcc",
+    "hostBeingRebuilt": "3ec3d523a00b5589a67988eac478637aab5ebb9118f7445a803c89a9e3b5b611",
+    "expandedDistributionGitleaksReport": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "baseHistoryGitleaksReport": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  }
+}

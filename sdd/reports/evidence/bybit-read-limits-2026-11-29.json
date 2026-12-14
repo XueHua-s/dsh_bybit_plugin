@@ -1,0 +1,31 @@
+{
+  "source": "Demo owner HTTPS and WebSocket fixtures",
+  "collector": "isolated repository Compose Collector and Prometheus",
+  "fixture_orders_persisted": 0,
+  "otlp_forwarded": [
+    {
+      "ready": 0,
+      "throttles": {
+        "rate_limited": 3,
+        "cooldown": 38
+      },
+      "latency_outcomes": ["rate_limited", "transport_completed"]
+    },
+    {
+      "ready": 1,
+      "throttles": {
+        "rate_limited": 3,
+        "cooldown": 41
+      },
+      "latency_outcomes": ["rate_limited", "transport_completed"]
+    }
+  ],
+  "prometheus_throttles": {
+    "rate_limited": 3,
+    "cooldown": 41
+  },
+  "prometheus_latency_attempts": {
+    "transport_completed": 186,
+    "rate_limited": 3
+  }
+}

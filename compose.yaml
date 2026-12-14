@@ -1,0 +1,101 @@
+name: bybit-quant-local
+
+x-local-logs: &local-logs
+  driver: local
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: bybit_quant
+      POSTGRES_USER: bq_local_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    secrets:
+      - postgres_password
+    ports:
+      - target: 5432
+        published: '${BYBIT_QUANT_PG_PORT:-55432}'
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, bq_local_admin, -d, bybit_quant]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *local-logs
+
+  collector:
+    image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
+    command: [--config=/etc/bybit-quant/otel-collector.yaml]
+    ports:
+      - target: 4318
+        published: '${BYBIT_QUANT_OTLP_PORT:-4318}'
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: ./infra/otel-collector.yaml
+        target: /etc/bybit-quant/otel-collector.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *local-logs
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.13.5@sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9
+    command:
+      - --config.file=/etc/prometheus/bybit-quant.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+    ports:
+      - target: 9090
+        published: '${BYBIT_QUANT_PROMETHEUS_PORT:-9090}'
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - prometheus-data:/prometheus
+      - type: bind
+        source: ./infra/prometheus/config.yml
+        target: /etc/prometheus/bybit-quant.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./infra/prometheus/alerts.yml
+        target: /etc/prometheus/alerts.yml
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, /bin/promtool, check, ready, --url=http://127.0.0.1:9090]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *local-logs
+
+secrets:
+  postgres_password:
+    file: '${BYBIT_QUANT_POSTGRES_PASSWORD_FILE:?Set BYBIT_QUANT_POSTGRES_PASSWORD_FILE to the path of the local password file}'
+
+volumes:
+  postgres-data:
+  prometheus-data:

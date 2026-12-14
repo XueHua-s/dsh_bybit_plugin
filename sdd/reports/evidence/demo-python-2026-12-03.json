@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "purpose": "Demo Python offline implementation evidence; no private account or profitability acceptance",
+  "checks": [
+    {
+      "command": "uv run --project python --locked ruff check python/apps/quant-engine",
+      "exit": 0
+    },
+    {
+      "command": "uv run --project python --locked ruff format --check python/apps/quant-engine",
+      "exit": 0,
+      "files": 281
+    },
+    {
+      "command": "uv run --project python --locked pyright python/apps/quant-engine",
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "command": "uv run --project python --locked pytest python/apps/quant-engine/tests/test_demo_dashboard.py python/apps/quant-engine/tests/test_demo_venue_history.py python/apps/quant-engine/tests/test_bybit_demo_stop_process.py python/apps/quant-engine/tests/test_bybit_demo_owner_process.py python/apps/quant-engine/tests/test_bybit_demo_order_process.py python/apps/quant-engine/tests/test_bybit_demo_cancel_process.py python/apps/quant-engine/tests/test_bybit_demo_exit_process.py python/apps/quant-engine/tests/test_bybit_operator_launcher.py -k 'not postgres'",
+      "exit": 0,
+      "passed": 39,
+      "skipped": 1,
+      "deselected_postgres": 9,
+      "duration_seconds": 47.97,
+      "skip_reason": "BYBIT_QUANT_TESTNET_HOST_PROBE not set to 1"
+    }
+  ],
+  "coordinator_reported_pg17": [
+    {
+      "nodes": "three test_demo_dashboard.py postgres nodes",
+      "passed": 3,
+      "seconds": 1.95,
+      "exit": 0
+    },
+    {
+      "node": "test_bybit_demo_stop_process.py::test_demo_stop_cancels_only_managed_orders_and_recovers_without_replay[postgres]",
+      "passed": 1,
+      "seconds": 4.81,
+      "exit": 0
+    },
+    {
+      "node": "test_bybit_demo_stop_process.py::test_demo_stop_without_cancel_scope_reports_managed_pending[postgres]",
+      "passed": 1,
+      "seconds": 2.4,
+      "exit": 0
+    }
+  ],
+  "compatibility": {
+    "ordinary_status": "exact original 12 fields including required nulls",
+    "extended_status": "?include_entry_control=true",
+    "strict_sdk_relaxed": false,
+    "global_exclude_none": false
+  },
+  "capabilities": {
+    "observe_controls": false,
+    "control_actions": [
+      "freeze",
+      "stop"
+    ],
+    "automatic_entry": false,
+    "automatic_position_exit": false,
+    "unconfirmed_cancel_is_complete": false
+  },
+  "schema_migration": false,
+  "quant_execution_changed": false,
+  "research_behavior_manifest_changed": false,
+  "independent_final_installed_acceptance_pending": true,
+  "real_account_touched": false
+}

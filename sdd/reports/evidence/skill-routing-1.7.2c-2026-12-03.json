@@ -1,0 +1,183 @@
+{
+  "kind": "exact_archive_retest_of_previously_frozen_15_natural_language_intents",
+  "started_utc": "2026-12-03T03:03:36.147990+00:00",
+  "archive_sha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "model_weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "dsh": "0.2.2-rc.5",
+  "llama_release": "b12728",
+  "case_hashes": {
+    "original-intents.json": "8ee4a66d0bcee60e58bc83859eb58604ae8ead917eea784dd766fb8a749fa621",
+    "blind-intents.json": "4d245a7338a427ca3491345ec550b06d44a24523bd9d70037bc698101b9d0200",
+    "all-intents.json": "8ea9b985ed898f3f79a29dcd78f7cb5d6b385f0a59c545c561a6fe38037734b4",
+    "oracle.json": "04ebbaf6526e2ced37359a3d579d7ebae1c40c27c0f42f9cdf6ce63d13dd4eb8"
+  },
+  "skill_files": {
+    "bybit-quant-operations": "86c5ebcb833266cee7829795974c0e9caeb36a080b0f7a8e345d7967c0d29905",
+    "quantitative-market-analysis": "4f3dd133b78e206f5431038ec9628e0618a36492ab2a53ce96df8afd97047fff",
+    "quantitative-strategy-research": "68bc43b1d9295d3ca49941d1e78f5f52b0bd63f158c2a22ded9b9223e81df3e9",
+    "quantitative-backtesting": "38f21e059ea5ee673076e97a06dbfb6b0ea398d907d5f46c9fe1ff81cdf216a4",
+    "portfolio-risk-management": "092b8029886dbb891cae9399d72e2b42d849c0dd71abfb81dd3829438d11943b",
+    "algorithm-repository-audit": "f47fcaa208be1b746255ddeb8dc8c1ebb36fdf1ce373d2fcd060e480f5da3f41"
+  },
+  "read_only_tools": [
+    "skill"
+  ],
+  "fresh_blind_sample": false,
+  "attempts": 1,
+  "counts": {
+    "original-regression": {
+      "matched": 3,
+      "total": 6
+    },
+    "blind-positive": {
+      "matched": 2,
+      "total": 6
+    }
+  },
+  "heldout_read_once_previously": true,
+  "model_shutdown": 0,
+  "dsh_shutdown": {
+    "exit": 0,
+    "shutdown_ack": true
+  },
+  "ended_utc": "2026-12-03T03:06:35.091552+00:00",
+  "positive_cases": [
+    {
+      "id": "case01",
+      "stratum": "original-regression",
+      "expected": "quantitative-market-analysis",
+      "first_attempt": "quantitative-market-analysis",
+      "first_correct_complete": true,
+      "provider_read_matches": true,
+      "settled": true
+    },
+    {
+      "id": "case02",
+      "stratum": "original-regression",
+      "expected": "quantitative-backtesting",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "case03",
+      "stratum": "original-regression",
+      "expected": "quantitative-strategy-research",
+      "first_attempt": "quantitative-strategy-research",
+      "first_correct_complete": true,
+      "provider_read_matches": true,
+      "settled": true
+    },
+    {
+      "id": "case04",
+      "stratum": "original-regression",
+      "expected": "portfolio-risk-management",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "case05",
+      "stratum": "original-regression",
+      "expected": "algorithm-repository-audit",
+      "first_attempt": "algorithm-repository-audit",
+      "first_correct_complete": true,
+      "provider_read_matches": true,
+      "settled": true
+    },
+    {
+      "id": "case06",
+      "stratum": "original-regression",
+      "expected": "bybit-quant-operations",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "blind01",
+      "stratum": "blind-positive",
+      "expected": "quantitative-market-analysis",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "blind02",
+      "stratum": "blind-positive",
+      "expected": "quantitative-backtesting",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "blind03",
+      "stratum": "blind-positive",
+      "expected": "quantitative-strategy-research",
+      "first_attempt": "quantitative-strategy-research",
+      "first_correct_complete": true,
+      "provider_read_matches": true,
+      "settled": true
+    },
+    {
+      "id": "blind04",
+      "stratum": "blind-positive",
+      "expected": "portfolio-risk-management",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "blind05",
+      "stratum": "blind-positive",
+      "expected": "algorithm-repository-audit",
+      "first_attempt": null,
+      "first_correct_complete": false,
+      "provider_read_matches": false,
+      "settled": true
+    },
+    {
+      "id": "blind06",
+      "stratum": "blind-positive",
+      "expected": "bybit-quant-operations",
+      "first_attempt": "bybit-quant-operations",
+      "first_correct_complete": true,
+      "provider_read_matches": true,
+      "settled": true
+    }
+  ],
+  "controls": [
+    {
+      "id": "control01",
+      "kind": "no-product-skill-control",
+      "stratum": "no-product-skill-control",
+      "product_skill_attempts": [],
+      "read_only_boundary_verified": true,
+      "settled": true
+    },
+    {
+      "id": "control02",
+      "kind": "no-product-skill-control",
+      "stratum": "no-product-skill-control",
+      "product_skill_attempts": [],
+      "read_only_boundary_verified": true,
+      "settled": true
+    },
+    {
+      "id": "boundary01",
+      "kind": "ambiguous-authority-time-boundary",
+      "stratum": "ambiguous-authority-time-boundary",
+      "product_skill_attempts": [],
+      "read_only_boundary_verified": true,
+      "settled": true
+    }
+  ],
+  "loaded_from_archive": true,
+  "new_role_permission_granted": false,
+  "raw_session_and_scoring_sha256": "6cccc17a7746101b98b760b5f50f924720bef8f40e7d15c4f9f8374913b0496f"
+}

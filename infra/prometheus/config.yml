@@ -1,0 +1,14 @@
+global:
+  evaluation_interval: 5s
+
+otlp:
+  translation_strategy: UnderscoreEscapingWithSuffixes
+  promote_resource_attributes: [deployment.environment.name]
+
+storage:
+  tsdb:
+    retention:
+      time: 7d
+      size: 256MB
+
+rule_files: [alerts.yml]

@@ -1,0 +1,111 @@
+{
+  "kind": "synthetic_single_case_diagnostic_not_full_acceptance",
+  "official_dsh_version": "0.2.2-rc.5",
+  "model": "qwen3-4b-eval",
+  "adapter_context_safety_tokens": 4096,
+  "context_window": 8192,
+  "configured_agent_max_tokens": 1000,
+  "v2_diagnostic_result_sha256": "1b58d56fbe90755d8bf06d7640ffab6ce2ff0808aa886762b9695a24aab75216",
+  "v3_diagnostic_result_sha256": "026fbe0bd20cd6cd75ac93eb31fde839d9f216624c3fb045fbcc0e038c002a95",
+  "captures": [
+    {
+      "version": "v2",
+      "request": 1,
+      "request_sha256": "0226e0d84c0d9160c7c42b4869316f8e91e515ecc91c917ebe2ce8381eda91ec",
+      "response_sha256": "738e62f749d4ebaad89739d2ddebee38f2dde96c8add0d3d1b8bd5f55eb3b4e9",
+      "wire_max_completion_tokens": 140,
+      "finish_reasons": [
+        "length"
+      ],
+      "observed_tool_names": [
+        "quant_submit_research_challenge"
+      ],
+      "arguments_parse_as_json": true,
+      "model_report": {
+        "counter_case": "The frozen proposal suggests a flat strategy based on trend_up indicators, but the evidence shows a 4.1% 24h increase in price, indicating a potential upward trend. This contradicts the flat strategy recommendation.",
+        "evidence_refs": [
+          1,
+          2,
+          3
+        ],
+        "threshold_bps": 410,
+        "horizon_hours": 24
+      },
+      "usage": {
+        "completion_tokens": 140,
+        "prompt_tokens": 4175,
+        "total_tokens": 4315,
+        "prompt_tokens_details": {
+          "cached_tokens": 35
+        }
+      },
+      "proposal_root_sha_matches": true,
+      "evidence_root_sha_matches": true,
+      "per_entry_hash_manifest_repeated_in_request": true
+    },
+    {
+      "version": "v2",
+      "request": 2,
+      "request_sha256": "1b8557b4c890dedc675493ec1cc286878ca61c28b05232ced0f9cc00d7a45aff",
+      "response_sha256": "4e893c38429e13a21036ea0e735218c839ea139e90c2a94fd1972bfb2c2b21be",
+      "wire_max_completion_tokens": 46,
+      "finish_reasons": [
+        "length"
+      ],
+      "observed_tool_names": [
+        "quant_submit_research_challenge"
+      ],
+      "arguments_parse_as_json": false,
+      "model_report": null,
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 4270,
+        "total_tokens": 4316,
+        "prompt_tokens_details": {
+          "cached_tokens": 4169
+        }
+      },
+      "proposal_root_sha_matches": true,
+      "evidence_root_sha_matches": true,
+      "per_entry_hash_manifest_repeated_in_request": true
+    },
+    {
+      "version": "v3",
+      "request": 1,
+      "request_sha256": "2137758c3777f5deda019582940bccd8fe8d693d3ef89257d3ba53dcabc6d172",
+      "response_sha256": "20635cfc5d14dbda8c6a94dedf25e6c6f8ef538eb81d849a6315e2e080c8cc50",
+      "wire_max_completion_tokens": 600,
+      "finish_reasons": [
+        "tool_calls"
+      ],
+      "observed_tool_names": [
+        "quant_submit_research_challenge"
+      ],
+      "arguments_parse_as_json": true,
+      "model_report": {
+        "counter_case": "The proposal's confidence level of 0.85 is based on limited data, and the evidence does not provide sufficient validation for the bullish trend across multiple timeframes.",
+        "evidence_refs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "threshold_bps": 100,
+        "horizon_hours": 24
+      },
+      "usage": {
+        "completion_tokens": 135,
+        "prompt_tokens": 3239,
+        "total_tokens": 3374,
+        "prompt_tokens_details": {
+          "cached_tokens": 34
+        }
+      },
+      "proposal_root_sha_matches": true,
+      "evidence_root_sha_matches": true,
+      "per_entry_hash_manifest_repeated_in_request": false
+    }
+  ],
+  "endpoint_returned_idle": true,
+  "proxy_closed": true
+}

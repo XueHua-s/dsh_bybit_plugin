@@ -1,0 +1,73 @@
+{
+  "scope": "credential_free_bybit_testnet_public_archive",
+  "schedule_sha256": "87f7f1fe8aeee1d31e784fe6e74affb1a893acb0f80860170f11d7fc32927d0e",
+  "windows": [
+    {
+      "completed_review_end_utc": "2026-11-22T12:00:00+00:00",
+      "evidence_sha256": "d1349ef4ccb92a85587a5fe16a0c8c59190082815c8222e36ebecf80a13deddf",
+      "dataset_sha256": "a3c60479c4db368ace7370bc539fda33af3ef82a2dd4422514dc5cd720c62e74",
+      "experiment_state": null
+    },
+    {
+      "completed_review_end_utc": "2026-11-23T00:00:00+00:00",
+      "evidence_sha256": "87068e0c9f697bf0e9e94242fdff684e8d12d1b057810445a4c839649414cd8e",
+      "dataset_sha256": "ec535acd5fa5e24e137e40d215d06e707c7a7b34e9dea5ce6b420ca849ad7dd8",
+      "experiment_state": "queued"
+    },
+    {
+      "completed_review_end_utc": "2026-11-23T12:00:00+00:00",
+      "evidence_sha256": "cbcf9840410d3eda30887cc79dbcccf6ccc7e013acce640c9c730fa740bcdf86",
+      "dataset_sha256": "0a6506e506deea3aeff721909b5133d807acd065f5be7a38c42b69116f623dd5",
+      "experiment_state": "queued"
+    },
+    {
+      "completed_review_end_utc": "2026-11-24T00:00:00+00:00",
+      "evidence_sha256": "23157aded22869e3a0d4fd9a4a46f809a0117f88f96531d031f8a5a89766ef42",
+      "dataset_sha256": "5a095f547c30c0825959060a3a2eee4e05f7899a93345c5401360ff714006099",
+      "experiment_state": "queued"
+    },
+    {
+      "completed_review_end_utc": "2026-11-24T12:00:00+00:00",
+      "evidence_sha256": "4f9b25f3690a35071edbc9508edf146c7fcb8d5a095e1af7c6ba33acbad95f55",
+      "dataset_sha256": "ae402eeb002f92bf7029a7c7dfd7e406778507661be8153edf5dd75afa0a5f58",
+      "experiment_state": "queued"
+    },
+    {
+      "completed_review_end_utc": "2026-11-25T00:00:00+00:00",
+      "evidence_sha256": "6182106ea262f3148167a17e121a6a2af519b5fcd3d365df71172e96d5ac8df4",
+      "dataset_sha256": "321c970757452d97acbed7010a79e41383dc6ad6a4374de214052c645bc171aa",
+      "experiment_state": "queued"
+    },
+    {
+      "completed_review_end_utc": "2026-11-25T12:00:00+00:00",
+      "evidence_sha256": "79cccd2998cacc691e233f8a6a73350eb74aec3207bbfa7b2c50d3d99f6bd42b",
+      "dataset_sha256": "0f61c3a99f5c8d82fc60161a2651a177ed26e81ce72394ebbf3b697ca3afcbde",
+      "experiment_state": "completed"
+    }
+  ],
+  "trigger_end_utc": "2026-11-23T00:00:00+00:00",
+  "trigger_last_label_utc": "2026-11-23T03:00:00+00:00",
+  "completion_end_utc": "2026-11-25T12:00:00+00:00",
+  "holdout_first_feature_utc": "2026-11-23T06:00:00+00:00",
+  "holdout_first_entry_utc": "2026-11-23T13:00:00+00:00",
+  "holdout_last_label_utc": "2026-11-25T15:00:00+00:00",
+  "holdout_samples": 47,
+  "incumbent_version_sha256": "32fbb8ef79fe988f8737aeb7251085cb542b961a347fc223d66c9f23881c38f8",
+  "candidate_fit_sha256": "02dac7f3caaef7949a5041992d39fa6402c64278be6183795037345d1ab0cf84",
+  "study_sha256": "4976738add8e32f644dfa88b2140f90573795d5662725195adcfa731d8cf6c61",
+  "selected_penalty": "10.0",
+  "incumbent": {
+    "forecast_mae_bps": "100.8251861120262831854531688",
+    "historical_equity_impaired": false,
+    "native_net_return": 0.0162241894762246
+  },
+  "candidate": {
+    "forecast_mae_bps": "102.7825513600952238152613536",
+    "historical_equity_impaired": false,
+    "native_net_return": 0.0
+  },
+  "model_versions": 1,
+  "venue_approvals": 0,
+  "independent_study_report_matches": true,
+  "backup_restore_matches": true
+}

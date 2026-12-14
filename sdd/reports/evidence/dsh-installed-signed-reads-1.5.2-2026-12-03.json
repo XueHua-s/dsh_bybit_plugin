@@ -1,0 +1,27 @@
+{
+  "archiveSha256": "957ec521de863d5792e77a8761bfdbeb20bd7cd0432aed13d5fef5bac06f6087",
+  "version": "1.5.2",
+  "signedCalls": [
+    {
+      "method": "GET",
+      "signed": true,
+      "path": "/v5/account/wallet-balance",
+      "http": 200
+    },
+    {
+      "method": "GET",
+      "signed": true,
+      "path": "/v5/position/list",
+      "http": 200
+    },
+    {
+      "method": "GET",
+      "signed": true,
+      "path": "/v5/order/realtime",
+      "http": 200
+    }
+  ],
+  "credentialPreserved": true,
+  "officialUninstall": true,
+  "orderCreationRequests": 0
+}

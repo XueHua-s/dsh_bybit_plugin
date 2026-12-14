@@ -1,0 +1,51 @@
+{
+  "observations": {
+    "cohortFileSha256": "0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+    "cohortSeal": "02366ddc69d298d8c8f9fbd99b4842eabaa85030f7a6b8069560be6ce31443b6",
+    "observationUtc": "2026-12-03T01:01:33+00:00",
+    "closedThroughUtc": "2026-12-03T01:00:00+00:00",
+    "priorClosedThroughUtc": "2026-12-03T00:00:00+00:00",
+    "finalCloseUtc": "2026-12-04T17:00:00+00:00",
+    "closedForwardBarsPerMember": 82,
+    "requiredForwardBarsPerMember": 122,
+    "priorInputSha256": "44c9abd7a5dfcbd3bb0d70ca64144ec8cd5de7ee148e178d8f67dcdfd0324ecc",
+    "inputSha256": "283bf67944dddcf69a6946a919f7f1f6ab2abcfcb775ed40949702365d09d018",
+    "environment": "bybit_testnet_public",
+    "engine": "0.4.1",
+    "execution": "0.1.0",
+    "members": {
+      "BTCUSDT": {
+        "closedBars": 210,
+        "priorBars": 209,
+        "priorCandlesIdentical": true,
+        "settledFundingRows": 27,
+        "priorSettlements": 26,
+        "priorFundingIdentical": true,
+        "contractRulesIdenticalAtBothObservations": true,
+        "fundingIntervalIdentical": true
+      },
+      "ETHUSDT": {
+        "closedBars": 210,
+        "priorBars": 209,
+        "priorCandlesIdentical": true,
+        "settledFundingRows": 105,
+        "priorSettlements": 104,
+        "priorFundingIdentical": true,
+        "contractRulesIdenticalAtBothObservations": true,
+        "fundingIntervalIdentical": true
+      }
+    },
+    "scoringPerformed": false,
+    "complete": false
+  },
+  "repeatAcquisitionUtc": "2026-12-03T01:01:39+00:00",
+  "uncompressedRepeatIdentical": true,
+  "collection": {
+    "command": "quant-engine-research cohort-collect",
+    "frozenDefinitionDigest": "sha256:0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+    "exitCode": 1,
+    "code": "cohort_window_open",
+    "completeMarketPublished": false,
+    "scored": false
+  }
+}

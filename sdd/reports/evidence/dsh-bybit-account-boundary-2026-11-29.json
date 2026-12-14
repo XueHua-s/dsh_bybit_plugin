@@ -1,0 +1,35 @@
+{
+  "bundleSha256": "ee371a1f4e11ee5c8acfeb7d225da04b2e36974279735e27c6bb3846548a71ec",
+  "checked": [
+    {
+      "ipBinding": "unbound",
+      "readOnly": false,
+      "view": "key"
+    },
+    {
+      "accountType": "UNIFIED",
+      "positiveAvailableBalance": false,
+      "view": "balance"
+    },
+    {
+      "itemCount": 0,
+      "symbol": "BTCUSDT",
+      "view": "positions"
+    },
+    {
+      "itemCount": 0,
+      "symbol": "BTCUSDT",
+      "view": "orders"
+    }
+  ],
+  "date": "2026-11-29",
+  "environment": "testnet",
+  "grantPreserved": true,
+  "installedAccountTool": true,
+  "kind": "bybit_compatibility_account_signed_read",
+  "officialUninstall": true,
+  "schemaProjection": true,
+  "sdkShutdownAcknowledged": true,
+  "signedReadCount": 4,
+  "verified": true
+}

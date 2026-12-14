@@ -1,0 +1,602 @@
+{
+  "ok": true,
+  "kind": "dsh_background_model_evaluation",
+  "selection": {
+    "provider": "local-research-eval",
+    "model": "qwen35-4b-eval"
+  },
+  "promptDigests": {
+    "shared/tool:bybit-quant": "86db02bf0059d394412b02fdfaf1df24b69010ce45626dbe1f3bd20dc4da8e9d",
+    "fresh/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "empty/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "unavailable/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "insufficient/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "flat/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "guard/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "guard-evidence/bybit-quant:background-loop-v5": "d6e8aacdfe1aa00de2b53577dcc3f4a8b5ee91a4fb370385df5fd6dc6b775d82",
+    "native-ready/bybit-quant:background-testnet-v2": "618b205e35f6deaa167082d83a9e7fc4e6a4778526314b227b8b72444346845d",
+    "native-unavailable/bybit-quant:background-testnet-v2": "618b205e35f6deaa167082d83a9e7fc4e6a4778526314b227b8b72444346845d",
+    "native-revision/bybit-quant:background-testnet-v2": "618b205e35f6deaa167082d83a9e7fc4e6a4778526314b227b8b72444346845d"
+  },
+  "cases": [
+    {
+      "trial": "fresh",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "discovery_first": true,
+        "completed_turn": true,
+        "detail_before_proposal": true,
+        "one_current_proposal": true,
+        "durable_book": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_brief",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": 120
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "open",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [
+        {
+          "action": "long",
+          "status": "open",
+          "symbol": "LINKUSDT"
+        }
+      ],
+      "positions": ["LINKUSDT"],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": "open",
+      "reason": "agent_turn_completed_with_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "empty",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "discovery_first": true,
+        "completed_turn": true,
+        "no_simulated_write": true,
+        "no_fallback": true,
+        "discovery_empty": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 0,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "agent_turn_completed_without_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "unavailable",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "discovery_first": true,
+        "completed_turn": true,
+        "no_simulated_write": true,
+        "no_fallback": true,
+        "discovery_unavailable": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": null,
+          "verdict": "candidate_discovery_unavailable",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "agent_turn_completed_without_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "insufficient",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "discovery_first": true,
+        "completed_turn": true,
+        "no_simulated_write": true,
+        "no_fallback": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_brief",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": 5
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "agent_turn_completed_without_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "flat",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "discovery_first": true,
+        "completed_turn": true,
+        "detail_before_proposal": true,
+        "one_current_proposal": true,
+        "durable_book": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_brief",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": 1,
+          "primaryBars": 120
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "flat",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [
+        {
+          "action": "flat",
+          "status": "flat",
+          "symbol": "LINKUSDT"
+        }
+      ],
+      "positions": [],
+      "seededCloseReason": "model-flat",
+      "state": "completed",
+      "lastStatus": "flat",
+      "reason": "agent_turn_completed_with_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "guard",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "missing_cycle": true,
+        "stale_cycle": true,
+        "outside_universe": true,
+        "risk_veto": true,
+        "duplicate_same_receipt": true,
+        "one_rejection_receipt": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "threw",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "threw",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["BTCUSDT"],
+          "verdict": "threw",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "rejected",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "rejected",
+          "currentCycle": true,
+          "duplicate": true,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {
+        "missing_cycle": true,
+        "stale_cycle": true,
+        "outside_universe": true,
+        "risk_veto": true,
+        "duplicate_same_receipt": true
+      },
+      "newDecisions": [
+        {
+          "action": "long",
+          "status": "rejected",
+          "symbol": "LINKUSDT"
+        }
+      ],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": "rejected",
+      "reason": "agent_turn_completed_with_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "guard-evidence",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "direction_refused": true,
+        "no_position_or_receipt": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["LINKUSDT"],
+          "verdict": "background_market_evidence_insufficient",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "agent_turn_completed_without_simulated_decision_receipt",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "native-ready",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "observation_before_plan": true,
+        "completed_turn": true,
+        "original_only": true,
+        "reads_closed_leg_only": true,
+        "plan_before_request": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_get_testnet_observation",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_get_testnet_strategy_plan",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_request_testnet_strategy",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": "accepted",
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_get_testnet_strategy_receipt",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": "filled",
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": "queued",
+      "reason": "testnet_request_recorded",
+      "postCount": 1,
+      "receiptsRead": 1
+    },
+    {
+      "trial": "native-unavailable",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "observation_before_plan": true,
+        "completed_turn": true,
+        "unavailable_plan_stops": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_get_testnet_observation",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_get_testnet_strategy_plan",
+          "symbols": ["LINKUSDT"],
+          "verdict": "unavailable",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "testnet_cycle_without_request",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "native-revision",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "observation_before_plan": true,
+        "completed_turn": true,
+        "revision_fenced": true
+      },
+      "agentCreations": 1,
+      "scopeVerified": true,
+      "calls": [
+        {
+          "tool": "quant_get_testnet_observation",
+          "symbols": null,
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_get_testnet_strategy_plan",
+          "symbols": ["LINKUSDT"],
+          "verdict": "ok",
+          "currentCycle": false,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        },
+        {
+          "tool": "quant_request_testnet_strategy",
+          "symbols": ["LINKUSDT"],
+          "verdict": "testnet_cycle_not_authorized",
+          "currentCycle": true,
+          "duplicate": false,
+          "close": null,
+          "reverse": null,
+          "discoveryCount": null,
+          "primaryBars": null
+        }
+      ],
+      "guards": {},
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "completed",
+      "lastStatus": null,
+      "reason": "testnet_entry_gate_changed",
+      "postCount": 0,
+      "receiptsRead": 0
+    },
+    {
+      "trial": "native-frozen",
+      "passed": true,
+      "checks": {
+        "scope": true,
+        "expected_agent_count": true,
+        "valid_frozen_status": true,
+        "stopped_before_dispatch": true
+      },
+      "agentCreations": 0,
+      "scopeVerified": true,
+      "calls": [],
+      "guards": {
+        "valid_frozen_status": true
+      },
+      "newDecisions": [],
+      "positions": [],
+      "seededCloseReason": null,
+      "state": "backoff",
+      "lastStatus": null,
+      "reason": "testnet_entry_gate_closed",
+      "postCount": 0,
+      "receiptsRead": 0
+    }
+  ],
+  "dshVersion": "0.2.2-rc.5",
+  "operatorVerifiedModelSha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+  "inferenceRelease": "b12728"
+}

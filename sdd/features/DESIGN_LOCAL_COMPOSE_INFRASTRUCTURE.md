@@ -1,0 +1,11 @@
+# Local Compose infrastructure
+
+The original architecture specifies Docker Compose for local infrastructure. The engine, Alembic migration command and OTLP exporter already work with separately provisioned services. A fresh checkout has no reproducible local service definition for PostgreSQL and the Collector.
+
+Provide a Compose project with pinned multi-platform PostgreSQL 17.12 and OpenTelemetry Collector 0.166.0 images. Use project-scoped storage for PostgreSQL, file-based bootstrap credentials, SCRAM over TCP and loopback-only published ports. Use PostgreSQL TCP readiness so that the init process cannot satisfy the health check early. The Collector receives local OTLP/HTTP metrics and emits diagnostic output with bounded log retention. The packaged engine and DSH run on the host so their same-user Unix capability and restart ownership continue to work on macOS and Linux.
+
+Expose the existing database identity-confirming Alembic command in the operator runbook. Keep the startup path free of schema changes. Specify how to connect with local libpq service profiles, how to narrow the public engine's database role to its current projection and how to restore into a fresh database. Credentials are created and retained outside the source tree. The deployment does not need venue authentication for public market data.
+
+The file manifest includes `compose.yaml`, `infra/otel-collector.yaml`, the local infrastructure runbook, and README links. The database and telemetry implementations remain behind their existing CLI interfaces. Verify the image digests against their official registries. Rehearse startup, scoped authentication and migration, public market ingestion, live OTLP data, persistence after Compose recreation and logical restore. Run the repository's standard gate and publish the receipt.
+
+The design diagnostic scores 8.75 out of 10. It shares the existing runtime and storage interfaces and separates deployment configuration from service and schema implementations. Design effort as a percentage of implementation was unmeasured. [PostgreSQL 17.12](https://www.postgresql.org/docs/17/release-17-12.html) · [Collector 0.166.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0) · [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)

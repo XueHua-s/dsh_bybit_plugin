@@ -1,0 +1,183 @@
+{
+  "localBuild": {
+    "utc": "2026-12-03T14:39:48.086630+00:00",
+    "archive": "bybit-quant-dsh-plugin-1.7.6.tgz",
+    "sha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+    "sourcesStableAcrossBuild": 277,
+    "regularFiles": 533,
+    "runtimeJs": 214,
+    "steps": [
+      {
+        "action": "local-source-build",
+        "exit": 0
+      },
+      {
+        "action": "local-pack",
+        "exit": 0
+      },
+      {
+        "action": "inspect-archive",
+        "exit": 0
+      }
+    ]
+  },
+  "previousBundle": "1.7.5 D",
+  "officialPluginManager": [
+    {
+      "officialHost": "0.2.2-rc.5",
+      "driverExit": 0,
+      "stages": [
+        "before",
+        "installPrevious",
+        "configuredPrevious",
+        "configurationRemovedPrevious",
+        "removedForUpgrade",
+        "installCandidate",
+        "configuredCandidateBeforeRestart",
+        "configuredCandidateAfterRestart",
+        "configurationRemovedCandidate",
+        "removedForRollback",
+        "rollbackPrevious",
+        "configuredRollbackPrevious",
+        "finalConfigurationRemoved",
+        "remove"
+      ],
+      "privateStateFilesPerStage": 17,
+      "settingsPerConfiguredStage": 21,
+      "configuredStages": 4,
+      "encryptedCredentialRecovered": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "isolatedProfileRemoved": true,
+      "keyMountRemoved": true,
+      "desktopTouched": false,
+      "accountOrTradingCalls": 0
+    },
+    {
+      "officialHost": "0.2.3-alpha.3",
+      "driverExit": 0,
+      "stages": [
+        "before",
+        "installPrevious",
+        "configuredPrevious",
+        "configurationRemovedPrevious",
+        "removedForUpgrade",
+        "installCandidate",
+        "configuredCandidateBeforeRestart",
+        "configuredCandidateAfterRestart",
+        "configurationRemovedCandidate",
+        "removedForRollback",
+        "rollbackPrevious",
+        "configuredRollbackPrevious",
+        "finalConfigurationRemoved",
+        "remove"
+      ],
+      "privateStateFilesPerStage": 17,
+      "settingsPerConfiguredStage": 21,
+      "configuredStages": 4,
+      "encryptedCredentialRecovered": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "isolatedProfileRemoved": true,
+      "keyMountRemoved": true,
+      "desktopTouched": false,
+      "accountOrTradingCalls": 0
+    }
+  ],
+  "installedBrowser": {
+    "dsh": "0.2.3-alpha.3",
+    "manager": "applied",
+    "installedFiles": 533,
+    "managerViews": 4,
+    "statusViews": 20,
+    "missingOrContradictory": 4,
+    "manualClicksHttp": [
+      [
+        "zh",
+        200
+      ],
+      [
+        "zh",
+        200
+      ],
+      [
+        "en",
+        200
+      ],
+      [
+        "en",
+        200
+      ]
+    ],
+    "pageErrors": 0,
+    "localeAndViewport": [
+      "en-1440",
+      "en-390",
+      "zh-1440",
+      "zh-390"
+    ],
+    "sourceSubmissions": 18,
+    "rejectedUnreviewedRevisions": 4,
+    "proofOutcomes": {
+      "unavailable": 1,
+      "matched": 67
+    },
+    "unavailable": [
+      {
+        "locale": "en",
+        "width": 1440,
+        "case": "exact_reviewed_blob",
+        "path": "specs/skills/thesis-review/SKILL.md",
+        "state": "unavailable"
+      }
+    ],
+    "firstAvailabilityCheckExit": 2,
+    "subsequentSupplementAvailabilityCheckExit": 0,
+    "subsequentExactFileMatches": 12,
+    "taskLookupForms": 4,
+    "taskLookupExit": 0,
+    "modelRequests": 0,
+    "allRealBrowserCommandsSucceeded": true,
+    "distinctPinnedRepositoryFiles": 8
+  },
+  "publicTestnet": {
+    "archiveSha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+    "testFileSha256": "5b59ed7eb371a7f84d1ca032c3ecb7e677ee8505914aef29718c831d25f776c9",
+    "entry": "node test/smoke.ts with strict public Testnet and extracted exact runtime",
+    "returnCode": 0,
+    "summary": [
+      [
+        "passed",
+        "validated_public_responses"
+      ]
+    ],
+    "operations": [
+      {
+        "operation": "ticker",
+        "status": "passed"
+      },
+      {
+        "operation": "klines",
+        "status": "passed"
+      },
+      {
+        "operation": "instrument",
+        "status": "passed"
+      },
+      {
+        "operation": "orderbook",
+        "status": "passed"
+      },
+      {
+        "operation": "funding",
+        "status": "passed"
+      }
+    ]
+  }
+}

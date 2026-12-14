@@ -1,0 +1,1115 @@
+{
+  "purpose": "Retrospective audit of repository defaults, public Bybit Testnet USDT perpetuals",
+  "units": "Returns, drawdowns and exposure are fractions. Counts are strategy-window observations, not independent trials. Turnover is traded value divided by starting equity.",
+  "preregistered_locally_before_data_capture": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "holdout_start_utc": [
+      "2026-08-01",
+      "2026-09-01",
+      "2026-10-01",
+      "2026-11-01"
+    ],
+    "splits": {
+      "historical_bars": 168,
+      "holdout_bars": 168,
+      "fold_bars": 72,
+      "folds": 2
+    },
+    "base_costs": {
+      "initial_cash": "10000",
+      "taker_fee_bps": "6",
+      "maker_fee_bps": "2",
+      "half_spread_bps": "3",
+      "slippage_bps": "1",
+      "market_impact_bps": "1",
+      "depth_fraction": "0.001",
+      "max_depth_quantity": "10000",
+      "exposure_fraction": "0.25",
+      "delay_hours": 1
+    },
+    "stress": "Double taker fee, maker fee, half spread, slippage and market impact. Unchanged funding, delay and depth.",
+    "strategies": [
+      "sma_cross",
+      "ema_cross",
+      "donchian_breakout",
+      "adx_trend",
+      "ts_momentum",
+      "bollinger_reversion",
+      "zscore_reversion",
+      "rsi_reversion",
+      "atr_breakout",
+      "funding_carry",
+      "alpha158_subset",
+      "trend_strength",
+      "rate_of_change",
+      "multi_timeframe_momentum",
+      "statistical_mean_reversion",
+      "volatility_expansion",
+      "volatility_regime",
+      "dca",
+      "ensemble"
+    ],
+    "controls": [
+      "flat",
+      "constant_long_full_budget"
+    ],
+    "primary": "Net marked return relative to cash and constant long using the same native fills, fees, funding, dates, equity and 25% capital ceiling. All signals use repository defaults. Equal weight for each symbol/week cell in summaries.",
+    "selection_diagnostic": "For each symbol/month, choose the single highest net-return default on the preceding disjoint 168-hour development week, lexicographic ID for a tie. Show the following week's net return and score versus both controls. This diagnostic is not the deployed dynamic selector.",
+    "limits": "Retrospective schedule, not prospective trials. The two symbols on each date are correlated. No private API access or orders, and no strategy tuned from this comparison."
+  },
+  "protocol_sha256": "2d1d3504aed079a7eb8c8b71ad7d32ad9127bc284dee295e1e40b57d6188f126",
+  "post_hoc_diagnostics": "Hourly open-price extremes and equal-weight mean after omitting each calendar week. Kept separate from the predeclared comparison.",
+  "overall": {
+    "calendar_weeks": 4,
+    "symbol_windows": 8,
+    "strategy_windows_per_cost_scenario": 152,
+    "positive": 51,
+    "flat": 5,
+    "negative": 96,
+    "median": -0.0016112207927444,
+    "beat_both": 31,
+    "stress_positive": 44,
+    "stress_beat_both": 23,
+    "positive_mean_strategies": 6,
+    "positive_stress_mean_strategies": 5,
+    "preceding_winners_next_positive": 3,
+    "preceding_winners_next_beat_both": 2,
+    "preceding_winners_next_mean": -0.008740923207632888,
+    "long_mean": 0.017215687933929875
+  },
+  "cell_order": [
+    {
+      "symbol": "BTCUSDT",
+      "date": "2026-08-01",
+      "holdout_hours": 168,
+      "archive": "BTCUSDT-2026-08-01.json",
+      "input_sha256": "1e8a68d4ae282d0fa39759dcc53b387440a434f962b1999e9e8665ce381d9ac8",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 77,
+      "funding_interval_hours": 8,
+      "long": 0.005287383580491,
+      "long_stress": 0.004874222030491,
+      "flat": 0.0,
+      "prior_week_winner": "bollinger_reversion",
+      "prior_return": 0.007451292542,
+      "winner_next_return": 0.0086983676648012,
+      "minimum_hourly_open_return": {
+        "return": -0.06686876133021424,
+        "bar_open_utc": "2026-08-05T12:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.043700602882768225,
+        "bar_open_utc": "2026-08-02T03:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "BTCUSDT",
+      "date": "2026-09-01",
+      "holdout_hours": 168,
+      "archive": "BTCUSDT-2026-09-01.json",
+      "input_sha256": "82e25a11497ba5e02bbd3b7730fae6e9abbe1dfa3a1c4b1e945b8baad3c21a42",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 77,
+      "funding_interval_hours": 8,
+      "long": 0.0057620544647864,
+      "long_stress": 0.0052435014347864,
+      "flat": 0.0,
+      "prior_week_winner": "statistical_mean_reversion",
+      "prior_return": 0.005443363314,
+      "winner_next_return": -0.004176922993,
+      "minimum_hourly_open_return": {
+        "return": -0.031514777374797354,
+        "bar_open_utc": "2026-09-03T08:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.041594292968729185,
+        "bar_open_utc": "2026-09-03T09:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "BTCUSDT",
+      "date": "2026-10-01",
+      "holdout_hours": 168,
+      "archive": "BTCUSDT-2026-10-01.json",
+      "input_sha256": "e590964f8bdc756f47df767f41bbaa95e181e73a1f967924494ff88ce2cd42ca",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 77,
+      "funding_interval_hours": 8,
+      "long": 0.034439065496106,
+      "long_stress": 0.033806695398106,
+      "flat": 0.0,
+      "prior_week_winner": "volatility_expansion",
+      "prior_return": 0.009123650465,
+      "winner_next_return": -0.161209418366439,
+      "minimum_hourly_open_return": {
+        "return": -0.49438370992513503,
+        "bar_open_utc": "2026-10-05T06:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.31766383893900474,
+        "bar_open_utc": "2026-10-05T05:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "BTCUSDT",
+      "date": "2026-11-01",
+      "holdout_hours": 168,
+      "archive": "BTCUSDT-2026-11-01.json",
+      "input_sha256": "72b3fab14fc25d0a66bac2c3bb1e0ee1650a32f27eae8a944a33986bfad07160",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 77,
+      "funding_interval_hours": 8,
+      "long": -0.0054474403465535,
+      "long_stress": -0.0058440590505535,
+      "flat": 0.0,
+      "prior_week_winner": "volatility_regime",
+      "prior_return": 0.0159720760297898,
+      "winner_next_return": -0.0013755863541775,
+      "minimum_hourly_open_return": {
+        "return": -0.02302914453043814,
+        "bar_open_utc": "2026-11-05T13:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.04989196208421176,
+        "bar_open_utc": "2026-11-04T05:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2026-08-01",
+      "holdout_hours": 168,
+      "archive": "ETHUSDT-2026-08-01.json",
+      "input_sha256": "45ac5a87efe108ce2440012855679a3e8bade02722f53c1b11e239189791f80d",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 305,
+      "funding_interval_hours": 2,
+      "long": 0.0050497359008395,
+      "long_stress": 0.0046310465596535,
+      "flat": 0.0,
+      "prior_week_winner": "donchian_breakout",
+      "prior_return": 0.000724002405,
+      "winner_next_return": 0.0,
+      "minimum_hourly_open_return": {
+        "return": -0.020147148018248462,
+        "bar_open_utc": "2026-08-03T04:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.017649965623925734,
+        "bar_open_utc": "2026-08-04T12:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2026-09-01",
+      "holdout_hours": 168,
+      "archive": "ETHUSDT-2026-09-01.json",
+      "input_sha256": "e1fff0d0feb96c6d348f21f059d6e09a224825488811f8eecbb6bc045f6a77c7",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 305,
+      "funding_interval_hours": 2,
+      "long": 0.0013594212957378,
+      "long_stress": 0.0009331802803255,
+      "flat": 0.0,
+      "prior_week_winner": "funding_carry",
+      "prior_return": 0.007371081359489,
+      "winner_next_return": 0.0136272835264008,
+      "minimum_hourly_open_return": {
+        "return": -0.039123397032939544,
+        "bar_open_utc": "2026-09-01T11:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.058214896696933804,
+        "bar_open_utc": "2026-09-01T08:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2026-10-01",
+      "holdout_hours": 168,
+      "archive": "ETHUSDT-2026-10-01.json",
+      "input_sha256": "7103aa8d13fcbb3126f78553dcecaec232e3d066a030da83aeba033d2ebef1e9",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 305,
+      "funding_interval_hours": 2,
+      "long": 0.09519209789735,
+      "long_stress": 0.09426765815985,
+      "flat": 0.0,
+      "prior_week_winner": "zscore_reversion",
+      "prior_return": 0.00308760128425,
+      "winner_next_return": 0.0763866197021,
+      "minimum_hourly_open_return": {
+        "return": -0.5686000393669668,
+        "bar_open_utc": "2026-10-05T06:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.8052727896602996,
+        "bar_open_utc": "2026-10-05T02:00:00+00:00"
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2026-11-01",
+      "holdout_hours": 168,
+      "archive": "ETHUSDT-2026-11-01.json",
+      "input_sha256": "d9e339b3caae1b63b8c3706451d719058958fe267b757dad5998534754d6bc9b",
+      "hourly_bars_in_archive": 610,
+      "funding_observations_in_archive": 305,
+      "funding_interval_hours": 2,
+      "long": -0.0039168148173182,
+      "long_stress": -0.0042858424966236,
+      "flat": 0.0,
+      "prior_week_winner": "bollinger_reversion",
+      "prior_return": 0.003040014158415,
+      "winner_next_return": -0.0018777288407486,
+      "minimum_hourly_open_return": {
+        "return": -0.053390211234785045,
+        "bar_open_utc": "2026-11-05T16:00:00+00:00"
+      },
+      "maximum_hourly_open_return": {
+        "return": 0.04007517050976617,
+        "bar_open_utc": "2026-11-04T16:00:00+00:00"
+      }
+    }
+  ],
+  "strategies": [
+    {
+      "strategy_id": "rsi_reversion",
+      "default_version": "0.1.0",
+      "mean": 0.023520869907265915,
+      "median": 0.0011434876742,
+      "worst": -0.0015456008586038,
+      "positive_cells": 4,
+      "zero_cells": 2,
+      "beats_long": 5,
+      "beats_both": 3,
+      "stress_positive_cells": 4,
+      "stress_mean": 0.022726079926297164,
+      "stress_beats_both": 3,
+      "max_within_window_drawdown": 0.08108006033279128,
+      "filled_orders": 146,
+      "mean_turnover_initial_equity": 0.72193845375,
+      "mean_gross_exposure": 0.014291267256257876,
+      "holdout_returns_in_cell_order": [
+        0.0180861758917311,
+        0.0022869753484,
+        0.057673691398,
+        -0.000291766774,
+        0.0,
+        0.0,
+        0.1119574842526,
+        -0.0015456008586038
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        0.0151226497837311,
+        0.0020471597224,
+        0.056749167956,
+        -0.0007274806,
+        0.0,
+        0.0,
+        0.1113929952946,
+        -0.0027758527463538
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.0283467972277327,
+        "2026-09-01": 0.030979997318287884,
+        "2026-10-01": 0.003089297267921217,
+        "2026-11-01": 0.03166738781512185
+      }
+    },
+    {
+      "strategy_id": "bollinger_reversion",
+      "default_version": "0.1.0",
+      "mean": 0.019065858949746675,
+      "median": 0.0046540732270596,
+      "worst": -0.0018777288407486,
+      "positive_cells": 6,
+      "zero_cells": 0,
+      "beats_long": 6,
+      "beats_both": 5,
+      "stress_positive_cells": 6,
+      "stress_mean": 0.017604391787996675,
+      "stress_beats_both": 4,
+      "max_within_window_drawdown": 0.08001268438881678,
+      "filled_orders": 295,
+      "mean_turnover_initial_equity": 1.32413001875,
+      "mean_gross_exposure": 0.011646882594607024,
+      "holdout_returns_in_cell_order": [
+        0.0086983676648012,
+        0.0064649408769,
+        0.060909382674,
+        0.001186899335,
+        -0.0005156319660484,
+        0.0028432055772192,
+        0.07481743627685,
+        -0.0018777288407486
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        0.0059842143328012,
+        0.0043759527569,
+        0.05923174981,
+        0.000622488289,
+        -0.0013233599280484,
+        0.0022007954152192,
+        0.07260857295885,
+        -0.0028652793307486
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.024057355983203434,
+        "2026-09-01": 0.0238697875239757,
+        "2026-10-01": 0.0028000087745205667,
+        "2026-11-01": 0.025536283517287
+      }
+    },
+    {
+      "strategy_id": "zscore_reversion",
+      "default_version": "0.1.0",
+      "mean": 0.01897475067255039,
+      "median": 0.0056754216973378,
+      "worst": -0.002968954672,
+      "positive_cells": 6,
+      "zero_cells": 0,
+      "beats_long": 6,
+      "beats_both": 4,
+      "stress_positive_cells": 5,
+      "stress_mean": 0.01622273776586926,
+      "stress_beats_both": 2,
+      "max_within_window_drawdown": 0.08106203637694559,
+      "filled_orders": 604,
+      "mean_turnover_initial_equity": 2.43598999875,
+      "mean_gross_exposure": 0.032204473591601016,
+      "holdout_returns_in_cell_order": [
+        0.008138458344668,
+        0.0069533397320904,
+        0.0598879733576364,
+        -0.002968954672,
+        0.0018013412815166,
+        0.0043975036625852,
+        0.0763866197021,
+        -0.0027982760281935
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        0.003771261624668,
+        0.0039306546980904,
+        0.0564681922361874,
+        -0.005097385698,
+        -0.0003001418184834,
+        0.0028566267165852,
+        0.0730276142301,
+        -0.0048749198621935
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.02364303429236975,
+        "2026-09-01": 0.023407860330954582,
+        "2026-10-01": 0.002587235386777783,
+        "2026-11-01": 0.026260872680099433
+      }
+    },
+    {
+      "strategy_id": "funding_carry",
+      "default_version": "0.1.0",
+      "mean": 0.012266899141019937,
+      "median": 0.00083656170525175,
+      "worst": -0.052928014580355,
+      "positive_cells": 5,
+      "zero_cells": 0,
+      "beats_long": 5,
+      "beats_both": 5,
+      "stress_positive_cells": 4,
+      "stress_mean": 0.010862068194371712,
+      "stress_beats_both": 4,
+      "max_within_window_drawdown": 0.19586512591185656,
+      "filled_orders": 381,
+      "mean_turnover_initial_equity": 1.260947145,
+      "mean_gross_exposure": 0.11932312711246032,
+      "holdout_returns_in_cell_order": [
+        0.0302593153999587,
+        -0.0057715958396864,
+        -0.052928014580355,
+        0.0015803033732535,
+        -0.0002295834102621,
+        0.0136272835264008,
+        0.1115046646216,
+        9.282003725e-05
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        0.0263678783922729,
+        -0.0065035076276864,
+        -0.054146891955355,
+        0.0006930537442535,
+        -0.0016987611382621,
+        0.0116564937384008,
+        0.1107325797661,
+        -0.00020429936475
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.011350910189743815,
+        "2026-09-01": 0.01504658424024085,
+        "2026-10-01": 0.00659309051448575,
+        "2026-11-01": 0.01607701161960933
+      }
+    },
+    {
+      "strategy_id": "adx_trend",
+      "default_version": "0.1.0",
+      "mean": 0.010201191684011988,
+      "median": -0.0033682148817118,
+      "worst": -0.0211355570206682,
+      "positive_cells": 3,
+      "zero_cells": 0,
+      "beats_long": 2,
+      "beats_both": 2,
+      "stress_positive_cells": 3,
+      "stress_mean": 0.0079716187769556,
+      "stress_beats_both": 2,
+      "max_within_window_drawdown": 0.14887932248266134,
+      "filled_orders": 606,
+      "mean_turnover_initial_equity": 1.97790181375,
+      "mean_gross_exposure": 0.12770344542822226,
+      "holdout_returns_in_cell_order": [
+        -0.0211355570206682,
+        -0.0043735130796272,
+        0.052879016739106,
+        -0.0104571790952535,
+        -0.0023629166837964,
+        0.0124273457682005,
+        0.0660521003334,
+        -0.0114197634892653
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.025221328021707,
+        -0.0072734989136272,
+        0.050875621189106,
+        -0.0121817353392535,
+        -0.0038554620005464,
+        0.0103558852677882,
+        0.0645277604454,
+        -0.0134542924115153
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.017518001196093418,
+        "2026-09-01": 0.012259283463920434,
+        "2026-10-01": -0.0062202639334016825,
+        "2026-11-01": 0.017247746009435783
+      }
+    },
+    {
+      "strategy_id": "ts_momentum",
+      "default_version": "0.1.0",
+      "mean": 0.0016447212085811246,
+      "median": -0.0034845011503317497,
+      "worst": -0.0151473501812535,
+      "positive_cells": 2,
+      "zero_cells": 0,
+      "beats_long": 1,
+      "beats_both": 1,
+      "stress_positive_cells": 2,
+      "stress_mean": -0.002613346798785362,
+      "stress_beats_both": 1,
+      "max_within_window_drawdown": 0.1499618600994871,
+      "filled_orders": 1011,
+      "mean_turnover_initial_equity": 3.6709842475,
+      "mean_gross_exposure": 0.17215490892566054,
+      "holdout_returns_in_cell_order": [
+        -0.0113735333531781,
+        -0.0005175033276752,
+        0.048553359217106,
+        -0.0151473501812535,
+        -0.0022631213111955,
+        -0.004705880989468,
+        0.0070724357856,
+        -0.0084606361712867
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0170651845591781,
+        -0.0048358389896752,
+        0.043427108363106,
+        -0.0183166375552535,
+        -0.0056229357767569,
+        -0.00850987341407,
+        0.00121734467405,
+        -0.0112007571325052
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.0044657373888371,
+        "2026-09-01": 0.0030635256642986995,
+        "2026-10-01": -0.007078004222342833,
+        "2026-11-01": 0.006127626003531533
+      }
+    },
+    {
+      "strategy_id": "dca",
+      "default_version": "0.1.0",
+      "mean": -0.0009727995743139626,
+      "median": -0.00131259356237545,
+      "worst": -0.0090048533345,
+      "positive_cells": 3,
+      "zero_cells": 0,
+      "beats_long": 3,
+      "beats_both": 1,
+      "stress_positive_cells": 3,
+      "stress_mean": -0.0011319026318139624,
+      "stress_beats_both": 1,
+      "max_within_window_drawdown": 0.18740744720055386,
+      "filled_orders": 48,
+      "mean_turnover_initial_equity": 0.14458348000000001,
+      "mean_gross_exposure": 0.11941627495231387,
+      "holdout_returns_in_cell_order": [
+        -0.0006286742488704,
+        0.0032252532863786,
+        -0.0057412840561812,
+        -0.0019965128758805,
+        0.0033787501719699,
+        0.0055965613612749,
+        -0.0090048533345,
+        -0.002611636898703
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0008312937508704,
+        0.0030795801263786,
+        -0.0059102066881812,
+        -0.0021073253398805,
+        0.0032295193359699,
+        0.0054287635112749,
+        -0.0091779047865,
+        -0.002766353462703
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.0017554120862685334,
+        "2026-09-01": -0.002767368540360867,
+        "2026-10-01": 0.00116062346602825,
+        "2026-11-01": -0.0005290411366547001
+      }
+    },
+    {
+      "strategy_id": "statistical_mean_reversion",
+      "default_version": "0.1.0",
+      "mean": -0.0009836222515127247,
+      "median": 0.00120499034675,
+      "worst": -0.0290487933787034,
+      "positive_cells": 5,
+      "zero_cells": 0,
+      "beats_long": 3,
+      "beats_both": 3,
+      "stress_positive_cells": 5,
+      "stress_mean": -0.0018264104890127252,
+      "stress_beats_both": 3,
+      "max_within_window_drawdown": 0.06241942702460486,
+      "filled_orders": 172,
+      "mean_turnover_initial_equity": 0.7662247974999999,
+      "mean_gross_exposure": 0.006028922673101935,
+      "holdout_returns_in_cell_order": [
+        0.005203673744,
+        -0.004176922993,
+        -0.0290487933787034,
+        0.001354324702,
+        -0.0001011566414484,
+        0.00154766042745,
+        0.0162965801361,
+        0.0010556559915
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        0.00350532334,
+        -0.005161237875,
+        -0.0300256060667034,
+        0.001024378004,
+        -0.0008698632794484,
+        0.00123667775545,
+        0.0149490862001,
+        0.0007299580095
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.002161915852442233,
+        "2026-09-01": -0.0008732859077586329,
+        "2026-10-01": 0.0008138725384169333,
+        "2026-11-01": -0.0017131597842669662
+      }
+    },
+    {
+      "strategy_id": "sma_cross",
+      "default_version": "0.1.0",
+      "mean": -0.0043238754253414,
+      "median": -0.00714479142844015,
+      "worst": -0.0424042674410877,
+      "positive_cells": 3,
+      "zero_cells": 0,
+      "beats_long": 1,
+      "beats_both": 1,
+      "stress_positive_cells": 3,
+      "stress_mean": -0.007556402724931775,
+      "stress_beats_both": 1,
+      "max_within_window_drawdown": 0.15452744721878695,
+      "filled_orders": 889,
+      "mean_turnover_initial_equity": 2.85460834,
+      "mean_gross_exposure": 0.18171738064521797,
+      "holdout_returns_in_cell_order": [
+        -0.0424042674410877,
+        0.0184303845272824,
+        0.024584726042306,
+        -0.015395287109261,
+        -0.0020903366463436,
+        -0.0299564387380906,
+        0.024439462173,
+        -0.0121992462105367
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0461429907850877,
+        0.0160389594002824,
+        0.021227917542306,
+        -0.018255519594261,
+        -0.0049866141259732,
+        -0.033272937378434,
+        0.01970443661625,
+        -0.0147644734745367
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.0016506001141166828,
+        "2026-09-01": -0.003844158198653833,
+        "2026-10-01": -0.013935865269672866,
+        "2026-11-01": -0.0011660783471555832
+      }
+    },
+    {
+      "strategy_id": "ema_cross",
+      "default_version": "0.1.0",
+      "mean": -0.007981403580122937,
+      "median": -0.0056154912662491506,
+      "worst": -0.074990412606277,
+      "positive_cells": 4,
+      "zero_cells": 0,
+      "beats_long": 1,
+      "beats_both": 1,
+      "stress_positive_cells": 3,
+      "stress_mean": -0.010964104905162938,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.15439743392439031,
+      "filled_orders": 835,
+      "mean_turnover_initial_equity": 2.664705175,
+      "mean_gross_exposure": 0.18736570892693344,
+      "holdout_returns_in_cell_order": [
+        -0.074990412606277,
+        0.0081602821948152,
+        0.026309839592306,
+        -0.0126930198572535,
+        0.0014620373247552,
+        -0.0277590881520074,
+        0.0313457946815,
+        -0.015686661818822
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0788459663052188,
+        0.0049795843728152,
+        0.023650915896306,
+        -0.0154963062732535,
+        -0.0012423968059948,
+        -0.0303794466548856,
+        0.0273995171215,
+        -0.017778740592572
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": 0.0016128577734230494,
+        "2026-09-01": -0.007375403780631883,
+        "2026-10-01": -0.02025114381913158,
+        "2026-11-01": -0.0059119244941513325
+      }
+    },
+    {
+      "strategy_id": "atr_breakout",
+      "default_version": "0.1.0",
+      "mean": -0.008160799433643874,
+      "median": -0.0020024798945157,
+      "worst": -0.0397540647936,
+      "positive_cells": 1,
+      "zero_cells": 0,
+      "beats_long": 2,
+      "beats_both": 0,
+      "stress_positive_cells": 1,
+      "stress_mean": -0.008905651492393874,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.04502941030753575,
+      "filled_orders": 155,
+      "mean_turnover_initial_equity": 0.6771990287499999,
+      "mean_gross_exposure": 0.0026877595206545694,
+      "holdout_returns_in_cell_order": [
+        -0.0049705505108012,
+        0.001810887888,
+        -0.0173899004152,
+        -0.002802565077,
+        -0.0001564986385184,
+        -0.0012023947120314,
+        -0.0397540647936,
+        -0.00082130921
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0066734559608012,
+        0.0009292404,
+        -0.0183739657612,
+        -0.003516122433,
+        -0.0003944890645184,
+        -0.0018138751200314,
+        -0.0400764002076,
+        -0.001326143792
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.0100265577199719,
+        "2026-09-01": -0.010982481440853266,
+        "2026-10-01": -0.0013570717100585,
+        "2026-11-01": -0.010277086863691833
+      }
+    },
+    {
+      "strategy_id": "alpha158_subset",
+      "default_version": "0.1.0",
+      "mean": -0.01025856534648385,
+      "median": -0.00430021416184635,
+      "worst": -0.0506823929435,
+      "positive_cells": 0,
+      "zero_cells": 0,
+      "beats_long": 2,
+      "beats_both": 0,
+      "stress_positive_cells": 0,
+      "stress_mean": -0.013569024487975413,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.07635378397775673,
+      "filled_orders": 1171,
+      "mean_turnover_initial_equity": 2.55042324625,
+      "mean_gross_exposure": 0.023288790939038878,
+      "holdout_returns_in_cell_order": [
+        -0.0020607777407247,
+        -0.0040581040556805,
+        -0.0056916515885716,
+        -0.0042842762026015,
+        -0.0043161521210912,
+        -0.0086024875133087,
+        -0.0506823929435,
+        -0.0023726806063926
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0049769287267247,
+        -0.0066974706156805,
+        -0.0132883285485716,
+        -0.0065957597926015,
+        -0.0070908762415237,
+        -0.0115032779493087,
+        -0.0533133968035,
+        -0.0050861572258926
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.01261526548500915,
+        "2026-09-01": -0.0115679885338136,
+        "2026-10-01": -0.004282413039966533,
+        "2026-11-01": -0.012568594327146116
+      }
+    },
+    {
+      "strategy_id": "volatility_regime",
+      "default_version": "0.1.0",
+      "mean": -0.010427327046163911,
+      "median": -0.0034407658095336998,
+      "worst": -0.0382272861043902,
+      "positive_cells": 3,
+      "zero_cells": 0,
+      "beats_long": 3,
+      "beats_both": 2,
+      "stress_positive_cells": 2,
+      "stress_mean": -0.014370958229180563,
+      "stress_beats_both": 1,
+      "max_within_window_drawdown": 0.06050614496521364,
+      "filled_orders": 962,
+      "mean_turnover_initial_equity": 3.6261410762499997,
+      "mean_gross_exposure": 0.049568955897141886,
+      "holdout_returns_in_cell_order": [
+        -0.038019048746215,
+        0.0029051339249388,
+        -0.0382272861043902,
+        -0.0013755863541775,
+        -0.0055059452648899,
+        0.004528636593047,
+        -0.0158272275326,
+        0.0081027071149755
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0439246320823482,
+        -0.0014502189990612,
+        -0.0421233189523902,
+        -0.0041259626981775,
+        -0.0089871232468899,
+        0.000719704375047,
+        -0.0203949242026,
+        0.0053188099729755
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.006648937059701067,
+        "2026-09-01": -0.015142064481216183,
+        "2026-10-01": -0.004894017122053516,
+        "2026-11-01": -0.015024289521684882
+      }
+    },
+    {
+      "strategy_id": "ensemble",
+      "default_version": "0.1.0",
+      "mean": -0.012594793765420898,
+      "median": -0.0003218714785,
+      "worst": -0.07086931467265,
+      "positive_cells": 1,
+      "zero_cells": 1,
+      "beats_long": 2,
+      "beats_both": 1,
+      "stress_positive_cells": 0,
+      "stress_mean": -0.013004069877062789,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.08124548858449174,
+      "filled_orders": 106,
+      "mean_turnover_initial_equity": 0.37865252125,
+      "mean_gross_exposure": 0.006044456671051758,
+      "holdout_returns_in_cell_order": [
+        -0.0053643109642172,
+        -5.7954351e-05,
+        -0.02418189047,
+        -0.000576519674,
+        0.0,
+        -6.7223283e-05,
+        -0.07086931467265,
+        0.0003588632915
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0064019919633523,
+        -0.000215977467,
+        -0.024577675232,
+        -0.00101043805,
+        0.0,
+        -0.000210225485,
+        -0.07127320666665,
+        -0.0003430441525
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.015899006526524997,
+        "2026-09-01": -0.016772195414894532,
+        "2026-10-01": -0.0009511908301195333,
+        "2026-11-01": -0.01675678229014453
+      }
+    },
+    {
+      "strategy_id": "multi_timeframe_momentum",
+      "default_version": "0.1.0",
+      "mean": -0.016233451156610075,
+      "median": -0.0117101779304992,
+      "worst": -0.059905271313,
+      "positive_cells": 2,
+      "zero_cells": 0,
+      "beats_long": 1,
+      "beats_both": 1,
+      "stress_positive_cells": 2,
+      "stress_mean": -0.021071331055691325,
+      "stress_beats_both": 1,
+      "max_within_window_drawdown": 0.14887611129058606,
+      "filled_orders": 1084,
+      "mean_turnover_initial_equity": 4.15370103375,
+      "mean_gross_exposure": 0.10490108351533196,
+      "holdout_returns_in_cell_order": [
+        -0.0413177813313982,
+        -0.0052365575163148,
+        0.015319128023706,
+        -0.0171545642199925,
+        -0.0062657916410059,
+        -0.0192353130832283,
+        -0.059905271313,
+        0.0039285418283531
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0470307242853982,
+        -0.0111246016123148,
+        0.011308353915706,
+        -0.0204719121859925,
+        -0.0103350319887559,
+        -0.0234458568984783,
+        -0.06796863437265,
+        0.0004977589823531
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.013714006046746084,
+        "2026-09-01": -0.017565956442222915,
+        "2026-10-01": -0.014213577660597766,
+        "2026-11-01": -0.019440264476873532
+      }
+    },
+    {
+      "strategy_id": "trend_strength",
+      "default_version": "0.1.0",
+      "mean": -0.019296152686644377,
+      "median": -0.00032048019925,
+      "worst": -0.11298157558535,
+      "positive_cells": 0,
+      "zero_cells": 1,
+      "beats_long": 2,
+      "beats_both": 0,
+      "stress_positive_cells": 0,
+      "stress_mean": -0.019901223806456876,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.12382592013776997,
+      "filled_orders": 150,
+      "mean_turnover_initial_equity": 0.5502955575,
+      "mean_gross_exposure": 0.010161178274180343,
+      "holdout_returns_in_cell_order": [
+        -0.002844256866305,
+        -5.7954351e-05,
+        -0.037806653522,
+        -0.000536636182,
+        0.0,
+        -3.782077e-05,
+        -0.11298157558535,
+        -0.0001043242165
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.004912996108305,
+        -0.000215977467,
+        -0.0384123894,
+        -0.000903131066,
+        0.0,
+        -0.000230428976,
+        -0.11364614504735,
+        -0.000888722387
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.02525416077114167,
+        "2026-09-01": -0.025712241062025836,
+        "2026-10-01": -0.0005968320643008333,
+        "2026-11-01": -0.025621376849109166
+      }
+    },
+    {
+      "strategy_id": "donchian_breakout",
+      "default_version": "0.1.0",
+      "mean": -0.0220415769034451,
+      "median": -0.0014361032541,
+      "worst": -0.1127555375661,
+      "positive_cells": 2,
+      "zero_cells": 1,
+      "beats_long": 2,
+      "beats_both": 0,
+      "stress_positive_cells": 1,
+      "stress_mean": -0.0226678902741951,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.12950830898042565,
+      "filled_orders": 106,
+      "mean_turnover_initial_equity": 0.56944255625,
+      "mean_gross_exposure": 0.003541251790477763,
+      "holdout_returns_in_cell_order": [
+        0.0002541454177392,
+        0.00254881019,
+        -0.061136337272,
+        -0.002371489489,
+        0.0,
+        -0.0021052486967,
+        -0.1127555375661,
+        -0.0007669578115
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0015688185002608,
+        0.001965005232,
+        -0.062032850712,
+        -0.002861991161,
+        0.0,
+        -0.0022800250147,
+        -0.1134792608441,
+        -0.0010851811935
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.02943112677421667,
+        "2026-09-01": -0.029462696120143468,
+        "2026-10-01": -0.0004067900649101333,
+        "2026-11-01": -0.028865694654510134
+      }
+    },
+    {
+      "strategy_id": "rate_of_change",
+      "default_version": "0.1.0",
+      "mean": -0.02666081547803749,
+      "median": -0.01379304383939175,
+      "worst": -0.1251946995893014,
+      "positive_cells": 1,
+      "zero_cells": 0,
+      "beats_long": 1,
+      "beats_both": 1,
+      "stress_positive_cells": 0,
+      "stress_mean": -0.03139506228061596,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.14811144083119304,
+      "filled_orders": 1111,
+      "mean_turnover_initial_equity": 4.25516732,
+      "mean_gross_exposure": 0.11726516729576755,
+      "holdout_returns_in_cell_order": [
+        -0.0291095956710226,
+        -0.0079942222505832,
+        -0.1251946995893014,
+        -0.0153084660844835,
+        -0.0088552294536967,
+        -0.0155984430543058,
+        -0.0122776215943,
+        0.0010517538733933
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.0355999955450226,
+        -0.0134071999705832,
+        -0.1302516194783014,
+        -0.0185933617944835,
+        -0.0130209498173067,
+        -0.0199558335344682,
+        -0.0178844458001,
+        -0.0024470923046621
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.029220283116596767,
+        "2026-09-01": -0.03161564308656849,
+        "2026-10-01": -0.012635700440116417,
+        "2026-11-01": -0.03317163526886829
+      }
+    },
+    {
+      "strategy_id": "volatility_expansion",
+      "default_version": "0.1.0",
+      "mean": -0.05064474505368234,
+      "median": -0.01703494280991925,
+      "worst": -0.17882373358365,
+      "positive_cells": 0,
+      "zero_cells": 0,
+      "beats_long": 2,
+      "beats_both": 0,
+      "stress_positive_cells": 0,
+      "stress_mean": -0.05302703054912609,
+      "stress_beats_both": 0,
+      "max_within_window_drawdown": 0.18188544006761054,
+      "filled_orders": 449,
+      "mean_turnover_initial_equity": 1.92313400875,
+      "mean_gross_exposure": 0.03182423382577954,
+      "holdout_returns_in_cell_order": [
+        -0.025213470046,
+        -0.0152302637662,
+        -0.161209418366439,
+        -0.003747059483,
+        -0.001676840726885,
+        -0.0188396218536385,
+        -0.17882373358365,
+        -0.0004175526036462
+      ],
+      "doubled_cost_returns_in_cell_order": [
+        -0.02885248402,
+        -0.0181638647646,
+        -0.164198351496439,
+        -0.005084711477,
+        -0.002697662206885,
+        -0.0205268706416385,
+        -0.1829993645888,
+        -0.0016929351976462
+      ],
+      "post_hoc_mean_omitting_each_calendar_week": {
+        "2026-08-01": -0.06304460827609562,
+        "2026-09-01": -0.061848012468270035,
+        "2026-10-01": -0.010854134746561618,
+        "2026-11-01": -0.06683222472380208
+      }
+    }
+  ]
+}

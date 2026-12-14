@@ -1,0 +1,15 @@
+# Durable strategy backtests
+
+The brief requires backtest results to survive restart. Candle and market-event runs presently expose a research summary from memory. Add a durable record in the already isolated research result database. Keep the strategy catalogue and report contract stable. [Product definition](DEFINE_BYBIT_AI_QUANT.md) · [Strategy Center replay](DESIGN_STRATEGY_CENTER_VENUE_REPLAY.md)
+
+- Alembic revision `0027_strategy_backtest_results` adds an append-only result table in SQLite and PostgreSQL. Operators upgrade a confirmed result database using the existing maintenance and backup procedure. An empty table can be removed by downgrade. A populated table requires restoring a verified backup instead. Neither market nor account databases are selected for result writes.
+- The run identity binds the full configured archive manifest, exact strategy and version, and a digest of the installed strategy code, replay code, metrics code and Nautilus version. The database retains the report summary, declared assumptions, and full continuous native execution and decision trace supplied by the engine. Each result has a separate digest scoped to its run identity. A changed recipe creates a new result without replacing the old evidence.
+- All newly measured strategies in one comparison are committed together. Concurrent identical runs share one retained result per strategy. A conflicting measurement or failed write rolls back the entire publication. Reads recalculate the digest and validate the embedded identity before projecting the existing research response. A configured database at an older schema returns migration-required on backtest reads and runs. Standalone engines without a results database continue to provide session-only research.
+
+| Paths | Responsibility |
+| --- | --- |
+| `quant-data/alembic/versions/0027_strategy_backtest_results.py`, `models.py`, `strategy_backtest_store.py`, `research_artifacts.py` | Install, guard, and reuse the isolated transactional result database |
+| `research_strategy_api.py`, `research_strategy_reports.py`, `research_backtest_results.py`, `research_venue_datasets.py`, `api.py` | Capture full replay measurements, bind them to the configured recipe, and recover the established SDK response after a restart |
+| SQLite and PostgreSQL migration and engine tests, CI, runbooks, bilingual READMEs and build report | Verify restart, upgrade and restore, integrity, cross-version scoping, duplicate concurrency and whole-comparison rollback |
+
+Test both archive types against actual native replay. Reopen the database and read receipts with the same API. Change costs under the same dataset ID and verify a new result identity. Verify retained records against rewrite, deletion, replacement and guarded downgrade. PostgreSQL publication reuses the existing transaction-level write lock. [Alembic operation reference](https://alembic.sqlalchemy.org/en/latest/ops.html) · [PostgreSQL explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html)

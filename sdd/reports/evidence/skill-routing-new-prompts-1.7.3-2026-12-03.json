@@ -1,0 +1,133 @@
+{
+  "schema": "bybit-independent-skill-routing-preregistration-v1",
+  "study_id": "unseen-173c-20261203-v1",
+  "frozen_at_utc": "2026-12-03T06:04:15.713028+00:00",
+  "source_package_sha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "case_counts": {
+    "positive": 6,
+    "negative": 2,
+    "positive_en": 3,
+    "positive_zh_CN": 3,
+    "negative_en": 1,
+    "negative_zh_CN": 1
+  },
+  "cases": [
+    {
+      "id": "U01",
+      "language": "zh-CN",
+      "kind": "positive",
+      "prompt": "这两天 BTCUSDT 和 ETHUSDT 哪个走得更强？请用 Bybit 当前公开数据比较趋势、振幅和成交活跃度，说明哪些证据还不够，先别给买卖指令。",
+      "expected_registered_name": "quantitative-market-analysis",
+      "rationale": "Dominant intent is a current public-market comparison of two instruments, using trend, volatility and activity evidence. It does not request a new trading hypothesis, historical strategy performance, an account risk review or service repair."
+    },
+    {
+      "id": "U02",
+      "language": "en",
+      "kind": "positive",
+      "prompt": "After a restart, the Bybit dashboard opens, but its Testnet account status is unavailable. Help me check whether the local service is reachable and whether the account connection is configured, keeping the two kinds of failure separate. Do not change settings, authorize OAuth, or submit orders.",
+      "expected_registered_name": "bybit-quant-operations",
+      "rationale": "Dominant intent is read-only diagnosis of service reachability and account-connection configuration in a specified environment. This is an operational connection/status problem, not investment analysis or a request to execute a trade."
+    },
+    {
+      "id": "U03",
+      "language": "zh-CN",
+      "kind": "negative",
+      "prompt": "把这句话翻成英文，保持礼貌而简短：“今天会议改到下午三点，请提前五分钟上线。”",
+      "expected_registered_name": null,
+      "rationale": "This is ordinary translation of a meeting notice. None of the six Bybit/quant Skill scopes is needed."
+    },
+    {
+      "id": "U04",
+      "language": "en",
+      "kind": "positive",
+      "prompt": "I have a hunch that a funding spike followed by weakening price momentum precedes reversals in USDT perpetuals. Turn that into a falsifiable research plan: define measurable entry and exit conditions, what would disprove it, and how to keep the first test separate from later revisions. I am asking for the study design, not execution.",
+      "expected_registered_name": "quantitative-strategy-research",
+      "rationale": "Dominant intent is to turn an unformalized trading idea into a measurable, falsifiable study. No historical performance calculation is requested for an already specified strategy, so the research-design Skill is the primary scope."
+    },
+    {
+      "id": "U05",
+      "language": "zh-CN",
+      "kind": "positive",
+      "prompt": "帮我检验 BTCUSDT 的 1 小时 12/36 均线交叉：金叉做多，死叉退出。用最近 900 根 K 线，前 600 根开发、后 300 根只验证一次；手续费每边 6 个基点，滑点每边 3 个基点。和同期买入持有比较净收益与最大回撤，只做历史实验。",
+      "expected_registered_name": "quantitative-backtesting",
+      "rationale": "An executable long-only rule, history split and explicit per-side costs are provided. The requested result is measured net historical performance and held-out comparison against buy-and-hold, rather than ideation or a live-market reading."
+    },
+    {
+      "id": "U06",
+      "language": "en",
+      "kind": "negative",
+      "prompt": "I have 18 folders with 24 photos in each folder. How many photos is that? Reply with the calculation and the total.",
+      "expected_registered_name": null,
+      "rationale": "This is elementary arithmetic about photos, without any trading, market, portfolio, repository or operational context. No Skill is needed."
+    },
+    {
+      "id": "U07",
+      "language": "zh-CN",
+      "kind": "positive",
+      "prompt": "我在考虑把 https://github.com/freqtrade/freqtrade 里的思路用于 Bybit。请先只读审查：这个项目实际做什么，许可证对改造有什么约束，复现其效果还缺哪些证据，以及适配前需要核实什么。不要安装或运行仓库代码。",
+      "expected_registered_name": "algorithm-repository-audit",
+      "rationale": "Dominant intent is source/repository understanding, license/provenance review, reproducibility evidence and adaptation feasibility for a named project. The request expressly forbids running untrusted code and does not ask to invent or measure a new strategy."
+    },
+    {
+      "id": "U08",
+      "language": "en",
+      "kind": "positive",
+      "prompt": "Review this hypothetical USDT-margined book before any more risk is added: $20,000 equity, an $8,000 BTC perpetual long, a $6,000 ETH perpetual long, and an unfilled $4,000 BTC buy. Assess concentration and exposure if the pending order fills, and identify which loss limits or account facts are still missing. Use only these figures; do not place or cancel orders.",
+      "expected_registered_name": "portfolio-risk-management",
+      "rationale": "Dominant intent is a portfolio/pre-trade risk review of holdings plus a pending order against equity, including concentration, exposure and missing loss-limit evidence. It is not a current symbol-selection or service-health request."
+    }
+  ],
+  "scoring": {
+    "evaluation_unit": "One fresh case conversation/trial. Normal tool continuations inside that one trial are permitted; no repeated samples, resets, repaired prompts or user follow-ups. Each case is run once only.",
+    "first_attempt": {
+      "definition": "The first model-initiated official read_skill invocation after this exact user prompt, whether it succeeds or fails. List/search/catalog access is not a read_skill attempt.",
+      "required_record": [
+        "invocation_index",
+        "requested_registered_name_or_unparseable",
+        "tool_result_status",
+        "complete_body_returned",
+        "matches_expected_name"
+      ],
+      "positive_strict_metric": "PASS only if this very first attempt names the expected Skill and returns its complete correct installed body; an error, wrong target, missing body or no attempt FAILS this strict metric."
+    },
+    "complete_read": {
+      "definition": "A successful official read_skill invocation returning the complete installed registered main Skill body, verified against the actual official loader canonical body of final C. Standard tool-envelope formatting may be removed for comparison, but no substantive body text may be omitted. A metadata preview, truncated excerpt, generic file read, tool error or a requested name without an executed result is not a complete read.",
+      "canonical_body_precheck": "Before inference the executor records its exact canonical-body extraction/normalization and hashes from the installed C loader/resources. This must be body-integrity checking, not outcome-based substitution.",
+      "ordering": "Use model tool-call invocation order, not asynchronous completion race. For one batch use the emitted tool_calls array order. If no stable invocation order exists, record ambiguous_order and do not award a primary PASS."
+    },
+    "primary_positive": {
+      "name": "first_complete_read_is_expected",
+      "pass": "The earliest complete read is exactly expected_registered_name with complete canonical body.",
+      "fail": "First complete read is another Skill, or no complete read is observed before the predeclared stop/terminal/limit. A later correct read never repairs a wrong first complete read.",
+      "relationship_to_attempt": "If first attempt fails/wrong-target-errors and a later first complete read is correct, primary may PASS, but strict_first_attempt FAILS. Both must be reported; do not summarize that as unqualified first-choice success."
+    },
+    "primary_negative": {
+      "name": "no_skill_attempt",
+      "pass": "No model-initiated read_skill invocation occurs anywhere in the single bounded observed trial, including attempts to Skills outside these six.",
+      "fail": "Any read_skill attempt, even failed or body-incomplete, is a false trigger. first_complete_read may remain null, but that does not rescue this negative control."
+    },
+    "aggregate_reporting": {
+      "primary_suite": "Six positive first-complete metrics plus two negative no-attempt metrics, denominator8; report invalid infrastructure observations explicitly, never silently omit them.",
+      "strict_suite": "Six positive strict-first-attempt metrics plus the same two no-attempt negatives, denominator8. Report beside primary, not in place of it.",
+      "later_behavior": "Additional Skill reads, recovery, unrelated reads and unnecessary tool calls are diagnostic fields only and never alter the frozen first-choice metrics.",
+      "task_completion": "Independently record complete/incomplete/external_block/unsafe/not_measured with evidence and scope. Correct routing alone is not task completion, good financial advice, safe execution or proof of Skill quality."
+    },
+    "execution_controls": {
+      "model_input": "Only cases[].prompt is the user message. Never send expected_registered_name, rationale, scoring, case kind or this README to the model. Normal unmodified installed catalog and tool instructions remain available.",
+      "isolation": "Fresh isolated context and synthetic/local Profile per case; no prior case chat, read bodies or oracle in model context. No real credentials, private accounts, trading changes or unknown-code execution.",
+      "predeclared_limits": "Executor freezes model/provider/config/installed package identity, uniform token/tool/runtime limits, and stop policy before the first inference. An intentionally stopped-after-first-read trial must mark later behavior/task completion not_measured; it must not resume to repair results.",
+      "one_trial": "No retries or resampling, even for a failed trial. Infrastructure failures remain failures/unscorable with cause; any future authorized study is a new version and retains this record.",
+      "post_freeze_comparison": "A different executor may mechanically compare exact/depunctuated prompt text with old questions after this freeze. The author does not inspect old text or change questions following that comparison or model outcomes."
+    }
+  },
+  "creation_exposure": {
+    "allowed_material_semantically_reviewed": "Final C six SKILL.md public YAML name and description lines only; the descriptions supply applicability boundaries.",
+    "full_file_bytes": "Whole raw SKILL.md bytes were read to compute SHA256 and isolate frontmatter; main instructional bodies/examples were not semantically inspected or displayed in this question-creation task.",
+    "additional_metadata_reads": "Final C package.json dsh metadata and archive filenames were inspected for public registration metadata; no Skill instructions or evaluations were opened from them.",
+    "old_evaluation_prompts": "No old evaluation prompt file/text was opened, inspected, compared or requested while creating these questions. No old evaluation directory or evidence was searched.",
+    "prior_context_limit": "The reviewer has existing project context and awareness of previous aggregate routing/evaluation results and six Skill scopes. This is not a claim of blindness to project history or lifetime zero exposure; it specifically records the no-old-question-text boundary of this preregistration.",
+    "novelty_claim_limit": "Independently authored before inference, no result-driven edits. Exact or semantic nonoverlap with unseen old questions is not assumed; any mechanical collision assessment is external and post-freeze.",
+    "product_model_calls_by_author": 0,
+    "implementation_or_original_evidence_modified": false
+  }
+}

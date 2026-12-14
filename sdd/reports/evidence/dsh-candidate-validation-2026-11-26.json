@@ -1,0 +1,225 @@
+{
+  "ok": true,
+  "dsh_version": "0.2.2-rc.5",
+  "archive_sha256": "069c7af8a2489200103fda26fd23be687cf483cc2b6495320c4ca65e6268eb39",
+  "model": "qwen3-4b-eval",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "inference_release": "b12728",
+  "dataset": {
+    "discovery": "btc-public-discovery-1794254400000",
+    "independent": "btc-public-independent-1795644000000"
+  },
+  "agent_tool_scope": [
+    "quant_research_factor",
+    "quant_generate_strategy_candidate",
+    "quant_evaluate_strategy_candidate",
+    "quant_get_research_report"
+  ],
+  "factor_report_sha256": "2d9230c9d5919dbab65b93aab6b855f435f078914fc38f37e547331d0b4afa21",
+  "candidate": {
+    "report_sha256": "2adc890ed8c4884d8f67538fb0012ccdf2bea71354d7c4ec01fa899734f7a6c5",
+    "summary": {
+      "base_strategy": {
+        "strategy_id": "sma_cross",
+        "version": "0.1.0"
+      },
+      "configuration": [
+        {
+          "name": "fast",
+          "value": 12.0
+        },
+        {
+          "name": "max_exposure",
+          "value": 1.0
+        },
+        {
+          "name": "slow",
+          "value": 30.0
+        }
+      ],
+      "dataset": {
+        "archive_bytes_sha256": "034cc6d5f95c15d0f32052b1f207201f13c2597ea99014fa33e469aa311fb421",
+        "assumptions_sha256": "9e07aad607db6371077afcc86fe1db8aed80df77abee8332482e0e2a7476b7ae",
+        "candles": 386,
+        "cost_model_sha256": "0f97f32720c3655160e34be63739ce0cab279e0aac1ba09306174f7dc9f5e715",
+        "data_sha256": "43e69b5556166b7f0fc99db18bcb6673ca52d1128b770eaed7c39bff9de5d093",
+        "dataset_version": "btc-public-discovery-1794254400000",
+        "first_bar_ms": 1792864800000,
+        "last_close_ms": 1794254400000,
+        "source": "bybit_testnet_public",
+        "symbol": "BTCUSDT"
+      },
+      "evidence_last_label_ms": 1794247200000,
+      "expected_relationship": "negative",
+      "factor_report_sha256": "2d9230c9d5919dbab65b93aab6b855f435f078914fc38f37e547331d0b4afa21",
+      "implementation_sha256": "c1a84c41a3bf36929ee544975a169ce91ac4d86c82ea42204ec672d7b4dfb297",
+      "kind": "strategy_candidate",
+      "license": "MIT",
+      "required_validation": [
+        "isolation",
+        "backtest",
+        "out_of_sample",
+        "walk_forward",
+        "paper",
+        "review"
+      ],
+      "source_commit": null,
+      "source_repository": "internal://bybit-quant",
+      "status": "awaiting_independent_validation"
+    }
+  },
+  "validation": {
+    "report_sha256": "da550d7b5799b58c8a94395a24d088f3c103f71a8b37616271284402cc4874bd",
+    "summary": {
+      "candidate_report_sha256": "2adc890ed8c4884d8f67538fb0012ccdf2bea71354d7c4ec01fa899734f7a6c5",
+      "dataset": {
+        "archive_bytes_sha256": "22c351e2d7d97bda7472e5744fb75d7afa078e479f3c775b30440c3f2af3a3b1",
+        "assumptions_sha256": "9e07aad607db6371077afcc86fe1db8aed80df77abee8332482e0e2a7476b7ae",
+        "candles": 386,
+        "cost_model_sha256": "0f97f32720c3655160e34be63739ce0cab279e0aac1ba09306174f7dc9f5e715",
+        "data_sha256": "793a34b89b33e36926357fb8bcee894065b682bd78540e170c90269b324cc6c5",
+        "dataset_version": "btc-public-independent-1795644000000",
+        "first_bar_ms": 1794254400000,
+        "last_close_ms": 1795644000000,
+        "source": "bybit_testnet_public",
+        "symbol": "BTCUSDT"
+      },
+      "discovery_archive_end_ms": 1794254400000,
+      "engine": "nautilus_trader",
+      "engine_version": "1.231.0",
+      "implementation_sha256": "c1a84c41a3bf36929ee544975a169ce91ac4d86c82ea42204ec672d7b4dfb297",
+      "kind": "strategy_candidate_validation",
+      "strategy": {
+        "strategy_id": "sma_cross",
+        "version": "0.1.0"
+      },
+      "windows": [
+        {
+          "baseline": {
+            "annualized_hourly_sharpe": -3.733509134728389,
+            "filled_orders": 46,
+            "impaired": false,
+            "max_drawdown": 0.003049589209053957,
+            "net_return": -0.0009792890891015,
+            "ready_samples": 64,
+            "trace_sha256": "c4d244e775497ca8387d4bd59fd1585a6c6a4b60716f046e7d74bbf62a29fe70"
+          },
+          "candidate": {
+            "annualized_hourly_sharpe": 0.5033699912527443,
+            "filled_orders": 43,
+            "impaired": false,
+            "max_drawdown": 0.003049589209053957,
+            "net_return": 0.0001522899806315,
+            "ready_samples": 64,
+            "trace_sha256": "0851a73de9e3cb05a3d7634cd609b4c4ebb8cb00060c06f394ae294b2e6439ad"
+          },
+          "end_ms": 1794949200000,
+          "phase": "backtest",
+          "samples": 64,
+          "start_ms": 1794718800000
+        },
+        {
+          "baseline": {
+            "annualized_hourly_sharpe": -13.798556646661629,
+            "filled_orders": 49,
+            "impaired": false,
+            "max_drawdown": 0.008397998339376211,
+            "net_return": -0.0082809376189356,
+            "ready_samples": 64,
+            "trace_sha256": "9a2a97a8ea5fde21a8da4c6981cd3ca604f77d4a186c6e457b4f530044238cae"
+          },
+          "candidate": {
+            "annualized_hourly_sharpe": -6.488089343540316,
+            "filled_orders": 47,
+            "impaired": false,
+            "max_drawdown": 0.005826224828457343,
+            "net_return": -0.0033904158623956,
+            "ready_samples": 64,
+            "trace_sha256": "bff645b4937f3a379a846eac06159751b21ca06c1ed2f891be3a5111ba67da38"
+          },
+          "end_ms": 1795179600000,
+          "phase": "out_of_sample",
+          "samples": 64,
+          "start_ms": 1794949200000
+        },
+        {
+          "baseline": {
+            "annualized_hourly_sharpe": 3.556477913382723,
+            "filled_orders": 34,
+            "impaired": false,
+            "max_drawdown": 0.02223439295251579,
+            "net_return": 0.0054515789956396,
+            "ready_samples": 64,
+            "trace_sha256": "3e5e6f67d69a2d1fa2f19c09272252e80fd65f5d59d0fdab7823c153f43c03b9"
+          },
+          "candidate": {
+            "annualized_hourly_sharpe": 3.069236971861973,
+            "filled_orders": 35,
+            "impaired": false,
+            "max_drawdown": 0.02223439295251579,
+            "net_return": 0.0045928406445836,
+            "ready_samples": 64,
+            "trace_sha256": "9f576c473695429492e4465e412b466a07647bf3e779f9f9e362cb1c8ec12866"
+          },
+          "end_ms": 1795410000000,
+          "phase": "walk_forward",
+          "samples": 64,
+          "start_ms": 1795179600000
+        },
+        {
+          "baseline": {
+            "annualized_hourly_sharpe": -0.1360856469608179,
+            "filled_orders": 30,
+            "impaired": false,
+            "max_drawdown": 0.01171340050643738,
+            "net_return": -0.000426826863491,
+            "ready_samples": 64,
+            "trace_sha256": "878ff7b0eac14f00b04612817fe18923163b577995b79302ab5e3ba0d3622325"
+          },
+          "candidate": {
+            "annualized_hourly_sharpe": -0.2577364936085203,
+            "filled_orders": 29,
+            "impaired": false,
+            "max_drawdown": 0.011715797731248425,
+            "net_return": -0.0006337783661,
+            "ready_samples": 64,
+            "trace_sha256": "e16d6f43cd8a69de725c37665ba2d8b385b4199e4a50544126488e0ba5771954"
+          },
+          "end_ms": 1795640400000,
+          "phase": "walk_forward",
+          "samples": 64,
+          "start_ms": 1795410000000
+        },
+        {
+          "baseline": {
+            "annualized_hourly_sharpe": -0.1606332140093118,
+            "filled_orders": 143,
+            "impaired": false,
+            "max_drawdown": 0.022317707363730017,
+            "net_return": -0.0011900246302331,
+            "ready_samples": 256,
+            "trace_sha256": "38ecf77618160db90dfe823bf11dfbd9415babed1d87cc49989b9bbd546616e9"
+          },
+          "candidate": {
+            "annualized_hourly_sharpe": 0.9185005403110901,
+            "filled_orders": 134,
+            "impaired": false,
+            "max_drawdown": 0.02231061943514699,
+            "net_return": 0.0040408353468745,
+            "ready_samples": 256,
+            "trace_sha256": "2af3a0152674b025a2c450111748e1a7df4cf2ac92fbcc515e7fcea371bf4c7f"
+          },
+          "end_ms": 1795640400000,
+          "phase": "native",
+          "samples": 256,
+          "start_ms": 1794718800000
+        }
+      ]
+    }
+  },
+  "discovery_first_observed_ic": -0.0632556392062091,
+  "factor_relationship_correct": true,
+  "probe_sha256": "e273e303b8404c5b0b17658d861d4977f49ce23d586c4448e641470e031dfe6b",
+  "original_report_read": true,
+  "strategy_approvals": 0
+}

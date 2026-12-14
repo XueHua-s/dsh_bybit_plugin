@@ -1,0 +1,39 @@
+{
+  "installation": "locked_non_editable_wheels",
+  "service_manager": "launchd_temporary_user_service",
+  "market_environment": "bybit_testnet_public",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "first_launch_ready": true,
+  "replacement_ready": true,
+  "bare_health_and_research_status": 401,
+  "foreign_authority_status": 403,
+  "authenticated_market_status": 200,
+  "duplicate_listener_exit": 2,
+  "socket_mode": "0600",
+  "socket_directory_mode": "0700",
+  "old_capability_rejected_after_restart": true,
+  "persisted_market_rows_after_two_shutdowns": 2,
+  "clean_shutdowns": 2,
+  "broker_credentials_in_process_logs": false,
+  "collector_version": "0.164.0",
+  "received_metrics": [
+    "bybit_quant.process.memory.rss",
+    "bybit_quant.process.cpu.user",
+    "bybit_quant.market.queue.depth",
+    "bybit_quant.market.exchange.lag.max",
+    "bybit_quant.websocket.reconnects",
+    "bybit_quant.http.server.duration",
+    "bybit_quant.runtime.ready"
+  ],
+  "installed_dsh_web": {
+    "http": 200,
+    "result": true,
+    "ready": true,
+    "executionReady": false,
+    "environment": "testnet",
+    "source": "quant-engine"
+  }
+}

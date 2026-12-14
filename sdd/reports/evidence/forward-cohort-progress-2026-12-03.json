@@ -1,0 +1,22 @@
+{
+  "environment": "bybit_testnet_public",
+  "cohortFileSha256": "0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+  "seal": "02366ddc69d298d8c8f9fbd99b4842eabaa85030f7a6b8069560be6ce31443b6",
+  "firstSignalUtc": "2026-11-29T15:00:00+00:00",
+  "closedThroughUtc": "2026-12-02T17:00:00+00:00",
+  "finalCloseUtc": "2026-12-04T17:00:00+00:00",
+  "originalMembers": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "strategies": [
+    "sma_cross",
+    "alpha158_subset"
+  ],
+  "forwardHoursClosed": 74,
+  "forwardHoursRequired": 122,
+  "warmupHours": 128,
+  "complete": false,
+  "uncompressedMarketSha256": "cf60ba640c031a2c53c5131e40ca52a636bec2da5f0687d8c179c86e1c0ec477",
+  "fullCohortScoresPublished": false
+}

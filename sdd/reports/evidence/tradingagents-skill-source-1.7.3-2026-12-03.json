@@ -1,0 +1,13 @@
+{
+  "archiveSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "checkedUtc": "2026-12-03T06:27:12.698Z",
+  "businessTool": "quant_get_research_reference",
+  "entryExercised": "readResearchReference from the verified Bundle runtime",
+  "repo": "TauricResearch/TradingAgents",
+  "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+  "sourceUrl": "https://github.com/TauricResearch/TradingAgents/blob/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+  "sourceSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+  "verification": "matched",
+  "externalEvidenceMarkedUntrusted": true,
+  "unreviewedRepositoryAcceptedBySourceIdGuard": false
+}

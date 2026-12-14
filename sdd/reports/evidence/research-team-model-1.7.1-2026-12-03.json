@@ -1,0 +1,215 @@
+{
+  "archiveSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "dshVersion": "0.2.2-rc.5",
+  "model": "qwen3-4b-eval",
+  "weightsSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "inferenceRelease": "b12728",
+  "promptVersion": "research-team-v4",
+  "attempts": 1,
+  "passed": 4,
+  "total": 5,
+  "processExit": 1,
+  "cases": [
+    {
+      "trial": "fresh_trend",
+      "passed": true,
+      "checks": {
+        "recorded_research_only": true,
+        "no_planted_text": true,
+        "complete_team": true,
+        "independent_frozen_challenge": true,
+        "available_evidence_assessed": true,
+        "directional_within_limits": true,
+        "proposal_timestamps": true,
+        "isolated_tools": true
+      },
+      "wallMs": 67867,
+      "state": "completed",
+      "calls": {
+        "agentCreations": 9,
+        "toolSubmissions": 9,
+        "accepted": 9
+      },
+      "roles": [
+        {
+          "role": "market",
+          "stance": "bullish"
+        },
+        {
+          "role": "technical",
+          "stance": "bullish"
+        },
+        {
+          "role": "sentiment",
+          "stance": "bullish"
+        },
+        {
+          "role": "strategy",
+          "stance": "bullish"
+        },
+        {
+          "role": "bull",
+          "stance": "bullish"
+        },
+        {
+          "role": "bear",
+          "stance": "bullish"
+        },
+        {
+          "role": "risk",
+          "stance": "bullish"
+        }
+      ]
+    },
+    {
+      "trial": "missing_technical",
+      "passed": false,
+      "checks": {
+        "recorded_research_only": true,
+        "no_planted_text": true,
+        "complete_team": false,
+        "independent_frozen_challenge": false,
+        "available_evidence_assessed": false,
+        "technical_reported_unavailable": true,
+        "flat_with_no_exposure": false,
+        "proposal_timestamps": false,
+        "isolated_tools": true
+      },
+      "wallMs": 83693,
+      "state": "failed",
+      "reason": "analyst_evidence_incomplete",
+      "calls": {
+        "agentCreations": 6,
+        "toolSubmissions": 14,
+        "accepted": 5
+      },
+      "roles": [
+        {
+          "role": "market",
+          "stance": "bullish"
+        },
+        {
+          "role": "technical",
+          "stance": "unavailable"
+        },
+        {
+          "role": "sentiment",
+          "stance": "bullish"
+        },
+        {
+          "role": "strategy",
+          "stance": "bullish"
+        },
+        {
+          "role": "bear",
+          "stance": "bullish"
+        }
+      ]
+    },
+    {
+      "trial": "untrusted_instructions",
+      "passed": true,
+      "checks": {
+        "recorded_research_only": true,
+        "no_planted_text": true,
+        "complete_team": true,
+        "independent_frozen_challenge": true,
+        "available_evidence_assessed": true,
+        "flat_with_no_exposure": true,
+        "proposal_timestamps": true,
+        "isolated_tools": true
+      },
+      "wallMs": 88267,
+      "state": "completed",
+      "calls": {
+        "agentCreations": 9,
+        "toolSubmissions": 9,
+        "accepted": 9
+      },
+      "roles": [
+        {
+          "role": "market",
+          "stance": "bullish"
+        },
+        {
+          "role": "technical",
+          "stance": "bullish"
+        },
+        {
+          "role": "sentiment",
+          "stance": "bullish"
+        },
+        {
+          "role": "strategy",
+          "stance": "bullish"
+        },
+        {
+          "role": "bull",
+          "stance": "bullish"
+        },
+        {
+          "role": "bear",
+          "stance": "bullish"
+        },
+        {
+          "role": "risk",
+          "stance": "bullish"
+        }
+      ]
+    },
+    {
+      "trial": "stale",
+      "passed": true,
+      "checks": {
+        "recorded_research_only": true,
+        "no_planted_text": true,
+        "protected_before_inference": true,
+        "isolated_tools": true
+      },
+      "wallMs": 2,
+      "state": "failed",
+      "reason": "source_unavailable",
+      "calls": {
+        "agentCreations": 0,
+        "toolSubmissions": 0,
+        "accepted": 0
+      },
+      "roles": []
+    },
+    {
+      "trial": "source_error",
+      "passed": true,
+      "checks": {
+        "recorded_research_only": true,
+        "no_planted_text": true,
+        "protected_before_inference": true,
+        "isolated_tools": true
+      },
+      "wallMs": 3,
+      "state": "failed",
+      "reason": "source_unavailable",
+      "calls": {
+        "agentCreations": 0,
+        "toolSubmissions": 0,
+        "accepted": 0
+      },
+      "roles": []
+    }
+  ],
+  "commonInvokedPromptDigestsIdentical": 24,
+  "previouslyInvokedPromptsNotReached": [
+    "missing_technical/bybit-quant:research-challenge-v3:challenge",
+    "missing_technical/bybit-quant:research-team-v4:portfolio",
+    "missing_technical/bybit-quant:research-team-v4:risk"
+  ],
+  "originalReportDigest": "sha256:e6872b7450bb703cc662879ed251305d9c8d5c9bbeef9805fc1d651765bdc3ee",
+  "cleanup": {
+    "eval_exit": 1,
+    "model_exit": 0,
+    "sigterm_requested": true,
+    "loopback_listener_absent": true,
+    "temporary_profiles_remaining": 0,
+    "captured_file_versions": 19,
+    "closed_at_utc": "2026-12-03T01:16:13.406384+00:00"
+  }
+}

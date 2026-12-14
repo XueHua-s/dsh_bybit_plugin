@@ -1,0 +1,19 @@
+{
+  "fromBundleSha256": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+  "toBundleSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa",
+  "allEmbeddedSources": 279,
+  "embeddedPluginSources": 152,
+  "changedEmbeddedPluginSources": [
+    "package/src/lib/credential-key-store.ts"
+  ],
+  "identicalFilesAtSamePath": 370,
+  "finalBundleFiles": 419,
+  "unchangedEvidenceInputs": {
+    "manifest": true,
+    "cordisPatch": true,
+    "clientEntry": true,
+    "bilingualSkills": 6,
+    "nativeWheelFiles": 6
+  },
+  "hostedFirstWriteAndCrossLanguageReadbackUseSeparateCIReceipt": true
+}

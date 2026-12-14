@@ -1,0 +1,2141 @@
+{
+  "archive_sha256": "0dc9e21563d90e4265d1698052eddfad80701ef7f9191d1f18b738ead3945f2a",
+  "rows": [
+    {
+      "host": "rc5",
+      "name": "bybit_account",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_get_account",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_get_market_data",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_get_orders",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_get_positions",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_instruments",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_list_instruments",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_market",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_test_connection",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "bybit_trade",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_analyze_market",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_analyze_sentiment",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_backtest",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_brief",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_compare_strategies",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_decide",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_decide_background",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_detect_market_regime",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_emergency_stop",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_enable_live_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_evaluate_model",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_evaluate_strategy_candidate",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_generate_strategy_candidate",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_demo_cancellation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_demo_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_demo_order",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_engine_status",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_instrument_metadata",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_mainnet_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_market_liquidations",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_market_orderbook",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_market_snapshot",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_market_trades",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_orders",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_paper_command",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_paper_status",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_portfolio",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_positions",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_research_reference",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_research_report",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_research_team",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_strategy_details",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_strategy_performance",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_testnet_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_testnet_strategy_plan",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_testnet_strategy_receipt",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_get_venue_strategy_evidence",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_list_strategies",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_reduce_mainnet_position",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_request_testnet_strategy",
+      "original27": false,
+      "profiles": [
+        "strategy-testnet"
+      ],
+      "callbacks": 12,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_research_factor",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_review",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_run_backtest",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_select_strategy",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_signals",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_start_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_start_paper_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_start_research_team",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_stop_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_stop_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_submit_paper_order",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_submit_research_abstention",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_submit_research_challenge",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_submit_research_report",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_submit_scheduled_review",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "rc5",
+      "name": "quant_watchlist",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_account",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_get_account",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_get_market_data",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_get_orders",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_get_positions",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_instruments",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_list_instruments",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_market",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_test_connection",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "bybit_trade",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_analyze_market",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_analyze_sentiment",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_backtest",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_brief",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_compare_strategies",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_decide",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_decide_background",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_detect_market_regime",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_emergency_stop",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_enable_live_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_evaluate_model",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_evaluate_strategy_candidate",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_generate_strategy_candidate",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_demo_cancellation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_demo_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_demo_order",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_engine_status",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_instrument_metadata",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_mainnet_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_market_liquidations",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_market_orderbook",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_market_snapshot",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_market_trades",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_orders",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_paper_command",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_paper_status",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_portfolio",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_positions",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_research_reference",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_research_report",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_research_team",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_strategy_details",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_strategy_performance",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_testnet_observation",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_testnet_strategy_plan",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_testnet_strategy_receipt",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_get_venue_strategy_evidence",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_list_strategies",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_reduce_mainnet_position",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_request_testnet_strategy",
+      "original27": false,
+      "profiles": [
+        "strategy-testnet"
+      ],
+      "callbacks": 12,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_research_factor",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_review",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_run_backtest",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_select_strategy",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_signals",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 50,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_start_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_start_paper_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_start_research_team",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_stop_paper",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 40,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_stop_trading",
+      "original27": true,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_submit_paper_order",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_submit_research_abstention",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_submit_research_challenge",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_submit_research_report",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_submit_scheduled_review",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    },
+    {
+      "host": "alpha",
+      "name": "quant_watchlist",
+      "original27": false,
+      "profiles": [
+        "default-testnet",
+        "demo",
+        "internal-paper",
+        "live",
+        "strategy-testnet"
+      ],
+      "callbacks": 60,
+      "output_schema_supported": true,
+      "returned_output_mismatches": 0,
+      "invalid_input_IO": 0
+    }
+  ]
+}

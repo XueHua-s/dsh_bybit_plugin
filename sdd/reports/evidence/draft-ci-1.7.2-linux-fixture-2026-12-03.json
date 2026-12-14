@@ -1,0 +1,63 @@
+{
+  "head": "777ddb3c5ac2c59cca846b95566cbefe9a4fbb26",
+  "checkout": "e71ad3f07d4227399ffc9e87596880cbffab0395",
+  "checkoutParents": [
+    "aae92957f4cb67af190d0809caa3d475dcf13241",
+    "777ddb3c5ac2c59cca846b95566cbefe9a4fbb26"
+  ],
+  "run": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47030126630",
+  "status": "failure",
+  "jobs": {
+    "Nx, TypeScript, Python, Bundle, and security checks": "failure",
+    "macOS Keychain credential round trip": "success",
+    "Bybit Testnet smoke (non-blocking)": "success",
+    "PostgreSQL migration and execution ownership": "success"
+  },
+  "checkoutValidatedForJobs": [
+    "Bybit Testnet smoke (non-blocking)",
+    "Nx, TypeScript, Python, Bundle, and security checks",
+    "PostgreSQL migration and execution ownership",
+    "macOS Keychain credential round trip"
+  ],
+  "publicTestnetStep": "success",
+  "draftAtReview": true,
+  "verifiedUtc": "2026-12-03T03:56:16.797988+00:00",
+  "engineeringJob": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47030126630/job/143992643120",
+  "engineeringFailure": "The cross-platform synthetic hosted-Keychain fixture failed its macOS-subprocess assertion in the Ubuntu unit suite at credential-keychain.ts:165.",
+  "realHostedKeychainJob": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47030126630/job/143992643310",
+  "realHostedKeychainStep": "success",
+  "confirmedNativeKeychainEvents": [
+    {
+      "stage": "initial_write",
+      "index": 0,
+      "exit": 0
+    },
+    {
+      "stage": "initial_write",
+      "index": 1,
+      "exit": 0
+    },
+    {
+      "stage": "update_write",
+      "index": 0,
+      "exit": 0
+    },
+    {
+      "stage": "native_read",
+      "index": 0,
+      "exit": 0
+    },
+    {
+      "stage": "update_write",
+      "index": 1,
+      "exit": 0
+    },
+    {
+      "stage": "native_read",
+      "index": 1,
+      "exit": 0
+    }
+  ],
+  "temporaryKeychainCleanup": true,
+  "bundleSha256": "88298871c22e27f862a22e54fc79bafa12362ac078ed82e4d9bbdea9163e7cfa"
+}

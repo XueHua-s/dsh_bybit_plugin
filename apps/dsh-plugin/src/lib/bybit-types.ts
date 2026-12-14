@@ -1,0 +1,58 @@
+/** Shared Bybit REST domain types. */
+import type { Category } from '@bybit-quant/quant-contracts'
+export type { Candle, Category, Instrument, Ticker } from '@bybit-quant/quant-contracts'
+
+/** Trading environment selected in the plugin config. */
+export type Env = 'live' | 'demo' | 'testnet'
+
+/** Top-of-book depth. */
+export interface OrderBookSnapshot {
+  symbol: string
+  category: Category
+  bids: Array<[number, number]>
+  asks: Array<[number, number]>
+  time: number
+}
+
+/** One funding settlement. */
+export interface FundingRate {
+  symbol: string
+  ratePct: number
+  time: number
+}
+
+/** Wallet balance, with the account type that answered. */
+export interface WalletBalance {
+  accountType: string
+  totalEquityUsd: number | null
+  availableUsd: number | null
+  coins: Array<{ coin: string; walletBalance: number; usdValue: number }>
+  time: number
+}
+
+/** One open position. */
+export interface Position {
+  symbol: string
+  side: string
+  size: number
+  avgPrice: number
+  markPrice: number
+  leverage: number
+  unrealizedPnlUsd: number
+  liquidationPrice: number | undefined
+  takeProfit: number | undefined
+  stopLoss: number | undefined
+}
+
+/** One open order. */
+export interface OpenOrder {
+  orderId: string
+  symbol: string
+  side: string
+  orderType: string
+  qty: number
+  price: number | undefined
+  triggerPrice: number | undefined
+  orderStatus: string
+  createdTime: number
+}

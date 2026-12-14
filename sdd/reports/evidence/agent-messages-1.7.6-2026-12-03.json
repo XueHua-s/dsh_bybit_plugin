@@ -1,0 +1,183 @@
+{
+  "study": "176_exact_production_plugin_source_contract",
+  "archive_sha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+  "at": "2026-12-03T14:53:11.933639+00:00",
+  "rows": [
+    {
+      "DSH": "0.2.2-rc.5",
+      "production_path": "ordinary_research_strategy",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "83eb54181ec7b95bc2bc076a4f21fe776e49f229ed9edc3965da417d68213254",
+      "text_characters": 45,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 6713,
+      "visible_tools": [
+        "quant_submit_research_report"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    },
+    {
+      "DSH": "0.2.2-rc.5",
+      "production_path": "scheduled_research_strategy",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "f55b3a362a163edb5ad227c821312bd0604b89e99e5a46ff3bc91d768b87afdd",
+      "text_characters": 46,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 6870,
+      "visible_tools": [
+        "quant_submit_scheduled_review"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    },
+    {
+      "DSH": "0.2.2-rc.5",
+      "production_path": "background_Testnet_simulation",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "1a3762986b01af1fbed88221efe6001eeb9621d861791b632dff23630f83e9bc",
+      "text_characters": 79,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 7993,
+      "visible_tools": [
+        "bybit_instruments",
+        "bybit_market",
+        "quant_brief",
+        "quant_decide_background",
+        "quant_get_market_snapshot",
+        "quant_review",
+        "quant_signals"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    },
+    {
+      "DSH": "0.2.3-alpha.3",
+      "production_path": "ordinary_research_strategy",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "83eb54181ec7b95bc2bc076a4f21fe776e49f229ed9edc3965da417d68213254",
+      "text_characters": 45,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 9612,
+      "visible_tools": [
+        "quant_submit_research_report"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    },
+    {
+      "DSH": "0.2.3-alpha.3",
+      "production_path": "scheduled_research_strategy",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "f55b3a362a163edb5ad227c821312bd0604b89e99e5a46ff3bc91d768b87afdd",
+      "text_characters": 46,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 9756,
+      "visible_tools": [
+        "quant_submit_scheduled_review"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    },
+    {
+      "DSH": "0.2.3-alpha.3",
+      "production_path": "background_Testnet_simulation",
+      "role": "user",
+      "id_present": true,
+      "source_kind": "my-plugin",
+      "text_sha256": "1a3762986b01af1fbed88221efe6001eeb9621d861791b632dff23630f83e9bc",
+      "text_characters": 79,
+      "same_live_agent_session": true,
+      "model_steps": 2,
+      "same_message_present_every_step": true,
+      "persistent_event_count": 1,
+      "persisted_payload_equals_live": true,
+      "official_flush_read_barrier": true,
+      "materialized_v4_log_bytes": 10933,
+      "visible_tools": [
+        "bybit_instruments",
+        "bybit_market",
+        "quant_brief",
+        "quant_decide_background",
+        "quant_get_market_snapshot",
+        "quant_review",
+        "quant_signals"
+      ],
+      "negative_trade_request": "UNKNOWN_TOOL_before_dispatch",
+      "network_attempts": 0,
+      "real_inference_calls": 0
+    }
+  ],
+  "passed_paths": "6/6",
+  "source_is_human_authority": false,
+  "ordinary_research_and_scheduler_called_from_exact_package": true,
+  "services": "Official real Agent, session/event, native tool pipeline and sessionPersistence.flush/open(read)/read; production create receives unmodified options and returns its original handle.",
+  "synthetic_layer": "Only llm/stream returns declared synthetic chunks. No report/decision acceptance is simulated. This is a message/capability contract test, not the real Qwen business score.",
+  "persistence_recording_limit": "The complete logical events returned by the real official persistent read after flush are retained. The attempted file copy glob omitted compressed .jsonl.zstd artifacts before cleanup; no raw compressed-file copy is claimed. Materialized path/size/revision were observed before deletion.",
+  "limits": [
+    "Background Testnet simulation tested; separately granted native/account/order flows were not configured or exercised.",
+    "User-role is a model message role, not human provenance or trading authority. The product source remains my-plugin.",
+    "No private credentials/accounts, real desktop or network used."
+  ],
+  "execution": [
+    {
+      "variant": "rc5",
+      "result_present": true,
+      "error_present": false,
+      "process_exit": 0,
+      "home_removed": true
+    },
+    {
+      "variant": "alpha3",
+      "result_present": true,
+      "error_present": false,
+      "process_exit": 0,
+      "home_removed": true
+    }
+  ],
+  "raw_hashes": {
+    "rc5": "e8da05ae9936a5b47b69d870f7a5f28ae0dcf6bf8dd3061e58f4382d2e616b9d",
+    "alpha3": "43bf95a98ff62f0728b6dc44de805317f171ee31a96f8a15d4f094eb276f2b10"
+  },
+  "gate_exit": 0
+}

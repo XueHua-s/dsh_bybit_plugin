@@ -1,0 +1,77 @@
+{
+  "bundleVersion": "1.7.0",
+  "archiveSha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1",
+  "engineVersion": "0.4.1",
+  "workspace": {
+    "command": "pnpm run check",
+    "exitCode": 0,
+    "python": {
+      "passed": 1186,
+      "skipped": 83,
+      "durationSeconds": 706.4
+    },
+    "dependencyAuditsReportingNoKnownVulnerabilities": 2
+  },
+  "postgresql": {
+    "serverVersion": "17.12",
+    "database": "disposable local instance",
+    "command": "python -m pytest -q with the PostgreSQL selectors in the CI workflow",
+    "workflowFile": ".github/workflows/ci.yml",
+    "workflowDigest": "sha256:4ab77caea96f40abd598d21f8712338d1793570aff314bfca5cbc05eab2723bc",
+    "selectorCount": 52,
+    "exitCode": 0,
+    "pytest": {
+      "passed": 93,
+      "skipped": 2,
+      "durationSeconds": 283.42
+    }
+  },
+  "extraChecks": {
+    "externalKeyFileInterop": {
+      "command": "BYBIT_QUANT_TEST_VAULT_BACKEND=file python -m pytest -q python/apps/quant-engine/tests/test_credential_store_interop.py",
+      "passed": 1,
+      "exitCode": 0
+    },
+    "qlib": {
+      "passed": 3,
+      "exitCode": 0
+    },
+    "vectorbtTarget": {
+      "passed": 1,
+      "deselected": 9,
+      "exitCode": 0
+    }
+  },
+  "expandedArtifactSecretScan": {
+    "bundles": 1,
+    "wheels": 6,
+    "findingCount": 0
+  },
+  "receipts": [
+    {
+      "filename": "full-root.log",
+      "digest": "sha256:cd4e4d27fe781eaaa224be19fb5584ea22126e53560890168879cb176056ca6c"
+    },
+    {
+      "filename": "postgres-tests.log",
+      "digest": "sha256:01bd47743c519f33893a5cbde97e12f5f6c6bc165e2092f3dea1648003b5ab78"
+    },
+    {
+      "filename": "full-postgres.log",
+      "digest": "sha256:8aaee3a528227b9f80d94f6a1ea6f4d886687317db98dbcd62d7ddf18e5a367f"
+    },
+    {
+      "filename": "qlib.log",
+      "digest": "sha256:0c89a1dd56f6fe7330026fccf7800de18033e9ae1f1d16bba5fe5b6505b40822"
+    },
+    {
+      "filename": "vectorbt.log",
+      "digest": "sha256:b9e64a429c28cc49f248be9954e9490cc47692d945ddb1fe8718c84a905d1d18"
+    },
+    {
+      "filename": "unpacked-gitleaks.json",
+      "digest": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  ],
+  "interpretation": "Full-suite, PostgreSQL, and optional-profile counts refer to different executions and may overlap."
+}

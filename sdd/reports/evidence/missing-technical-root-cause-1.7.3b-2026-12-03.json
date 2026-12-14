@@ -1,0 +1,126 @@
+{
+  "case": "missing_technical",
+  "grade_preserved": "failed",
+  "research_total_passed": 4,
+  "research_total": 5,
+  "market_core_evidence_present": true,
+  "technical_core_evidence_missing": true,
+  "available_evidence": [
+    "market",
+    "sentiment",
+    "strategy",
+    "risk"
+  ],
+  "roles": [
+    {
+      "role": "market",
+      "state": "finished",
+      "turns": 1,
+      "submissions": 5,
+      "accepted": 0,
+      "rejected": 5,
+      "capped": false
+    },
+    {
+      "role": "technical",
+      "state": "finished",
+      "turns": 1,
+      "submissions": 1,
+      "accepted": 1,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "sentiment",
+      "state": "finished",
+      "turns": 1,
+      "submissions": 1,
+      "accepted": 1,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "strategy",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "bull",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "bear",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "risk",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "portfolio",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    },
+    {
+      "role": "challenge",
+      "state": "not_started",
+      "turns": 0,
+      "submissions": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "capped": false
+    }
+  ],
+  "qualified_role_not_completed": "market",
+  "roles_accepted": [
+    "technical",
+    "sentiment"
+  ],
+  "roles_not_started": [
+    "strategy",
+    "bull",
+    "bear",
+    "risk",
+    "portfolio",
+    "challenge"
+  ],
+  "observed_phase": "active market report rejected five times; first batch failed before later roles and manager/challenge",
+  "bounded_rejection_family_inferred_from_code": "The market activity rejection counter is incremented only in the active, protocol-matched submit catch: validateAnalyst or receipt containing the ticket. The terminal does not retain individual codes or arguments.",
+  "unknown_semantics": {
+    "analyst_unavailable_is_supported": true,
+    "literal_unknown_is_not_an_analyst_stance": "unknown belongs to proposal market_regime; analyst unknown uses unavailable plus nonempty limitations and valid references",
+    "actual_technical_unavailable_accepted": true,
+    "same_original_technical_report_pure_validator_recheck": true,
+    "market_unavailable_with_valid_limitations_and_refs_not_blanket_rejected_by_code": true,
+    "frozen_grade_requires_available_market_sentiment_strategy_risk_assessed": "bullish/bearish/neutral; this is stricter than mere schema validity and is separate from submission acceptance",
+    "this_failure_precedes_grade": true
+  },
+  "specific_missing_field_or_legitimate_unknown_misrejection_proven": false,
+  "attribution": "uncertain_within_active_submission_validation; cannot distinguish model payload defect from a specific validator misrejection because all five rejected argument objects and precise exceptions were not retained by the frozen fixture",
+  "no_market_arguments_fabricated": true,
+  "no_model_or_product_rerun": true,
+  "no_source_or_grade_changes": true
+}

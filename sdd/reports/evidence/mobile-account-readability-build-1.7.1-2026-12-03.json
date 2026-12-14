@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "recorded_at_utc": "2026-12-03T00:58:26.261124+00:00",
+  "baseline": "2ccf8bf91",
+  "plugin_version": "1.7.1",
+  "archive_sha256": "sha256:118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "archive_path": "$BUNDLE_171_DIR/bybit-quant-dsh-plugin-1.7.1.tgz",
+  "changed_client_source_maps_match_frozen_source": {
+    "client-styles.ts": "sha256:65aac5d92034162b3012d02907fb4973973bd2082a0f52818b7e0066ac8ab067",
+    "client-exchange-book.ts": "sha256:7de99131cf02009146fd68f3727910fe364e6f8263efe75f67f82b597ce6fe1e",
+    "client-venue-history.ts": "sha256:9956d6a41352db4732ab2e7202fcb5f205af79c77ca692c90ee14dc79caaad7b"
+  },
+  "archive_runtime_and_docs": {
+    "dist/client.js": "sha256:cf33ad6904d23cd86b108cc6e426d39e5420b2fac0a3b48735298c452e1c6458",
+    "dist/client.js.map": "sha256:3e9d02923ea0e262d53a9d117cfb3a0c3a77427889bcf1f3264725baa6a85327",
+    "package.json": "sha256:9edeff3e537fa0707e99ff1cccc4ff89d1cd4d8dd58fc85db5c6301e8784de1e",
+    "README.md": "sha256:0d9ab1b845c951e15cfdf99768265074f5b06ee1e69645e36090c3d733ae3b7b",
+    "README.zh-CN.md": "sha256:c4a38b370c8e04af01fa62344ab457bf599c1fbfd03d050fa213a6b901822c9b"
+  },
+  "source_sha256": {
+    "apps/dsh-plugin/src/client-styles.ts": "sha256:65aac5d92034162b3012d02907fb4973973bd2082a0f52818b7e0066ac8ab067",
+    "apps/dsh-plugin/src/client-exchange-book.ts": "sha256:7de99131cf02009146fd68f3727910fe364e6f8263efe75f67f82b597ce6fe1e",
+    "apps/dsh-plugin/src/client-venue-history.ts": "sha256:9956d6a41352db4732ab2e7202fcb5f205af79c77ca692c90ee14dc79caaad7b",
+    "apps/dsh-plugin/test/client-exchange-book.ts": "sha256:ae9c2c06646edbd5206668ecdba36413ef6745ff0ca02d81db2db50b5a25bbe1",
+    "apps/dsh-plugin/test/client-venue-history.ts": "sha256:42edaaceb34f0262cf5f44eca689a0bc5c5a0effa049c2ab72a9af4fe33c43a3",
+    "apps/dsh-plugin/package.json": "sha256:c5e390bb5319257a62bfa9cfa2fd09c627c753bff15edb0669b55df61f3d8284",
+    "apps/dsh-plugin/README.md": "sha256:0d9ab1b845c951e15cfdf99768265074f5b06ee1e69645e36090c3d733ae3b7b",
+    "apps/dsh-plugin/README.zh-CN.md": "sha256:c4a38b370c8e04af01fa62344ab457bf599c1fbfd03d050fa213a6b901822c9b"
+  },
+  "handwritten_line_counts": {
+    "apps/dsh-plugin/src/client-styles.ts": 89,
+    "apps/dsh-plugin/src/client-exchange-book.ts": 227,
+    "apps/dsh-plugin/src/client-venue-history.ts": 250,
+    "apps/dsh-plugin/test/client-exchange-book.ts": 200,
+    "apps/dsh-plugin/test/client-venue-history.ts": 156
+  },
+  "checks": [
+    {
+      "name": "typecheck",
+      "command": "pnpm --dir apps/dsh-plugin run typecheck",
+      "cwd": "$REPO",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/typecheck.log",
+      "output_sha256": "sha256:8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    {
+      "name": "typecheck-tests",
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/typecheck-tests.log",
+      "output_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764"
+    },
+    {
+      "name": "exchange-book",
+      "command": "node test/client-exchange-book.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/exchange-book.log",
+      "output_sha256": "sha256:4c5b3c6251f0e70cb27b770934dda5478f4120a3f9863813156374cd110a3929"
+    },
+    {
+      "name": "venue-history",
+      "command": "node test/client-venue-history.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/venue-history.log",
+      "output_sha256": "sha256:eaa89b59f6600e6807cb43a81db626759844789cb6b3df4eafdc81b147dac710"
+    },
+    {
+      "name": "format",
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/src/client-styles.ts apps/dsh-plugin/src/client-exchange-book.ts apps/dsh-plugin/src/client-venue-history.ts apps/dsh-plugin/test/client-exchange-book.ts apps/dsh-plugin/test/client-venue-history.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/format.log",
+      "output_sha256": "sha256:6f9653d12e759bfefc4dfd80de932a7145d5e35254116a5473f6905f107caaa5"
+    },
+    {
+      "name": "lint",
+      "command": "pnpm exec oxlint apps/dsh-plugin/src/client-styles.ts apps/dsh-plugin/src/client-exchange-book.ts apps/dsh-plugin/src/client-venue-history.ts apps/dsh-plugin/test/client-exchange-book.ts apps/dsh-plugin/test/client-venue-history.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "output_artifact": "$BUNDLE_171_DIR/evidence/ui-implementation-checks/lint.log",
+      "output_sha256": "sha256:ab5a0137e7fd0ee7d09ab83f117d44fa00a1937b3af056c2848c0ffe7dbdb7ff"
+    }
+  ],
+  "earlier_attempts": [
+    {
+      "commands": [
+        "pnpm --dir apps/dsh-plugin run typecheck",
+        "pnpm --dir apps/dsh-plugin run typecheck:tests"
+      ],
+      "exit_each": 2,
+      "condition": "Before SDK/contracts/app had been built in the fresh worktree; TS2307 and consequent errors. Original tool transcript retained; not reported as passing."
+    },
+    {
+      "command": "targeted oxlint on the five files",
+      "exit": 0,
+      "diagnostics": "Existing amount scoping warning plus newly introduced no-shadow test variable warning; test variable renamed, rerun retains only existing warning."
+    }
+  ],
+  "unchanged_scope": [
+    "trading/data/request/polling/pagination/expiry/authorization/owner logic",
+    "font size baseline 13px",
+    "C4 and D6 product/archive/Profile/user state"
+  ],
+  "verification_limits": [
+    "React tests validate actual element semantics and full values; they do not measure browser wrapping, touch, scroll reachability or page geometry.",
+    "MOB-00..07 independent same-archive Chrome 390/1440 bilingual review and final complete gate remain separately owned."
+  ],
+  "state": "implementation_and_focused_static_checks_passed_pending_independent_visual_and_final_gate"
+}

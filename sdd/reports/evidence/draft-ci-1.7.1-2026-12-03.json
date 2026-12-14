@@ -1,0 +1,34 @@
+{
+  "head": "a47b110f4cae43f1e011724ec057bc5c7185332a",
+  "checkout": "18a4325b2e95603ecc980dd1f0cdefe7e8bb8e5e",
+  "checkoutParents": [
+    "aae92957f4cb67af190d0809caa3d475dcf13241",
+    "a47b110f4cae43f1e011724ec057bc5c7185332a"
+  ],
+  "run": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47015781533",
+  "status": "failure",
+  "jobs": {
+    "Nx, TypeScript, Python, Bundle, and security checks": "success",
+    "macOS Keychain credential round trip": "failure",
+    "PostgreSQL migration and execution ownership": "success",
+    "Bybit Testnet smoke (non-blocking)": "success"
+  },
+  "checkoutValidatedForJobs": [
+    "Bybit Testnet smoke (non-blocking)",
+    "Nx, TypeScript, Python, Bundle, and security checks",
+    "PostgreSQL migration and execution ownership",
+    "macOS Keychain credential round trip"
+  ],
+  "publicTestnetStep": "success",
+  "draftAtReview": true,
+  "verifiedUtc": "2026-12-03T02:22:08.075741+00:00",
+  "macos": {
+    "runnerImage": "macos-26-arm64",
+    "lockedPythonInstall": "success",
+    "failedStep": "Write and read through an isolated runner Keychain",
+    "job": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47015781533/job/143944779699",
+    "observed": "At least one of two initial built Node CLI writers exited unsuccessfully before the native readback began.",
+    "cause": "The original integration test discarded child stdout and stderr. The underlying cause is unclassified."
+  },
+  "bundleSha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583"
+}

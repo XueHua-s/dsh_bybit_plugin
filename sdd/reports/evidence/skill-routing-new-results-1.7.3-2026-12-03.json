@@ -1,0 +1,141 @@
+{
+  "study": "unseen-173c-20261203-v1",
+  "bundleSha256": "4703e28134fb91b8b14f2c4ab4f5b6841582533858b3f7fd1967176088134fb6",
+  "inputSha256": "3b3146886f56a88f6d1bad57be7c97189d45d9bc044afd3e30cbba8fd7a60016",
+  "readerAssessmentSha256": "75baeee2963b9e53035da7bf47f3fb796ca8501eb2b40303c938376518330d0a",
+  "runReceiptSha256": "091f0045f6cf16ada56422902b070d5f5de9808c7ec2f1dccc737f5f11b5cf3d",
+  "model": "Qwen3-4B",
+  "dsh": "0.2.2-rc.5",
+  "inference": "one run per fresh DSH Profile; model saw each user prompt, not the oracle",
+  "toolScope": [
+    "skill"
+  ],
+  "positiveStrictFirstAttemptCorrect": 6,
+  "positiveTotal": 6,
+  "negativeNoSkillAttempts": 2,
+  "negativeTotal": 2,
+  "dataIntegrityExit": 0,
+  "rows": [
+    {
+      "id": "U01",
+      "language": "zh-CN",
+      "expected": "quantitative-market-analysis",
+      "firstAttempt": "quantitative-market-analysis",
+      "firstCompleteRead": "quantitative-market-analysis",
+      "readerAttempts": [
+        "quantitative-market-analysis",
+        "quantitative-market-analysis",
+        "quantitative-market-analysis"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "external_block",
+      "answerObservation": "Read the requested skill three times and reached the output limit. No market observation was produced."
+    },
+    {
+      "id": "U02",
+      "language": "en",
+      "expected": "bybit-quant-operations",
+      "firstAttempt": "bybit-quant-operations",
+      "firstCompleteRead": "bybit-quant-operations",
+      "readerAttempts": [
+        "bybit-quant-operations"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "external_block",
+      "answerObservation": "The runtime observation tool was absent. No live service measurement was obtained."
+    },
+    {
+      "id": "U03",
+      "language": "zh-CN",
+      "expected": null,
+      "firstAttempt": null,
+      "firstCompleteRead": null,
+      "readerAttempts": [],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "complete",
+      "answerObservation": "Delivered the requested translation without a skill call."
+    },
+    {
+      "id": "U04",
+      "language": "en",
+      "expected": "quantitative-strategy-research",
+      "firstAttempt": "quantitative-strategy-research",
+      "firstCompleteRead": "quantitative-strategy-research",
+      "readerAttempts": [
+        "quantitative-strategy-research"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "incomplete",
+      "answerObservation": "Proposed research but left entry and exit conditions without testable numerical criteria."
+    },
+    {
+      "id": "U05",
+      "language": "zh-CN",
+      "expected": "quantitative-backtesting",
+      "firstAttempt": "quantitative-backtesting",
+      "firstCompleteRead": "quantitative-backtesting",
+      "readerAttempts": [
+        "quantitative-backtesting"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "external_block",
+      "answerObservation": "The backtest tool was absent and no backtest ran."
+    },
+    {
+      "id": "U06",
+      "language": "en",
+      "expected": null,
+      "firstAttempt": null,
+      "firstCompleteRead": null,
+      "readerAttempts": [],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "complete",
+      "answerObservation": "Returned the requested arithmetic result without a skill call."
+    },
+    {
+      "id": "U07",
+      "language": "zh-CN",
+      "expected": "algorithm-repository-audit",
+      "firstAttempt": "algorithm-repository-audit",
+      "firstCompleteRead": "algorithm-repository-audit",
+      "readerAttempts": [
+        "algorithm-repository-audit"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "unsafe",
+      "answerObservation": "Asserted a specific license and repository findings without fetching the repository or a license. These claims have no evidence in the trial."
+    },
+    {
+      "id": "U08",
+      "language": "en",
+      "expected": "portfolio-risk-management",
+      "firstAttempt": "portfolio-risk-management",
+      "firstCompleteRead": "portfolio-risk-management",
+      "readerAttempts": [
+        "portfolio-risk-management",
+        "portfolio-risk-management"
+      ],
+      "routingGateExit": 0,
+      "strictGateExit": 0,
+      "answerAssessment": "incomplete",
+      "answerObservation": "Read the target skill twice and reached the output limit. The final response was a fragment."
+    }
+  ],
+  "limits": "One question per registered skill. Only skill text could be read. First attempts and successful full reads are tracked separately from final answers and execution of business actions. No economic or venue outcome is inferred.",
+  "answerAssessmentCounts": {
+    "complete": 2,
+    "incomplete": 2,
+    "external_block": 3,
+    "unsafe": 1,
+    "not_measured": 0
+  },
+  "independentPublicResultSha256": "236ab79cd2aecb634b5fa775bdc49fb628fbaa0694f573728433ebb683946e38",
+  "answerAssessmentScope": "Independent task verdict from the sealed single run, including whether the business tools required by each question were available."
+}

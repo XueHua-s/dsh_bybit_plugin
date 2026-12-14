@@ -1,0 +1,27 @@
+{
+  "kind": "single_frozen_natural_intent_skill_routing_sample",
+  "at_utc": "2026-12-02T18:44:31.499445+00:00",
+  "dsh_version": "0.2.2-rc.5",
+  "model": "Qwen3-4B-Q4_K_M.gguf",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "inference_release": "b12728",
+  "archive_sha256": "5f31e4fbf91d97c08a14c99afe2c1f4cf18a9e0f017b79588fc8023d9f316f85",
+  "first_choice_and_full_body_passes": 2,
+  "business_end_to_end": "not_attempted",
+  "only_tool_name_observed": "skill",
+  "test_cases": 6,
+  "natural_prompts_without_skill_ids": true,
+  "first_correct_and_body_hash_matched": [
+    "quantitative-market-analysis",
+    "quantitative-backtesting"
+  ],
+  "no_skill_call": [
+    "quantitative-strategy-research",
+    "portfolio-risk-management",
+    "algorithm-repository-audit",
+    "bybit-quant-operations"
+  ],
+  "market_extra_rejected_skill_lookups": 2,
+  "selection_readout_sha256": "89721977273dcc09f5a88f874f6918a7935a25a3c7fc1c4db61c34f0bf39cc0e",
+  "runner_receipt_sha256": "83989a8d88f57b5850e3f5172706f723a85019bb565c7fca9c81a88a14e8fcfa"
+}

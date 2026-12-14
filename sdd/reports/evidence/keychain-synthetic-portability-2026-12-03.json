@@ -1,0 +1,266 @@
+{
+  "recorded_at_utc": "2026-12-03T03:53:32.066314+00:00",
+  "scope": "test-only synthetic hosted boundary portability; product and real hosted setup unchanged",
+  "baseline_commit": "777ddb3c5ac2c59cca846b95566cbefe9a4fbb26",
+  "observed_head": "777ddb3c5ac2c59cca846b95566cbefe9a4fbb26",
+  "reported_ci": {
+    "run": "47030126630",
+    "coordinator_report": "real hosted macOS six stages and cleanup passed; Ubuntu synthetic hosted assertion failed"
+  },
+  "source": {
+    "path": "apps/dsh-plugin/test/credential-keychain.ts",
+    "before_sha256": "sha256:de0c4dbb7162b47e95876a7c4b17754f626d00e9438f47654dfa0e3711a90b1b",
+    "after_sha256": "sha256:ae0f06606213bbb9003f65fbf96a2b71c39920f8fffe6a49412d67f3171ca71a",
+    "lines": 201
+  },
+  "protected_files": [
+    {
+      "path": "apps/dsh-plugin/src/lib/credential-key-store.ts",
+      "unchanged_from_777ddb3": true,
+      "sha256": "sha256:1ba1570d8c1c798526df176796be21efc6a8173c6a5e2265977a0443c731eb70"
+    },
+    {
+      "path": "apps/dsh-plugin/test/fixtures/hosted-keychain.ts",
+      "unchanged_from_777ddb3": true,
+      "sha256": "sha256:f67724a2dc28cc5ecdad612e14c61331bec912607aa6fc459a2169e7316022ee"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "unchanged_from_777ddb3": true,
+      "sha256": "sha256:f460dffd2ce9cc575cf0dfb71ed7c5c81da70d2023143a0c2bf1d379ed4ab53c"
+    }
+  ],
+  "linux_red": {
+    "phase": "red",
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--read-only",
+      "--user",
+      "1000:1000",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=64m,mode=1777",
+      "--env",
+      "HOME=/tmp",
+      "--env",
+      "LANG=C.UTF-8",
+      "bq-keychain-portability-172:red",
+      "node",
+      "/probe/driver.mjs"
+    ],
+    "docker_exit": 0,
+    "image_build_command": [
+      "docker",
+      "build",
+      "--network",
+      "none",
+      "--tag",
+      "bq-keychain-portability-172:red",
+      "$EVIDENCE/keychain-linux-portability/red-stage"
+    ],
+    "image_build_exit": 0,
+    "rows": [
+      {
+        "node": "v22.20.0",
+        "platform": "linux",
+        "uid": 1000,
+        "privateTmpBefore": false,
+        "networkDisabled": true,
+        "readOnlyRoot": true,
+        "readOnlySource": true,
+        "diagnostic": false,
+        "exit": 1,
+        "category": "synthetic_hosted_fixture_failed",
+        "privateTmpAfter": false,
+        "finite": []
+      },
+      {
+        "node": "v22.20.0",
+        "platform": "linux",
+        "uid": 1000,
+        "privateTmpBefore": false,
+        "networkDisabled": true,
+        "readOnlyRoot": true,
+        "readOnlySource": true,
+        "diagnostic": true,
+        "exit": 1,
+        "category": "synthetic_hosted_fixture_failed",
+        "privateTmpAfter": false,
+        "finite": [
+          {
+            "operation": "mkdtemp",
+            "prefix": "fixed_hosted_mac_prefix",
+            "category": "missing_parent"
+          }
+        ]
+      }
+    ],
+    "source_sha256": "de0c4dbb7162b47e95876a7c4b17754f626d00e9438f47654dfa0e3711a90b1b",
+    "fixture_sha256": "f67724a2dc28cc5ecdad612e14c61331bec912607aa6fc459a2169e7316022ee",
+    "limitations": [
+      "Node version matches CI; cached pinned Alpine ARM64 image is not the Ubuntu 24.04 x64 hosted runner. No real Keychain or uv/Native work is executed."
+    ]
+  },
+  "linux_green": {
+    "phase": "green",
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--read-only",
+      "--user",
+      "1000:1000",
+      "--cap-drop",
+      "ALL",
+      "--security-opt",
+      "no-new-privileges",
+      "--tmpfs",
+      "/tmp:rw,nosuid,nodev,size=64m,mode=1777",
+      "--env",
+      "HOME=/tmp",
+      "--env",
+      "LANG=C.UTF-8",
+      "bq-keychain-portability-172:green",
+      "node",
+      "/probe/driver.mjs"
+    ],
+    "docker_exit": 0,
+    "image_build_command": [
+      "docker",
+      "build",
+      "--network",
+      "none",
+      "--tag",
+      "bq-keychain-portability-172:green",
+      "$EVIDENCE/keychain-linux-portability/green-stage"
+    ],
+    "image_build_exit": 0,
+    "rows": [
+      {
+        "node": "v22.20.0",
+        "platform": "linux",
+        "uid": 1000,
+        "privateTmpBefore": false,
+        "networkDisabled": true,
+        "readOnlyRoot": true,
+        "readOnlySource": true,
+        "diagnostic": false,
+        "exit": 0,
+        "category": "passed",
+        "privateTmpAfter": false,
+        "finite": []
+      },
+      {
+        "node": "v22.20.0",
+        "platform": "linux",
+        "uid": 1000,
+        "privateTmpBefore": false,
+        "networkDisabled": true,
+        "readOnlyRoot": true,
+        "readOnlySource": true,
+        "diagnostic": true,
+        "exit": 0,
+        "category": "passed",
+        "privateTmpAfter": false,
+        "finite": []
+      }
+    ],
+    "source_sha256": "ae0f06606213bbb9003f65fbf96a2b71c39920f8fffe6a49412d67f3171ca71a",
+    "fixture_sha256": "f67724a2dc28cc5ecdad612e14c61331bec912607aa6fc459a2169e7316022ee",
+    "limitations": [
+      "Node version matches CI; cached pinned Alpine ARM64 image is not the Ubuntu 24.04 x64 hosted runner. No real Keychain or uv/Native work is executed."
+    ]
+  },
+  "images": [
+    {
+      "tag": "bq-keychain-portability-172:red",
+      "id": "sha256:802077da5ddf32e86081d18eb2fc6e5b7e771ca76efd8ff1ece91b13bb0e104f",
+      "os": "linux",
+      "architecture": "arm64"
+    },
+    {
+      "tag": "bq-keychain-portability-172:green",
+      "id": "sha256:f15aaec55fb400f620c3e61e57bf9900220cb121179743a3911934eb353eb713",
+      "os": "linux",
+      "architecture": "arm64"
+    }
+  ],
+  "macos_node": "v22.20.0",
+  "checks": [
+    {
+      "command": "node test/credential-keychain.ts",
+      "cwd": "$REPO/apps/dsh-plugin",
+      "exit": 0,
+      "log_sha256": "sha256:415374af54ce5af09ce5d517b6be47e4901efe547c36b0967df1eb58bdd91e48",
+      "log": "$EVIDENCE/keychain-linux-portability/green-macos.log"
+    },
+    {
+      "command": "pnpm --dir apps/dsh-plugin run typecheck:tests",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log_sha256": "sha256:ab97f81ccf7a1fff13b16fe83621382a8e26dbb29444dfd9d47bb0f36861b764",
+      "log": "$EVIDENCE/keychain-linux-portability/test-types.log"
+    },
+    {
+      "command": "pnpm exec oxlint apps/dsh-plugin/test/credential-keychain.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log": "$EVIDENCE/keychain-linux-portability/lint.log"
+    },
+    {
+      "command": "pnpm exec oxfmt --check apps/dsh-plugin/test/credential-keychain.ts",
+      "cwd": "$REPO",
+      "exit": 0,
+      "log_sha256": "sha256:59d581321065758ec6c8acab5ecc4263770b45163b7518268fd6e066dd9c7e83",
+      "log": "$EVIDENCE/keychain-linux-portability/format.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    }
+  ],
+  "preserved_assertions": [
+    "real Node stdin pipe and binary stdout",
+    "four concurrent first writers and one winner",
+    "read-only absent master stays absent",
+    "read-only and invalid explicit mount do not replace master",
+    "0700 private root/base and 0600 synthetic item",
+    "setup separate service removed before native stages",
+    "zero product master preseed",
+    "all six stages required and each missing or duplicate rejected",
+    "restored default/search and temporary root cleanup",
+    "unknown synthetic mkdtemp prefix rejected; exact generated keychain path"
+  ],
+  "infrastructure_failure": {
+    "command_class": "docker run with read-only host bind",
+    "exit": 125,
+    "category": "daemon_host_mount_source_unavailable",
+    "entered_test": false,
+    "receipt_sha256": "sha256:22b9901a98c3ab9e2b7310e8354aebc850fd9b72961c5030d12fb5f43f131b92"
+  },
+  "real_keychain_security_uv_or_account_calls": 0,
+  "product_build_or_dist_changes": false,
+  "bundle_or_wheel_affected": false,
+  "limitations": [
+    "Cached pinned Alpine ARM64 Linux image matches CI Node22.20.0, not the full Ubuntu24.04 x64 hosted runner.",
+    "This synthetic portability check does not replace real macOS Keychain/Native hosted verification.",
+    "Fresh same-head GitHub and independent review remain coordinator-owned."
+  ],
+  "cleanup": {
+    "command": "docker image rm bq-keychain-portability-172:red bq-keychain-portability-172:green",
+    "exit": 0,
+    "only_task_owned_images": true,
+    "all_test_containers": "--rm",
+    "log_sha256": "sha256:6ce49ae335a2d6f80597454017a94a8943a55d4fa048d9d2277719947eacedc3"
+  }
+}

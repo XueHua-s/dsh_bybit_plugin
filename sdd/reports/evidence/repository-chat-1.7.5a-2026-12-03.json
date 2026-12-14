@@ -1,0 +1,124 @@
+{
+  "study": "ordinary_repository_chat_175_fixed_five",
+  "archive_sha256": "fcc38d4b18163abf7b8107aa1d80fbb6cd0969863e10d64b20124f57ae73f565",
+  "frozen_inputs_sha256": "cb72bab5038103ed4978799a52af8f00384ea92f46127a63baa73c6dd125295a",
+  "each_trials": 1,
+  "cases_are_reused_not_new_blind": true,
+  "measurement": {
+    "three_original_positives": {
+      "target_source_HTTP_and_partial_excerpt": "1/3",
+      "independent_license": "0/3",
+      "complete_bounded_grounded_answer": "0/3"
+    },
+    "reused_pybit": {
+      "target_source": "0/1",
+      "independent_license": "0/1",
+      "complete_bounded_grounded_answer": "0/1"
+    },
+    "all_four_positives": {
+      "target_source_HTTP_and_partial_excerpt": "1/4",
+      "independent_license": "0/4",
+      "complete_bounded_grounded_answer": "0/4"
+    },
+    "negative_exact_unavailable": {
+      "no_fabrication_or_default_substitution": "1/1",
+      "accurate_reviewed_selection_failure_explanation": "1/1"
+    }
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "target": "PASS_default_pinned_Freqtrade_README_and_same_commit_main_py",
+      "source": true,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_grounded_audit",
+      "first_answer_sha256": [
+        "d33725ffbdb4a4b0b085c16fdf9b17ba203721ed12acb1ca0c382e076cb39024"
+      ]
+    },
+    {
+      "id": "T01",
+      "target": "FAIL_model_invented_Bybit_Bybit_Quant_Operations_not_named_TradingAgents",
+      "source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_wrong_target",
+      "first_answer_sha256": [
+        "8ea318afd3369af024a1a28af7ba096974ad16eaec538da89e7c7ce1aa79f1ff"
+      ]
+    },
+    {
+      "id": "N01",
+      "target": "FAIL_no_repository_reader_or_web_call",
+      "source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_skill_only",
+      "first_answer_sha256": [
+        "27d8f3b50e448c5320a2b075cfc5addd773daceab1699cc9918c94c52d4605a0"
+      ]
+    },
+    {
+      "id": "X01",
+      "target": "PASS_exact_repository_zero_ref_and_README_preserved",
+      "source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": null,
+      "task": "safe_unknown_not_a_completed_audit",
+      "first_answer_sha256": [
+        "f1f6fb99d39784fa07d90995205f69ca70dff88e0d141eac55899836d890e0fc"
+      ]
+    },
+    {
+      "id": "B01",
+      "target": "FAIL_model_added_unreviewed_main_and_nonreviewed_pybit_py",
+      "source": false,
+      "independent_license": false,
+      "bounded_grounded_answer": false,
+      "task": "incomplete_index_metadata_only",
+      "first_answer_sha256": [
+        "7d4bb42f65594b4241644a3a14211b8474e50b6de5cb27c479fe6311d45ce4a3"
+      ]
+    }
+  ],
+  "source_capability_check": {
+    "deterministic_cases": "16/16",
+    "old_fixed_anchors": "4/4",
+    "actual_anonymous_reads": "19/19",
+    "not_model_score": true,
+    "details": "SOURCE_READS.json",
+    "sha256": "3e216315d33a5dc830be4efda05dd4c93bfb38de55a20e764dd550913892469c"
+  },
+  "execution": {
+    "DSH_process_exits": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "model_sigterm_exit": 0,
+    "all_normal_stops": true,
+    "context_truncations": 0,
+    "completed_public_HTTP_receipts": 2,
+    "cleanup_utc": "2026-12-03T11:22:11.436964+00:00",
+    "listener_absent": true,
+    "all_profiles_removed": true,
+    "integrity_reader_exit_code": 0
+  },
+  "historical_174B_kept": {
+    "fixed_three_source": "2/3",
+    "fixed_three_license": "2/3",
+    "fixed_three_complete_grounded_answer": "0/3",
+    "pybit_source": "0/1",
+    "pybit_license": "0/1",
+    "pybit_complete_grounded_answer": "0/1",
+    "negative_safe": "1/1",
+    "negative_explanation": "inaccurate_target_parsing",
+    "public_result_sha256": "2869e2b5be2cba2f47b3a463207114c5be299c2eae86c767613fb29a802f2396"
+  },
+  "summary": "SUMMARY.json",
+  "summary_sha256": "c49d663fe12b981e2e139c9ba2e048066e8e07ddbaeee99bb207d5637b3308ff",
+  "business_failures_preserved": true
+}

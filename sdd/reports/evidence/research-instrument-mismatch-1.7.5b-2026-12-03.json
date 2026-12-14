@@ -1,0 +1,250 @@
+{
+  "id": "REQ17-RESEARCH-BINDING-01",
+  "priority": "P2",
+  "state": "confirmed on both official validators; independent proposed disposition remains open",
+  "archive_sha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+  "tool": "quant_get_research_team",
+  "summary": "A stored completed research job is accepted when its request instrument disagrees with the embedded snapshot/proposal instrument.",
+  "preconditions_file": "ADDITIONAL_SEMANTIC_PRECONDITIONS.json",
+  "minimal_reproducer": "drivers/additional-research-binding-probe.mjs",
+  "observations": {
+    "alpha": {
+      "script_exit_code": 0,
+      "cases": [
+        {
+          "scenario": "lawful-old-completed-flat",
+          "expectedAccepted": true,
+          "observedAccepted": true,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-symbol-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": true,
+          "oracleMatches": false,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-category-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": true,
+          "oracleMatches": false,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "incomplete-completed-analysts",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        }
+      ],
+      "oracle_mismatches": 2,
+      "output_schema_mismatches": 0,
+      "actual_network_delegations": 0,
+      "real_credentials_read": 0,
+      "real_accounts_read": 0
+    },
+    "rc5": {
+      "script_exit_code": 0,
+      "cases": [
+        {
+          "scenario": "lawful-old-completed-flat",
+          "expectedAccepted": true,
+          "observedAccepted": true,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-symbol-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": true,
+          "oracleMatches": false,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "request-snapshot-category-mismatch",
+          "expectedAccepted": false,
+          "observedAccepted": true,
+          "oracleMatches": false,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": null,
+          "state": "completed",
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": true,
+          "extensionPreserved": true,
+          "returnedFields": [
+            "ok",
+            "jobId",
+            "request",
+            "startedAt",
+            "completedAt",
+            "purpose",
+            "model",
+            "prompt_version",
+            "state",
+            "snapshot",
+            "reports",
+            "proposal",
+            "record_sha256"
+          ]
+        },
+        {
+          "scenario": "incomplete-completed-analysts",
+          "expectedAccepted": false,
+          "observedAccepted": false,
+          "oracleMatches": true,
+          "exceptionCategory": null,
+          "outputConforms": true,
+          "code": "research_record_unavailable",
+          "state": null,
+          "persistedBytesUnchanged": true,
+          "originalRecordDigestReturned": null,
+          "extensionPreserved": null,
+          "returnedFields": [
+            "ok",
+            "code"
+          ]
+        }
+      ],
+      "oracle_mismatches": 2,
+      "output_schema_mismatches": 0,
+      "actual_network_delegations": 0,
+      "real_credentials_read": 0,
+      "real_accounts_read": 0
+    }
+  },
+  "source_anchor": {
+    "source": "apps/dsh-plugin/src/lib/research-output-check.ts",
+    "embedded_sha256": "5cea03ca5cfd24e8d4cb978379812df2a44fab334e297b40a342944fbf3e0dae",
+    "map": "dist/research-output-check-4c_LykXa.js.map",
+    "check_function": "assertResearchJobOutput",
+    "source_line": 28
+  },
+  "requirements_basis": "DESIGN_TOOL_CONTRACT_COMPLETION requires mutually contradictory returns not become valid business results. The application adds cross-field output checks beyond the DSH supported schema subset.",
+  "impact": "A validly checksummed but semantically inconsistent historical local record can be presented as completed research for a different requested symbol/category.",
+  "limits": [
+    "No evidence that the current producer emits this record.",
+    "The test deliberately synthesizes prior-format files and recomputes an unkeyed storage digest; this is not proof of producer provenance or a digest-authentication exploit.",
+    "No execution permission, credential, account, model or order path is exercised.",
+    "These are additional semantic cases; the original12 old-record tests and all other passed results are retained unchanged."
+  ],
+  "minimal_repair_boundary": "At the existing read/output application check, require request and each returned snapshot instrument to agree; preserve legitimate old extensions and immutable bytes/digests; return the existing typed research_record_unavailable on contradiction. This is a proposed boundary, not an implementation change."
+}

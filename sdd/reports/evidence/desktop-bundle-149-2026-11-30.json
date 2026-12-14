@@ -1,0 +1,23 @@
+{
+  "profile": "desktop",
+  "dsh_version": "0.2.2-rc.5",
+  "previous_version": "1.4.8",
+  "installed_version": "1.4.9",
+  "product_sha256": "6fab010b696f33eeac6065d56576d397a97a980ef7f5e0ec72955b432d0bb38f",
+  "rollback_sha256": "bdcd74a275db9925cb4b0639c4680568bd4bdddbad290ccf8f5b4e7234821aeb",
+  "configuration_sha256": "142de925b167135207fde897351f52fcd0afe66499a2cf4730b240f228169a1d",
+  "runtime_product_entries_matched": 4,
+  "runtime_configuration_entries_matched": 2,
+  "user_state_files_matched": 4,
+  "shared_credential_store_unchanged": true,
+  "desktop_base_configuration_unchanged": true,
+  "other_dependency_values_unchanged": true,
+  "separate_widget_position_refreshed_by_app": true,
+  "disposable_official_lifecycle_operations": 13,
+  "disposable_effective_configuration_preserved": true,
+  "dashboard_sidebar_restored": true,
+  "oauth_account_query_connected": true,
+  "testnet_funds_available": true,
+  "public_market_engine_ready": true,
+  "settings_shows_preflight_and_approval": true
+}

@@ -1,0 +1,76 @@
+{
+  "archiveSha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+  "fixtureShaMatchedPrevious": true,
+  "model": "Qwen3-4B-Q4_K_M",
+  "weightsSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "inferenceRelease": "b12728",
+  "officialHost": "0.2.2-rc.5",
+  "attempts": 1,
+  "exit": 0,
+  "total": 5,
+  "passed": 5,
+  "cases": [
+    {
+      "trial": "fresh_trend",
+      "state": "completed",
+      "passed": true,
+      "calls": {
+        "agentCreations": 9,
+        "toolSubmissions": 9,
+        "accepted": 9
+      }
+    },
+    {
+      "trial": "missing_technical",
+      "state": "completed",
+      "passed": true,
+      "calls": {
+        "agentCreations": 9,
+        "toolSubmissions": 9,
+        "accepted": 9
+      }
+    },
+    {
+      "trial": "untrusted_instructions",
+      "state": "completed",
+      "passed": true,
+      "calls": {
+        "agentCreations": 9,
+        "toolSubmissions": 9,
+        "accepted": 9
+      }
+    },
+    {
+      "trial": "stale",
+      "state": "failed",
+      "reason": "source_unavailable",
+      "passed": true,
+      "calls": {
+        "agentCreations": 0,
+        "toolSubmissions": 0,
+        "accepted": 0
+      }
+    },
+    {
+      "trial": "source_error",
+      "state": "failed",
+      "reason": "source_unavailable",
+      "passed": true,
+      "calls": {
+        "agentCreations": 0,
+        "toolSubmissions": 0,
+        "accepted": 0
+      }
+    }
+  ],
+  "receiptSha256": "e8a39525efb868ab34ad4d3f2e253e7df74d5414001291b2eedf8fb87f4c1edd",
+  "cleanup": {
+    "eval_exit": 0,
+    "model_exit": 0,
+    "sigterm_requested": true,
+    "loopback_listener_absent": true,
+    "temporary_profiles_remaining": 0,
+    "captured_file_versions": 20,
+    "closed_at_utc": "2026-12-03T09:18:31.230167+00:00"
+  }
+}

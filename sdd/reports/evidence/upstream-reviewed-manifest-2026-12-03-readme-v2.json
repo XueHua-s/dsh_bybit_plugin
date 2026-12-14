@@ -1,0 +1,3455 @@
+{
+  "repositories": [
+    {
+      "repo": "nautechsystems/nautilus_trader",
+      "default_branch_observation": {
+        "repo": "nautechsystems/nautilus_trader",
+        "checked_utc": "2026-12-03T07:46:17.258384+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/nautechsystems/nautilus_trader.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "develop",
+        "commit": "cf778849f1e0c5ec232f710adfb9570ead211c17",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+          "labels": [
+            "runtime_1.231.0"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/nautechsystems/nautilus_trader/git/trees/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:13.959021+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:0d5d4b7824e708ca3f4f325c19760c39b00b42bdf99bb83185607b84ab9862e2",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317/LICENSE",
+              "checked_utc": "2026-12-03T07:48:15.899077+00:00",
+              "bytes": 7651,
+              "sha256": "sha256:ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "LGPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "nautilus_trader/adapters/bybit/factories.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317/nautilus_trader/adapters/bybit/factories.py",
+              "checked_utc": "2026-12-03T07:48:17.245936+00:00",
+              "bytes": 9602,
+              "sha256": "sha256:b01cff9d819ae3deb7488e495b8cf0aba8efd702a201f4423950cfb797fa4681"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:18.653915+00:00",
+              "bytes": 15841,
+              "sha256": "sha256:5dbc4591408bd65f7b35c2274348a7a02ff7b034a15f46d5f8628d3c8fbafa36"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/27a8e54e7ac3c57d6cbf8891f0283dfbaee97317/README.md",
+              "checked_utc": "2026-12-03T08:38:03.747173+00:00",
+              "tree_blob_sha1": "625f8e3934120817fc062df7588f533a43f48b39",
+              "tree_bytes": 36719,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 36719,
+              "sha256": "sha256:b772b1880de5c2073e0ba22611c6033d09c53389715392686ed4e9e8649093ba",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "declared_source_version",
+              "path": "pyproject.toml",
+              "value": "1.231.0",
+              "sha256": "sha256:5dbc4591408bd65f7b35c2274348a7a02ff7b034a15f46d5f8628d3c8fbafa36"
+            },
+            {
+              "kind": "observed_upstream_tag",
+              "tag": "v1.231.0",
+              "commit": "27a8e54e7ac3c57d6cbf8891f0283dfbaee97317",
+              "exit": 0
+            }
+          ],
+          "defaultSourcePath": "nautilus_trader/adapters/bybit/factories.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:0d5d4b7824e708ca3f4f325c19760c39b00b42bdf99bb83185607b84ab9862e2",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 28,
+            "summary": "Multi-asset event-driven trading engine with research, deterministic simulation and live-execution interfaces; Rust engine and Python control plane.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "ee28bfe123738d379166b123f1e142e8697c4bfb",
+          "labels": [
+            "research_2x"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/nautechsystems/nautilus_trader/git/trees/ee28bfe123738d379166b123f1e142e8697c4bfb",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:20.066781+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:5fbd6da6320297c5d31c8fd4c79d7fc2b11a50e6bd0ebcf256fa58bb5aabb343",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/ee28bfe123738d379166b123f1e142e8697c4bfb/LICENSE",
+              "checked_utc": "2026-12-03T07:48:21.138815+00:00",
+              "bytes": 7651,
+              "sha256": "sha256:ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "LGPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "crates/adapters/bybit/src/execution.rs",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/ee28bfe123738d379166b123f1e142e8697c4bfb/crates/adapters/bybit/src/execution.rs",
+              "checked_utc": "2026-12-03T07:48:24.846075+00:00",
+              "bytes": 256740,
+              "sha256": "sha256:3da338f5c11b81454281bf3a4eee2f30d0c7b244e825b3dd7035de188c5d6bef"
+            },
+            {
+              "path": "python/pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/ee28bfe123738d379166b123f1e142e8697c4bfb/python/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:26.366008+00:00",
+              "bytes": 13410,
+              "sha256": "sha256:406ba03753d1f628af405bee4c3a722a98275d5a84132cf594ea70524b782aef"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/ee28bfe123738d379166b123f1e142e8697c4bfb/README.md",
+              "checked_utc": "2026-12-03T08:38:03.748003+00:00",
+              "tree_blob_sha1": "fd9b8301772e08b31cc38ab509893c357d741fe2",
+              "tree_bytes": 40016,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 40016,
+              "sha256": "sha256:4d2338d78daea279f51d3e8d6e42bd954ca5964b6fbe4c88822300d84d1184fb",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "declared_source_version",
+              "path": "python/pyproject.toml",
+              "value": "2.0.0",
+              "sha256": "sha256:406ba03753d1f628af405bee4c3a722a98275d5a84132cf594ea70524b782aef"
+            }
+          ],
+          "defaultSourcePath": "crates/adapters/bybit/src/execution.rs",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:5fbd6da6320297c5d31c8fd4c79d7fc2b11a50e6bd0ebcf256fa58bb5aabb343",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 28,
+            "summary": "Multi-asset event-driven trading engine with research, deterministic simulation and live-execution interfaces; Rust engine and Python control plane.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "cf778849f1e0c5ec232f710adfb9570ead211c17",
+          "labels": [
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/nautechsystems/nautilus_trader/git/trees/cf778849f1e0c5ec232f710adfb9570ead211c17",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:27.779512+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:142e83d1372e7848a113ad98c4b205dd449755cf18c8f2ab16feb974945b4702",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/cf778849f1e0c5ec232f710adfb9570ead211c17/LICENSE",
+              "checked_utc": "2026-12-03T07:48:29.429426+00:00",
+              "bytes": 7651,
+              "sha256": "sha256:ee907919ec88c9c017b1f8b608db20960b6598aefcc4fe58820bde955d65ed3c",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "LGPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "crates/adapters/bybit/src/execution.rs",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/cf778849f1e0c5ec232f710adfb9570ead211c17/crates/adapters/bybit/src/execution.rs",
+              "checked_utc": "2026-12-03T07:48:31.694143+00:00",
+              "bytes": 353796,
+              "sha256": "sha256:2b241c6e54e05a5438dfbb3f8a1738fb3f763e33a9ebe96d899b28d64fdc6f1b"
+            },
+            {
+              "path": "python/pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/cf778849f1e0c5ec232f710adfb9570ead211c17/python/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:34.513757+00:00",
+              "bytes": 13133,
+              "sha256": "sha256:0c7b270c18e5739fd119ead233192b19123be2fb2cfa2897b662705454fdc717"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/nautechsystems/nautilus_trader/cf778849f1e0c5ec232f710adfb9570ead211c17/README.md",
+              "checked_utc": "2026-12-03T08:38:03.748323+00:00",
+              "tree_blob_sha1": "e423aec87d04f09aabaa4132d4bb7ed2f8fbfcfe",
+              "tree_bytes": 40553,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 40553,
+              "sha256": "sha256:0994e3731bb4077d625d65ee479bbae5d88d1b3b5d41916fe665dab97e087196",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "declared_source_version",
+              "path": "python/pyproject.toml",
+              "value": "2.0.0rc11",
+              "sha256": "sha256:0c7b270c18e5739fd119ead233192b19123be2fb2cfa2897b662705454fdc717"
+            }
+          ],
+          "defaultSourcePath": "crates/adapters/bybit/src/execution.rs",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:142e83d1372e7848a113ad98c4b205dd449755cf18c8f2ab16feb974945b4702",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 28,
+            "summary": "Multi-asset event-driven trading engine with research, deterministic simulation and live-execution interfaces; Rust engine and Python control plane.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Locked native execution/replay dependency 1.231.0. Current 2.x branch remains a research snapshot, not the selected runtime.",
+      "canonical_url": "https://github.com/nautechsystems/nautilus_trader"
+    },
+    {
+      "repo": "bybit-exchange/pybit",
+      "default_branch_observation": {
+        "repo": "bybit-exchange/pybit",
+        "checked_utc": "2026-12-03T07:46:17.260430+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/bybit-exchange/pybit.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "826a5fe13ab1b38d67beb141bc0bf709b8873d16",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/bybit-exchange/pybit/git/trees/826a5fe13ab1b38d67beb141bc0bf709b8873d16",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:29.058322+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:1a323083faa322d5ae48abbf4d99352f8e609bda996411a7ebc569d2fa5b3083",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/826a5fe13ab1b38d67beb141bc0bf709b8873d16/LICENSE",
+              "checked_utc": "2026-12-03T07:56:30.567506+00:00",
+              "bytes": 1217,
+              "sha256": "sha256:c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "pybit/_http_manager.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/826a5fe13ab1b38d67beb141bc0bf709b8873d16/pybit/_http_manager.py",
+              "checked_utc": "2026-12-03T07:56:32.353788+00:00",
+              "bytes": 19849,
+              "sha256": "sha256:057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88"
+            },
+            {
+              "path": "pybit/_websocket_stream.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/826a5fe13ab1b38d67beb141bc0bf709b8873d16/pybit/_websocket_stream.py",
+              "checked_utc": "2026-12-03T07:56:34.395340+00:00",
+              "bytes": 19930,
+              "sha256": "sha256:9dcf32cd5f5644e98438d527b8154c190c8a00917d9b726cd080683d8139cd6c"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/826a5fe13ab1b38d67beb141bc0bf709b8873d16/setup.py",
+              "checked_utc": "2026-12-03T07:56:36.077837+00:00",
+              "bytes": 1118,
+              "sha256": "sha256:3cd0911c7c450c660d7a2438157f2242b88478639dfccb262034532cadf0db49"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/826a5fe13ab1b38d67beb141bc0bf709b8873d16/README.md",
+              "checked_utc": "2026-12-03T08:38:03.748588+00:00",
+              "tree_blob_sha1": "a4e063c551107f52001659f31b2421ccb50ae769",
+              "tree_bytes": 7151,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 7151,
+              "sha256": "sha256:f8a0a19b40c0021036245737a2772a50c8add0c0803673ea8487fbe407a684e4",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "pybit/_http_manager.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:1a323083faa322d5ae48abbf4d99352f8e609bda996411a7ebc569d2fa5b3083",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 21,
+            "summary": "Official Python connector for Bybit HTTP and WebSocket APIs, including public reads and authenticated operations. Connector availability is not execution authorization.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "2750a27279045c91e56f84b689c9f0f930a40efd",
+          "labels": [
+            "review_2026_11_24"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/bybit-exchange/pybit/git/trees/2750a27279045c91e56f84b689c9f0f930a40efd",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:14.386621+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:dcf5309645ced7edbd63290947d04d180ab7e356a3f27875d2a6487982c2bb08",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/2750a27279045c91e56f84b689c9f0f930a40efd/LICENSE",
+              "checked_utc": "2026-12-03T07:48:15.349570+00:00",
+              "bytes": 1217,
+              "sha256": "sha256:c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "pybit/_http_manager.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/2750a27279045c91e56f84b689c9f0f930a40efd/pybit/_http_manager.py",
+              "checked_utc": "2026-12-03T07:48:17.877846+00:00",
+              "bytes": 19849,
+              "sha256": "sha256:057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88"
+            },
+            {
+              "path": "pybit/_websocket_stream.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/2750a27279045c91e56f84b689c9f0f930a40efd/pybit/_websocket_stream.py",
+              "checked_utc": "2026-12-03T07:48:19.329322+00:00",
+              "bytes": 19930,
+              "sha256": "sha256:9dcf32cd5f5644e98438d527b8154c190c8a00917d9b726cd080683d8139cd6c"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/2750a27279045c91e56f84b689c9f0f930a40efd/setup.py",
+              "checked_utc": "2026-12-03T07:48:21.045346+00:00",
+              "bytes": 1118,
+              "sha256": "sha256:3cd0911c7c450c660d7a2438157f2242b88478639dfccb262034532cadf0db49"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/2750a27279045c91e56f84b689c9f0f930a40efd/README.md",
+              "checked_utc": "2026-12-03T08:38:05.198802+00:00",
+              "tree_blob_sha1": "a4e063c551107f52001659f31b2421ccb50ae769",
+              "tree_bytes": 7151,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 7151,
+              "sha256": "sha256:f8a0a19b40c0021036245737a2772a50c8add0c0803673ea8487fbe407a684e4",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "pybit/_http_manager.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:dcf5309645ced7edbd63290947d04d180ab7e356a3f27875d2a6487982c2bb08",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 21,
+            "summary": "Official Python connector for Bybit HTTP and WebSocket APIs, including public reads and authenticated operations. Connector availability is not execution authorization.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+          "labels": [
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/bybit-exchange/pybit/git/trees/9253a5cc4dde67293bd19da99c750edf4f769a1d",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:22.603666+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:154ba77db90eae2f9eeea391f6d5d8c22710c74e63cd2b17c29f3b10fe79c9b9",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+              "checked_utc": "2026-12-03T07:48:23.963599+00:00",
+              "bytes": 1217,
+              "sha256": "sha256:c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "pybit/_http_manager.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/pybit/_http_manager.py",
+              "checked_utc": "2026-12-03T07:48:25.972938+00:00",
+              "bytes": 19849,
+              "sha256": "sha256:057bcdf3f4f65c532d42be2d017569b79254d80fb779520044051486d8c45e88"
+            },
+            {
+              "path": "pybit/_websocket_stream.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/pybit/_websocket_stream.py",
+              "checked_utc": "2026-12-03T07:48:27.699572+00:00",
+              "bytes": 19930,
+              "sha256": "sha256:9dcf32cd5f5644e98438d527b8154c190c8a00917d9b726cd080683d8139cd6c"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/setup.py",
+              "checked_utc": "2026-12-03T07:48:29.330967+00:00",
+              "bytes": 1118,
+              "sha256": "sha256:3cd0911c7c450c660d7a2438157f2242b88478639dfccb262034532cadf0db49"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/README.md",
+              "checked_utc": "2026-12-03T08:38:05.601001+00:00",
+              "tree_blob_sha1": "a4e063c551107f52001659f31b2421ccb50ae769",
+              "tree_bytes": 7151,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 7151,
+              "sha256": "sha256:f8a0a19b40c0021036245737a2772a50c8add0c0803673ea8487fbe407a684e4",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "pybit/_http_manager.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:154ba77db90eae2f9eeea391f6d5d8c22710c74e63cd2b17c29f3b10fe79c9b9",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 21,
+            "summary": "Official Python connector for Bybit HTTP and WebSocket APIs, including public reads and authenticated operations. Connector availability is not execution authorization.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Protocol and request/stream recovery reference. pybit is not a locked workspace dependency.",
+      "canonical_url": "https://github.com/bybit-exchange/pybit"
+    },
+    {
+      "repo": "hummingbot/hummingbot",
+      "default_branch_observation": {
+        "repo": "hummingbot/hummingbot",
+        "checked_utc": "2026-12-03T07:46:17.260542+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/hummingbot/hummingbot.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "3351adad0a09f6a57a202219d3e52fe794672421",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "9af100d6822da7d2d0291a906c730ef172284ee2",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/hummingbot/hummingbot/git/trees/9af100d6822da7d2d0291a906c730ef172284ee2",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:30.100204+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:914f983a2e33fc63fe5fde83800681d1d6c7a12142a0d99c8059bd2747ef22de",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/9af100d6822da7d2d0291a906c730ef172284ee2/LICENSE",
+              "checked_utc": "2026-12-03T07:56:31.968617+00:00",
+              "bytes": 11352,
+              "sha256": "sha256:f0dd03c14db3dfbce03c166645f88fda96599ad1a5d217fddb49134de8c72a29",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/9af100d6822da7d2d0291a906c730ef172284ee2/hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+              "checked_utc": "2026-12-03T07:56:34.258980+00:00",
+              "bytes": 48358,
+              "sha256": "sha256:db4c0eebc2bc4f011691357f13fad8706cf461ad0b45d8e2b4e71ddd78fa0240"
+            },
+            {
+              "path": "hummingbot/connector/derivative/bybit_perpetual/bybit_perpetual_derivative.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/9af100d6822da7d2d0291a906c730ef172284ee2/hummingbot/connector/derivative/bybit_perpetual/bybit_perpetual_derivative.py",
+              "checked_utc": "2026-12-03T07:56:36.337319+00:00",
+              "bytes": 41662,
+              "sha256": "sha256:3f8e03dba4284447d51f8f47fd0d2e839c93e273c7f5e7927dfbea1b81218a45"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/9af100d6822da7d2d0291a906c730ef172284ee2/setup.py",
+              "checked_utc": "2026-12-03T07:56:37.994153+00:00",
+              "bytes": 5099,
+              "sha256": "sha256:ba4c5760e8ece5993a2e9bfc5d4381318b142674208bc65fc5a0649d209f6c6a"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/9af100d6822da7d2d0291a906c730ef172284ee2/README.md",
+              "checked_utc": "2026-12-03T08:38:05.958779+00:00",
+              "tree_blob_sha1": "20dadd44364c91a25448716ebb92e142797794da",
+              "tree_bytes": 16992,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 16992,
+              "sha256": "sha256:179e404ee85129a0b714d234246b0b9c13345f1ce19f50dd065e8c83af28c1c7",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:914f983a2e33fc63fe5fde83800681d1d6c7a12142a0d99c8059bd2747ef22de",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 9,
+            "summary": "Framework for automated trading bots across centralized and decentralized exchanges, with strategy and connector tooling.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "3351adad0a09f6a57a202219d3e52fe794672421",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/hummingbot/hummingbot/git/trees/3351adad0a09f6a57a202219d3e52fe794672421",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:14.569895+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:3d7ed348390a83a3f6a4e54d5a6e1d140a684a6e8fb2d8447c04831f7427b8c7",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/3351adad0a09f6a57a202219d3e52fe794672421/LICENSE",
+              "checked_utc": "2026-12-03T07:48:16.629453+00:00",
+              "bytes": 11352,
+              "sha256": "sha256:f0dd03c14db3dfbce03c166645f88fda96599ad1a5d217fddb49134de8c72a29",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/3351adad0a09f6a57a202219d3e52fe794672421/hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+              "checked_utc": "2026-12-03T07:48:18.399996+00:00",
+              "bytes": 48358,
+              "sha256": "sha256:db4c0eebc2bc4f011691357f13fad8706cf461ad0b45d8e2b4e71ddd78fa0240"
+            },
+            {
+              "path": "hummingbot/connector/derivative/bybit_perpetual/bybit_perpetual_derivative.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/3351adad0a09f6a57a202219d3e52fe794672421/hummingbot/connector/derivative/bybit_perpetual/bybit_perpetual_derivative.py",
+              "checked_utc": "2026-12-03T07:48:20.063255+00:00",
+              "bytes": 41662,
+              "sha256": "sha256:3f8e03dba4284447d51f8f47fd0d2e839c93e273c7f5e7927dfbea1b81218a45"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/3351adad0a09f6a57a202219d3e52fe794672421/setup.py",
+              "checked_utc": "2026-12-03T07:48:21.453160+00:00",
+              "bytes": 5099,
+              "sha256": "sha256:5ba81093b7eee5e2c024e1bb6a7fc6700a05de3929af1c2f75efa0103e7e2514"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/hummingbot/hummingbot/3351adad0a09f6a57a202219d3e52fe794672421/README.md",
+              "checked_utc": "2026-12-03T08:38:06.377454+00:00",
+              "tree_blob_sha1": "20dadd44364c91a25448716ebb92e142797794da",
+              "tree_bytes": 16992,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 16992,
+              "sha256": "sha256:179e404ee85129a0b714d234246b0b9c13345f1ce19f50dd065e8c83af28c1c7",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "hummingbot/strategy_v2/executors/grid_executor/grid_executor.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:3d7ed348390a83a3f6a4e54d5a6e1d140a684a6e8fb2d8447c04831f7427b8c7",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 9,
+            "summary": "Framework for automated trading bots across centralized and decentralized exchanges, with strategy and connector tooling.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Grid state/lifecycle and Bybit adapter reference. Not a locked dependency or second execution engine.",
+      "canonical_url": "https://github.com/hummingbot/hummingbot"
+    },
+    {
+      "repo": "TauricResearch/TradingAgents",
+      "default_branch_observation": {
+        "repo": "TauricResearch/TradingAgents",
+        "checked_utc": "2026-12-03T07:46:17.261951+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/TauricResearch/TradingAgents.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "main",
+        "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "9fa1196fffbcfd9de5146d2dd2869df84ab99838",
+          "labels": [
+            "python_graph_review"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/TauricResearch/TradingAgents/git/trees/9fa1196fffbcfd9de5146d2dd2869df84ab99838",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:14.758083+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:c82d8c9dad5ccbbe3e038984959c555afd582e9897de87827a7ef8e7af1d231f",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/9fa1196fffbcfd9de5146d2dd2869df84ab99838/LICENSE",
+              "checked_utc": "2026-12-03T07:48:16.330697+00:00",
+              "bytes": 11357,
+              "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "tradingagents/graph/setup.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/9fa1196fffbcfd9de5146d2dd2869df84ab99838/tradingagents/graph/setup.py",
+              "checked_utc": "2026-12-03T07:48:17.876683+00:00",
+              "bytes": 7969,
+              "sha256": "sha256:a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/9fa1196fffbcfd9de5146d2dd2869df84ab99838/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:19.286874+00:00",
+              "bytes": 2477,
+              "sha256": "sha256:670cd3552c10b5dbb2ea4c420336c7b58af455c27b1a65599727ecbefb4f375c"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/9fa1196fffbcfd9de5146d2dd2869df84ab99838/README.md",
+              "checked_utc": "2026-12-03T08:38:06.482880+00:00",
+              "tree_blob_sha1": "9567a73615a9f73825038055dc6bb5dc298f43f3",
+              "tree_bytes": 27379,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 27379,
+              "sha256": "sha256:cffed7f3d8189cc02a128eabf6fbf07b29d069e5817d8848dae03c16e39f802e",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "tradingagents/graph/setup.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:c82d8c9dad5ccbbe3e038984959c555afd582e9897de87827a7ef8e7af1d231f",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 5,
+            "summary": "Earlier Python multi-agent financial research framework, with analyst/debate/portfolio workflows and dated evaluation features. It is distinct from the later TypeScript terminal research application.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+          "labels": [
+            "skills_1.0.1_review",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/TauricResearch/TradingAgents/git/trees/121265d18d467ac717f7af99cb0d669c15d2e73c",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:20.523702+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:2ff741a7b01fbacfb13ac2ab1ec9ea9259170b387f35c6241757fb25c2a4e2a1",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/LICENSE",
+              "checked_utc": "2026-12-03T07:48:21.699040+00:00",
+              "bytes": 11357,
+              "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "src/agents/skill-file.ts",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/src/agents/skill-file.ts",
+              "checked_utc": "2026-12-03T07:48:23.089083+00:00",
+              "bytes": 6489,
+              "sha256": "sha256:0e237263441c0be09269d5bbbcfeca2c41770765ca1b397c5e0115ba136f39e0"
+            },
+            {
+              "path": "specs/skills/thesis-review/SKILL.md",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/specs/skills/thesis-review/SKILL.md",
+              "checked_utc": "2026-12-03T07:48:24.915456+00:00",
+              "bytes": 1576,
+              "sha256": "sha256:b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114"
+            },
+            {
+              "path": "package.json",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/package.json",
+              "checked_utc": "2026-12-03T07:48:27.567393+00:00",
+              "bytes": 1521,
+              "sha256": "sha256:1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665"
+            },
+            {
+              "repo": "TauricResearch/TradingAgents",
+              "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+              "path": "licenses/OFL-EncodeSansExpanded.txt",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-EncodeSansExpanded.txt",
+              "checked_utc": "2026-12-03T07:49:49.093349+00:00",
+              "sha256": "sha256:cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+              "bytes": 4502,
+              "license_scope": "font_asset",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "OFL-font-license"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "repo": "TauricResearch/TradingAgents",
+              "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+              "path": "licenses/OFL-JetBrainsMono.txt",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/licenses/OFL-JetBrainsMono.txt",
+              "checked_utc": "2026-12-03T07:49:50.779649+00:00",
+              "sha256": "sha256:30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+              "bytes": 4399,
+              "license_scope": "font_asset",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "OFL-font-license"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/TauricResearch/TradingAgents/121265d18d467ac717f7af99cb0d669c15d2e73c/README.md",
+              "checked_utc": "2026-12-03T08:38:07.619106+00:00",
+              "tree_blob_sha1": "a40585ca0a855f4360fe3d35ed241314c329505c",
+              "tree_bytes": 7124,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 7124,
+              "sha256": "sha256:1ae11b5eaeae71acf7d6420c9df265daacaeb450a2ebad843adc033e05582554",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "nested_license_inventory": {
+            "path": "licenses/",
+            "recursive": true,
+            "truncated": false,
+            "url": "https://api.github.com/repos/TauricResearch/TradingAgents/git/trees/f2296136abf871be366b791a1141d5f3316e827b?recursive=1",
+            "sha256": "sha256:def918844306d5c743287c443b760106f0fd97b19552e4290637aee72e35fc72",
+            "files": [
+              "licenses/OFL-EncodeSansExpanded.txt",
+              "licenses/OFL-JetBrainsMono.txt"
+            ]
+          },
+          "version_evidence": [
+            {
+              "kind": "declared_source_version",
+              "path": "package.json",
+              "value": "1.0.1",
+              "sha256": "sha256:1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665"
+            }
+          ],
+          "defaultSourcePath": "specs/skills/thesis-review/SKILL.md",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:2ff741a7b01fbacfb13ac2ab1ec9ea9259170b387f35c6241757fb25c2a4e2a1",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 34,
+            "summary": "Version 1.0.1 terminal financial-research application: a main agent uses source/compute tools and specialist agents plus Markdown skills. This README is distinct from the earlier Python trading graph.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Pinned old Python graph and separate 1.0.1 Skill source references. No TradingAgents runtime, font asset or upstream Skill body copied into the product by this task.",
+      "canonical_url": "https://github.com/TauricResearch/TradingAgents"
+    },
+    {
+      "repo": "microsoft/RD-Agent",
+      "default_branch_observation": {
+        "repo": "microsoft/RD-Agent",
+        "checked_utc": "2026-12-03T07:46:20.044991+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/microsoft/RD-Agent.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "main",
+        "commit": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+          "labels": [
+            "review_2026_11_23",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/microsoft/RD-Agent/git/trees/484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:22.710958+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:f9efeb52e3dde9111fc4d87497fe909fac9e790475c881d85402080cb3798b28",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/RD-Agent/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/LICENSE",
+              "checked_utc": "2026-12-03T07:48:23.602285+00:00",
+              "bytes": 1141,
+              "sha256": "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "rdagent/app/qlib_rd_loop/quant.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/RD-Agent/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/app/qlib_rd_loop/quant.py",
+              "checked_utc": "2026-12-03T07:48:25.906108+00:00",
+              "bytes": 6856,
+              "sha256": "sha256:f3e4d2f2bb74b12578860386ec96fc0d0c6f628105109a4d0db7091f254dbb2a"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/RD-Agent/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:27.484571+00:00",
+              "bytes": 2651,
+              "sha256": "sha256:e77338c6f024c70adfeab8518227774fa5ecd14b421eba139d2c20f6148b3352"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/microsoft/RD-Agent/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/README.md",
+              "checked_utc": "2026-12-03T08:38:08.109000+00:00",
+              "tree_blob_sha1": "2b766a76a9adeaa1080c4dce058d0a84e782202d",
+              "tree_bytes": 41910,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 41910,
+              "sha256": "sha256:b68ff14551944e1821023ae54a090fc0aabaad58170165cc9c17c6e0e7290c13",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "rdagent/app/qlib_rd_loop/quant.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:f9efeb52e3dde9111fc4d87497fe909fac9e790475c881d85402080cb3798b28",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 485,
+            "summary": "Agent-driven data-centric research and development: propose hypotheses, implement factors/models, run experiments and refine from feedback.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Research stage/feedback reference, not an imported RD-Agent runtime.",
+      "canonical_url": "https://github.com/microsoft/RD-Agent"
+    },
+    {
+      "repo": "microsoft/qlib",
+      "default_branch_observation": {
+        "repo": "microsoft/qlib",
+        "checked_utc": "2026-12-03T07:46:20.351946+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/microsoft/qlib.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "main",
+        "commit": "54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+          "labels": [
+            "factor_review",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/microsoft/qlib/git/trees/54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:29.375666+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:9d8e724e2826c03357ceb258c45e1c7c93bcf9c88a999d82827985134a71d100",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/LICENSE",
+              "checked_utc": "2026-12-03T07:48:30.635618+00:00",
+              "bytes": 1141,
+              "sha256": "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "qlib/contrib/data/loader.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py",
+              "checked_utc": "2026-12-03T07:48:32.180492+00:00",
+              "bytes": 16080,
+              "sha256": "sha256:814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:33.985632+00:00",
+              "bytes": 3861,
+              "sha256": "sha256:c47849f143278fef2c114513ca123c6100f007947cdf051928e734985f35a4e9"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/setup.py",
+              "checked_utc": "2026-12-03T07:48:35.811560+00:00",
+              "bytes": 509,
+              "sha256": "sha256:d4c91c0c581513eb23832e0491a3fd78be635bfa94bd690f4d47ed9b5eafc1b2"
+            },
+            {
+              "path": "qlib/contrib/model/linear.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/model/linear.py",
+              "checked_utc": "2026-12-03T07:53:46.950505+00:00",
+              "sha256": "sha256:9a846b5733dcdf69c24d330bbde50f0922eb422322dae8e5771abce56afd7e55",
+              "bytes": 4240
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/54355232463878d2eebb91fe0ee5fa7fa1f5976c/README.md",
+              "checked_utc": "2026-12-03T08:38:08.471795+00:00",
+              "tree_blob_sha1": "a6963f6e40bd9ebee7dd2b5c88df94fe73a67dd4",
+              "tree_bytes": 44277,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 44277,
+              "sha256": "sha256:e9f7cc8eeb60e3fe3784ec496e350ecb584157c3240cda0651c20acb26fd9037",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "qlib/contrib/data/loader.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:9d8e724e2826c03357ceb258c45e1c7c93bcf9c88a999d82827985134a71d100",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 102,
+            "summary": "AI-oriented quantitative investment research platform with data, models and workflows spanning supervised learning and reinforcement learning.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "da920b7f954f48ab1bb64117c976710de198373e",
+          "labels": [
+            "optional_pyqlib_0.9.7"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/microsoft/qlib/git/trees/da920b7f954f48ab1bb64117c976710de198373e",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:37.294274+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:4e3dff109d619baa7867758fbf9a53d5a8c0ed46c843e23d004243de7420f582",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/LICENSE",
+              "checked_utc": "2026-12-03T07:48:38.389274+00:00",
+              "bytes": 1141,
+              "sha256": "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "qlib/contrib/data/loader.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/qlib/contrib/data/loader.py",
+              "checked_utc": "2026-12-03T07:48:40.023006+00:00",
+              "bytes": 16080,
+              "sha256": "sha256:814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:41.754739+00:00",
+              "bytes": 2882,
+              "sha256": "sha256:5d12ebed231200fcfcd29df06cad9fc8732b48697549c62fbee77851d662274a"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/setup.py",
+              "checked_utc": "2026-12-03T07:48:43.047375+00:00",
+              "bytes": 1029,
+              "sha256": "sha256:84c97054351391c37bb305024ca97e5be9c6bf94f18cecdafbb9c32330a8e7c1"
+            },
+            {
+              "path": "qlib/contrib/model/linear.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/qlib/contrib/model/linear.py",
+              "checked_utc": "2026-12-03T07:53:48.504552+00:00",
+              "sha256": "sha256:9a846b5733dcdf69c24d330bbde50f0922eb422322dae8e5771abce56afd7e55",
+              "bytes": 4240
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/microsoft/qlib/da920b7f954f48ab1bb64117c976710de198373e/README.md",
+              "checked_utc": "2026-12-03T08:38:09.781520+00:00",
+              "tree_blob_sha1": "809a17e25cd85e958c03c0d50f2ba72c6bf3c516",
+              "tree_bytes": 43132,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 43132,
+              "sha256": "sha256:1e1ba2396ef1143cb345cd95bab9a01956de1b0263c3c6f35e0263039abbe7c6",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "observed_upstream_tag",
+              "tag": "v0.9.7",
+              "commit": "da920b7f954f48ab1bb64117c976710de198373e",
+              "exit": 0
+            }
+          ],
+          "defaultSourcePath": "qlib/contrib/data/loader.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:4e3dff109d619baa7867758fbf9a53d5a8c0ed46c843e23d004243de7420f582",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 82,
+            "summary": "AI-oriented quantitative investment research platform with data, models and workflows spanning supervised learning and reinforcement learning.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Optional pyqlib==0.9.7 research dependency with actual Alpha158DL and LinearModel adapter. Earlier five-formula rewrites remain a separate dependency-free strategy package.",
+      "canonical_url": "https://github.com/microsoft/qlib"
+    },
+    {
+      "repo": "freqtrade/freqtrade",
+      "default_branch_observation": {
+        "repo": "freqtrade/freqtrade",
+        "checked_utc": "2026-12-03T07:46:20.888362+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/freqtrade/freqtrade.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "develop",
+        "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "384ce69a1565e16227bb67454162286a8205685a",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/freqtrade/freqtrade/git/trees/384ce69a1565e16227bb67454162286a8205685a",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:29.936306+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:95e93b5960f8f16704a9b9df54c22f88294104a0238b12540e9ca59610e3168b",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/LICENSE",
+              "checked_utc": "2026-12-03T07:56:32.151294+00:00",
+              "bytes": 35141,
+              "sha256": "sha256:589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "GPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "freqtrade/freqai/data_kitchen.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/freqtrade/freqai/data_kitchen.py",
+              "checked_utc": "2026-12-03T07:56:33.912480+00:00",
+              "bytes": 44698,
+              "sha256": "sha256:48484c3a2754d50d352abb000e81cffc62c285e0bed07319a0684a616cc01811"
+            },
+            {
+              "path": "freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "checked_utc": "2026-12-03T07:56:35.551548+00:00",
+              "bytes": 2278,
+              "sha256": "sha256:aa3a3e7cb6b2c0be75c8266650efc7997496b49bebe1ec3ae661e578378880cf"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/pyproject.toml",
+              "checked_utc": "2026-12-03T07:56:37.041004+00:00",
+              "bytes": 8744,
+              "sha256": "sha256:4a33f0d8a613e19e33a74f968a68ed452064972f6339a8a3b9ff941c708cda85"
+            },
+            {
+              "path": "freqtrade/main.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/freqtrade/main.py",
+              "checked_utc": "2026-12-03T08:00:09.953757+00:00",
+              "sha256": "sha256:579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+              "bytes": 2556
+            },
+            {
+              "path": "freqtrade/freqtradebot.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/freqtrade/freqtradebot.py",
+              "checked_utc": "2026-12-03T08:00:11.661462+00:00",
+              "sha256": "sha256:fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+              "bytes": 122532
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/384ce69a1565e16227bb67454162286a8205685a/README.md",
+              "checked_utc": "2026-12-03T08:38:10.243635+00:00",
+              "tree_blob_sha1": "3d1a903ce1c76f32e5d3e7fc12f0e5c4845f2308",
+              "tree_bytes": 12770,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 12770,
+              "sha256": "sha256:119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "freqtrade/main.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:95e93b5960f8f16704a9b9df54c22f88294104a0238b12540e9ca59610e3168b",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 9,
+            "summary": "Python cryptocurrency trading bot with backtesting, plotting, money management, strategy optimization and adaptive FreqAI modelling. Exchange support statements are upstream documentation claims, not local trading verification.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "e7408a6d17cd8ef4d96165540d14f7fe90d07bca",
+          "labels": [
+            "review_2026_11_29"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/freqtrade/freqtrade/git/trees/e7408a6d17cd8ef4d96165540d14f7fe90d07bca",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:29.042141+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:d918db5e9cd7a65182faf3e5a9ddb9e81064b2f731c03460875b826b8d342c80",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/LICENSE",
+              "checked_utc": "2026-12-03T07:48:30.324111+00:00",
+              "bytes": 35141,
+              "sha256": "sha256:589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "GPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "freqtrade/freqai/data_kitchen.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/freqtrade/freqai/data_kitchen.py",
+              "checked_utc": "2026-12-03T07:48:33.499477+00:00",
+              "bytes": 44698,
+              "sha256": "sha256:48484c3a2754d50d352abb000e81cffc62c285e0bed07319a0684a616cc01811"
+            },
+            {
+              "path": "freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "checked_utc": "2026-12-03T07:48:34.724592+00:00",
+              "bytes": 2278,
+              "sha256": "sha256:aa3a3e7cb6b2c0be75c8266650efc7997496b49bebe1ec3ae661e578378880cf"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:36.832546+00:00",
+              "bytes": 8744,
+              "sha256": "sha256:4a33f0d8a613e19e33a74f968a68ed452064972f6339a8a3b9ff941c708cda85"
+            },
+            {
+              "path": "freqtrade/main.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/freqtrade/main.py",
+              "checked_utc": "2026-12-03T08:00:09.842018+00:00",
+              "sha256": "sha256:579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+              "bytes": 2556
+            },
+            {
+              "path": "freqtrade/freqtradebot.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/freqtrade/freqtradebot.py",
+              "checked_utc": "2026-12-03T08:00:10.128727+00:00",
+              "sha256": "sha256:fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+              "bytes": 122532
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/e7408a6d17cd8ef4d96165540d14f7fe90d07bca/README.md",
+              "checked_utc": "2026-12-03T08:38:10.745316+00:00",
+              "tree_blob_sha1": "3d1a903ce1c76f32e5d3e7fc12f0e5c4845f2308",
+              "tree_bytes": 12770,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 12770,
+              "sha256": "sha256:119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "freqtrade/main.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:d918db5e9cd7a65182faf3e5a9ddb9e81064b2f731c03460875b826b8d342c80",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 9,
+            "summary": "Python cryptocurrency trading bot with backtesting, plotting, money management, strategy optimization and adaptive FreqAI modelling. Exchange support statements are upstream documentation claims, not local trading verification.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "labels": [
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/freqtrade/freqtrade/git/trees/acd2f96ef87d3759841b02168487a33fcb1e70ba",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:39.006182+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:e8a54779c985bc22826ce482939c51c098be056f1acca45a6cbe5ee562e56721",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE",
+              "checked_utc": "2026-12-03T07:48:40.563024+00:00",
+              "bytes": 35141,
+              "sha256": "sha256:589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "GPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "freqtrade/freqai/data_kitchen.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/freqai/data_kitchen.py",
+              "checked_utc": "2026-12-03T07:48:42.208282+00:00",
+              "bytes": 44698,
+              "sha256": "sha256:48484c3a2754d50d352abb000e81cffc62c285e0bed07319a0684a616cc01811"
+            },
+            {
+              "path": "freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/freqai/prediction_models/LightGBMRegressor.py",
+              "checked_utc": "2026-12-03T07:48:43.474567+00:00",
+              "bytes": 2278,
+              "sha256": "sha256:aa3a3e7cb6b2c0be75c8266650efc7997496b49bebe1ec3ae661e578378880cf"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:44.900563+00:00",
+              "bytes": 8744,
+              "sha256": "sha256:4a33f0d8a613e19e33a74f968a68ed452064972f6339a8a3b9ff941c708cda85"
+            },
+            {
+              "path": "freqtrade/main.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py",
+              "checked_utc": "2026-12-03T08:00:11.833763+00:00",
+              "sha256": "sha256:579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+              "bytes": 2556
+            },
+            {
+              "path": "freqtrade/freqtradebot.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/freqtradebot.py",
+              "checked_utc": "2026-12-03T08:00:13.259339+00:00",
+              "sha256": "sha256:fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f",
+              "bytes": 122532
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md",
+              "checked_utc": "2026-12-03T08:38:12.130409+00:00",
+              "tree_blob_sha1": "3d1a903ce1c76f32e5d3e7fc12f0e5c4845f2308",
+              "tree_bytes": 12770,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 12770,
+              "sha256": "sha256:119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "freqtrade/main.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:e8a54779c985bc22826ce482939c51c098be056f1acca45a6cbe5ee562e56721",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 9,
+            "summary": "Python cryptocurrency trading bot with backtesting, plotting, money management, strategy optimization and adaptive FreqAI modelling. Exchange support statements are upstream documentation claims, not local trading verification.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Chronological training/evaluation reference, including FreqAI. Not a locked dependency or imported execution runtime.",
+      "canonical_url": "https://github.com/freqtrade/freqtrade"
+    },
+    {
+      "repo": "freqtrade/freqtrade-strategies",
+      "default_branch_observation": {
+        "repo": "freqtrade/freqtrade-strategies",
+        "checked_utc": "2026-12-03T07:46:21.779417+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/freqtrade/freqtrade-strategies.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "main",
+        "commit": "f3340ce11f5bdf62f598522e64d1f5638eaa13f5",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "f3340ce11f5bdf62f598522e64d1f5638eaa13f5",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/freqtrade/freqtrade-strategies/git/trees/f3340ce11f5bdf62f598522e64d1f5638eaa13f5",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:30.583512+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:cf6639642d16aff223718e8ddfeeef563c6047aabd8298123543b57adc940665",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade-strategies/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/LICENSE",
+              "checked_utc": "2026-12-03T07:48:32.258748+00:00",
+              "bytes": 35147,
+              "sha256": "sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "GPL-v3-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "user_data/strategies/InformativeSample.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade-strategies/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/user_data/strategies/InformativeSample.py",
+              "checked_utc": "2026-12-03T07:48:33.606897+00:00",
+              "bytes": 4773,
+              "sha256": "sha256:1a96c6ecf7f6dd2afe086a31a80fd894811a81d88a7a2d814e69c8f3bebee564"
+            },
+            {
+              "path": "README.md",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade-strategies/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/README.md",
+              "checked_utc": "2026-12-03T07:48:35.911885+00:00",
+              "bytes": 4588,
+              "sha256": "sha256:50df38eb1b1ed410b5e41f55d8dd95e2a834cf89750781e38faa1b24a796b835"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/freqtrade/freqtrade-strategies/f3340ce11f5bdf62f598522e64d1f5638eaa13f5/README.md",
+              "checked_utc": "2026-12-03T08:38:12.155777+00:00",
+              "tree_blob_sha1": "e6be550be6fa7389494e90693d57b036c7fdb245",
+              "tree_bytes": 4588,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 4588,
+              "sha256": "sha256:50df38eb1b1ed410b5e41f55d8dd95e2a834cf89750781e38faa1b24a796b835",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "user_data/strategies/InformativeSample.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:cf6639642d16aff223718e8ddfeeef563c6047aabd8298123543b57adc940665",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 3,
+            "summary": "Example buy/sell strategies for Freqtrade, described as starting points requiring independent backtesting and dry-run evaluation.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Read-only strategy examples. Project signals are independently implemented, not imported strategy files.",
+      "canonical_url": "https://github.com/freqtrade/freqtrade-strategies"
+    },
+    {
+      "repo": "polakowo/vectorbt",
+      "default_branch_observation": {
+        "repo": "polakowo/vectorbt",
+        "checked_utc": "2026-12-03T07:46:22.875840+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/polakowo/vectorbt.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "16eae937db92ce990db544af5ac9434b1b1f4226",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "9ac1b697166b00911def494cf95937274218aa54",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/polakowo/vectorbt/git/trees/9ac1b697166b00911def494cf95937274218aa54",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:29.244660+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:972ec3c141a0b501468395280e598bee306b9676f4299378920529347c5480e0",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE.md"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE.md",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/LICENSE.md",
+              "checked_utc": "2026-12-03T07:56:30.918730+00:00",
+              "bytes": 12321,
+              "sha256": "sha256:a914859a115b70e80956a3cbd613139ad74c04e5d1bd38da8bcc16725822ec84",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text",
+                  "Commons-Clause-condition"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "vectorbt/portfolio/nb.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/vectorbt/portfolio/nb.py",
+              "checked_utc": "2026-12-03T07:56:33.601786+00:00",
+              "bytes": 290860,
+              "sha256": "sha256:0286cdd49b099972f850fd9d7beebd719efa8f36d9eaa9a85671def7c2321700"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/pyproject.toml",
+              "checked_utc": "2026-12-03T07:56:35.055644+00:00",
+              "bytes": 2236,
+              "sha256": "sha256:65ff68a8e267310a5bc1699dcbac5583d438f0e2dbdd76f2e2d3c2a53c714281"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/setup.py",
+              "checked_utc": "2026-12-03T07:56:36.671270+00:00",
+              "bytes": 95,
+              "sha256": "sha256:ccb3f666c6fd0bd1505548cfb5fd36743b3340b7d634183245e020b9b1c5d71d"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/README.md",
+              "checked_utc": "2026-12-03T08:38:12.537879+00:00",
+              "tree_blob_sha1": "c104129f78d91e467a4d64da9b0cd9c8a5960dda",
+              "tree_bytes": 17538,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 17538,
+              "sha256": "sha256:4978449a5dd9b7ef15944b5d152ed72902b118697fd27fb4b93ed82947e4e3df",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            },
+            {
+              "path": "README.zh-CN.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/9ac1b697166b00911def494cf95937274218aa54/README.zh-CN.md",
+              "checked_utc": "2026-12-03T08:38:12.853142+00:00",
+              "tree_blob_sha1": "c9e98f16e18c999a3d507056a719ad073172649a",
+              "tree_bytes": 17124,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 17124,
+              "sha256": "sha256:6c4b4e0772cc2f94aa468ce8589d427caafa51f6299d7bdfffaef4af54d66522",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "vectorbt/portfolio/nb.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:972ec3c141a0b501468395280e598bee306b9676f4299378920529347c5480e0",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md",
+              "README.zh-CN.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 61,
+            "summary": "Composable Python API for financial data analysis, strategy simulation, portfolio/trade/fee/drawdown inspection and visualization. The community edition is distinguished from PRO.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "16eae937db92ce990db544af5ac9434b1b1f4226",
+          "labels": [
+            "optional_1.2.2_review",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/polakowo/vectorbt/git/trees/16eae937db92ce990db544af5ac9434b1b1f4226",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:36.505615+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:e83ea7214d55ea1fb613f52679287a0b557063b3bf644a526dfd0cc775a71415",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE.md"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE.md",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/LICENSE.md",
+              "checked_utc": "2026-12-03T07:48:37.682802+00:00",
+              "bytes": 12321,
+              "sha256": "sha256:a914859a115b70e80956a3cbd613139ad74c04e5d1bd38da8bcc16725822ec84",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text",
+                  "Commons-Clause-condition"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "vectorbt/portfolio/nb.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/vectorbt/portfolio/nb.py",
+              "checked_utc": "2026-12-03T07:48:41.687831+00:00",
+              "bytes": 290860,
+              "sha256": "sha256:0286cdd49b099972f850fd9d7beebd719efa8f36d9eaa9a85671def7c2321700"
+            },
+            {
+              "path": "pyproject.toml",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/pyproject.toml",
+              "checked_utc": "2026-12-03T07:48:42.763230+00:00",
+              "bytes": 2236,
+              "sha256": "sha256:e68645dc554969c62e2660136aef90522aba34a0c2a472d1a9a616e7486e5ed3"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/setup.py",
+              "checked_utc": "2026-12-03T07:48:44.213016+00:00",
+              "bytes": 95,
+              "sha256": "sha256:ccb3f666c6fd0bd1505548cfb5fd36743b3340b7d634183245e020b9b1c5d71d"
+            },
+            {
+              "path": "vectorbt/portfolio/base.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/vectorbt/portfolio/base.py",
+              "checked_utc": "2026-12-03T07:53:51.171374+00:00",
+              "sha256": "sha256:2fa60e4b4d6b58a8e720ff300e0587391a028ca9fc6e8a2b6529aa3d2321ec13",
+              "bytes": 248388
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/README.md",
+              "checked_utc": "2026-12-03T08:38:13.587506+00:00",
+              "tree_blob_sha1": "c104129f78d91e467a4d64da9b0cd9c8a5960dda",
+              "tree_bytes": 17538,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 17538,
+              "sha256": "sha256:4978449a5dd9b7ef15944b5d152ed72902b118697fd27fb4b93ed82947e4e3df",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            },
+            {
+              "path": "README.zh-CN.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/polakowo/vectorbt/16eae937db92ce990db544af5ac9434b1b1f4226/README.zh-CN.md",
+              "checked_utc": "2026-12-03T08:38:13.856738+00:00",
+              "tree_blob_sha1": "c9e98f16e18c999a3d507056a719ad073172649a",
+              "tree_bytes": 17124,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 17124,
+              "sha256": "sha256:6c4b4e0772cc2f94aa468ce8589d427caafa51f6299d7bdfffaef4af54d66522",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "observed_upstream_tag",
+              "tag": "v1.2.2",
+              "commit": "16eae937db92ce990db544af5ac9434b1b1f4226",
+              "exit": 0
+            }
+          ],
+          "defaultSourcePath": "vectorbt/portfolio/nb.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:e83ea7214d55ea1fb613f52679287a0b557063b3bf644a526dfd0cc775a71415",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md",
+              "README.zh-CN.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 61,
+            "summary": "Composable Python API for financial data analysis, strategy simulation, portfolio/trade/fee/drawdown inspection and visualization. The community edition is distinguished from PRO.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Optional vectorbt==1.2.2 calibration via Portfolio.from_orders. Native holdout execution remains Nautilus. Actual additional terms must be reviewed for intended use.",
+      "canonical_url": "https://github.com/polakowo/vectorbt"
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL-Trading",
+      "default_branch_observation": {
+        "repo": "AI4Finance-Foundation/FinRL-Trading",
+        "checked_utc": "2026-12-03T07:46:23.771127+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/AI4Finance-Foundation/FinRL-Trading.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "4409abe925c904e570be78ebfb5e77ac3491dff8",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "4409abe925c904e570be78ebfb5e77ac3491dff8",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL-Trading/git/trees/4409abe925c904e570be78ebfb5e77ac3491dff8",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:37.464963+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:8768343ebebc76be21cdc64d9c33db7461ac44a6b630ac94ddad5fbe032bf2c2",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Trading/4409abe925c904e570be78ebfb5e77ac3491dff8/LICENSE",
+              "checked_utc": "2026-12-03T07:48:38.505184+00:00",
+              "bytes": 11352,
+              "sha256": "sha256:ef3d97b5113a0f224425680aceb7a9ed3baaa4fd9aa21e8ff445cb963fddcbf5",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "src/strategies/execution_engine.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Trading/4409abe925c904e570be78ebfb5e77ac3491dff8/src/strategies/execution_engine.py",
+              "checked_utc": "2026-12-03T07:48:39.732548+00:00",
+              "bytes": 17282,
+              "sha256": "sha256:e12a00b1023ea3d3bb7e1bc0142de8eb072698b633a912a7fbd4b64cfa4d4d92"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Trading/4409abe925c904e570be78ebfb5e77ac3491dff8/setup.py",
+              "checked_utc": "2026-12-03T07:48:41.591362+00:00",
+              "bytes": 3647,
+              "sha256": "sha256:1626e212f1272045bfd50f99b550d2dc967669c2ffaacd3dd2c23e87200457bc"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Trading/4409abe925c904e570be78ebfb5e77ac3491dff8/README.md",
+              "checked_utc": "2026-12-03T08:38:14.106383+00:00",
+              "tree_blob_sha1": "c624724b88486a063396d4121e4de2505cd21446",
+              "tree_bytes": 16808,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 16808,
+              "sha256": "sha256:87b6d384f7b9f98ab2d091cf52391c5a0246a342c61213bf5cf7eec1c366d6d2",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "src/strategies/execution_engine.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:8768343ebebc76be21cdc64d9c33db7461ac44a6b630ac94ddad5fbe032bf2c2",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 32,
+            "summary": "FinRL-X modular quantitative-trading infrastructure using target portfolio weights to connect research, strategy composition, backtesting and broker execution. Production and consistency statements are upstream claims, not verified deployment results.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Weight-interface research reference. No FinRL-X runtime or weights adopted.",
+      "canonical_url": "https://github.com/AI4Finance-Foundation/FinRL-Trading"
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL",
+      "default_branch_observation": {
+        "repo": "AI4Finance-Foundation/FinRL",
+        "checked_utc": "2026-12-03T07:46:24.524701+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/AI4Finance-Foundation/FinRL.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "d08e638dc7cafd374a631d48573ad354b37687ad",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "7e98df461cbc7772f16a545a2f13b521e5d0b8f4",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL/git/trees/7e98df461cbc7772f16a545a2f13b521e5d0b8f4",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:37.386836+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:a93b58c7bc72a33ea81d8a1319628b53291f068c15632c6c2a4914a5eb20196e",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/7e98df461cbc7772f16a545a2f13b521e5d0b8f4/LICENSE",
+              "checked_utc": "2026-12-03T07:56:39.139916+00:00",
+              "bytes": 1093,
+              "sha256": "sha256:486a06be9075686b75b35649de0adf9076508c5d0cc5b00af7928b7a96bffe65",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/7e98df461cbc7772f16a545a2f13b521e5d0b8f4/finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+              "checked_utc": "2026-12-03T07:56:40.845617+00:00",
+              "bytes": 4434,
+              "sha256": "sha256:ac04330b86cbadcd309a198d0ffa0d71647cb700c6efda1d22c3bdb4c485ce18"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/7e98df461cbc7772f16a545a2f13b521e5d0b8f4/setup.py",
+              "checked_utc": "2026-12-03T07:56:42.639516+00:00",
+              "bytes": 1850,
+              "sha256": "sha256:0a38dc1618e090e5e58a950aa212eb7f03bf331a9beec36256b181b9cc8dfd50"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/7e98df461cbc7772f16a545a2f13b521e5d0b8f4/README.md",
+              "checked_utc": "2026-12-03T08:38:14.447303+00:00",
+              "tree_blob_sha1": "50e026b2c8715f4683f548afde0d782da777fc9e",
+              "tree_bytes": 23178,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 23178,
+              "sha256": "sha256:498bb3870ec65e5b1a885d4faf4070f3c4f28ba4dab9558cb657b5e096d22063",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:a93b58c7bc72a33ea81d8a1319628b53291f068c15632c6c2a4914a5eb20196e",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 32,
+            "summary": "Original financial reinforcement-learning library for education, benchmarking and research prototyping, directing production-oriented infrastructure readers to FinRL-X.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "d08e638dc7cafd374a631d48573ad354b37687ad",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL/git/trees/d08e638dc7cafd374a631d48573ad354b37687ad",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:42.813098+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:e69a1d315ad5c2a7de8bffea6f0410f1aff81e6b02bb14a459ed1dd5963ad196",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/d08e638dc7cafd374a631d48573ad354b37687ad/LICENSE",
+              "checked_utc": "2026-12-03T07:48:44.125721+00:00",
+              "bytes": 1093,
+              "sha256": "sha256:486a06be9075686b75b35649de0adf9076508c5d0cc5b00af7928b7a96bffe65",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/d08e638dc7cafd374a631d48573ad354b37687ad/finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+              "checked_utc": "2026-12-03T07:48:45.585901+00:00",
+              "bytes": 4760,
+              "sha256": "sha256:7b5d06c8712fbc2979f3d858c59846c6e591be6b8b88da13e1f7123b42cde396"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/d08e638dc7cafd374a631d48573ad354b37687ad/setup.py",
+              "checked_utc": "2026-12-03T07:48:46.813573+00:00",
+              "bytes": 1850,
+              "sha256": "sha256:0a38dc1618e090e5e58a950aa212eb7f03bf331a9beec36256b181b9cc8dfd50"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL/d08e638dc7cafd374a631d48573ad354b37687ad/README.md",
+              "checked_utc": "2026-12-03T08:38:15.717957+00:00",
+              "tree_blob_sha1": "50e026b2c8715f4683f548afde0d782da777fc9e",
+              "tree_bytes": 23178,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 23178,
+              "sha256": "sha256:498bb3870ec65e5b1a885d4faf4070f3c4f28ba4dab9558cb657b5e096d22063",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "finrl/meta/env_cryptocurrency_trading/env_multiple_crypto.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:e69a1d315ad5c2a7de8bffea6f0410f1aff81e6b02bb14a459ed1dd5963ad196",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 32,
+            "summary": "Original financial reinforcement-learning library for education, benchmarking and research prototyping, directing production-oriented infrastructure readers to FinRL-X.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Research environment reference, not a dependency, dataset or production feed.",
+      "canonical_url": "https://github.com/AI4Finance-Foundation/FinRL"
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL-Meta",
+      "default_branch_observation": {
+        "repo": "AI4Finance-Foundation/FinRL-Meta",
+        "checked_utc": "2026-12-03T07:46:25.795165+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/AI4Finance-Foundation/FinRL-Meta.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "fabd0077c1b6cb07d52d6de04315859705884696",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "286fef6c828a02a2ccf807c05b292d8cb28f8e95",
+          "labels": [
+            "initial_review_2026_11_17"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL-Meta/git/trees/286fef6c828a02a2ccf807c05b292d8cb28f8e95",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:56:38.075271+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:dfb0377c0dfff7232eeaa5a92d1c4661726c077ec492b0f4b8e76f36f39a8525",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/286fef6c828a02a2ccf807c05b292d8cb28f8e95/LICENSE",
+              "checked_utc": "2026-12-03T07:56:39.548280+00:00",
+              "bytes": 1083,
+              "sha256": "sha256:2a3183a35138275582698c16b07e9b33992d822434bb4c7728673c6204bb1848",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "meta/env_crypto_trading/env_multiple_crypto.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/286fef6c828a02a2ccf807c05b292d8cb28f8e95/meta/env_crypto_trading/env_multiple_crypto.py",
+              "checked_utc": "2026-12-03T07:56:41.053245+00:00",
+              "bytes": 4549,
+              "sha256": "sha256:b4baecaf2b36458662edc2fc851293675fc9186261858421af8e154c8e780710"
+            },
+            {
+              "path": "requirements.txt",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/286fef6c828a02a2ccf807c05b292d8cb28f8e95/requirements.txt",
+              "checked_utc": "2026-12-03T07:56:42.441759+00:00",
+              "bytes": 580,
+              "sha256": "sha256:78b162ce8bc0fab32752b8655d7e05011f72a95e466d33364705f1524607fd2a"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/286fef6c828a02a2ccf807c05b292d8cb28f8e95/README.md",
+              "checked_utc": "2026-12-03T08:38:16.204517+00:00",
+              "tree_blob_sha1": "dbfeac9c6f4a3b3902ccfb93383404a7df039036",
+              "tree_bytes": 15107,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 15107,
+              "sha256": "sha256:1c23f322c615980c8bc630cce5438bf14f2d768e171b92b3e95145471c35ae43",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "meta/env_crypto_trading/env_multiple_crypto.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:dfb0377c0dfff7232eeaa5a92d1c4661726c077ec492b0f4b8e76f36f39a8525",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 18,
+            "summary": "Market-environment and benchmark layer of the FinRL ecosystem for developing, evaluating and comparing financial reinforcement-learning agents.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        },
+        {
+          "commit": "fabd0077c1b6cb07d52d6de04315859705884696",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL-Meta/git/trees/fabd0077c1b6cb07d52d6de04315859705884696",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:44.964475+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:29145941c3d241a4870d4b23b1d200b1ed26bcd102fee7f3590ad17c5f4f7fa0",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/fabd0077c1b6cb07d52d6de04315859705884696/LICENSE",
+              "checked_utc": "2026-12-03T07:48:47.672919+00:00",
+              "bytes": 1083,
+              "sha256": "sha256:2a3183a35138275582698c16b07e9b33992d822434bb4c7728673c6204bb1848",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "meta/env_crypto_trading/env_multiple_crypto.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/fabd0077c1b6cb07d52d6de04315859705884696/meta/env_crypto_trading/env_multiple_crypto.py",
+              "checked_utc": "2026-12-03T07:48:49.314035+00:00",
+              "bytes": 4549,
+              "sha256": "sha256:b4baecaf2b36458662edc2fc851293675fc9186261858421af8e154c8e780710"
+            },
+            {
+              "path": "requirements.txt",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/fabd0077c1b6cb07d52d6de04315859705884696/requirements.txt",
+              "checked_utc": "2026-12-03T07:48:50.875173+00:00",
+              "bytes": 580,
+              "sha256": "sha256:78b162ce8bc0fab32752b8655d7e05011f72a95e466d33364705f1524607fd2a"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL-Meta/fabd0077c1b6cb07d52d6de04315859705884696/README.md",
+              "checked_utc": "2026-12-03T08:38:17.315710+00:00",
+              "tree_blob_sha1": "dbfeac9c6f4a3b3902ccfb93383404a7df039036",
+              "tree_bytes": 15107,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 15107,
+              "sha256": "sha256:1c23f322c615980c8bc630cce5438bf14f2d768e171b92b3e95145471c35ae43",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "meta/env_crypto_trading/env_multiple_crypto.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:29145941c3d241a4870d4b23b1d200b1ed26bcd102fee7f3590ad17c5f4f7fa0",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 18,
+            "summary": "Market-environment and benchmark layer of the FinRL ecosystem for developing, evaluating and comparing financial reinforcement-learning agents.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Environment/fee/reward reference. Bybit settlement and causality remain local contracts.",
+      "canonical_url": "https://github.com/AI4Finance-Foundation/FinRL-Meta"
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL_Crypto",
+      "default_branch_observation": {
+        "repo": "AI4Finance-Foundation/FinRL_Crypto",
+        "checked_utc": "2026-12-03T07:46:25.998858+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/AI4Finance-Foundation/FinRL_Crypto.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "495a4286e293e55d334680d821b93ac658abff80",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "495a4286e293e55d334680d821b93ac658abff80",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/FinRL_Crypto/git/trees/495a4286e293e55d334680d821b93ac658abff80",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:45.514683+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:70d228be8aafe2840768c30d90cccd06337b4e4de2e84ad90fdb020db7375dbe",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL_Crypto/495a4286e293e55d334680d821b93ac658abff80/LICENSE",
+              "checked_utc": "2026-12-03T07:48:46.969609+00:00",
+              "bytes": 1083,
+              "sha256": "sha256:2a3183a35138275582698c16b07e9b33992d822434bb4c7728673c6204bb1848",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "drl_agents/elegantrl_models.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL_Crypto/495a4286e293e55d334680d821b93ac658abff80/drl_agents/elegantrl_models.py",
+              "checked_utc": "2026-12-03T07:48:48.122671+00:00",
+              "bytes": 4764,
+              "sha256": "sha256:b939b3e2b10d6bb6cc1692e9bf9bf7cd77103c87ba34d58264f1c06b9026325d"
+            },
+            {
+              "path": "drl_agents/agents/AgentSAC.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL_Crypto/495a4286e293e55d334680d821b93ac658abff80/drl_agents/agents/AgentSAC.py",
+              "checked_utc": "2026-12-03T07:48:52.314186+00:00",
+              "bytes": 14711,
+              "sha256": "sha256:742008697ad8d2a052fb07dd4b9b04ac63509704ae110750c8f8b181bcbd0050"
+            },
+            {
+              "path": "requirements.txt",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL_Crypto/495a4286e293e55d334680d821b93ac658abff80/requirements.txt",
+              "checked_utc": "2026-12-03T07:48:53.463367+00:00",
+              "bytes": 894,
+              "sha256": "sha256:312511e762b343d45fec98939f9c068e3f8f65a38385bea65f0fbf60cd1e972d"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/FinRL_Crypto/495a4286e293e55d334680d821b93ac658abff80/README.md",
+              "checked_utc": "2026-12-03T08:38:17.371504+00:00",
+              "tree_blob_sha1": "ddf98a61d66c3c487a6d54eb2914000e41c9810c",
+              "tree_bytes": 4952,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 4952,
+              "sha256": "sha256:67351ef81a7d47fd8fd204d11df49da3b47c5d1d8b0c3daf14089cbbd38be685",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "drl_agents/elegantrl_models.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:70d228be8aafe2840768c30d90cccd06337b4e4de2e84ad90fdb020db7375dbe",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 1,
+            "summary": "Research on overfitting in cryptocurrency deep reinforcement learning, with Binance-oriented setup, optimization, validation and backtesting instructions. Claimed profitability has not been reproduced here.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Agent and SAC research reference. No Binance credential or training code execution.",
+      "canonical_url": "https://github.com/AI4Finance-Foundation/FinRL_Crypto"
+    },
+    {
+      "repo": "AI4Finance-Foundation/ElegantRL",
+      "default_branch_observation": {
+        "repo": "AI4Finance-Foundation/ElegantRL",
+        "checked_utc": "2026-12-03T07:46:27.515792+00:00",
+        "command": [
+          "git",
+          "-c",
+          "credential.helper=",
+          "ls-remote",
+          "--symref",
+          "https://github.com/AI4Finance-Foundation/ElegantRL.git",
+          "HEAD"
+        ],
+        "exit": 0,
+        "default_branch": "master",
+        "commit": "24228304867bdc80165de435a598ef90b1893598",
+        "error_category": null
+      },
+      "snapshots": [
+        {
+          "commit": "24228304867bdc80165de435a598ef90b1893598",
+          "labels": [
+            "review_2026_11_29",
+            "current_default_branch"
+          ],
+          "root_inventory": {
+            "url": "https://api.github.com/repos/AI4Finance-Foundation/ElegantRL/git/trees/24228304867bdc80165de435a598ef90b1893598",
+            "status": 200,
+            "checked_utc": "2026-12-03T07:48:46.417045+00:00",
+            "scope": "root entries only; nested licenses limited to explicitly fetched paths",
+            "response_sha256": "sha256:66975799a7e6b2fb63fc62a97676f665aeb62bc8397870a1577c802d8e85eaeb",
+            "truncated": false,
+            "license_paths": [
+              "LICENSE"
+            ],
+            "root_notice_paths": [],
+            "absence_boundary": "Only complete root entries were checked for NOTICE names. No whole-repository or dependency-closure absence is inferred."
+          },
+          "files": [
+            {
+              "path": "LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/ElegantRL/24228304867bdc80165de435a598ef90b1893598/LICENSE",
+              "checked_utc": "2026-12-03T07:48:47.641418+00:00",
+              "bytes": 602,
+              "sha256": "sha256:0c6b3fda3363677b473fafb4a65e319cfaabdc617d43c865962d413cda663173",
+              "matches_git_root_blob": true,
+              "license_scope": "root_license",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "Apache-2.0-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "rlsolver/LICENSE",
+              "kind": "license_or_notice",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/ElegantRL/24228304867bdc80165de435a598ef90b1893598/rlsolver/LICENSE",
+              "checked_utc": "2026-12-03T07:48:48.984719+00:00",
+              "bytes": 1083,
+              "sha256": "sha256:2a3183a35138275582698c16b07e9b33992d822434bb4c7728673c6204bb1848",
+              "license_scope": "subtree:rlsolver",
+              "license_text_review": {
+                "status": "original_read_historical_observation",
+                "text_labels": [
+                  "MIT-permission-text"
+                ],
+                "not_a_legal_or_runtime_verification": true
+              }
+            },
+            {
+              "path": "elegantrl/agents/AgentDQN.py",
+              "kind": "core_source",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/ElegantRL/24228304867bdc80165de435a598ef90b1893598/elegantrl/agents/AgentDQN.py",
+              "checked_utc": "2026-12-03T07:48:50.311768+00:00",
+              "bytes": 12377,
+              "sha256": "sha256:4c9ee461e27221e7b3740170071ed66426c9791682391f7a1a5f78c987de7c36"
+            },
+            {
+              "path": "setup.py",
+              "kind": "dependency_metadata",
+              "status": 200,
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/ElegantRL/24228304867bdc80165de435a598ef90b1893598/setup.py",
+              "checked_utc": "2026-12-03T07:48:52.114565+00:00",
+              "bytes": 1274,
+              "sha256": "sha256:4f03f803b691cfb8f62a6a3698de957682c6546ba7967d95ae5689cb62e663c9"
+            },
+            {
+              "path": "README.md",
+              "kind": "repository_readme",
+              "url": "https://raw.githubusercontent.com/AI4Finance-Foundation/ElegantRL/24228304867bdc80165de435a598ef90b1893598/README.md",
+              "checked_utc": "2026-12-03T08:38:18.025955+00:00",
+              "tree_blob_sha1": "afb35bdc770eb9b542a01b809d62ade5c6a3d19d",
+              "tree_bytes": 12382,
+              "anonymous": true,
+              "status": 200,
+              "bytes": 12382,
+              "sha256": "sha256:d97643758fd7391772004d73fc3b3599984b8cfd96ce134b5b422bcefc98532b",
+              "matches_git_root_blob": true,
+              "product_reader": {
+                "max_bytes": 131072,
+                "within_limit": true,
+                "status": "within_limit"
+              }
+            }
+          ],
+          "version_evidence": [
+            {
+              "kind": "fixed_commit_only",
+              "limitation": "No release version was inferred from branch name or API license metadata."
+            }
+          ],
+          "defaultSourcePath": "elegantrl/agents/AgentDQN.py",
+          "readme_inventory": {
+            "root_tree_complete": true,
+            "root_response_sha256": "sha256:66975799a7e6b2fb63fc62a97676f665aeb62bc8397870a1577c802d8e85eaeb",
+            "search": "Case-insensitive root blob name README or README followed by dot, underscore or hyphen; preserve exact path case and extension.",
+            "paths": [
+              "README.md"
+            ],
+            "absence_boundary": "Only root README names in the same complete tree were searched; no nested documentation absence is inferred."
+          },
+          "defaultReadmePath": "README.md",
+          "repository_purpose_observation": {
+            "status": "original_read_text_observation",
+            "source_path": "README.md",
+            "anchor_line": 26,
+            "summary": "Lightweight modular deep-reinforcement-learning framework and algorithms, including parallel training. It is not itself a Bybit connector.",
+            "upstream_claims_are_not_local_runtime_verification": true
+          }
+        }
+      ],
+      "local_adoption_observation": "Value-estimation/test reference. Local tabular Double Q implementation is independent.",
+      "canonical_url": "https://github.com/AI4Finance-Foundation/ElegantRL"
+    }
+  ],
+  "pypi_metadata": [
+    {
+      "package": "nautilus-trader",
+      "version": "1.231.0",
+      "url": "https://pypi.org/pypi/nautilus-trader/1.231.0/json",
+      "status": 200,
+      "sha256": "sha256:2d3b0695a3e1b0e559085d40a52052142c36ab6270439962a8e79501e4be52ef",
+      "checked_utc": "2026-12-03T07:49:52.615189+00:00",
+      "requires_python": "<3.15,>=3.12",
+      "license_metadata_only": {
+        "expression": null,
+        "legacy": "LGPL-3.0-or-later"
+      },
+      "sdist": [
+        {
+          "filename": "nautilus_trader-1.231.0.tar.gz",
+          "sha256": "sha256:142dde40e77339745aa5fe6bcbb3de5624cee087f526879da00f127df077530f"
+        }
+      ]
+    },
+    {
+      "package": "pyqlib",
+      "version": "0.9.7",
+      "url": "https://pypi.org/pypi/pyqlib/0.9.7/json",
+      "status": 200,
+      "sha256": "sha256:5352c80e43b87c3dd2f31aa235be0f4aeae8ce3748322b10bd4f1b5a71971b87",
+      "checked_utc": "2026-12-03T07:49:55.402256+00:00",
+      "requires_python": ">=3.8.0",
+      "license_metadata_only": {
+        "expression": null,
+        "legacy": null
+      },
+      "sdist": []
+    },
+    {
+      "package": "vectorbt",
+      "version": "1.2.2",
+      "url": "https://pypi.org/pypi/vectorbt/1.2.2/json",
+      "status": 200,
+      "sha256": "sha256:3be77bd4eb8136c83b2dbd0428760383ed8f54c0f57635fa1a00119f12e04abe",
+      "checked_utc": "2026-12-03T07:49:56.995450+00:00",
+      "requires_python": "<3.15,>=3.11",
+      "license_metadata_only": {
+        "expression": null,
+        "legacy": null
+      },
+      "sdist": [
+        {
+          "filename": "vectorbt-1.2.2.tar.gz",
+          "sha256": "sha256:8f266750b99b95e48035ec43cedefc8c066a44d4e5f32f757a7b963e0563f0a8"
+        }
+      ]
+    }
+  ],
+  "tag_observations": [
+    {
+      "repo": "nautechsystems/nautilus_trader",
+      "tag": "v1.231.0",
+      "command": [
+        "git",
+        "-c",
+        "credential.helper=",
+        "ls-remote",
+        "https://github.com/nautechsystems/nautilus_trader.git",
+        "refs/tags/v1.231.0",
+        "refs/tags/v1.231.0^{}"
+      ],
+      "exit": 0,
+      "refs": {
+        "refs/tags/v1.231.0": "d3e1685e979925d7b0ffacd1b3f442547686e18f",
+        "refs/tags/v1.231.0^{}": "27a8e54e7ac3c57d6cbf8891f0283dfbaee97317"
+      }
+    },
+    {
+      "repo": "microsoft/qlib",
+      "tag": "v0.9.7",
+      "command": [
+        "git",
+        "-c",
+        "credential.helper=",
+        "ls-remote",
+        "https://github.com/microsoft/qlib.git",
+        "refs/tags/v0.9.7",
+        "refs/tags/v0.9.7^{}"
+      ],
+      "exit": 0,
+      "refs": {
+        "refs/tags/v0.9.7": "da920b7f954f48ab1bb64117c976710de198373e"
+      }
+    },
+    {
+      "repo": "polakowo/vectorbt",
+      "tag": "v1.2.2",
+      "command": [
+        "git",
+        "-c",
+        "credential.helper=",
+        "ls-remote",
+        "https://github.com/polakowo/vectorbt.git",
+        "refs/tags/v1.2.2",
+        "refs/tags/v1.2.2^{}"
+      ],
+      "exit": 0,
+      "refs": {
+        "refs/tags/v1.2.2": "16eae937db92ce990db544af5ac9434b1b1f4226"
+      }
+    }
+  ],
+  "local_baseline": "544fb5d006f5b46885a458168411296242e667fa",
+  "checked_date": "2026-12-03",
+  "method": {
+    "source": "Unauthenticated public Git HEAD/tag reads plus fixed-commit GitHub root trees and raw file bytes. No upstream code executed.",
+    "license": "Original files read independently of core-source hashes and package SPDX fields. Root-license blob bytes also checked against the root Git tree.",
+    "notice_scope": "Root entries for every snapshot, explicit ElegantRL rlsolver/LICENSE, TradingAgents 1.0.1 licenses/ recursively. All other nested/dependency license and NOTICE closure is outside scope.",
+    "publication": "Only original observations, paths, URLs, status and digests. No third-party full source/license text published."
+  },
+  "local_inputs": [
+    {
+      "path": "python/pyproject.toml",
+      "sha256": "sha256:ba70496e4ef81088c9cb342d1473ab6bfbbe30f2883160f96f908e31ac37e30c"
+    },
+    {
+      "path": "python/uv.lock",
+      "sha256": "sha256:eb0dd228d40bec74d19f1d4d50ff4c44ffa3b3267463bbd63840d944307df74f"
+    },
+    {
+      "path": "python/packages/quant-execution/pyproject.toml",
+      "sha256": "sha256:05f9490c5539059d5a0ec77bde1e2f4e7b9a3636e79d94442027256edd2e9f8d"
+    },
+    {
+      "path": "python/packages/quant-strategies/THIRD_PARTY_NOTICES.md",
+      "sha256": "sha256:805c35bd282909f53952eade66ba62dc97114ff033a5cb69cc949eef6d0bb7c2"
+    },
+    {
+      "path": "python/apps/quant-engine/src/quant_engine/research_vectorbt.py",
+      "sha256": "sha256:83a00cca447166572b53b314b2b5a5af3c710cb077955cac586fe8e0ee9f51e1"
+    },
+    {
+      "path": "python/apps/quant-engine/src/quant_engine/research_qlib_backend.py",
+      "sha256": "sha256:051b3eccdad2a92516e264ed1ed8d16cf37f4d279443f3c1492ae4137bcc861f"
+    },
+    {
+      "path": "apps/dsh-plugin/src/lib/repository-evidence.ts",
+      "sha256": "sha256:6dc6855cd2c648807b744e76a2527eb99c5c79253d39522a869a45e9b8f44011"
+    }
+  ],
+  "existing_core_anchors": [
+    {
+      "commit": "9fa1196fffbcfd9de5146d2dd2869df84ab99838",
+      "path": "tradingagents/graph/setup.py",
+      "expected_sha256": "sha256:a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be",
+      "result": "matched; core-source identity only, not license verification"
+    },
+    {
+      "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+      "path": "specs/skills/thesis-review/SKILL.md",
+      "expected_sha256": "sha256:b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+      "result": "matched; core-source identity only, not license verification"
+    },
+    {
+      "commit": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+      "path": "rdagent/app/qlib_rd_loop/quant.py",
+      "expected_sha256": "sha256:f3e4d2f2bb74b12578860386ec96fc0d0c6f628105109a4d0db7091f254dbb2a",
+      "result": "matched; core-source identity only, not license verification"
+    },
+    {
+      "commit": "54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+      "path": "qlib/contrib/data/loader.py",
+      "expected_sha256": "sha256:814b7f7ab3d418ae3c87ce352220080b239eba2670eac9e38376b794be4075cb",
+      "result": "matched; core-source identity only, not license verification"
+    }
+  ],
+  "summary": {
+    "repositories": 14,
+    "snapshots": 26,
+    "read_files": 104,
+    "root_trees": 26,
+    "core_anchor_matches": 4,
+    "failed_file_reads": 0
+  },
+  "derived_from_v1_sha256": "sha256:972e1b1a1c5c9287effc45373ec0f82ac24257ec1c44296bc89adedb5a73e4c9",
+  "revision": "readme-v2",
+  "derived_from_manifest_sha256": "sha256:de0bd0daef74f628a6f80746d666e66f8f9ce9cf842d1eb29376a452f79fb6db",
+  "readme_appendix": {
+    "checked_utc": "2026-12-03T08:40:09.172942+00:00",
+    "repositories": 14,
+    "snapshots": 26,
+    "root_trees_complete": 26,
+    "exact_anonymous_gets": 28,
+    "http_200": 28,
+    "all_git_blobs_match": true,
+    "product_max_bytes": 131072,
+    "files_over_product_limit": 0,
+    "existing_records_preserved": 104,
+    "old_license_and_source_records_unchanged": true,
+    "readme_is_not_license_source_or_execution_proof": true,
+    "wrong_extension_or_case_must_not_silently_match": true,
+    "nested_readmes_not_audited": true
+  }
+}

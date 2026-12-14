@@ -1,0 +1,145 @@
+{
+  "candidate": "B",
+  "method": "Actual built Host definition with synthetic Cordis services; real fixed GitHub HTTP for README/core/license/version; no model/accounts. Official event bus lifecycle separately verified on both runtimes.",
+  "results": [
+    {
+      "args": {
+        "repository": "https://github.com/freqtrade/freqtrade?utm_source=readme-B",
+        "path": "README.md"
+      },
+      "repository": "freqtrade/freqtrade",
+      "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+      "source": {
+        "path": "README.md",
+        "verification": "matched",
+        "expectedSha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+        "observedSha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+        "licenseScope": null,
+        "excerptCharacters": 2000,
+        "excerptTruncated": true
+      },
+      "implementationEntry": {
+        "path": "freqtrade/main.py",
+        "verification": "matched",
+        "expectedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+        "observedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+        "licenseScope": null,
+        "excerptCharacters": 2000,
+        "excerptTruncated": true
+      },
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "expectedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+          "observedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+          "licenseScope": "root_license",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        }
+      ],
+      "versions": [
+        {
+          "kind": "fixed_commit_only",
+          "value": null,
+          "fileProof": null
+        }
+      ],
+      "sourceRequests": 1,
+      "requestCount": 3,
+      "totalExcerptCharacters": 4600,
+      "legacyLicenseLabelBasis": null
+    },
+    {
+      "args": {
+        "id": "tradingagents_skills"
+      },
+      "repository": "TauricResearch/TradingAgents",
+      "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+      "source": {
+        "path": "specs/skills/thesis-review/SKILL.md",
+        "verification": "matched",
+        "expectedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+        "observedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+        "licenseScope": null,
+        "excerptCharacters": 1576,
+        "excerptTruncated": false
+      },
+      "implementationEntry": null,
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "expectedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "observedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "licenseScope": "root_license",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        },
+        {
+          "path": "licenses/OFL-EncodeSansExpanded.txt",
+          "verification": "matched",
+          "expectedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+          "observedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+          "licenseScope": "font_asset",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        },
+        {
+          "path": "licenses/OFL-JetBrainsMono.txt",
+          "verification": "matched",
+          "expectedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+          "observedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+          "licenseScope": "font_asset",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        }
+      ],
+      "versions": [
+        {
+          "kind": "declared_source_version",
+          "value": "1.0.1",
+          "fileProof": {
+            "path": "package.json",
+            "verification": "matched",
+            "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "observedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "licenseScope": null,
+            "excerptCharacters": 0,
+            "excerptTruncated": true
+          }
+        }
+      ],
+      "sourceRequests": 1,
+      "requestCount": 5,
+      "totalExcerptCharacters": 3376,
+      "legacyLicenseLabelBasis": "historical_local_audit_note_not_rechecked"
+    },
+    {
+      "args": {
+        "repository": "TradingAgents",
+        "revision": "1.0.1",
+        "path": "README.rst"
+      },
+      "code": "reviewed_reference_unavailable",
+      "reason": "readme_path_not_reviewed_use_actual_path",
+      "suggestedPaths": [
+        "README.md"
+      ],
+      "requestCount": 0
+    },
+    {
+      "case": "explicit-user-wrong-legacy",
+      "code": "research_reference_target_mismatch",
+      "suggestedCalls": [
+        {
+          "repository": "freqtrade/freqtrade"
+        }
+      ],
+      "requestCount": 0
+    }
+  ],
+  "publicRequests": 8,
+  "credentialReads": 0,
+  "exit_code": 0
+}

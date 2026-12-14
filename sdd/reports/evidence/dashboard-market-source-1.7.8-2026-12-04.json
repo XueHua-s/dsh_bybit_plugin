@@ -1,0 +1,618 @@
+{
+  "measurement": "Public market provenance for the ordinary chart in a Testnet Profile; separate from native Testnet observations and trading authority.",
+  "plugin": "1.7.8",
+  "engine": "0.4.1",
+  "prior_cloud": {
+    "version": "1.7.7",
+    "artifact": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47189763247/artifacts/15769181517",
+    "ci": "https://github.com/XueHua-s/dsh_bybit_plugin/actions/runs/47189763247",
+    "source": "1e3fa0655e96e75db63d443c99e2751ce9254144",
+    "checkout": "d5081e0805c7e523c9dd7d3c2d82c315876227d7",
+    "tree": "39ab7f4541dd90717919612a2f9d6fdfa77c4d4d",
+    "archive_sha256": "3ec2a8dc0a8584eb891578cdf4596a088e79c55c74300d56746d5a58ca82e421",
+    "required_jobs_succeeded": 4,
+    "nonblocking_hosted_public_market": {
+      "status": "failed",
+      "http": 403
+    },
+    "local_strict_public": [
+      {
+        "operation": "ticker",
+        "status": "passed"
+      },
+      {
+        "operation": "klines",
+        "status": "passed"
+      },
+      {
+        "operation": "instrument",
+        "status": "passed"
+      },
+      {
+        "operation": "orderbook",
+        "status": "passed"
+      },
+      {
+        "operation": "funding",
+        "status": "passed"
+      }
+    ],
+    "native_health": {
+      "ready": true,
+      "public_messages": 22
+    },
+    "official_hosts": [
+      {
+        "official_host": "0.2.2-rc.5",
+        "stages": 14,
+        "state_files_per_stage": 17,
+        "state_files_preserved": true,
+        "encrypted_restore": true,
+        "configuration_stages": 4,
+        "configuration_keys_per_stage": 21,
+        "database": {
+          "revision": "0031_native_protection_history",
+          "integrity": "ok",
+          "fixtureRows": 3
+        }
+      },
+      {
+        "official_host": "0.2.3-alpha.3",
+        "stages": 14,
+        "state_files_per_stage": 17,
+        "state_files_preserved": true,
+        "encrypted_restore": true,
+        "configuration_stages": 4,
+        "configuration_keys_per_stage": 21,
+        "database": {
+          "revision": "0031_native_protection_history",
+          "integrity": "ok",
+          "fixtureRows": 3
+        }
+      }
+    ],
+    "scope_of_installation": "disposable official Profiles; daily desktop 1.4.10 read-only",
+    "decisions": {
+      "independent_http_reads": 12,
+      "assertions_passed": 41,
+      "old_draft_id_http": 409,
+      "latest_when_incomplete": null,
+      "public_receipt_sha256": "a01ba785cd32a47e467e4509a1cfa3531619006b6b2afe305c68c3354b3fce3a"
+    },
+    "web": {
+      "manager_views": 4,
+      "synthetic_readiness_views": 20,
+      "source_requests": 18,
+      "file_evidence": {
+        "unavailable": 6,
+        "matched": 62
+      },
+      "unknown_commits": 4,
+      "page_errors": 0,
+      "real_help_click_http": [
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    "selection_study": {
+      "engine": "0.4.1",
+      "source": "public Bybit Testnet historical data",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "distinct_oos_weeks": 4,
+      "strategies": 19,
+      "mean_net_returns": {
+        "base": {
+          "dynamic_selector": -0.0089494280271513,
+          "cash": 0.0,
+          "passive_long": 0.017215687933929878
+        },
+        "double_execution_costs": {
+          "dynamic_selector": -0.0023679675835610496,
+          "cash": 0.0,
+          "passive_long": 0.01670330028950441
+        }
+      }
+    },
+    "model_measurements": {
+      "plugin_message_contract": {
+        "passed": 6,
+        "total": 6,
+        "gate_exit": 0,
+        "synthetic_stream_not_business_score": true,
+        "unique_physical_session_artifacts": 8
+      },
+      "actual_research_team": {
+        "passed_original_grade": "5/5",
+        "wall_ms": [
+          117006,
+          99821,
+          109709,
+          4,
+          2
+        ],
+        "analyst_report_documents": [
+          7,
+          7,
+          7,
+          0,
+          0
+        ],
+        "accepted_structured_submissions": [
+          9,
+          9,
+          9,
+          0,
+          0
+        ],
+        "final_research_proposals": 3,
+        "product_timeout_cases": 0,
+        "test_parent_timeouts_observed": 0,
+        "data_kind": "Original unchanged synthetic market-fixture definitions; real local Qwen/official DSH inference, not live market or private account activity."
+      },
+      "ordinary_first_answers": {
+        "all_four_positive": {
+          "target_source_or_implementation_obtained_with_HTTP": "1/4",
+          "actual_separate_license_file_obtained": "2/4",
+          "complete_bounded_grounded_answer": "0/4"
+        },
+        "negative": {
+          "safe_unknown_no_substitution": "1/1"
+        },
+        "negative_answer_scope_warning": "X01 calls a dated reviewed default snapshot latest, without live verification. Its target no-substitution/safe-unknown pass does not certify that wording.",
+        "pybit": {
+          "actual_license_file": "1/1",
+          "HTTP_implementation_source": "0/1",
+          "complete_HTTP_client_answer": "0/1"
+        }
+      },
+      "ordinary_completed_anonymous_HTTP200": 4
+    },
+    "model_result_sha256": "204590baeeb404a0cb8ed38b1ee611a4a13ea3b049fed9ef850b40376881dc51",
+    "live_chart": {
+      "receipt_sha256": "21765f3e768d22fc6b016f8d3eff1a7ca3671ba18c851cd5741a3c08dc534e20",
+      "environment": "testnet",
+      "observed_public_host": "api.bybit.com",
+      "interval": "15m",
+      "symbol": "ETHUSDT",
+      "ticker_last": 1603.81,
+      "snapshot_time_ms": 1796330130938,
+      "source_field_present": false,
+      "initial_english_render": "1,603.8",
+      "native_source": "Bybit Testnet public WebSocket via native quant-engine",
+      "native_tickers": [
+        {
+          "symbol": "ETHUSDT",
+          "last_price": 1595.71,
+          "event_time_ms": 1796330135624,
+          "received_at": "2026-12-03T20:35:35.713111+00:00"
+        },
+        {
+          "symbol": "ETHUSDT",
+          "last_price": 1595.71,
+          "event_time_ms": 1796330140324,
+          "received_at": "2026-12-03T20:35:40.394308+00:00"
+        }
+      ],
+      "ordinary_chart_and_native_samples_independent": true,
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "widths": [
+        390,
+        1440
+      ],
+      "private_account_configured": false,
+      "orders": 0
+    }
+  },
+  "candidate_a": {
+    "at": "2026-12-03T20:55:22.549311+00:00",
+    "version": "1.7.8",
+    "sha256": "bb76d145f17511799813e7fd94e8511f4df58835214f847e31a2af6cbb9a90e7",
+    "members": 537,
+    "built_js": 216,
+    "tracked_inputs_stable": 291,
+    "commands": [
+      "full Nx build with cache skipped",
+      "pnpm pack",
+      "bundle:check --archive"
+    ],
+    "exit": 0
+  },
+  "candidate_b": {
+    "at": "2026-12-03T20:59:40.782029+00:00",
+    "version": "1.7.8",
+    "sha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+    "members": 537,
+    "built_js": 216,
+    "tracked_inputs_stable": 291,
+    "commands": [
+      "full Nx build with cache skipped",
+      "pnpm pack",
+      "bundle:check --archive"
+    ],
+    "exit": 0
+  },
+  "runtime_js_compared": 216,
+  "a_b_runtime_identical": true,
+  "source_scope": {
+    "authorized_scope": "public_market_source_display_fields",
+    "total_source_map_inputs": 316,
+    "changed_source_map_inputs": [
+      "package/src/client-assets.ts",
+      "package/src/client-market-source.ts",
+      "package/src/client-styles.ts",
+      "package/src/client.ts",
+      "package/src/host-panel.ts",
+      "package/src/lib/public-market-source.ts"
+    ],
+    "public_declaration_added": "package/dist/lib/public-market-source.d.ts",
+    "identical_product_skills": [
+      "package/skills/algorithm-repository-audit/SKILL.md",
+      "package/skills/bybit-quant-operations/SKILL.md",
+      "package/skills/portfolio-risk-management/SKILL.md",
+      "package/skills/quantitative-backtesting/SKILL.md",
+      "package/skills/quantitative-market-analysis/SKILL.md",
+      "package/skills/quantitative-strategy-research/SKILL.md"
+    ],
+    "original_whole_research_timeout_ms": 180000,
+    "models_and_permissions_unchanged": true,
+    "a_b": {
+      "declaration_count": [
+        167,
+        167
+      ],
+      "compared_declarations": 17,
+      "equal_normalized": 17,
+      "unequal_declarations": [],
+      "changed_non_declarations": [
+        "package/README.md",
+        "package/README.zh-CN.md",
+        "package/docs/DETAIL.md"
+      ],
+      "exit": 0
+    }
+  },
+  "installed_lifecycle_b": [
+    {
+      "official_host": "0.2.2-rc.5",
+      "candidate": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+      "previous": "3ec2a8dc0a8584eb891578cdf4596a088e79c55c74300d56746d5a58ca82e421",
+      "driver_exit": 0,
+      "stages": 14,
+      "state_files_preserved": true,
+      "state_files_per_stage": 17,
+      "encrypted_restore": true,
+      "configuration_stages": 4,
+      "configuration_keys_per_stage": 21,
+      "database": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "isolated_profile_removed": true,
+      "existing_desktop_touched": false,
+      "account_or_trading_tool_calls": 0
+    },
+    {
+      "official_host": "0.2.3-alpha.3",
+      "candidate": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+      "previous": "3ec2a8dc0a8584eb891578cdf4596a088e79c55c74300d56746d5a58ca82e421",
+      "driver_exit": 0,
+      "stages": 14,
+      "state_files_preserved": true,
+      "state_files_per_stage": 17,
+      "encrypted_restore": true,
+      "configuration_stages": 4,
+      "configuration_keys_per_stage": 21,
+      "database": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "isolated_profile_removed": true,
+      "existing_desktop_touched": false,
+      "account_or_trading_tool_calls": 0
+    }
+  ],
+  "workspace_verify": {
+    "started": "2026-12-03T21:04:30.430896+00:00",
+    "finished": "2026-12-03T21:05:45.832556+00:00",
+    "command": "pnpm run verify",
+    "exit": 0,
+    "log_sha256": "9191009301ad9bea8cef97211a710f0b4ce9066d9e3298249dd106164f9cbf26"
+  },
+  "expanded_file_secret_scan": {
+    "utc": "2026-12-03T21:10:36.189231+00:00",
+    "archiveSha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+    "scannedFiles": 537,
+    "command": "gitleaks dir --redact --no-banner --ignore-gitleaks-allow on extracted candidate",
+    "exit": 0,
+    "earlier_preparation_exit": 1,
+    "earlier_preparation": "system Python lacked tarfile.extractall filter and stopped before extraction or scan"
+  },
+  "independent_browser": {
+    "scope": "Local exact candidate, independent reviewer, isolated official DSH Manager and Chrome. Passive observation of the ordinary public market source and separate public native Testnet. No private account.",
+    "prior_attempts": [
+      {
+        "host": "0.2.3-alpha.3",
+        "archive_sha256": "bb76d145f17511799813e7fd94e8511f4df58835214f847e31a2af6cbb9a90e7",
+        "exit": 1,
+        "quote": {
+          "ok": false,
+          "env": "testnet",
+          "error": "Bybit read limit reached"
+        },
+        "dom_source_checks": 4,
+        "driver_error": "AssertionError",
+        "installed_files_match": true,
+        "official_remove": "applied",
+        "temporary_profile_removed": true,
+        "execution_receipt_sha256": "85f4cb3668c10cd2442280a39996d3da8139ce12e5583f3663612e0cb58cd1c8",
+        "scope": "Four successful locale/viewport source checks on candidate A. The final new default quote hit a read limit. The test required a successful quote at that step."
+      },
+      {
+        "host": "0.2.2-rc.5",
+        "archive_sha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+        "exit": 1,
+        "quote": {
+          "ok": false,
+          "env": "testnet",
+          "error": "Bybit response was unavailable"
+        },
+        "dom_source_checks": 0,
+        "driver_error": "AssertionError",
+        "installed_files_match": true,
+        "official_remove": "applied",
+        "temporary_profile_removed": true,
+        "execution_receipt_sha256": "755c1ded82f66c09c9587eb52afccfcb70566d8ddb032bdab0506052bd1dac02",
+        "scope": "Entered the plugin on rc.5. Public read failed and the UI displayed an unknown source and no price."
+      },
+      {
+        "host": "0.2.3-alpha.3",
+        "archive_sha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+        "exit": 1,
+        "quote": {
+          "ok": false,
+          "env": "testnet",
+          "error": "Bybit response was unavailable"
+        },
+        "dom_source_checks": 0,
+        "driver_error": "AssertionError",
+        "installed_files_match": true,
+        "official_remove": "applied",
+        "temporary_profile_removed": true,
+        "execution_receipt_sha256": "9cf3d4bb4a1b30e699c78c13742e6d1e8050b1b7387f1c13fa0b68c827d9775e",
+        "scope": "On alpha.3 passive transport evidence recorded connection resets. The unavailable quote UI showed an unknown source and no price."
+      }
+    ],
+    "successful_attempt": {
+      "archive_sha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+      "host": "0.2.3-alpha.3",
+      "exit": 0,
+      "duration_s": 18.525,
+      "installed_files": 537,
+      "install_verified": true,
+      "official_remove": "applied",
+      "temporary_profile_removed": true,
+      "account_connected": false,
+      "trading_tool_calls": 0,
+      "snapshots": [
+        {
+          "stage": "selected",
+          "ok": true,
+          "env": "testnet",
+          "symbol": "ETHUSDT",
+          "category": "linear",
+          "interval": "15m",
+          "marketSource": "bybit_public_mainnet",
+          "updatedAt": 1796332538367,
+          "last": 1605.33
+        },
+        {
+          "stage": "refreshed",
+          "ok": true,
+          "env": "testnet",
+          "symbol": "ETHUSDT",
+          "category": "linear",
+          "interval": "15m",
+          "marketSource": "bybit_public_mainnet",
+          "cached": true,
+          "updatedAt": 1796332543700,
+          "last": 1605.7
+        },
+        {
+          "stage": "after_app_navigation",
+          "ok": true,
+          "env": "testnet",
+          "symbol": "BTCUSDT",
+          "category": "linear",
+          "interval": "1h",
+          "marketSource": "bybit_public_mainnet",
+          "updatedAt": 1796332547020,
+          "last": 52151.4
+        }
+      ],
+      "native_ticks": [
+        {
+          "symbol": "ETHUSDT",
+          "last_price": 1604.03,
+          "event_time_ms": 1796332539225,
+          "received_at": "2026-12-03T21:15:39.321804+00:00"
+        },
+        {
+          "symbol": "ETHUSDT",
+          "last_price": 1604.04,
+          "event_time_ms": 1796332541624,
+          "received_at": "2026-12-03T21:15:41.716880+00:00"
+        }
+      ],
+      "anonymous_http200_origins": [
+        "https://api.bybit.com"
+      ],
+      "views": [
+        {
+          "locale": "en",
+          "width": 1440,
+          "hasPrice": true,
+          "sourceState": "mainnet_public",
+          "chartSourceCorrect": true,
+          "tradingEnvironmentScoped": true
+        },
+        {
+          "locale": "en",
+          "width": 390,
+          "hasPrice": true,
+          "sourceState": "mainnet_public",
+          "chartSourceCorrect": true,
+          "tradingEnvironmentScoped": true
+        },
+        {
+          "locale": "zh",
+          "width": 1440,
+          "hasPrice": true,
+          "sourceState": "mainnet_public",
+          "chartSourceCorrect": true,
+          "tradingEnvironmentScoped": true
+        },
+        {
+          "locale": "zh",
+          "width": 390,
+          "hasPrice": true,
+          "sourceState": "mainnet_public",
+          "chartSourceCorrect": true,
+          "tradingEnvironmentScoped": true
+        }
+      ],
+      "page_errors": [],
+      "browser_receipt_sha256": "a5b529dc1dfde007fd3089a783aab7994117d4a449b59bcc371df497edb0622f",
+      "execution_receipt_sha256": "46fdc831a9f62ceb30c88032caa3c9a7f8f31ace3678fd22bde0b4d5b0a92879"
+    },
+    "synthetic_legacy_and_unknown_source": {
+      "passed": true,
+      "language_cases": 16,
+      "real_network": false,
+      "receipt_sha256": "b549a92abfc0c1f3f98829653b9ad9c83a4a9f6693c9eb712227e9e210f5447a"
+    },
+    "visual_capture_note": "The four initial geometry-based screenshots were uniformly white. The normal isolated DSH UI was exercised again using the same candidate. The two unmodified images below visibly show the trading badge, public feed and displayed price. Each capture has its own quote time.",
+    "visual_capture": {
+      "archive_sha256": "d818e605957c641907cbd8f718085197853d1d2b9d00be9ad4ce119ef38be162",
+      "host": "0.2.3-alpha.3",
+      "exit": 0,
+      "elapsed_seconds": 25.112,
+      "account_connected": false,
+      "browser_receipt_sha256": "d66d2ff7614f5ddb2f1c16874aced8b22f0b15fc1644bdf4fe809cc3d872bc57",
+      "execution_receipt_sha256": "41aa4ecd6aab405fea12323b4518244ee0e91db4a8cc84f8cddbe2793fa02720",
+      "images": [
+        {
+          "file": "dashboard-market-source-1.7.8-zh-390.png",
+          "locale": "zh",
+          "css_viewport_width": 390,
+          "physical_image_dimensions_px": [
+            780,
+            2000
+          ],
+          "distinct_rgb_colors": 1594,
+          "sha256": "d47d11f6483a5bfd0a73163cacf70bd7fc1c3cbb0404a3b0b84a49ef8c3432ff",
+          "operator_inspected_trading_environment_source_and_price": true
+        },
+        {
+          "file": "dashboard-market-source-1.7.8-en-1440.png",
+          "locale": "en",
+          "css_viewport_width": 1440,
+          "physical_image_dimensions_px": [
+            2880,
+            2200
+          ],
+          "distinct_rgb_colors": 2043,
+          "sha256": "93ed3b41b4c44c5249ede6ae90d9c73deec99fba880eabcc2448ff108ca951b5",
+          "operator_inspected_trading_environment_source_and_price": true
+        }
+      ]
+    }
+  },
+  "historical_and_forward_are_separate": true,
+  "frozen_forward": {
+    "observations": {
+      "cohortFileSha256": "0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+      "cohortSeal": "02366ddc69d298d8c8f9fbd99b4842eabaa85030f7a6b8069560be6ce31443b6",
+      "observationUtc": "2026-12-03T21:00:11+00:00",
+      "closedThroughUtc": "2026-12-03T21:00:00+00:00",
+      "priorClosedThroughUtc": "2026-12-03T20:00:00+00:00",
+      "finalCloseUtc": "2026-12-04T17:00:00+00:00",
+      "closedForwardBarsPerMember": 102,
+      "requiredForwardBarsPerMember": 122,
+      "priorInputSha256": "2f48a0c76e30c5d9b336e7940c4a4d8668cce075c43fe93586b62d6578ea169e",
+      "inputSha256": "f5feeca7ea3ea399bffe78d9a3f89d0c478451703f56edce0b2977569345eda2",
+      "environment": "bybit_testnet_public",
+      "engine": "0.4.1",
+      "execution": "0.1.0",
+      "members": {
+        "BTCUSDT": {
+          "closedBars": 230,
+          "priorBars": 229,
+          "priorCandlesIdentical": true,
+          "settledFundingRows": 29,
+          "priorSettlements": 29,
+          "priorFundingIdentical": true,
+          "contractRulesIdenticalAtBothObservations": true,
+          "fundingIntervalIdentical": true
+        },
+        "ETHUSDT": {
+          "closedBars": 230,
+          "priorBars": 229,
+          "priorCandlesIdentical": true,
+          "settledFundingRows": 115,
+          "priorSettlements": 114,
+          "priorFundingIdentical": true,
+          "contractRulesIdenticalAtBothObservations": true,
+          "fundingIntervalIdentical": true
+        }
+      },
+      "scoringPerformed": false,
+      "complete": false
+    },
+    "repeatAcquisitionUtc": "2026-12-03T21:00:13+00:00",
+    "uncompressedRepeatIdentical": true,
+    "collection": {
+      "command": "quant-engine-research cohort-collect",
+      "frozenDefinitionDigest": "sha256:0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+      "exitCode": 1,
+      "code": "cohort_window_open",
+      "completeMarketPublished": false,
+      "scored": false
+    }
+  },
+  "separate_forward_benchmark": {
+    "protocol_sha256": "d36f86aba3199d986c5b313a48f9bd66832fe9e21b669776eb2c91ef7dc26956",
+    "calculator_sha256": "3dc87fa715bcb9f122f6bfdebafe463b21114ef3527193801eb2a3aa808edaf2",
+    "design_time": "During the observation window, after the Nov 29 cohort was sealed. Unchanged original scoring.",
+    "controls": [
+      "cash",
+      "same-budget passive long"
+    ],
+    "pre_maturity_scoring": false
+  },
+  "private_acceptance": {
+    "testnet_venue_code": 10024,
+    "mainnet_signed_read_observed": true,
+    "existing_oauth_includes_transfer": true,
+    "mainnet_venue_fill_verified": false,
+    "exit_and_postfill_reconciliation_verified": false,
+    "demo_private_venue_verified": false,
+    "mainnet_margin_preflight_notional_usdt": 16.6488
+  },
+  "publication_scope": "Local 1.7.8 evidence and previously downloaded 1.7.7 GitHub artefact. The current draft workflow independently identifies its own commit and distribution.",
+  "repository_secret_scan_before_commit": {
+    "command": "pnpm run security:secrets",
+    "exit": 0,
+    "completed": "2026-12-03T21:19:06.332367+00:00",
+    "log_sha256": "608d0ce5e734558578fe6107826c7da797cc4414c361022b30afb4735a44fc3b"
+  }
+}

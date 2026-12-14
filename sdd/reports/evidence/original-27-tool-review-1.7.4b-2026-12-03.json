@@ -1,0 +1,1168 @@
+{
+  "schema": "independent-original17-27tool-contract-baseline-v1",
+  "at_utc": "2026-12-03T10:41:34.374171+00:00",
+  "baselineGit": "ca7d4979b5de647a3be3f6c5d1d3998732388448",
+  "bundleSHA256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+  "originalRequirement": "所有工具必须有严格的输入输出 Schema、权限控制和异常处理。不得把 API Secret 作为工具参数传给 Agent。高风险交易工具必须使用 DSH 当前版本支持的审批机制。",
+  "preconditionsSHA256": "62469a5fb946b932545db2ba27ca25fc76abd53541778707c61a560a8472cace",
+  "registeredToolsTotal": 66,
+  "auditedOriginalNamedTools": 27,
+  "matrix": [
+    {
+      "tool": "bybit_test_connection",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "environment",
+          "dataEnvironment",
+          "scope",
+          "serverTimeMs",
+          "latencyMs"
+        ],
+        "ok": true,
+        "code": null,
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Public read-only; no account credential or trading approval required",
+        "dynamic": "Synthetic public success and unavailable/cancelled/invalid calls tested",
+        "unverified": "All endpoint variants, rate-limit/reconnect integration and production network"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "bybit_get_account",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code",
+          "retCode"
+        ],
+        "ok": false,
+        "code": "credentials_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Signed configured-account reads use Host credential resolution, no Secret tool parameter; read-only",
+        "dynamic": "Absent credential port returns undefined, declared credentials_unavailable; no signed HTTP or actual account value read",
+        "unverified": "Authorized-account success, redaction and each venue rejection in an installed account context"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "bybit_list_instruments",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "environment",
+          "dataEnvironment",
+          "category",
+          "instruments",
+          "nextCursor",
+          "returned",
+          "truncated"
+        ],
+        "ok": true,
+        "code": null,
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Public read-only; no account credential or trading approval required",
+        "dynamic": "Synthetic public success and unavailable/cancelled/invalid calls tested",
+        "unverified": "All endpoint variants, rate-limit/reconnect integration and production network"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "bybit_get_market_data",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "environment",
+          "dataEnvironment",
+          "category",
+          "symbol",
+          "kind",
+          "data"
+        ],
+        "ok": true,
+        "code": null,
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Public read-only; no account credential or trading approval required",
+        "dynamic": "Synthetic public success and unavailable/cancelled/invalid calls tested",
+        "unverified": "All endpoint variants, rate-limit/reconnect integration and production network"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "bybit_get_positions",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code",
+          "retCode"
+        ],
+        "ok": false,
+        "code": "credentials_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Signed configured-account reads use Host credential resolution, no Secret tool parameter; read-only",
+        "dynamic": "Absent credential port returns undefined, declared credentials_unavailable; no signed HTTP or actual account value read",
+        "unverified": "Authorized-account success, redaction and each venue rejection in an installed account context"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "bybit_get_orders",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code",
+          "retCode"
+        ],
+        "ok": false,
+        "code": "credentials_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Signed configured-account reads use Host credential resolution, no Secret tool parameter; read-only",
+        "dynamic": "Absent credential port returns undefined, declared credentials_unavailable; no signed HTTP or actual account value read",
+        "unverified": "Authorized-account success, redaction and each venue rejection in an installed account context"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_analyze_market",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "symbol",
+          "category",
+          "interval",
+          "dataEnvironment",
+          "researchOnly",
+          "executionReady",
+          "status",
+          "asOfMs",
+          "regime",
+          "window",
+          "orderBook",
+          "close"
+        ],
+        "ok": true,
+        "code": null,
+        "status": "ready"
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Public read-only; no account credential or trading approval required",
+        "dynamic": "Synthetic public success and unavailable/cancelled/invalid calls tested",
+        "unverified": "All endpoint variants, rate-limit/reconnect integration and production network"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_detect_market_regime",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "symbol",
+          "category",
+          "interval",
+          "dataEnvironment",
+          "researchOnly",
+          "executionReady",
+          "status",
+          "asOfMs",
+          "regime"
+        ],
+        "ok": true,
+        "code": null,
+        "status": "ready"
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Public read-only; no account credential or trading approval required",
+        "dynamic": "Synthetic public success and unavailable/cancelled/invalid calls tested",
+        "unverified": "All endpoint variants, rate-limit/reconnect integration and production network"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_analyze_sentiment",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": true,
+      "successResponseConformance": "observed_conforming",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "purpose",
+          "instrument",
+          "dataTimestamp",
+          "fundingRatePct",
+          "fundingHistoryPct",
+          "openInterest",
+          "coverage",
+          "evidence"
+        ],
+        "ok": true,
+        "code": null,
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "FAIL_common_invalid_arguments_not_in_sentiment_schema",
+      "outputMismatchCount": 2,
+      "DSHValidationErrors": [
+        {
+          "aiEnabled": false,
+          "scenario": "wrong-root",
+          "diagnostics": [
+            "<field> must match exactly one oneOf branch (matched 0)"
+          ]
+        },
+        {
+          "aiEnabled": true,
+          "scenario": "wrong-root",
+          "diagnostics": [
+            "<field> must match exactly one oneOf branch (matched 0)"
+          ]
+        }
+      ],
+      "permission": {
+        "policy": "Testnet + AI-enabled + eligible public instrument; research-only evidence",
+        "dynamic": "AI disabled refusal, AI-enabled synthetic public success, external-read unavailability and cancellation tested",
+        "unverified": "Actual model conclusion/trust compliance and every source coverage variant"
+      },
+      "secretToolParameters": [],
+      "overall": "FAILURE_CONTRACT_GAP"
+    },
+    {
+      "tool": "quant_get_market_snapshot",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": false,
+      "recursiveUnconstrainedOutputNodes": 1,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "source",
+          "environment",
+          "category",
+          "executionReady",
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Read-only engine capability; no public REST/account fallback",
+        "dynamic": "Missing capability and malformed inputs yield bounded object; open output-schema defect proven",
+        "unverified": "Configured engine success/partial-null/stale snapshots"
+      },
+      "secretToolParameters": [],
+      "overall": "REQUIREMENT_GAP"
+    },
+    {
+      "tool": "quant_list_strategies",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": false,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_strategy_details",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_select_strategy",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "testnet_observation_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_strategy_performance",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_run_backtest",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_compare_strategies",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured read/research capability; selected strategy is advisory Testnet observation, not execution authority",
+        "dynamic": "Missing engine/observation capability, cancellation and invalid inputs tested",
+        "unverified": "Configured native catalog/detail/replay/selection/comparison successful response branches and all statuses"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_research_factor",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured bounded research capability; manifests/reports do not grant trading authority",
+        "dynamic": "Absent capability, cancellation and invalid inputs tested; no engine POST or database action occurred",
+        "unverified": "Successful factor/candidate/model/report DTO transformations and native validation jobs"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_generate_strategy_candidate",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured bounded research capability; manifests/reports do not grant trading authority",
+        "dynamic": "Absent capability, cancellation and invalid inputs tested; no engine POST or database action occurred",
+        "unverified": "Successful factor/candidate/model/report DTO transformations and native validation jobs"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_evaluate_model",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured bounded research capability; manifests/reports do not grant trading authority",
+        "dynamic": "Absent capability, cancellation and invalid inputs tested; no engine POST or database action occurred",
+        "unverified": "Successful factor/candidate/model/report DTO transformations and native validation jobs"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_research_report",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "capability_unavailable",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured bounded research capability; manifests/reports do not grant trading authority",
+        "dynamic": "Absent capability, cancellation and invalid inputs tested; no engine POST or database action occurred",
+        "unverified": "Successful factor/candidate/model/report DTO transformations and native validation jobs"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_portfolio",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "paper_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Explicit environment selects its configured native owner; no fallback account or implicit paper",
+        "dynamic": "Disabled isolated paper owner and invalid arguments tested; no account/owner HTTP request",
+        "unverified": "Authorized owner portfolio/position/order success and all four environment projections"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_positions",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "paper_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Explicit environment selects its configured native owner; no fallback account or implicit paper",
+        "dynamic": "Disabled isolated paper owner and invalid arguments tested; no account/owner HTTP request",
+        "unverified": "Authorized owner portfolio/position/order success and all four environment projections"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_get_orders",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "paper_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Explicit environment selects its configured native owner; no fallback account or implicit paper",
+        "dynamic": "Disabled isolated paper owner and invalid arguments tested; no account/owner HTTP request",
+        "unverified": "Authorized owner portfolio/position/order success and all four environment projections"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_start_paper_trading",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "paper_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured environment/native control capability plus actual DSH caller context and allowed-once approval before a control mutation",
+        "dynamic": "Absent control/environment mismatch/invalid args fail closed; common approval helper24 decisions separately tested without any downstream action",
+        "unverified": "Full configured Tool approval dispatch, actual owner receipts/recovery and every environment branch; no action was authorized or issued"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_stop_trading",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "testnet_control_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured environment/native control capability plus actual DSH caller context and allowed-once approval before a control mutation",
+        "dynamic": "Absent control/environment mismatch/invalid args fail closed; common approval helper24 decisions separately tested without any downstream action",
+        "unverified": "Full configured Tool approval dispatch, actual owner receipts/recovery and every environment branch; no action was authorized or issued"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_enable_live_trading",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "environment_mismatch",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured environment/native control capability plus actual DSH caller context and allowed-once approval before a control mutation",
+        "dynamic": "Absent control/environment mismatch/invalid args fail closed; common approval helper24 decisions separately tested without any downstream action",
+        "unverified": "Full configured Tool approval dispatch, actual owner receipts/recovery and every environment branch; no action was authorized or issued"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    },
+    {
+      "tool": "quant_emergency_stop",
+      "registeredInExactPackage": true,
+      "declaredInputClosed": true,
+      "inputAJVCompiles": true,
+      "declaredUnknownFieldAndRootTypeRejected": true,
+      "actualCallbackExtraFieldAndWrongFieldTypeFailClosed": true,
+      "wrongFieldTypeCaseApplicable": true,
+      "outputSchemaSupportedByOfficialAlpha3DSH": true,
+      "outputObjectBranchesClosed": true,
+      "recursiveUnconstrainedOutputNodes": 0,
+      "testedCallbackCases": 12,
+      "successfulPublicMockBranchObserved": false,
+      "successResponseConformance": "UNVERIFIED_not_reached_without_protected_ports",
+      "nominalIsolatedResponse": {
+        "type": "object",
+        "keys": [
+          "ok",
+          "code"
+        ],
+        "ok": false,
+        "code": "testnet_control_disabled",
+        "status": null
+      },
+      "ordinaryFailureResponseConformance": "conforming_in_observed_cases",
+      "malformedRootFailureConformance": "conforming_in_observed_cases",
+      "outputMismatchCount": 0,
+      "DSHValidationErrors": [],
+      "permission": {
+        "policy": "Configured environment/native control capability plus actual DSH caller context and allowed-once approval before a control mutation",
+        "dynamic": "Absent control/environment mismatch/invalid args fail closed; common approval helper24 decisions separately tested without any downstream action",
+        "unverified": "Full configured Tool approval dispatch, actual owner receipts/recovery and every environment branch; no action was authorized or issued"
+      },
+      "secretToolParameters": [],
+      "overall": "PARTIAL_dynamic_refusals_and_declared_schema_verified_not_all_success_branches"
+    }
+  ],
+  "findings": [
+    {
+      "id": "REQ17-SCHEMA-01",
+      "priority": "P2",
+      "tool": "quant_get_market_snapshot",
+      "finding": "Actual registered output is only type:object/additionalProperties:true. Empty, unrelated and wrongly typed output objects are accepted; no discriminator, required result or success/refusal data types are represented.",
+      "requirementImpact": "Fails original17 strict output contract for an explicitly named Tool.",
+      "counterexample": "MINIMAL_COUNTEREXAMPLE.json",
+      "reproducer": "minimal-schema-counterexample.mjs",
+      "source": [
+        {
+          "gitPath": "apps/dsh-plugin/src/host-runtime.ts",
+          "line": 60
+        },
+        {
+          "gitPath": "apps/dsh-plugin/src/host-runtime.ts",
+          "line": 133
+        },
+        {
+          "gitPath": "apps/dsh-plugin/src/host-tools-engine.ts",
+          "line": 165
+        }
+      ],
+      "notClaimed": "No claim that an untrusted backend bypassed the lower generated client validator or that actual account/trading authority was gained.",
+      "minimalBoundary": "Declare actual engine snapshot success/partial/null and bounded refusal shapes including context, and test existing fields rather than merely flipping additionalProperties false."
+    },
+    {
+      "id": "REQ17-SCHEMA-02",
+      "priority": "P2",
+      "tool": "quant_analyze_sentiment",
+      "finding": "A nonobject root reaches the installed plain Tool callback and returns common invalid_arguments; the registered sentiment output permits only research_role_unavailable/invalid_research_arguments/sentiment_market_unavailable. Actual official DSH validator rejects this controlled refusal in both AI modes.",
+      "counterexample": "MINIMAL_FAILURE_COUNTEREXAMPLE_V2.json",
+      "reproducer": "minimal-failure-counterexample-v2.mjs",
+      "source": [
+        {
+          "gitPath": "apps/dsh-plugin/src/host-runtime.ts",
+          "line": 138
+        },
+        {
+          "gitPath": "apps/dsh-plugin/src/lib/sentiment-evidence.ts",
+          "line": 238
+        }
+      ],
+      "normalPipelineConsequence": "DSH createSuccessResult uses that same validator before render and will turn this into ToolOutputError; this consequence is a source-backed inference, not a claim that a full real Host/SDK pipeline invocation was executed in this review.",
+      "minimalBoundary": "Make the common invalid-root refusal and this Tool output declaration consistent without relaxing the success/schema boundary."
+    }
+  ],
+  "SDK_vs_DSH": {
+    "input": "AJV checks here measure the declared full JSON schema. The installed custom tool helper registers plain definitions rather than SDK defineTool. The inspected official alpha pipeline snapshots arguments then calls execute; it does not automatically impose every parameters constraint. Per-tool manual/runtime validation remains material. Extra keys and wrong object-field types were therefore exercised at callbacks, not merely compiled.",
+    "output": "Official alpha3 assertSupportedJsonSchema and validateJsonSchemaValue were actually imported. All27 output declarations fit the supported subset. Only declared snapshot open-output acceptance and sentiment invalid-root output mismatch were found.",
+    "supportedVocabulary": "type/oneOf/properties/required/boolean additionalProperties/items/enum/const plus annotations; not arbitrary schema-valued dictionaries. No blanket defect is inferred for an intentionally bounded dynamic dictionary.",
+    "actualSDKFileSHA256": {
+      "index.js": "e380e48e4c7bf1a73a969b683dc37050f73522810b1a937bdf00c3bc1f2f1925",
+      "pipeline.js": "9fdbbbccf18e7ba26c6b9c2c396e3dfff458d51e63fb955a92367a1b69fe645b",
+      "shared-B6s8-yfD.js": "8aa197403002f68cae241195afcc70f189ce49aca51a2bd58f4620f5a237643d"
+    },
+    "fullInstalledDesktopRC5PipelineReplayedForAll27": false,
+    "actualOfficialHostModelOrAgentInvocations": 0
+  },
+  "execution": {
+    "inventoryExit": 0,
+    "AJV_callbackCases": 162,
+    "officialDSHValidator_callbackCases": 324,
+    "officialDSHMismatchCases": 2,
+    "schemaAcceptanceCounterexamples": 3,
+    "commonApprovalHelperChecks": 24,
+    "minimalFailureReproducerExit": 0,
+    "callbackThrownExceptions": 0,
+    "successPublicTools": 6,
+    "protectedSuccessToolBranchesUnverified": 21,
+    "privateCredentialResolverInvocations": 24,
+    "resolverContents": "mock returns undefined only; no credential storage/value read",
+    "actualCredentialOrPrivateKeyReads": 0,
+    "actualAccountHTTPReads": 0,
+    "actualNetworkDelegations": 0,
+    "actualBrokerOrdersOrControlActions": 0,
+    "approvalServiceToolDispatchCalls": 0,
+    "sharedApprovalHelperNoDownstreamAction": true,
+    "syntheticPublicRequests": 36,
+    "outputCanaryDisclosures": 0,
+    "OSNetworkOutboundDenied": true
+  },
+  "highRiskPolicy": {
+    "perToolDisabledBoundaries": "start paper refused paper_disabled, stop/emergency refused testnet_control_disabled, live enable refused environment_mismatch in Testnet config",
+    "sharedApproval": "Only exact allowed-once succeeds in helper; missing caller, rejection, cancellation, ambiguous object and thrown requester remain controlled refusals.24 checks caused no native control invocation.",
+    "wiring": "Exact committed trading registrar calls this helper after capability/environment checks and before mutation. Mainnet prepare may precede approval, but confirm follows approval.",
+    "unverified": "Configured full-tool grant/stop/emergency and venue/native owner execution; absence is not reported as dynamic approval PASS"
+  },
+  "scopeLimits": [
+    "Only original27 named Tools are matrix-audited. Root independent audit owns remaining39 of default66; no claim that all other registrations satisfy strict contracts.",
+    "The six public tools exercised actual installed callbacks and Bybit parse/convert paths against synthetic GET-only responses. Protected account/native/research successes were deliberately not provisioned; their DTOs, all operation variants and real approval interactions remain unverified here.",
+    "Malformed callbacks were intentionally provided only lossless JSON and do not constitute a credential or execution exploit.",
+    "Cancellation body replies were checked at callbacks. A full DSH pipeline may classify caller cancellation as its SDK-level aborted result outside the business output schema.",
+    "No model, source build, product, repository or CI changes occurred. No external account, native owner, credential store, private key or real Profile was accessed."
+  ],
+  "setupFailuresRetained": [
+    {
+      "command": "first official-validator script start",
+      "exit": 1,
+      "category": "private EEXIST fixed synthetic home before any callback",
+      "resolution": "new private dsh-home prefix; same inputs and oracle; no product change"
+    },
+    {
+      "category": "initial guessed source filename/public SDK loose-module path absent",
+      "resolution": "actual committed registrar and public SDK bundled module read; not a product failure"
+    }
+  ],
+  "cleanup": {
+    "ownedSyntheticHomesRemoved": [
+      "home",
+      "home-false",
+      "home-true",
+      "dsh-home-false",
+      "dsh-home-true",
+      "minimal-failure-home"
+    ],
+    "extractedExactPackageRetainedForReproduction": true,
+    "originalArchiveUntouched": true,
+    "userResourcesTouched": false
+  },
+  "sourceAnchorsSHA256": "fa4db40098a321ac5d37254340dd90354ce32498715789f6210559ee9120f840"
+}

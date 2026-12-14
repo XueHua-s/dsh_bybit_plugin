@@ -1,0 +1,5 @@
+# Separate approval scope from observation
+
+The existing Python owner owns both the account lease and the native policy boundary. Keep validation there so launcher and direct owner invocations share one rule. Keep desktop operational tooling in strict ESM TypeScript. The launcher forwards the operator selection independently of the policy file. The owner validates the complete binding before it opens the database. The existing policy decoder still compares the exact reviewed symbols and checks all risk limits, deadlines and identifiers.
+
+The observer keeps its full symbol list. The control layer, approval digest, exposure checks, exits and emergency drain already use the policy limits. Keep these checks and deny additional execution capabilities in the new mode. No schema, entitlement, DSH profile or account fingerprint changes are required. Use a separate installed runtime and retain the existing observer launch definition for rollback. Never copy local settings or account data into the repository.

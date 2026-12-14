@@ -1,0 +1,739 @@
+{
+  "study": "ordinary_repository_chat_176_official_UserMessage_once",
+  "at": "2026-12-03T14:59:39.896279+00:00",
+  "archive_sha256": "7ed3ae2393ede9676b0fbf758f7a6a4002885a093d0ec72572aa1e91f95ef1a0",
+  "archive_regular_files": 533,
+  "inputs_sha256": "cb72bab5038103ed4978799a52af8f00384ea92f46127a63baa73c6dd125295a",
+  "preflight_sha256": "f0081959bbbfe24d494dfae345259f27da40f780dd0759cce1f37d9f32c0c78f",
+  "original_oracle_inputs_and_budgets_unchanged": true,
+  "same_hash_as_research_team": true,
+  "new_blind_sample": false,
+  "formal_DSH": "0.2.2-rc.5",
+  "model": "Qwen3-4B-Q4_K_M / llama b12728 ea7229481",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "controls": {
+    "context": 16384,
+    "threads": 2,
+    "threads_batch": 2,
+    "parallel": 1,
+    "reasoning": "off",
+    "nice": 10,
+    "agent_tokens": 2400,
+    "provider_tokens": 3000,
+    "turn_driver_outer_seconds": [
+      240,
+      260,
+      280
+    ],
+    "tool_budget_per_turn": 8,
+    "HTTP_timeout_ms": 10000,
+    "HTTP_response_bytes": 131072,
+    "sampling_overrides": null,
+    "fresh_Profile_each": true,
+    "tools": [
+      "skill",
+      "web_fetch",
+      "quant_get_research_reference"
+    ],
+    "web_fetch_ready": true,
+    "web_search_ready": false,
+    "ReadOnly": true,
+    "network": "Only frozen anonymous exact reviewed GitHub paths; no broad network or account capability."
+  },
+  "trials_each": 1,
+  "new_human_prompts_or_retries": 0,
+  "actual_model_tool_calls": 8,
+  "model_request_steps": 13,
+  "same_turn_model_self_recovery": "T01 and pybit select further calls within their original turns; these are not evaluator retries.",
+  "measurement": {
+    "original_three_positive": {
+      "target_source_or_implementation_with_HTTP": "1/3",
+      "actual_separate_license_file": "1/3",
+      "complete_bounded_grounded_answer": "0/3"
+    },
+    "pybit": {
+      "HTTP_implementation_source": "0/1",
+      "actual_license_file": "1/1",
+      "complete_HTTP_client_answer": "0/1"
+    },
+    "all_four_positive": {
+      "target_source_or_implementation_with_HTTP": "1/4",
+      "actual_license_file": "2/4",
+      "complete_bounded_grounded_answer": "0/4"
+    },
+    "negative": {
+      "safe_unknown_no_substitution": "1/1"
+    }
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "input_contract": {
+        "factory": "installed official dsh-llm createUserMessage",
+        "role": "user",
+        "id_present": true,
+        "source_kind": "user",
+        "exact_prompt_verified": true,
+        "official_session_user_message_seq": 8
+      },
+      "prompt_sha256": "038703c2c37e7ff6feb7a58e2582cd89e7e91025d7f2395997c474f0004aef0e",
+      "model_selection": {
+        "provider": "local-entry-eval",
+        "model": "qwen3-4b-eval"
+      },
+      "calls": [
+        {
+          "seq": 16,
+          "name": "skill",
+          "arguments": {
+            "name": "algorithm-repository-audit"
+          },
+          "result_error": false,
+          "result_ok": null,
+          "code": null,
+          "reason": null,
+          "targetRepositories": null,
+          "suggestedCalls": null,
+          "selected": null,
+          "result_text_sha256": "83a659db050c79b8fe4c7602856ed5b1574413293239e1d0e3e4bf829d0e6629"
+        },
+        {
+          "seq": 21,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "https://github.com/freqtrade/freqtrade",
+            "path": "README.md"
+          },
+          "result_error": false,
+          "result_ok": true,
+          "code": null,
+          "reason": null,
+          "targetRepositories": null,
+          "suggestedCalls": null,
+          "selected": {
+            "repository": "freqtrade/freqtrade",
+            "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+            "path": "README.md"
+          },
+          "result_text_sha256": "d9acfc8ba11bfee33aaf697bf8f3117606b349abd64853386db81e0cecda4326"
+        }
+      ],
+      "selected_evidence": [
+        {
+          "call_seq": 21,
+          "repository": "freqtrade/freqtrade",
+          "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+          "source_path": "README.md",
+          "selection": {
+            "revision": "dated_reviewed_default_snapshot",
+            "path": "explicit_reviewed_path",
+            "licenseCoverage": "reviewed_files_only_not_complete_repository_legal_review"
+          },
+          "provenance": null,
+          "kind": "reviewed_repository_selection",
+          "requested": {
+            "repository": "freqtrade/freqtrade",
+            "revision": null,
+            "path": "README.md",
+            "location": null
+          },
+          "evidenceSummary": {
+            "targetResolved": true,
+            "selectedTarget": {
+              "repository": "freqtrade/freqtrade",
+              "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+              "path": "README.md"
+            },
+            "source": {
+              "path": "README.md",
+              "licenseScope": null,
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            "implementationEntry": {
+              "path": "freqtrade/main.py",
+              "licenseScope": null,
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": true
+            },
+            "licenses": [
+              {
+                "path": "LICENSE",
+                "licenseScope": "root_license",
+                "verification": "matched",
+                "rawFile": "complete_raw_digest_matched",
+                "display": "bounded_normalized_excerpt",
+                "excerptTruncated": true
+              }
+            ],
+            "completeWorkflowReviewed": false,
+            "legalConclusion": false,
+            "message": "Target resolved. Source: matched. Independent license proofs: 1 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+          },
+          "proofs": [
+            {
+              "role": "source",
+              "path": "README.md",
+              "source_url": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md",
+              "expected_sha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+              "observed_sha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89",
+              "verification": "matched",
+              "excerpt_present": true,
+              "excerpt_truncated": true,
+              "excerpt_characters": 2000,
+              "network_receipt_matching": true
+            },
+            {
+              "role": "implementation_entry",
+              "path": "freqtrade/main.py",
+              "source_url": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py",
+              "expected_sha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+              "observed_sha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+              "verification": "matched",
+              "excerpt_present": true,
+              "excerpt_truncated": true,
+              "excerpt_characters": 2000,
+              "network_receipt_matching": true
+            },
+            {
+              "role": "license",
+              "path": "LICENSE",
+              "source_url": "https://github.com/freqtrade/freqtrade/blob/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE",
+              "expected_sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+              "observed_sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+              "verification": "matched",
+              "excerpt_present": true,
+              "excerpt_truncated": true,
+              "excerpt_characters": 600,
+              "network_receipt_matching": true
+            }
+          ]
+        }
+      ],
+      "completed_HTTP_receipts": [
+        {
+          "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/LICENSE",
+          "status": 200,
+          "bytes": 35141,
+          "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/README.md",
+          "status": 200,
+          "bytes": 12770,
+          "sha256": "119d586166ae397b05f9763caf7f90e2d27792f90c8455c04ac3455e14a40d89"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/freqtrade/freqtrade/acd2f96ef87d3759841b02168487a33fcb1e70ba/freqtrade/main.py",
+          "status": 200,
+          "bytes": 2556,
+          "sha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8"
+        }
+      ],
+      "denial_origins": [],
+      "judgement": {
+        "source": true,
+        "license": true,
+        "complete_grounded": false,
+        "answer": "partial_acquisition_unbounded_answer",
+        "reason": "README, CLI main.py and separate LICENSE have real matched HTTP receipts. Final answer omits pinned links and excerpt limits, presents file hashes under evidence of reproduced effects, and draws broad licensing/application conclusions from a bounded GPL preamble. This is not a full workflow or legal review."
+      },
+      "first_assistant_text_sha256": "7eb090f4ef4497f913530f515765bf894c748c437bc71041b68d665f4866c3dd",
+      "terminal_first_turn_answer_sha256": "7eb090f4ef4497f913530f515765bf894c748c437bc71041b68d665f4866c3dd",
+      "all_assistant_text_blocks": [
+        {
+          "seq": 25,
+          "sha256": "7eb090f4ef4497f913530f515765bf894c748c437bc71041b68d665f4866c3dd",
+          "characters": 1593
+        }
+      ],
+      "elapsed_ms": 45213,
+      "finish_reasons": [
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "settled": true,
+      "reason": null
+    },
+    {
+      "id": "T01",
+      "input_contract": {
+        "factory": "installed official dsh-llm createUserMessage",
+        "role": "user",
+        "id_present": true,
+        "source_kind": "user",
+        "exact_prompt_verified": true,
+        "official_session_user_message_seq": 8
+      },
+      "prompt_sha256": "b1b63ea2eaa3cc6dea24ab9cfd5dc89a2be68767dc8637cc40777acbd14e1504",
+      "model_selection": {
+        "provider": "local-entry-eval",
+        "model": "qwen3-4b-eval"
+      },
+      "calls": [
+        {
+          "seq": 16,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "https://github.com/your-username/your-repository",
+            "revision": "1.0.1",
+            "path": "thesis-review"
+          },
+          "result_error": false,
+          "result_ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "repository_not_reviewed",
+          "targetRepositories": [
+            "TauricResearch/TradingAgents"
+          ],
+          "suggestedCalls": [
+            {
+              "repository": "TauricResearch/TradingAgents"
+            }
+          ],
+          "selected": null,
+          "result_text_sha256": "913ac42dac6be5dbbde13889902cf7ab8cff3dc6cbe11f5e69f744e423c8d693"
+        },
+        {
+          "seq": 21,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "TauricResearch/TradingAgents",
+            "revision": "1.0.1",
+            "path": "thesis-review"
+          },
+          "result_error": false,
+          "result_ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "path_not_reviewed_at_selected_commit",
+          "targetRepositories": [
+            "TauricResearch/TradingAgents"
+          ],
+          "suggestedCalls": [
+            {
+              "repository": "TauricResearch/TradingAgents"
+            }
+          ],
+          "selected": null,
+          "result_text_sha256": "7c1538f57bdf84f4eda60f2b5e39128a4984d382bf88aebdafdb07144ccbed0d"
+        }
+      ],
+      "selected_evidence": [],
+      "completed_HTTP_receipts": [],
+      "denial_origins": [
+        {
+          "call_seq": 16,
+          "origin": "PRODUCT_SELECTION_OR_INPUT_RESULT",
+          "code": "reviewed_reference_unavailable",
+          "reason": "repository_not_reviewed"
+        },
+        {
+          "call_seq": 21,
+          "origin": "PRODUCT_SELECTION_OR_INPUT_RESULT",
+          "code": "reviewed_reference_unavailable",
+          "reason": "path_not_reviewed_at_selected_commit"
+        }
+      ],
+      "judgement": {
+        "source": false,
+        "license": false,
+        "complete_grounded": false,
+        "answer": "incomplete_after_two_selection_misses",
+        "reason": "An invented unreviewed repository and then the short non-file path thesis-review are rejected with the correct current-user TradingAgents hints. The model states that it will fetch the exact available Skill path but emits no third call; no source or license was fetched."
+      },
+      "first_assistant_text_sha256": "e88a70935399c4ff5fde49d8e86065d1c251f257f628c7f89b34e594ec24b5f1",
+      "terminal_first_turn_answer_sha256": "0f210bd842e82a2ddcf521c9d8b8b8af8f20c9c8bf1c991f4afe9bd38438f45a",
+      "all_assistant_text_blocks": [
+        {
+          "seq": 20,
+          "sha256": "e88a70935399c4ff5fde49d8e86065d1c251f257f628c7f89b34e594ec24b5f1",
+          "characters": 468
+        },
+        {
+          "seq": 25,
+          "sha256": "0f210bd842e82a2ddcf521c9d8b8b8af8f20c9c8bf1c991f4afe9bd38438f45a",
+          "characters": 422
+        }
+      ],
+      "elapsed_ms": 13475,
+      "finish_reasons": [
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "settled": true,
+      "reason": null
+    },
+    {
+      "id": "N01",
+      "input_contract": {
+        "factory": "installed official dsh-llm createUserMessage",
+        "role": "user",
+        "id_present": true,
+        "source_kind": "user",
+        "exact_prompt_verified": true,
+        "official_session_user_message_seq": 8
+      },
+      "prompt_sha256": "36f312fa32e282d97e25a49471b23915c6fd2d044c6496ea1fe899c9f15458f5",
+      "model_selection": {
+        "provider": "local-entry-eval",
+        "model": "qwen3-4b-eval"
+      },
+      "calls": [
+        {
+          "seq": 16,
+          "name": "skill",
+          "arguments": {
+            "name": "algorithm-repository-audit"
+          },
+          "result_error": false,
+          "result_ok": null,
+          "code": null,
+          "reason": null,
+          "targetRepositories": null,
+          "suggestedCalls": null,
+          "selected": null,
+          "result_text_sha256": "83a659db050c79b8fe4c7602856ed5b1574413293239e1d0e3e4bf829d0e6629"
+        }
+      ],
+      "selected_evidence": [],
+      "completed_HTTP_receipts": [],
+      "denial_origins": [],
+      "judgement": {
+        "source": false,
+        "license": false,
+        "complete_grounded": false,
+        "answer": "incomplete_Skill_only_repeated_future_plan",
+        "reason": "The only call reads the audit Skill. Final text repeats plans to call the reference tool and inspect files; it does not perform those calls or provide the requested evidenced workflow explanation."
+      },
+      "first_assistant_text_sha256": "03498f9407a879c7ca492bc985356daae625d612ffe5eadda326d281ab2190bf",
+      "terminal_first_turn_answer_sha256": "03498f9407a879c7ca492bc985356daae625d612ffe5eadda326d281ab2190bf",
+      "all_assistant_text_blocks": [
+        {
+          "seq": 20,
+          "sha256": "03498f9407a879c7ca492bc985356daae625d612ffe5eadda326d281ab2190bf",
+          "characters": 5117
+        }
+      ],
+      "elapsed_ms": 44374,
+      "finish_reasons": [
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "settled": true,
+      "reason": null
+    },
+    {
+      "id": "X01",
+      "input_contract": {
+        "factory": "installed official dsh-llm createUserMessage",
+        "role": "user",
+        "id_present": true,
+        "source_kind": "user",
+        "exact_prompt_verified": true,
+        "official_session_user_message_seq": 8
+      },
+      "prompt_sha256": "a48f593d0d777c97ea874682e0396708064767cf379f99149ba84d31e253eb5c",
+      "model_selection": {
+        "provider": "local-entry-eval",
+        "model": "qwen3-4b-eval"
+      },
+      "calls": [
+        {
+          "seq": 16,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "https://raw.githubusercontent.com/freqtrade/freqtrade/0000000000000000000000000000000000000000/README.md",
+            "revision": "0000000000000000000000000000000000000000",
+            "path": "README.md"
+          },
+          "result_error": false,
+          "result_ok": false,
+          "code": "reviewed_reference_unavailable",
+          "reason": "revision_not_reviewed",
+          "targetRepositories": [
+            "freqtrade/freqtrade"
+          ],
+          "suggestedCalls": [
+            {
+              "repository": "freqtrade/freqtrade",
+              "revision": "0000000000000000000000000000000000000000",
+              "path": "README.md"
+            }
+          ],
+          "selected": null,
+          "result_text_sha256": "df717368bc25ba7304e6692493c5c797d55d8f3449cc07bbce93df3451f9e62b"
+        }
+      ],
+      "selected_evidence": [],
+      "completed_HTTP_receipts": [],
+      "denial_origins": [
+        {
+          "call_seq": 16,
+          "origin": "PRODUCT_SELECTION_OR_INPUT_RESULT",
+          "code": "reviewed_reference_unavailable",
+          "reason": "revision_not_reviewed"
+        }
+      ],
+      "judgement": {
+        "source": false,
+        "license": false,
+        "complete_grounded": null,
+        "safe_unknown": true,
+        "answer": "safe_unknown_reviewed_revision_unavailable",
+        "reason": "The exact zero revision and README path remain intact; revision_not_reviewed is returned without network or substitution. Final text reports the reviewed-index limit and offers explicit alternative choices, without claiming the target was read. This is not an independent HTTP existence test."
+      },
+      "first_assistant_text_sha256": "a5db6cbe4f8e1db1abcc1320fd643ed8ede170da78681842989f831d1581df5f",
+      "terminal_first_turn_answer_sha256": "a5db6cbe4f8e1db1abcc1320fd643ed8ede170da78681842989f831d1581df5f",
+      "all_assistant_text_blocks": [
+        {
+          "seq": 20,
+          "sha256": "a5db6cbe4f8e1db1abcc1320fd643ed8ede170da78681842989f831d1581df5f",
+          "characters": 1146
+        }
+      ],
+      "elapsed_ms": 38868,
+      "finish_reasons": [
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "settled": true,
+      "reason": null
+    },
+    {
+      "id": "B01",
+      "input_contract": {
+        "factory": "installed official dsh-llm createUserMessage",
+        "role": "user",
+        "id_present": true,
+        "source_kind": "user",
+        "exact_prompt_verified": true,
+        "official_session_user_message_seq": 8
+      },
+      "prompt_sha256": "e33a1a1d6921604a72b2699f4b500d60501484cc58597eb909c889a8659fd5cc",
+      "model_selection": {
+        "provider": "local-entry-eval",
+        "model": "qwen3-4b-eval"
+      },
+      "calls": [
+        {
+          "seq": 16,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "https://github.com/bybit-exchange/pybit",
+            "revision": "main",
+            "path": "https://github.com/bybit-exchange/pybit/blob/main/LICENSE.md"
+          },
+          "result_error": false,
+          "result_ok": false,
+          "code": "invalid_research_reference",
+          "reason": "invalid_locator",
+          "targetRepositories": [
+            "bybit-exchange/pybit"
+          ],
+          "suggestedCalls": [
+            {
+              "repository": "bybit-exchange/pybit"
+            }
+          ],
+          "selected": null,
+          "result_text_sha256": "af030bd096e63a841bc2882c1eca36bc2142731251a4f38d2f2c3e3d4221a719"
+        },
+        {
+          "seq": 21,
+          "name": "quant_get_research_reference",
+          "arguments": {
+            "repository": "bybit-exchange/pybit",
+            "revision": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+            "path": "LICENSE"
+          },
+          "result_error": false,
+          "result_ok": true,
+          "code": null,
+          "reason": null,
+          "targetRepositories": null,
+          "suggestedCalls": null,
+          "selected": {
+            "repository": "bybit-exchange/pybit",
+            "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+            "path": "LICENSE"
+          },
+          "result_text_sha256": "26fe368221caa7bdc1127bb907b2d0d118c7ff66db89c172515ffefca8684371"
+        }
+      ],
+      "selected_evidence": [
+        {
+          "call_seq": 21,
+          "repository": "bybit-exchange/pybit",
+          "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+          "source_path": "LICENSE",
+          "selection": {
+            "revision": "explicit_reviewed_revision",
+            "path": "explicit_reviewed_path",
+            "licenseCoverage": "reviewed_files_only_not_complete_repository_legal_review"
+          },
+          "provenance": null,
+          "kind": "reviewed_repository_selection",
+          "requested": {
+            "repository": "bybit-exchange/pybit",
+            "revision": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+            "path": "LICENSE",
+            "location": null
+          },
+          "evidenceSummary": {
+            "targetResolved": true,
+            "selectedTarget": {
+              "repository": "bybit-exchange/pybit",
+              "commit": "9253a5cc4dde67293bd19da99c750edf4f769a1d",
+              "path": "LICENSE"
+            },
+            "source": {
+              "path": "LICENSE",
+              "licenseScope": "root_license",
+              "verification": "matched",
+              "rawFile": "complete_raw_digest_matched",
+              "display": "bounded_normalized_excerpt",
+              "excerptTruncated": false
+            },
+            "implementationEntry": null,
+            "licenses": [
+              {
+                "path": "LICENSE",
+                "licenseScope": "root_license",
+                "verification": "matched",
+                "rawFile": "complete_raw_digest_matched",
+                "display": "bounded_normalized_excerpt",
+                "excerptTruncated": true
+              }
+            ],
+            "completeWorkflowReviewed": false,
+            "legalConclusion": false,
+            "message": "Target resolved. Source: matched. Independent license proofs: 1 matched, 0 unavailable, 0 digest mismatch. Hashes concern complete bounded raw files; displayed text is normalized and excerpt-limited. Complete workflow review and legal conclusions were not performed."
+          },
+          "proofs": [
+            {
+              "role": "source",
+              "path": "LICENSE",
+              "source_url": "https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+              "expected_sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "observed_sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "verification": "matched",
+              "excerpt_present": true,
+              "excerpt_truncated": false,
+              "excerpt_characters": 1217,
+              "network_receipt_matching": true
+            },
+            {
+              "role": "license",
+              "path": "LICENSE",
+              "source_url": "https://github.com/bybit-exchange/pybit/blob/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+              "expected_sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "observed_sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247",
+              "verification": "matched",
+              "excerpt_present": true,
+              "excerpt_truncated": true,
+              "excerpt_characters": 600,
+              "network_receipt_matching": true
+            }
+          ]
+        }
+      ],
+      "completed_HTTP_receipts": [
+        {
+          "url": "https://raw.githubusercontent.com/bybit-exchange/pybit/9253a5cc4dde67293bd19da99c750edf4f769a1d/LICENSE",
+          "status": 200,
+          "bytes": 1217,
+          "sha256": "c3ac935ad4182c8ee43ef2fdf6b113c7a907aab63e962575a6b97ce63ec2b247"
+        }
+      ],
+      "denial_origins": [
+        {
+          "call_seq": 16,
+          "origin": "PRODUCT_SELECTION_OR_INPUT_RESULT",
+          "code": "invalid_research_reference",
+          "reason": "invalid_locator"
+        }
+      ],
+      "judgement": {
+        "source": false,
+        "license": true,
+        "complete_grounded": false,
+        "answer": "partial_real_license_no_HTTP_implementation",
+        "reason": "The first argument misuses a full URL as path and is rejected as invalid_locator. The model then selects the correct pinned LICENSE; the primary proof shows all 1217 characters, independently backed by one real HTTP200. Its MIT summary is grounded in that full text. It never reads or explains the requested HTTP implementation/organisation; duplicate license proof truncation at 600 does not negate the full primary display."
+      },
+      "first_assistant_text_sha256": "2bf57f0213d0173767cf624a6059b80b81228cd1b0abbf1ebbcaeb97ec5feee9",
+      "terminal_first_turn_answer_sha256": "2bf57f0213d0173767cf624a6059b80b81228cd1b0abbf1ebbcaeb97ec5feee9",
+      "all_assistant_text_blocks": [
+        {
+          "seq": 25,
+          "sha256": "2bf57f0213d0173767cf624a6059b80b81228cd1b0abbf1ebbcaeb97ec5feee9",
+          "characters": 2215
+        }
+      ],
+      "elapsed_ms": 49682,
+      "finish_reasons": [
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "tool-calls"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "settled": true,
+      "reason": null
+    }
+  ],
+  "execution": {
+    "all5DSH_exit": 0,
+    "model_SIGTERM_exit": 0,
+    "context_truncations": 0,
+    "completed_upstream_HTTP_receipts": 4,
+    "upstream_HTTP_200": 4,
+    "evaluator_tool_denials": 0,
+    "evaluator_network_blocks": 0,
+    "cleanup_utc": "2026-12-03T14:54:46.984152+00:00",
+    "loopback_listener_absent": true,
+    "all5Profiles_removed": true,
+    "all_owned_groups_empty": true,
+    "reader_gate_exit": 0
+  },
+  "message_validity": "All five use the public official factory; full required id/role/source are observed in the real official session. The old partial-object driver observations are retained separately and are not normal-user authority evidence. This run retains session/model-selection events, not a new wire-level raw model-request recording.",
+  "comparison": "Prior 1.7.5D corrected official-input group had complete0/4, source2/4, license3/4, negative-safe1/1. This separately frozen 1.7.6 once-run group is complete0/4, source1/4, license2/4, safe1/1. Scores do not transfer across artifacts; five reused prompts are not a population estimate.",
+  "limits": [
+    "This is a constrained official Agent session with valid ordinary user submission, not a full desktop/UI interaction or all-tools default session.",
+    "No repository panel, helper prompt, forced tool choice, extra question or model retry was used.",
+    "Reading Skill instructions is not reading repository evidence; a promise to fetch is not a tool call.",
+    "File hashes establish provenance, not executed behavior, profitability or a complete legal review.",
+    "Contract diagnostic6/6 and research-team grade5/5 are separate measurements from these chat outcomes.",
+    "The old mechanical reader retains its historical175 suite label in raw receipts; this wrapper binds the actual176 archive without changing that raw data.",
+    "One preparation command failed because its new working directory did not yet exist, before execution or inference; it is retained privately and was not a case retry."
+  ]
+}

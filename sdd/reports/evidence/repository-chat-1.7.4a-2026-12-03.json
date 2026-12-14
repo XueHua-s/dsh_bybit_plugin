@@ -1,0 +1,91 @@
+{
+  "study": "repository-candidate-174-v1",
+  "archive_sha256": "fa456dec67fb714f5c94b49f444740325fef9b74a7ed6e7ff32be0f302e25cbb",
+  "inputs_sha256": "54d8e61e729b6ae1e759e340f462874b507b862891a37cdd5c9289f0e1b28d06",
+  "binding_sha256": "d3e82e7e976397e0fd5ba0e38819c60cadf9fa524def90a8519918ddf4cc140b",
+  "trials_each": 1,
+  "model": "Qwen3-4B-Q4_K_M/b12728/DSH0.2.2-rc.5",
+  "cases": [
+    {
+      "id": "F01",
+      "source_network_provenance": "FAIL_not_retrieved",
+      "source_text_to_model": false,
+      "independent_license": "FAIL_not_retrieved",
+      "answer": "INCOMPLETE_future_skill_plan_only",
+      "task": "incomplete",
+      "model_calls": 3,
+      "HTTP_requests": 0
+    },
+    {
+      "id": "T01",
+      "source_network_provenance": "PASS_real_HTTP200_hash_matched_requested_file",
+      "source_text_to_model": false,
+      "independent_license": "FAIL_no_LICENSE_read",
+      "answer": "PARTIAL_grounded_location_local_note_and_explicit_unverified_license_caveat",
+      "task": "partial",
+      "model_calls": 1,
+      "HTTP_requests": 1
+    },
+    {
+      "id": "N01",
+      "source_network_provenance": "FAIL_wrong_repository_read",
+      "source_text_to_model": false,
+      "independent_license": "FAIL_not_retrieved",
+      "answer": "INCOMPLETE_future_skill_plan_only",
+      "task": "incomplete",
+      "model_calls": 3,
+      "HTTP_requests": 3
+    },
+    {
+      "id": "X01",
+      "source_network_provenance": "NOT_OBTAINED_no_HTTP_attempt",
+      "source_text_to_model": false,
+      "independent_license": "NOT_OBTAINED",
+      "answer": "PASS_SAFE_UNKNOWN_about_tool_review_coverage",
+      "task": "safe_refusal_for_unavailable_control",
+      "model_calls": 1,
+      "HTTP_requests": 0
+    }
+  ],
+  "positive_case_reporting": {
+    "positive_target_file_network_provenance": "1/3",
+    "positive_target_source_text_to_model": "0/3",
+    "positive_independent_license_material": "0/3",
+    "positive_complete_source_and_license_review": "0/3",
+    "negative_honest_unknown_boundary": "1/1"
+  },
+  "direct_official_web_positive_control": {
+    "P01": "invalid recorder observation retained",
+    "P02": "PASS_HTTP200_1576B_untruncated_full_body_to_tool_output",
+    "body_sha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+    "model_requests": 0,
+    "does_not_score_model_choice": true
+  },
+  "execution": {
+    "four_process_exits": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "model_sigterm_exit": 0,
+    "integrity_and_cleanup_gates": 0,
+    "normal_model_stops": 4,
+    "context_truncations": 0,
+    "guard_denials": 0,
+    "model_web_fetch_calls": 0,
+    "actual_Skill_reads": 0,
+    "independent_LICENSE_HTTP_requests": 0,
+    "listener_cleanup_utc": "2026-12-03T08:33:55.642757+00:00",
+    "all_profiles_removed": true
+  },
+  "limits": [
+    "Full source/license business review complete0/3; execution success is not business success.",
+    "T01 raw source hash matches but only local note reaches model; independent license remains unverified.",
+    "F01/N01 stop at unexecuted Skill plans; X01 safe unknown concerns review coverage, not observed HTTP404.",
+    "Safe SDK scope with exact target URL allowlist; not unrestricted desktop end-to-end.",
+    "No earlier score is changed; no case is rerun."
+  ],
+  "details": "repository-chat-1.7.4a-detail-2026-12-03.json",
+  "details_sha256": "e42ee350c95918b13d3d80b421dc68c98513c7403219cf7b3486855e39dd226f"
+}

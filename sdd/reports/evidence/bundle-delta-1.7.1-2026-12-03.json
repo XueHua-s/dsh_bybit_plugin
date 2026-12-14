@@ -1,0 +1,148 @@
+{
+  "from": {
+    "bundle": "1.7.0",
+    "sha256": "f379c04ab82be945adfc649cc7aa7f771a0c00e1f34e1fd68b1d5a564f82b6b1"
+  },
+  "to": {
+    "bundle": "1.7.1",
+    "sha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583"
+  },
+  "regularFilesPerBundle": 415,
+  "changedAtSamePath": [
+    {
+      "path": "README.md",
+      "beforeSha256": "1992e9c349c6c8d54eca6632cb4a2890beefc4f782363efb7362b657eda116d1",
+      "afterSha256": "0d9ab1b845c951e15cfdf99768265074f5b06ee1e69645e36090c3d733ae3b7b"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "beforeSha256": "9eba549ea3a607ac131d906da3813787261ecfaae48d170995b0c5639decefe6",
+      "afterSha256": "c4a38b370c8e04af01fa62344ab457bf599c1fbfd03d050fa213a6b901822c9b"
+    },
+    {
+      "path": "dist/client.js",
+      "beforeSha256": "9d3c47e9b7ebd93519febda7abc2ea060d965ff93b023c6e35fc5082c76d6dde",
+      "afterSha256": "cf33ad6904d23cd86b108cc6e426d39e5420b2fac0a3b48735298c452e1c6458"
+    },
+    {
+      "path": "dist/client.js.map",
+      "beforeSha256": "bac867f2af5c8e6adc07882cc01e9fc788a0989c9cffa5cca16c92d2d05951ac",
+      "afterSha256": "3e9d02923ea0e262d53a9d117cfb3a0c3a77427889bcf1f3264725baa6a85327"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "beforeSha256": "2c3c264497b7568dc8c3861086b635a27462f0563a5e31863d1c0d778d39c222",
+      "afterSha256": "c450c961a9a98c120b099281c4178fe809fdd0a675c7716e399a3e28a4779e2a"
+    },
+    {
+      "path": "dist/index.js",
+      "beforeSha256": "a8fce82513d2b1aead9f690d7e12e873f7db295bb4d3dd0ab2cef470e5421396",
+      "afterSha256": "7568b37b9e5833257b58bb2a9e9425f582fe8a892be89589064d4aef3e51d640"
+    },
+    {
+      "path": "dist/lib/ai-market.d.ts",
+      "beforeSha256": "3ba862972323bcb68fdcad114667a7ec04299431629bc1526f0fc0be4ea8f4d9",
+      "afterSha256": "63d92f721748965ef50ae9961470c9e776a48b964501059ab5204a75b676659f"
+    },
+    {
+      "path": "dist/lib/ai.d.ts",
+      "beforeSha256": "852501efd5cbc168d003013efd7e7a57b7b0ec4abb3996911eb5238e702121bc",
+      "afterSha256": "725dcf8fb10124507d6e536fdffa2057bc4fc0f3562d660e253800db888898a4"
+    },
+    {
+      "path": "dist/lib/bybit-read-account.d.ts",
+      "beforeSha256": "751b2c1d77df3ff6f37a95ba80a8ce87d751efc2314f4e1da562e257c1c8c35a",
+      "afterSha256": "2227b1b70aea25517980a4e5cd847436298140c63547c93430fa6a81c3c5ac6d"
+    },
+    {
+      "path": "dist/lib/bybit.d.ts",
+      "beforeSha256": "3541709b6083512efb3608097db1f34c84b2fe382e893084534b51f26f5a0fc0",
+      "afterSha256": "dd1dd6214f0d692acf34cc4118d9f112cc1559ef213ba1c91b7c225a7c378908"
+    },
+    {
+      "path": "dist/lib/demo-entry-control.d.ts",
+      "beforeSha256": "9a72f98668ac8773f5aa8c46325feaf3e02176388c9faafe666254607777bf44",
+      "afterSha256": "b97e93be3005462f97b276030fc7822a95ac1fd394b9997cb1730d0016156740"
+    },
+    {
+      "path": "dist/lib/engine-demo.d.ts",
+      "beforeSha256": "31c87d798e63bf4ff21ca5c8f363e5c617240698401180af055a6f21335e09bd",
+      "afterSha256": "e0ccc4e94b0241e2b6a91df6cbab88f476ddc0ca702ab8c96a2d424ce01b4bf7"
+    },
+    {
+      "path": "dist/lib/engine-testnet.d.ts",
+      "beforeSha256": "a40beb4029e5c337c5292685035fcd2fe89ae7127a72d22ca2151a393f898e17",
+      "afterSha256": "8c6ecee4d2f099e6131fe70b9e9e17f87dc12de6213c9c86be090f7fb9f042e6"
+    },
+    {
+      "path": "dist/lib/host-config.d.ts",
+      "beforeSha256": "f0a17ee2c0427a00bec888a7b221100fe2de20c49e8cad77e37b6229ec60b713",
+      "afterSha256": "8e08a25f5b8ee45ee63bbea4171ee8b9865086eaafac240110d450d79a5ee395"
+    },
+    {
+      "path": "dist/lib/market-research-snapshot.d.ts",
+      "beforeSha256": "55072b73d24c3d4f557d997233879f2e3f8dc14ea37fe8b3e9851a8aef553ac7",
+      "afterSha256": "a28c45ceef2580f0f9bab30318b799bd2101d515dace014d5bee6850d645401b"
+    },
+    {
+      "path": "dist/lib/trading-approval.d.ts",
+      "beforeSha256": "05bf6419997665a1b947afc16d1afb7b4f560355d52f255d3cd5d290f25916ba",
+      "afterSha256": "220f2106278c11d9f6bd6d7c014d7daf5322c325da7a380b853941e7845543b5"
+    },
+    {
+      "path": "package.json",
+      "beforeSha256": "7380d3da809c0bc7b46042338fb8498ad4ee5efef681d2d5c72c70e1738f00d1",
+      "afterSha256": "9edeff3e537fa0707e99ff1cccc4ff89d1cd4d8dd58fc85db5c6301e8784de1e"
+    }
+  ],
+  "generatedDeclarationsAdded": [
+    "dist/ai-market-C3Mmo_hU.d.ts",
+    "dist/bybit-BfgRgVcW.d.ts",
+    "dist/bybit-read-account-CvaGQdzK.d.ts",
+    "dist/host-config-B1DIgz6b.d.ts",
+    "dist/host-runtime-uKmCl08Y.d.ts"
+  ],
+  "generatedDeclarationsRemoved": [
+    "dist/ai-market-Bbi3Xa9g.d.ts",
+    "dist/bybit-B6boHHMi.d.ts",
+    "dist/bybit-read-account-0NfTfi-R.d.ts",
+    "dist/host-config-c1mRo-v9.d.ts",
+    "dist/host-runtime--XVwiPyW.d.ts"
+  ],
+  "unchangedRuntimeJavaScriptFiles": 157,
+  "changedRuntimeJavaScript": [
+    "dist/client.js",
+    "dist/index.js"
+  ],
+  "hostRuntimeOnlyDifference": "A single embedded package version changed from 1.7.0 to 1.7.1; every other byte of dist/index.js matched.",
+  "cordisPatchIdentical": true,
+  "sixSkillBodiesIdentical": true,
+  "sixPythonWheelsIdentical": true,
+  "pythonEngineVersion": "0.4.1",
+  "wheels": [
+    {
+      "file": "bybit_quant_data-0.1.1-py3-none-any.whl",
+      "digest": "sha256:d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac"
+    },
+    {
+      "file": "bybit_quant_engine-0.4.1-py3-none-any.whl",
+      "digest": "sha256:31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a"
+    },
+    {
+      "file": "bybit_quant_execution-0.1.0-py3-none-any.whl",
+      "digest": "sha256:5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb"
+    },
+    {
+      "file": "bybit_quant_portfolio-0.1.0-py3-none-any.whl",
+      "digest": "sha256:fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9"
+    },
+    {
+      "file": "bybit_quant_risk-0.1.0-py3-none-any.whl",
+      "digest": "sha256:ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4"
+    },
+    {
+      "file": "bybit_quant_strategies-0.1.0-py3-none-any.whl",
+      "digest": "sha256:01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    }
+  ]
+}

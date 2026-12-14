@@ -1,0 +1,60 @@
+import type { PaperFixtureSnapshot } from '@bybit-quant/quant-api-client'
+
+export const fixture: PaperFixtureSnapshot = {
+  schema_version: '1',
+  fixture_id: 'fixture-contract-a',
+  bundle_digest: 'a'.repeat(64),
+  observed_at_ns: 1_000_000,
+  expires_at_ns: 2_000_000,
+  candidates: [
+    {
+      symbol: 'ALPHAUSDT',
+      snapshot_id: 'fixture-contract-a:ALPHAUSDT:1',
+      observed_at_ns: 1_000_000,
+      expires_at_ns: 2_000_000,
+      bid: '100.0',
+      ask: '100.1',
+      bid_size: '10',
+      ask_size: '10',
+      rules: {
+        base_currency: 'ALPHA',
+        price_increment: '0.1',
+        size_increment: '0.01',
+        min_quantity: '0.01',
+        max_quantity: '100',
+        min_notional: '1',
+      },
+      bars: [
+        {
+          timestamp_ns: 1_000_000,
+          open: '99',
+          high: '101',
+          low: '98',
+          close: '100',
+          volume: '12',
+        },
+      ],
+      selector_evidence: [
+        {
+          strategy_id: 'sma-cross',
+          version: '1.2.0',
+          approval_ref: 'fixture-approval:sma-cross',
+          current_status: 'approved',
+          validation_status: 'paper_passed',
+          oos_score: 0.7,
+          confidence: 0.8,
+          expected_cost_bps: 2,
+          evaluation_ref: 'fixture-evaluation:sma-cross',
+          evaluated_at_ns: 1_000_000,
+          expires_at_ns: 2_000_000,
+          out_of_sample_samples: 60,
+          supported_regimes: ['trend'],
+          ready_signal: true,
+          provenance: 'synthetic_fixture_only',
+          evidence_digest: 'b'.repeat(64),
+        },
+      ],
+    },
+  ],
+  correlations: [],
+}

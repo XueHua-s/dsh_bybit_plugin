@@ -1,0 +1,63 @@
+{
+  "accepted_analyst_roles": [
+    "bear",
+    "bull",
+    "market",
+    "risk",
+    "sentiment",
+    "strategy",
+    "technical"
+  ],
+  "bundle_sha256": "324db3b26363ac9a49f48b5ae115a20a342d14e3573249ce0a9a225e1e18b1a0",
+  "checked_tool_scopes": 8,
+  "completion_tokens": 1447,
+  "date": "2026-11-29",
+  "dsh_version": "0.2.2-rc.5",
+  "elapsed_ms": 143154,
+  "evidence_sha256": "5987b1e66cbfe89e5c7baa10833f10448ae12565e6a6a2c8aa762c785d84fd35",
+  "exposure": 0,
+  "forecast_comparison": {
+    "baseline_mae_bps": "54.45554697727928900092368023",
+    "model_mae_bps": "54.31455426719117653364807232",
+    "relation": "lower",
+    "samples": 47
+  },
+  "generated_responses": 8,
+  "kind": "dsh_scheduled_research_follow_up",
+  "llama_release": "b12728",
+  "market_window_end_ms": 1795932000000,
+  "matches_market_review": true,
+  "missing_signed_outcomes": true,
+  "model": "qwen3-4b-eval",
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "official_uninstall": true,
+  "projection_matches": true,
+  "prompt_version": "research-team-scheduled-v5",
+  "proposal": "flat",
+  "provider": "local-research-eval",
+  "purpose": "research_only",
+  "reason": null,
+  "record_sha256": "6d06383db498365fd4acb837c6e76e178ffdbf541d0d370ba79dfd9e828c39e7",
+  "research_follow_up": {
+    "check": {
+      "kind": "forecast",
+      "model_version_sha256": "04462b209c72cf47ee117525f68dd6288ca4291863284ba14903f727c7d0aa78",
+      "not_before_end_ms": 1796119200000,
+      "paired_samples": 47,
+      "target_mae_relation": "lower"
+    },
+    "option_id": 1,
+    "reason": "The forecast error is lower than the baseline, so the check focuses on verifying the model's accuracy in the specified sample window."
+  },
+  "responses_with_tool_calls": 8,
+  "sealed_record_preserved": true,
+  "shutdown_acknowledged": true,
+  "source_preserved": true,
+  "state": "completed",
+  "strategy_cited_evidence": true,
+  "strategy_mentions_baseline": true,
+  "strategy_submitted_check_id": true,
+  "strategy_submitted_checked_relation": true,
+  "verified": true,
+  "verified_follow_up": true
+}

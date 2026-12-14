@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "git_head": "16791845f74f36878766980548bd2440c138b442",
+  "bundle": "1.5.2",
+  "engine": "0.2.1",
+  "data": "0.1.1",
+  "postgresql": {
+    "pass": true,
+    "separate_clusters": true,
+    "revision": "0031_native_protection_history",
+    "tables_compared": 47,
+    "rows_compared": 28,
+    "dump_sha256": "sha256:ed7787d6aec07fd56774c76334487509d06c63c852b10a9889cf2c6ec1467d06",
+    "safeguards": {
+      "unchanged_after_negative_writes": true,
+      "original_native_events": 2,
+      "events_after_new_protection_and_generation": 4,
+      "prefix_preserved": true,
+      "sequence_advanced": true,
+      "stale_generation_rejected": true
+    },
+    "receipt_sha256": "6ea0ed277ab58b9af657b7d05eb4ebf09982627a6c84abe4fabe8ce4696788f0"
+  },
+  "public_market_testnet": {
+    "pass": true,
+    "phases": [
+      {
+        "phase": "direct-initial",
+        "sample_count": 121,
+        "ready_count": 119,
+        "queue_depth_minmax": [
+          0,
+          0
+        ],
+        "rss_bytes_minmax": [
+          299499520,
+          300941312
+        ],
+        "cpu_one_core_percent_over_sample_window": 1.2536266950751047,
+        "exchange_lag_seconds_minmax": [
+          0.3317899703979492,
+          5.310141086578369
+        ],
+        "execution_metrics_explicitly_unknown": true
+      },
+      {
+        "phase": "direct-restart",
+        "sample_count": 91,
+        "ready_count": 90,
+        "queue_depth_minmax": [
+          0,
+          0
+        ],
+        "rss_bytes_minmax": [
+          290242560,
+          292864000
+        ],
+        "cpu_one_core_percent_over_sample_window": 1.3333086564588372,
+        "exchange_lag_seconds_minmax": [
+          0.1741189956665039,
+          4.936383008956909
+        ],
+        "execution_metrics_explicitly_unknown": true
+      },
+      {
+        "phase": "instrumented-ws-recovery",
+        "sample_count": 188,
+        "ready_count": 163,
+        "queue_depth_minmax": [
+          0,
+          0
+        ],
+        "rss_bytes_minmax": [
+          290488320,
+          294436864
+        ],
+        "cpu_one_core_percent_over_sample_window": 2.0501118335840074,
+        "exchange_lag_seconds_minmax": [
+          0.3302741050720215,
+          4.794711112976074
+        ],
+        "execution_metrics_explicitly_unknown": true
+      }
+    ],
+    "samples": 400,
+    "otlp_batches": 67,
+    "restart": {
+      "same_ledger_path_all_phases": true,
+      "paused35s_file_hash_unchanged": true,
+      "paused_rows_equal_shutdown_rows": true,
+      "first_restart_health_status": 503,
+      "old_provenance_not_live_for_each_symbol": true,
+      "new_projections_advance_for_each_symbol": true
+    },
+    "same_process_disconnect": {
+      "explicit_test_only_instrumentation": true,
+      "one_controlled_close": true,
+      "socket_opens": [
+        {
+          "at_ns": 1796245636378543000,
+          "generation": 1,
+          "pid": 29174
+        },
+        {
+          "at_ns": 1796245685747194000,
+          "generation": 2,
+          "pid": 29174
+        }
+      ],
+      "close_at_ns": 1796245683144594000,
+      "next_socket_open_ms_after_close": 2602.6,
+      "first_ready_ms_after_close": 3013.352112,
+      "counter_before_after": [
+        0,
+        1
+      ],
+      "no_supervisor_restart": true,
+      "gap_health_states": [
+        "connected",
+        "connecting",
+        "reconnecting"
+      ],
+      "gap_http503_points": 22,
+      "gap_historical_with_unavailable_ticker_for_both_symbols": 22,
+      "pings_by_generation": {
+        "1": 2,
+        "2": 3
+      },
+      "heartbeat_responses_by_generation": {
+        "1": 2,
+        "2": 3
+      },
+      "no_all_tick_losslessness_claim": true
+    },
+    "receipt_sha256": "b3e66e64f75739c3510ed020b3fa3eae80ec6d0e8e1a8f0f2667d6fb5be1c1c2"
+  },
+  "forward_public_input": {
+    "cohortFileSha256": "0d49fe02e1a7b804c5cebeff3789bb278180af9dd1a4cac99e6b0d7797d644b9",
+    "cohortSeal": "02366ddc69d298d8c8f9fbd99b4842eabaa85030f7a6b8069560be6ce31443b6",
+    "observationUtc": "2026-12-02T21:01:02+00:00",
+    "closedThroughUtc": "2026-12-02T21:00:00+00:00",
+    "priorClosedThroughUtc": "2026-12-02T17:00:00+00:00",
+    "finalCloseUtc": "2026-12-04T17:00:00+00:00",
+    "closedForwardBarsPerMember": 78,
+    "requiredForwardBarsPerMember": 122,
+    "priorInputSha256": "cf60ba640c031a2c53c5131e40ca52a636bec2da5f0687d8c179c86e1c0ec477",
+    "inputSha256": "40add933d4e36d484e3506265e1c559bc3fbee3b6833d2b53fcb1e22808bd87c",
+    "environment": "bybit_testnet_public",
+    "engine": "0.2.1",
+    "execution": "0.1.0",
+    "members": {
+      "BTCUSDT": {
+        "closedBars": 206,
+        "priorBars": 202,
+        "priorCandlesIdentical": true,
+        "settledFundingRows": 26,
+        "priorSettlements": 26,
+        "priorFundingIdentical": true,
+        "contractRulesIdenticalAtBothObservations": true,
+        "fundingIntervalIdentical": true
+      },
+      "ETHUSDT": {
+        "closedBars": 206,
+        "priorBars": 202,
+        "priorCandlesIdentical": true,
+        "settledFundingRows": 103,
+        "priorSettlements": 101,
+        "priorFundingIdentical": true,
+        "contractRulesIdenticalAtBothObservations": true,
+        "fundingIntervalIdentical": true
+      }
+    },
+    "scoringPerformed": false,
+    "complete": false
+  }
+}

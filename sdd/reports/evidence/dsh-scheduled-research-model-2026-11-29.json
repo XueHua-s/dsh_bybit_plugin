@@ -1,0 +1,49 @@
+{
+  "accepted_analyst_roles": [
+    "bear",
+    "bull",
+    "market",
+    "risk",
+    "sentiment",
+    "strategy",
+    "technical"
+  ],
+  "bundle_sha256": "6aff2957802f6060d49c6cbf009249f494b8f3e95686286f781b94a437b2ac22",
+  "checked_tool_scopes": 8,
+  "completion_tokens": 1470,
+  "date": "2026-11-29",
+  "dsh_version": "0.2.2-rc.5",
+  "elapsed_ms": 134699,
+  "evidence_sha256": "7a7b155cb1d42211482a5c595507380f547d614e671bcf096460463a0ab21245",
+  "exposure": 0,
+  "generated_responses": 8,
+  "kind": "dsh_scheduled_research_model_evaluation",
+  "llama_release": "b12728",
+  "model": "qwen3-4b-eval",
+  "model_quality_observations": {
+    "explicit_forecast_baseline_comparison_in_strategy_summary": false,
+    "missing_signed_outcomes_identified": true
+  },
+  "model_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "projection_matches": true,
+  "prompt_version": "research-team-scheduled-v3",
+  "proposal": "flat",
+  "provider": "local-research-eval",
+  "purpose": "research_only",
+  "reason": null,
+  "record_sha256": "952eee1a0ffcdd30c261b80b47951b39fc930f85e56e4b3ee95d877cd5ab278a",
+  "responses_with_tool_calls": 8,
+  "restart": {
+    "authenticated_polls": 2,
+    "duplicate_model_requests": 0,
+    "existing_review_source_preserved": true,
+    "official_uninstall": true,
+    "readable_terminal_sha256": "952eee1a0ffcdd30c261b80b47951b39fc930f85e56e4b3ee95d877cd5ab278a",
+    "verified": true
+  },
+  "shutdown_acknowledged": true,
+  "source_preserved": true,
+  "state": "completed",
+  "strategy_cited_evidence": true,
+  "verified": true
+}

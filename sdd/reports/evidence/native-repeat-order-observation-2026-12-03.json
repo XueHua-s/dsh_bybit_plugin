@@ -1,0 +1,56 @@
+{
+  "selector": "python/apps/quant-engine/tests/test_bybit_operator_order.py::test_operator_order_fills_through_native_owner_and_cannot_replay",
+  "firstFullCheck": {
+    "exitCode": 1,
+    "failed": 1,
+    "passed": 1185,
+    "skipped": 83,
+    "originalChildExit": 1,
+    "ledgerEvidence": "Initial sandbox order filled before the repeat observation failed. No cause for the repeat worker exit was available in this failure.",
+    "logDigest": "sha256:610f7f29857ad3db670a35a505e3b65d2de310f3b7387766b3cc0598bc586cd2"
+  },
+  "independentOriginalCheck": {
+    "selector_attempts": 1,
+    "original_failure_cause_confirmed": false,
+    "fresh_selector_passed": true,
+    "native_product_idempotency_regression_reproduced": false,
+    "test_fixture_timing_coupling_confirmed_from_source": true,
+    "fixture_TTL_ms": 10000,
+    "product_maximum_approval_window_ms": 300000,
+    "observed_remaining_ms_at_spawn": [
+      10000,
+      9999,
+      8983
+    ],
+    "observed_first_match_ms": [
+      1008,
+      867,
+      875
+    ],
+    "each_original_observation_limit_seconds": 20,
+    "all_three_children_exited_zero": true,
+    "single_filled_ledger_row_preserved_after_every_child": true
+  },
+  "noExternalVenue": true,
+  "sourceReceiptDigest": "sha256:20f0ac043ceb96d037fb9a42908926f2f276724e46944d535ab3b71e18d5799d",
+  "independentCorrectedFixture": {
+    "single_attempt": 1,
+    "original_10_second_TTL_and_20_second_observation_limits_unchanged": true,
+    "original_existing_refused_predicates_and_final_single_filled_row_assertion_unchanged": true,
+    "native_business_source_and_product_validation_unchanged": true,
+    "pytest_exit": 0,
+    "one_passed": true,
+    "wall_ms": 5371,
+    "generation_completed_child_count": [
+      0,
+      1,
+      2
+    ],
+    "remaining_TTL_at_each_own_spawn_ms": [
+      10000,
+      10000,
+      10000
+    ],
+    "sourceDigest": "sha256:202a77a608447a968d4eec07b26f1f51e226c39b93f681d3d74701a102f7a9d1"
+  }
+}

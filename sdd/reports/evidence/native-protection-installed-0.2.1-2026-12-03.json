@@ -1,0 +1,136 @@
+{
+  "scope": "Offline synthetic native Testnet session in a fresh SQLite database per repetition",
+  "packages": {
+    "data": "0.1.1",
+    "engine": "0.2.1"
+  },
+  "wheel_sha256": {
+    "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+    "bybit_quant_engine-0.2.1-py3-none-any.whl": "ca3af95d08cdf8ef2382554dbef116d686db4066aedf703a34bd956f7ced4eed",
+    "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+    "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+    "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+    "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+  },
+  "installed_packages_only": true,
+  "original_failure_receipt_sha256": "173cad9f3fd9decd2011513f18d1b7bb73c15f9e65566dc052680c2bd690727c",
+  "migration_from": "0030_strategy_selection",
+  "migration_to": "0031_native_protection_history",
+  "verified_pre_upgrade_backup": true,
+  "repetitions": [
+    {
+      "attempt": 1,
+      "events": [
+        {
+          "id": "native:protection:c3ebbf4f247fa0d24b6d83b2de27a310690271270a1ce5d7c3b781f7d7f46237",
+          "source": "runtime",
+          "reason": "native_order_preparation_failed",
+          "observed_at_ns": 1796238539231508000,
+          "effective_at_ns": 1796238539231508000,
+          "previous_state": "running",
+          "previous_reason": null
+        },
+        {
+          "id": "native:protection:289681e745fe6e3b3d44e85015e3e38d8fc0027511cca3f48ded5f608362f4e2",
+          "source": "runtime",
+          "reason": "testnet_reconciliation_read_failed",
+          "observed_at_ns": 1796238539240451000,
+          "effective_at_ns": 1796238539240451000,
+          "previous_state": "protected",
+          "previous_reason": "native_order_preparation_failed"
+        }
+      ],
+      "reopened_and_matched": true,
+      "retry_deduplicated": true,
+      "retains_both_causes": true,
+      "risk_projection": [
+        {
+          "kind": "emergency",
+          "reason": "testnet_reconciliation_read_failed"
+        },
+        {
+          "kind": "emergency",
+          "reason": "native_order_preparation_failed"
+        }
+      ],
+      "authority_and_order_rows": {
+        "execution_commands": 0,
+        "execution_reservations": 0,
+        "emergency_events": 0,
+        "native_admission_decisions": 0
+      }
+    },
+    {
+      "attempt": 2,
+      "events": [
+        {
+          "id": "native:protection:c3ebbf4f247fa0d24b6d83b2de27a310690271270a1ce5d7c3b781f7d7f46237",
+          "source": "runtime",
+          "reason": "native_order_preparation_failed",
+          "observed_at_ns": 1796238539661819000,
+          "effective_at_ns": 1796238539661819000,
+          "previous_state": "running",
+          "previous_reason": null
+        },
+        {
+          "id": "native:protection:289681e745fe6e3b3d44e85015e3e38d8fc0027511cca3f48ded5f608362f4e2",
+          "source": "runtime",
+          "reason": "testnet_reconciliation_read_failed",
+          "observed_at_ns": 1796238539671612000,
+          "effective_at_ns": 1796238539671612000,
+          "previous_state": "protected",
+          "previous_reason": "native_order_preparation_failed"
+        }
+      ],
+      "reopened_and_matched": true,
+      "retry_deduplicated": true,
+      "retains_both_causes": true,
+      "risk_projection": [
+        {
+          "kind": "emergency",
+          "reason": "testnet_reconciliation_read_failed"
+        },
+        {
+          "kind": "emergency",
+          "reason": "native_order_preparation_failed"
+        }
+      ],
+      "authority_and_order_rows": {
+        "execution_commands": 0,
+        "execution_reservations": 0,
+        "emergency_events": 0,
+        "native_admission_decisions": 0
+      }
+    }
+  ],
+  "venue_requests": 0,
+  "strategy_replay": {
+    "cli": "quant-engine-research selector-study-replay",
+    "artifact_sha256": "6ad863e47a1689a9a403f9cb8d96456ec121131b0e4e25c8966b84f4fe58a036",
+    "matchesEveryField": true,
+    "archives": 8,
+    "engine": "0.2.1",
+    "nonEditable": true,
+    "ethAugustRsi": {
+      "oosFills": 0,
+      "otherFullSpanFills": 19,
+      "sharpe": null,
+      "admissionDenied": true,
+      "reasons": [
+        "no_realized_edge",
+        "benchmark_underperformance"
+      ]
+    }
+  },
+  "double_execution_costs_replay": {
+    "command": "quant-engine-research selector-study-replay",
+    "scenario": "double_execution_costs",
+    "archives": 8,
+    "engine": "0.2.1",
+    "non_editable": true,
+    "artifact_sha256": "641db890bbeb879af151a2df2737aa2c2d643622309a5984f34a0b4b8ca0cfc7",
+    "matches_every_field": true,
+    "preliminary_base_inputs_against_stress_freeze_exit": 1,
+    "original_frozen_stress_inputs_exit": 0
+  }
+}

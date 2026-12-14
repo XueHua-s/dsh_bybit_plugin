@@ -1,0 +1,256 @@
+{
+  "review_role": "Independent read-only product review; no implementation changes",
+  "archive": {
+    "candidate": "1.7.5B",
+    "sha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+    "regular_members": 533
+  },
+  "previous_archive": {
+    "candidate": "1.7.4B",
+    "sha256": "678dbb04a3e789f1e5bf582baabfddefb2e4a73fae4e58f3967a70fa3d517c4c",
+    "regular_members": 456
+  },
+  "result": "Original frozen lifecycle/schema/old-record checks passed; one additional P2 historical instrument-binding defect confirmed and accepted for repair by coordinator. B is preserved as its own candidate, not final repaired acceptance.",
+  "hosts": {
+    "rc5": {
+      "official_version": "0.2.2-rc.5",
+      "Host_Node": "v24.21.0",
+      "exact_lifecycle_exit_code": 0,
+      "exact_Host_exits": [
+        {
+          "mode": "initial",
+          "exit_code": 0,
+          "shutdown_ack": true
+        },
+        {
+          "mode": "resume",
+          "exit_code": 0,
+          "shutdown_ack": true
+        }
+      ],
+      "formal_sequence": [
+        "1.7.4B",
+        "1.7.5B",
+        "restart_same_isolated_profile",
+        "1.7.4B",
+        "remove"
+      ],
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5B": 533
+      },
+      "official_manager_operations": 12,
+      "state_checkpoints": 14,
+      "external_synthetic_files_per_checkpoint": 17,
+      "state_bytes_and_owner_permissions_preserved": true,
+      "actual_loaded_namespace_bound_to_exact_payload": true,
+      "P_and_R_observed_separately": true,
+      "configuration_checkpoints": 4,
+      "settings_and_paths_per_configured_checkpoint": 21,
+      "configuration_method": "Separately retained config-only Bundle, installed/removed by official Manager in saved layer order; actual loaded configuration and normalized settings checked after replacement and restart.",
+      "six_skill_bodies_and_official_skill_loader_checked": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "native_engine_version": "0.4.1",
+      "new_private_native_record_encrypted_and_roundtripped": true,
+      "native_record_bytes_preserved_and_post_cycle_decrypted": true,
+      "shipped_script_exit_code": 0,
+      "shipped_Host_clean_shutdown_evidence": "Unchanged shipped bootHost requires acknowledgement and exit0 before returning successful receipt; its outer run passed. No separate raw Host exit field exists in shipped JSON.",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.7",
+        "code": "not-bundle"
+      },
+      "automatic_restored_synthetic_version": "1.7.6",
+      "shipped_same_version_repack": [
+        {
+          "version": "1.7.5",
+          "sha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+          "regular_files": 533,
+          "payload_matches_final": true
+        }
+      ],
+      "all_lifecycle_temporary_homes_and_external_keys_removed": true,
+      "distinct_registered_tools": 67,
+      "registration_instances": 662,
+      "default_registered": 66,
+      "conditional_registered": 67,
+      "named27_present": true,
+      "official_validator_entry_sha256": "bf71a6ce1e95c5dfba06be7f69827bab19c5d2d9cf272875d92013ba2a8dadb0",
+      "invalid_input_callbacks": 3762,
+      "invalid_input_io_credentials_approval": {
+        "fetchBlocked": 0,
+        "credentialBoundaryBlocked": 0,
+        "approvalBlocked": 0
+      },
+      "unsupported_schemas": 0,
+      "invalid_input_returned_output_mismatches": 0,
+      "unrelated_objects_accepted_by_output_schema": 0,
+      "original27_fixed_callbacks": 324,
+      "original27_output_mismatches": 0,
+      "public_success_names": [
+        "bybit_get_market_data",
+        "bybit_list_instruments",
+        "bybit_test_connection",
+        "quant_analyze_market",
+        "quant_analyze_sentiment",
+        "quant_detect_market_regime"
+      ],
+      "original27_credential_resolver": {
+        "calls_returning_only_undefined": 24,
+        "real_credential_reads": 0
+      },
+      "frozen_old_record_cases": 12,
+      "frozen_old_record_oracle_mismatches": 0,
+      "old_record_scope": "Synthetic prior-format failed terminal envelopes; lawful fact extensions and dynamic frames retained, bad known types/keys/values/extra fields/clocks/digest/depth refused; all originals byte-identical. Additional completed-record cases are listed separately."
+    },
+    "alpha": {
+      "official_version": "0.2.3-alpha.3",
+      "Host_Node": "v24.23.0",
+      "exact_lifecycle_exit_code": 0,
+      "exact_Host_exits": [
+        {
+          "mode": "initial",
+          "exit_code": 0,
+          "shutdown_ack": true
+        },
+        {
+          "mode": "resume",
+          "exit_code": 0,
+          "shutdown_ack": true
+        }
+      ],
+      "formal_sequence": [
+        "1.7.4B",
+        "1.7.5B",
+        "restart_same_isolated_profile",
+        "1.7.4B",
+        "remove"
+      ],
+      "formal_payload_members": {
+        "1.7.4B": 456,
+        "1.7.5B": 533
+      },
+      "official_manager_operations": 12,
+      "state_checkpoints": 14,
+      "external_synthetic_files_per_checkpoint": 17,
+      "state_bytes_and_owner_permissions_preserved": true,
+      "actual_loaded_namespace_bound_to_exact_payload": true,
+      "P_and_R_observed_separately": true,
+      "configuration_checkpoints": 4,
+      "settings_and_paths_per_configured_checkpoint": 21,
+      "configuration_method": "Separately retained config-only Bundle, installed/removed by official Manager in saved layer order; actual loaded configuration and normalized settings checked after replacement and restart.",
+      "six_skill_bodies_and_official_skill_loader_checked": true,
+      "sqlite": {
+        "revision": "0031_native_protection_history",
+        "integrity": "ok",
+        "fixtureRows": 3
+      },
+      "native_engine_version": "0.4.1",
+      "new_private_native_record_encrypted_and_roundtripped": true,
+      "native_record_bytes_preserved_and_post_cycle_decrypted": true,
+      "shipped_script_exit_code": 0,
+      "shipped_Host_clean_shutdown_evidence": "Unchanged shipped bootHost requires acknowledgement and exit0 before returning successful receipt; its outer run passed. No separate raw Host exit field exists in shipped JSON.",
+      "synthetic_bad_upgrade": {
+        "version": "1.7.7",
+        "code": "not-bundle"
+      },
+      "automatic_restored_synthetic_version": "1.7.6",
+      "shipped_same_version_repack": [
+        {
+          "version": "1.7.5",
+          "sha256": "c19f7cf7b5217c6ef604ae1fe070cf26b3f0e03bf5294ae2a59c8e3943864dc5",
+          "regular_files": 533,
+          "payload_matches_final": true
+        }
+      ],
+      "all_lifecycle_temporary_homes_and_external_keys_removed": true,
+      "distinct_registered_tools": 67,
+      "registration_instances": 662,
+      "default_registered": 66,
+      "conditional_registered": 67,
+      "named27_present": true,
+      "official_validator_entry_sha256": "e380e48e4c7bf1a73a969b683dc37050f73522810b1a937bdf00c3bc1f2f1925",
+      "invalid_input_callbacks": 3762,
+      "invalid_input_io_credentials_approval": {
+        "fetchBlocked": 0,
+        "credentialBoundaryBlocked": 0,
+        "approvalBlocked": 0
+      },
+      "unsupported_schemas": 0,
+      "invalid_input_returned_output_mismatches": 0,
+      "unrelated_objects_accepted_by_output_schema": 0,
+      "original27_fixed_callbacks": 324,
+      "original27_output_mismatches": 0,
+      "public_success_names": [
+        "bybit_get_market_data",
+        "bybit_list_instruments",
+        "bybit_test_connection",
+        "quant_analyze_market",
+        "quant_analyze_sentiment",
+        "quant_detect_market_regime"
+      ],
+      "original27_credential_resolver": {
+        "calls_returning_only_undefined": 24,
+        "real_credential_reads": 0
+      },
+      "frozen_old_record_cases": 12,
+      "frozen_old_record_oracle_mismatches": 0,
+      "old_record_scope": "Synthetic prior-format failed terminal envelopes; lawful fact extensions and dynamic frames retained, bad known types/keys/values/extra fields/clocks/digest/depth refused; all originals byte-identical. Additional completed-record cases are listed separately."
+    }
+  },
+  "findings": [
+    {
+      "id": "REQ17-RESEARCH-BINDING-01",
+      "priority": "P2",
+      "status": "confirmed, repair pending",
+      "evidence": "PUBLIC_FINDING_RESEARCH_INSTRUMENT_BINDING.json",
+      "additional_cases_per_official_reader": 4,
+      "oracle_mismatches_per_reader": 2
+    }
+  ],
+  "A_B_equivalence": "A_B_RUNTIME_EQUIVALENCE.json",
+  "A_approval_reuse": "A_APPROVAL_EVIDENCE_REUSE.json",
+  "native_wheels": {
+    "six_byte_identical_to_1_7_4B": true,
+    "engine": "0.4.1",
+    "no_new_account_or_real_Keychain_acceptance": true
+  },
+  "source_mapping": {
+    "record": "PRECOMMIT_SOURCE_MAPPING_CLASSIFICATION_ADDENDUM.json",
+    "embedded_original_rows": 209,
+    "embedded_differences": [],
+    "no_embedded_original": [
+      "apps/dsh-plugin/package.json"
+    ],
+    "exact_Git_object_binding": "pending final coordinator HEAD"
+  },
+  "previous_failures_preserved": [
+    {
+      "candidate": "1.7.5A",
+      "receipt": "../independent-contract-lifecycle-175a/INITIAL_LIFECYCLE_FIXTURE_FAILURE.json",
+      "outer_exit_code": 1,
+      "child_rc_signal": "not captured by original early driver; unknown",
+      "scope": "Before Manager; no claim of proven CPU cause. B finite-stage driver captured all seven preparation commands at rc0/signal null and subsequent lifecycle passed."
+    }
+  ],
+  "safety": {
+    "real_Profile_or_Desktop_touched": false,
+    "real_Keychain_accessed": false,
+    "real_credentials_or_accounts_read": false,
+    "real_orders": 0,
+    "model_calls": 0,
+    "exchange_network_delegations": 0,
+    "product_or_repository_modified": false
+  },
+  "limits": [
+    "Registered callback results and actual official validator are tested separately; full DSH executeToolBatch output/error pipeline is not claimed.",
+    "Only the six named public tools independently reach ordinary success here; coordinator normal service successes remain separate evidence.",
+    "The additional approval experiment is an explicitly instrumented private copy with synthetic owner ports and is only reused because all214 B JS bytes equal A.",
+    "Configuration restoration proves the official Manager config-only layer method for21 settings, not automatic migration of arbitrary inline edits or customized old source.",
+    "Prior-format stored envelope acceptance proves preservation and finite data checking, not current-producer or model provenance.",
+    "Economic quality, natural conversation completion, Mainnet execution, real account credentials and OS Keychain acceptance are outside this review."
+  ]
+}

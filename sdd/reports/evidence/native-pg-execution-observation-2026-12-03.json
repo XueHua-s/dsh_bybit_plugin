@@ -1,0 +1,63 @@
+{
+  "version": "1.7.2",
+  "candidate": "B",
+  "archiveSha256": "8c23d620f991a010a35c135f77d2d669cde2de114595e753ec42194782db679c",
+  "originalSuite": {
+    "selectors": 52,
+    "passed": 92,
+    "failed": 1,
+    "skipped": 2,
+    "exitCode": 1,
+    "failedTest": "python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py::test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant[postgres]",
+    "classification": "Host execution evidence was unavailable. The generic UI state did not distinguish SDK, transport, protocol or projection failure.",
+    "logDigest": "sha256:5de466cb101901eca3c2f4fbb5839e9b903c33e9a924e2ea4b2870411805a292"
+  },
+  "independentProbe": {
+    "testExitCode": 0,
+    "elapsedSeconds": 19.265,
+    "originalSelector": "python/apps/quant-engine/tests/test_bybit_strategy_execution_process.py::test_strategy_request_reaches_native_fill_and_recovers_without_a_new_grant[postgres]",
+    "originalDeadlinesUnchanged": true,
+    "executionHttpMetadata": [
+      {
+        "kind": "loopback_http",
+        "path": "/api/v1/testnet/strategy-executions",
+        "method": "GET",
+        "status": 200,
+        "ms": 47
+      },
+      {
+        "kind": "loopback_http",
+        "path": "/api/v1/testnet/strategy-executions",
+        "method": "GET",
+        "status": 200,
+        "ms": 7
+      },
+      {
+        "kind": "loopback_http",
+        "path": "/api/v1/testnet/strategy-executions",
+        "method": "GET",
+        "status": 200,
+        "ms": 7
+      },
+      {
+        "kind": "loopback_http",
+        "path": "/api/v1/testnet/strategy-executions",
+        "method": "GET",
+        "status": 200,
+        "ms": 17
+      }
+    ],
+    "independentContainerRemoved": true,
+    "modelCalls": 0,
+    "externalVenueCalls": 0
+  },
+  "firstFourProjectionLegCounts": [
+    0,
+    0,
+    0,
+    1
+  ],
+  "originalSelectorRunsInProbe": 1,
+  "storageOrTimingRootCauseEstablished": false,
+  "sourceReportDigest": "sha256:188b8effede916e67a1ae072d3f76b50bbdc8d7306e5c20a3f3a65a57388c95f"
+}

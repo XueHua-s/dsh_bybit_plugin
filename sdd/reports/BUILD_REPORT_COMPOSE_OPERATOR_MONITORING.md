@@ -1,0 +1,20 @@
+# Local Prometheus and operator alert verification
+
+On 2026-11-26, the repository Compose deployment ran PostgreSQL, OpenTelemetry Collector, and Prometheus 3.13.5 LTS in an isolated Linux arm64 Docker VM. The registry index digest matched the verified Compose reference. Only loopback ports were published. The Collector forwarded OTLP to Prometheus on the Compose network, with separate history and trading-data volumes. [Design](../features/DESIGN_COMPOSE_OPERATOR_MONITORING.md) · [Runbook](../../docs/runbooks/local-compose.md#monitor-the-local-runtime) · [Prometheus release](https://github.com/prometheus/prometheus/releases/tag/v3.13.5) · [Machine-readable evidence](evidence/compose-operator-monitoring-2026-11-26.json)
+
+The first rule test run identified the need for writable temporary storage under the read-only root filesystem. The deployed container uses a bounded `/tmp` tmpfs. The first integration query also missed gauges with the dimensionless OTLP unit `1`. The final rules and runbook use Prometheus's translated `_ratio` metric names and were checked against metrics received from the actual emitters. [OTLP metric naming](https://github.com/prometheus/otlptranslator)
+
+| Command or probe | Exit | Result |
+|---|---:|---|
+| `docker compose config --quiet` | 0 | Configured PostgreSQL, OTLP and Prometheus loopback ports and the two named volumes. |
+| `docker image load --platform linux/arm64` for Prometheus | 0 | Imported the verified official index and arm64 content into the isolated daemon. |
+| `/bin/promtool check config /etc/prometheus/bybit-quant.yml` and `/bin/promtool test rules /etc/prometheus/alerts.test.yml` via Compose | 0 | Validated configuration and rule cases, including stale data suppression, telemetry-loss recovery, queue, CPU, RSS, WebSocket behavior, rejections and reconciliation. CI now calls both commands. |
+| `docker compose up -d --wait --pull never`, wheel-installed `quant-engine` and Prometheus query API | 0 | Public BTCUSDT and ETHUSDT Testnet observations reached PostgreSQL. Prometheus had readiness, market lag, queue depth, CPU, RSS, WebSocket reconnects and HTTP duration. |
+| `docker compose stop collector` and `docker compose start collector` | 0 | The telemetry-missing alert fired and cleared. Prometheus distinguished this from engine degradation. The same public engine stayed ready and the same emitter resumed delivery. |
+| Native Testnet-owner fixture with `--telemetry-port`, official temporary DSH Web Bundle install and Prometheus query API | 0 | The mock-backed Nautilus Sandbox filled one synthetic order. Prometheus returned native acceptance latency, rejection rate, order response count, reconciliation and the installed DSH Host's scheduler and research states. No exchange order was sent. |
+| `docker compose stop postgres` and `docker compose start postgres` | 0 | Authenticated engine readiness entered degradation and recovered. The same process resumed durable public observation writes. |
+| `pg_dump`, `pg_restore`, `docker compose down` and a second `docker compose up -d --wait --pull never` | 0 | The separate restored database retained equal projection rows and schema revision. PostgreSQL data and the original Prometheus ready sample survived container recreation. |
+| `pnpm run security:secrets` and `git diff --check` | 0 | The worktree passed the redacted secret scan and whitespace check. |
+| `pnpm run security:deps` and an independent `pip-audit --skip-editable --timeout 45` run over the locked workspace | 1 / 0 | The npm audit reported no known vulnerabilities. The initial Python audit timed out against PyPI after 15 seconds. The retry reached PyPI directly and reported no known vulnerabilities, with editable workspace projects skipped. |
+
+Alert state is available in the local Prometheus UI and API. The market path exercised the public Testnet venue. Execution observations came from a mock-backed native Sandbox, with a separate disposable DSH Web Profile for Agent telemetry. Signed venue acceptance, intended-profile deployment and hosted CI remain open.

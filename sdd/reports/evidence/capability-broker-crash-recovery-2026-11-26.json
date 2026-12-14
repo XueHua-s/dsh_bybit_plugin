@@ -1,0 +1,32 @@
+{
+  "installation": "freshly_rebuilt_non_editable_engine_wheel",
+  "supervisor": "launchd_disposable",
+  "exit": "SIGKILL",
+  "automatic_replacement": true,
+  "same_service_configuration": true,
+  "same_process_private_lease_inode": true,
+  "old_capability_refused": true,
+  "new_capability_authenticated": true,
+  "same_web_host_ready_before_and_after": true,
+  "market_environment": "bybit_testnet_public",
+  "projections_after_restart_and_stop": 2,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "owned_socket_names_removed_after_shutdown": true,
+  "linux_namespace_recovery": {
+    "linux": true,
+    "staging_and_publication_recovered": true,
+    "public_path_bytes": 100,
+    "stage_path_bytes": 103
+  },
+  "shutdown_window": {
+    "python": "3.13.18",
+    "loops": [
+      "asyncio",
+      "uvloop"
+    ],
+    "shutdown_window_recovery": true
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Bybit 量化",
+    "description": "Bybit 行情、回测与模拟盘。新安装使用 Testnet。后台循环及 Mainnet 执行默认关闭。bybit_trade 仅预演。原生 Testnet/Mainnet 执行须独立配置与授权。OAuth 本身不授权执行。",
+    "detail": "README.zh-CN.md"
+  }
+}

@@ -1,0 +1,104 @@
+rule_files: [alerts.yml]
+evaluation_interval: 5s
+
+tests:
+  - name: live market and owner symptoms trigger their own alerts
+    interval: 5s
+    input_series:
+      - series: 'bybit_quant_runtime_sample_age_seconds{job="bybit-quant-market",instance="market"}'
+        values: '0x48'
+      - series: 'bybit_quant_runtime_ready_ratio{job="bybit-quant-market",instance="market"}'
+        values: '0x48'
+      - series: 'bybit_quant_market_queue_depth{job="bybit-quant-market",instance="market"}'
+        values: '220x48'
+      - series: 'bybit_quant_websocket_healthy_ratio{job="bybit-quant-market",instance="market"}'
+        values: '0x48'
+      - series: 'bybit_quant_websocket_reconnects{job="bybit-quant-market",instance="market"}'
+        values: '0+1x48'
+      - series: 'bybit_quant_process_memory_rss_bytes{job="bybit-quant-market",instance="market"}'
+        values: '1073741825x48'
+      - series: 'bybit_quant_process_cpu_user_seconds{job="bybit-quant-market",instance="market"}'
+        values: '0+5x48'
+      - series: 'bybit_quant_process_cpu_system_seconds{job="bybit-quant-market",instance="market"}'
+        values: '0x48'
+      - series: 'bybit_quant_runtime_sample_age_seconds{job="bybit-quant-demo_owner",instance="owner"}'
+        values: '0x48'
+      - series: 'bybit_quant_orders_responses_total{job="bybit-quant-demo_owner",instance="owner",outcome="rejected"}'
+        values: '0 1x47'
+      - series: 'bybit_quant_reconciliation_failed_ratio{job="bybit-quant-demo_owner",instance="owner"}'
+        values: '1x48'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BybitMarketTelemetryMissing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BybitMarketNotReady
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: Public market engine reports degraded readiness}
+      - eval_time: 3m
+        alertname: BybitMarketQueueBacklog
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: Market ingress backlog persists}
+      - eval_time: 3m
+        alertname: BybitWebSocketUnhealthy
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: Market or private WebSocket is unhealthy}
+      - eval_time: 3m
+        alertname: BybitWebSocketReconnects
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: WebSocket reconnect count changed at least three times in two minutes}
+      - eval_time: 3m
+        alertname: BybitProcessMemoryHigh
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: Process resident memory exceeds one GiB}
+      - eval_time: 3m
+        alertname: BybitProcessCPUHigh
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, instance: market, severity: warning}
+            exp_annotations: {summary: Process used over 0.8 CPU cores for two minutes}
+      - eval_time: 3m
+        alertname: BybitOrderRejectedRecently
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-demo_owner, instance: owner, outcome: rejected, severity: warning}
+            exp_annotations: {summary: Execution recorded a verified order rejection}
+      - eval_time: 3m
+        alertname: BybitReconciliationFailed
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-demo_owner, instance: owner, severity: warning}
+            exp_annotations: {summary: An execution owner reports failed reconciliation}
+
+  - name: expired engine observations identify delivery loss and clear stale symptoms
+    interval: 5s
+    input_series:
+      - series: 'bybit_quant_runtime_sample_age_seconds{job="bybit-quant-market",instance="old"}'
+        values: '0x3'
+      - series: 'bybit_quant_runtime_ready_ratio{job="bybit-quant-market",instance="old"}'
+        values: '0x3'
+      - series: 'bybit_quant_runtime_sample_age_seconds{job="bybit-quant-market",instance="new"}'
+        values: '_x19 0x20'
+      - series: 'bybit_quant_runtime_ready_ratio{job="bybit-quant-market",instance="new"}'
+        values: '_x19 1x20'
+      - series: 'bybit_quant_runtime_sample_age_seconds{job="bybit-quant-demo_owner",instance="owner"}'
+        values: '40x48'
+      - series: 'bybit_quant_reconciliation_failed_ratio{job="bybit-quant-demo_owner",instance="owner"}'
+        values: '1x48'
+    alert_rule_test:
+      - eval_time: 1m15s
+        alertname: BybitMarketTelemetryMissing
+        exp_alerts:
+          - exp_labels: {job: bybit-quant-market, severity: warning}
+            exp_annotations: {summary: No fresh public market runtime telemetry}
+      - eval_time: 1m15s
+        alertname: BybitMarketNotReady
+        exp_alerts: []
+      - eval_time: 1m15s
+        alertname: BybitReconciliationFailed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BybitMarketTelemetryMissing
+        exp_alerts: []

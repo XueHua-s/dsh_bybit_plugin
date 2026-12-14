@@ -1,0 +1,72 @@
+import type {
+  TestnetCommand,
+  TestnetStatus,
+  TestnetStrategyPlan,
+  TestnetStrategyReceipt,
+} from '@bybit-quant/quant-api-client'
+
+export const nativeStatus: TestnetStatus = {
+  environment: 'testnet',
+  session_id: 'fixture',
+  generation: 1,
+  reconciliation_revision: 2,
+  reconciliation_fresh: false,
+  private_stream_healthy: false,
+  protected: true,
+  entry_mode: 'freeze',
+  entry_revision: 1,
+  managed_pending: 0,
+  native_state: 'failed',
+  private_reconnects: 0,
+  market_queue: null,
+  execution_queue: null,
+  scheduling_allowed: false,
+}
+export const nativeCommand: TestnetCommand = {
+  environment: 'testnet',
+  session_id: 'fixture',
+  request_id: 'original',
+  command_id: 'command',
+  client_order_id: 'native',
+  cumulative_filled: '0',
+  state: 'accepted',
+}
+export const nativeReceipt: TestnetStrategyReceipt = {
+  environment: 'testnet',
+  session_id: 'fixture',
+  request_id: 'original',
+  native_request_id: 'native-original',
+  command_id: null,
+  command_state: null,
+  cumulative_filled: null,
+  outcome: 'refused',
+  reason: 'entry_frozen',
+  reverse_entry: null,
+}
+export const nativePlan: TestnetStrategyPlan = {
+  environment: 'testnet',
+  session_id: 'fixture',
+  as_of_ms: 1_728_000_000_011,
+  entry_revision: 1,
+  reconciliation_revision: 2,
+  generation: 1,
+  choices: [
+    {
+      symbol: 'BTCUSDT',
+      candle_sha256: 'a'.repeat(64),
+      window_end_ms: 1_728_000_000_000,
+      funding_observed_at_ms: 1_728_000_000_010,
+      funding_rate: 0.0001,
+      regime: 'trend_up',
+      reason: 'no_validated_strategy',
+      strategy_id: null,
+      strategy_version: null,
+      evaluation_ref: null,
+      signal_exposure: null,
+    },
+  ],
+  changes: [],
+  gross_exposure: 0,
+  turnover: 0,
+  warnings: [],
+}

@@ -1,0 +1,215 @@
+{
+  "decision": "scoped_lifecycle_checks_passed_pending_final_git_binding",
+  "reviewed_commit": null,
+  "formal_plugin_version": "1.7.1",
+  "formal_archive_sha256": "118d10adbb2ba8979328a9401a8ee68aac1e599198bc825dba34f589f03d2583",
+  "actual_exact_lifecycle": "retained formal 1.7.0 -> formal 1.7.1 -> formal 1.7.0 -> remove",
+  "all_outer_exits_zero": true,
+  "hosts": {
+    "desktop": {
+      "dsh_version": "0.2.2-rc.5",
+      "driver_node": "v22.20.0",
+      "host_node": "v24.21.0",
+      "exact_lifecycle_versions": [
+        null,
+        "1.7.0",
+        "1.7.1",
+        "1.7.0",
+        null
+      ],
+      "exact_command_exit": 0,
+      "recorded_child_commands": 9,
+      "all_recorded_child_exits_zero": true,
+      "formal_archive_payload_members_checked_at_each_installed_stage": 415,
+      "private_fixture_files_checked_at_every_stage": 17,
+      "fixture_composition": {
+        "original_including_migrated_sqlite": 15,
+        "new_native_ciphertext": 1,
+        "nonsecret_lock": 1
+      },
+      "all_private_bytes_and_permissions_preserved": true,
+      "six_skills_catalog_body_and_official_loader_checked": true,
+      "native_ciphertext_written_and_roundtrip_with_engine_0_4_1": true,
+      "migrated_sqlite_revision_and_integrity_unchanged": true,
+      "shipped_script_exit": 0,
+      "shipped_script_sha256": "aca9fbecc60f59a2265463ea82e0ba38341225ef5a4c8bdfc825da56ee91a323",
+      "shipped_formal_base_repack_exact_same_archive_sha256": true,
+      "shipped_synthetic_versions": {
+        "installed": "1.7.1",
+        "upgraded": "1.7.2",
+        "downgraded": "1.7.1"
+      },
+      "synthetic_bad_upgrade_rejected": {
+        "version": "1.7.3",
+        "code": "not-bundle"
+      },
+      "automatic_restore_version": "1.7.2",
+      "managed_oauth_and_account_boundary_mock_checks": true,
+      "zero_exchange_requests": true,
+      "owned_profile_home_and_external_mount_removed": true
+    },
+    "alpha": {
+      "dsh_version": "0.2.3-alpha.3",
+      "driver_node": "v24.23.0",
+      "host_node": "v24.23.0",
+      "exact_lifecycle_versions": [
+        null,
+        "1.7.0",
+        "1.7.1",
+        "1.7.0",
+        null
+      ],
+      "exact_command_exit": 0,
+      "recorded_child_commands": 9,
+      "all_recorded_child_exits_zero": true,
+      "formal_archive_payload_members_checked_at_each_installed_stage": 415,
+      "private_fixture_files_checked_at_every_stage": 17,
+      "fixture_composition": {
+        "original_including_migrated_sqlite": 15,
+        "new_native_ciphertext": 1,
+        "nonsecret_lock": 1
+      },
+      "all_private_bytes_and_permissions_preserved": true,
+      "six_skills_catalog_body_and_official_loader_checked": true,
+      "native_ciphertext_written_and_roundtrip_with_engine_0_4_1": true,
+      "migrated_sqlite_revision_and_integrity_unchanged": true,
+      "shipped_script_exit": 0,
+      "shipped_script_sha256": "aca9fbecc60f59a2265463ea82e0ba38341225ef5a4c8bdfc825da56ee91a323",
+      "shipped_formal_base_repack_exact_same_archive_sha256": true,
+      "shipped_synthetic_versions": {
+        "installed": "1.7.1",
+        "upgraded": "1.7.2",
+        "downgraded": "1.7.1"
+      },
+      "synthetic_bad_upgrade_rejected": {
+        "version": "1.7.3",
+        "code": "not-bundle"
+      },
+      "automatic_restore_version": "1.7.2",
+      "managed_oauth_and_account_boundary_mock_checks": true,
+      "zero_exchange_requests": true,
+      "owned_profile_home_and_external_mount_removed": true
+    }
+  },
+  "payload_delta": {
+    "changed_archive_members_including_added_removed_build_names": 27,
+    "changed_handwritten_sources": [
+      "src/client-exchange-book.ts",
+      "src/client-styles.ts",
+      "src/client-venue-history.ts"
+    ],
+    "all_150_embedded_handwritten_sources_match_checkout": true,
+    "protected_host_credentials_and_library_source_count": 103,
+    "protected_host_credentials_and_library_source_changes": [],
+    "credential_JS_members_checked": 20,
+    "credential_JS_changed_members": [],
+    "runtime_JS_changed": [
+      "dist/client.js",
+      "dist/index.js"
+    ],
+    "host_index_JS_change_exactly_version_literal": true,
+    "all_other_runtime_JS_byte_identical": true,
+    "manifest_changed_only_version": true,
+    "all_six_shipped_Skill_files_byte_identical": true,
+    "declaration_files_per_archive": 132,
+    "declaration_renamed_members_total": 10,
+    "declaration_literal_union_order_changed_files": 6,
+    "remaining_declaration_differences_after_only_actual_hash_name_and_same_literal_union_order_normalization": 0,
+    "no_unexpected_runtime_logic_delta_observed": true
+  },
+  "native_acceptance_reuse": {
+    "engine_version": "0.4.1",
+    "engine_wheel_sha256": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+    "all_six_wheels_byte_identical_to_D6": true,
+    "all_339_native_source_and_installed_payload_files_match": true,
+    "all_339_installed_payload_files_unchanged_after_lifecycle": true,
+    "prior_independent_SEC14_native_lock_receipt_sha256": "933d78940c07293a54e97cb0a620c52aee4b6ef17d35b9047e2e57449d14cc87",
+    "prior_receipt_reviewed_commit": "2ccf8bf91c1f8e61ad2f9e72ea7a8dcb2925b2f2",
+    "wheel_sha256": {
+      "bybit_quant_data-0.1.1-py3-none-any.whl": "d8ed3b19bd93a904ff4e29cbfd39b0ed3196740b567bd45bbbd59fceb4f06dac",
+      "bybit_quant_engine-0.4.1-py3-none-any.whl": "31ed098e3fa927a28865868ddb6fe52385a73976ba5080a0d3ef00c25294d49a",
+      "bybit_quant_execution-0.1.0-py3-none-any.whl": "5c8a216b039c973cac4ae167ebe48b949845577ef63ebd80fe150f72e3c5aacb",
+      "bybit_quant_portfolio-0.1.0-py3-none-any.whl": "fb51c1f2181f3d3e1207f4604075e98eb613b32d14ecfdb73b536f754578b7d9",
+      "bybit_quant_risk-0.1.0-py3-none-any.whl": "ffff73a3767179fcc638dd3c7ed162a50a6ff880519cdbb6248de60363a806d4",
+      "bybit_quant_strategies-0.1.0-py3-none-any.whl": "01b41ca524a44fa56f7b0ff98a46564f17a27e6b9cae34ce24e23dc34e0b0586"
+    },
+    "fresh_new_lifecycle_crypto_write_check": "Actual native 0.4.1 ciphertext and roundtrip in each isolated host run",
+    "not_a_new_run_of_prior_3144_concurrency_platform_database_or_public_WS_acceptance": true,
+    "verifiedSource": {
+      "packageMember": "quant_engine/credential_files.py",
+      "digest": "sha256:69bbdfcca4b25f865dc3411fb531224ca3be49ff0473411eb47ec881cd2c87c1"
+    }
+  },
+  "source_manifest": {
+    "files": 492,
+    "pending_final_git_binding": true,
+    "manifest_sha256": "3024ecff73cdfba0f7d00a71c0341431c545b35f7e113b75ddb610928cc46a8d"
+  },
+  "cleanup": {
+    "owned_lifecycle_processes_remaining": 0,
+    "owned_temporary_directories_remaining": 0,
+    "all_independent_key_mounts_removed": true,
+    "formal_archive_unchanged": true
+  },
+  "limits": [
+    "Synthetic user state, isolated managed Profiles, migrated private SQLite fixtures and temporary random external key mounts only. No real Profile, user credential store, login Keychain, real account or order.",
+    "The genuine retained 1.7.0/1.7.1 archive lifecycle is separate from the unchanged shipped script creating only synthetic 1.7.2/1.7.3 fixtures. No product build or replacement formal archive was made.",
+    "This receipt covers packaging, state retention, Skill loading and bounded lifecycle checks. Browser/mobile usability and wider release acceptance remain separately reviewed.",
+    "Native prior acceptance is reused by exact six-wheel/source/installed-payload identity, with a fresh lifecycle ciphertext check; prior native concurrency, actual platform Keychain, PostgreSQL and public network runs were not rerun here."
+  ],
+  "verifiedReceipts": [
+    {
+      "file": "serial-execution.json",
+      "digest": "sha256:5c4a1432b9dfafdbda74879318faf73486366770a3ad901acd4525be57d93b44"
+    },
+    {
+      "file": "six-wheel-preflight.json",
+      "digest": "sha256:b6936aad0e1a1649f9b8d6898085cb539fd206963fd0bf337893e4e1d2289431"
+    },
+    {
+      "file": "six-wheel-postflight.json",
+      "digest": "sha256:3bcd739a586a97e51fc94c12d93a44919ba242ff6e18e73d0d7b02ea1babccb6"
+    },
+    {
+      "file": "archive-and-source-delta.json",
+      "digest": "sha256:4ffc8e4aec06c7a732445b9172a5d64f0e2f873016114d4b5036319ceffd7175"
+    },
+    {
+      "file": "js-and-declaration-delta.json",
+      "digest": "sha256:4904198614f8969868d9802147ae396813d5cfddb4d5c5398c1af1a1926b830a"
+    },
+    {
+      "file": "cleanup-verification.json",
+      "digest": "sha256:b3970cf02a22887863271daa95c2157617d35e75176fff3b5ce2cf52f332f24d"
+    },
+    {
+      "file": "reviewed-source-manifest.json",
+      "digest": "sha256:3024ecff73cdfba0f7d00a71c0341431c545b35f7e113b75ddb610928cc46a8d"
+    },
+    {
+      "file": "exact-lifecycle-desktop.json",
+      "digest": "sha256:c9e76de6eb5123a829c2053be8c61f1762206440988a06872734ef6924e69d0b"
+    },
+    {
+      "file": "exact-lifecycle-alpha.json",
+      "digest": "sha256:cc052ab8b47d2eb8b060f5a849d31913ee0c4f1a45d702002ba748011846ee9c"
+    },
+    {
+      "file": "shipped-lifecycle-desktop.stdout.json",
+      "digest": "sha256:c33543935ab7ffcf0bb47d8bd60af278f2946b8d861c45c06100dd58766d4cdd"
+    },
+    {
+      "file": "shipped-lifecycle-alpha.stdout.json",
+      "digest": "sha256:13e0b685542e96928aaf9296bdbc242cfa1fcc447d733c1e3572c4b249b6a66e"
+    },
+    {
+      "file": "shipped-lifecycle-desktop-invocation.json",
+      "digest": "sha256:ec5005042c1da611a4360e728f410918584f8975452427989066b969fc5f444d"
+    },
+    {
+      "file": "shipped-lifecycle-alpha-invocation.json",
+      "digest": "sha256:7156f1749258590e241926dffbf4ba4c991af6aeaf456faeb5815f948462f25c"
+    }
+  ],
+  "originalReviewerFileDigest": "sha256:d7c4ff75b87643f474478b74fb7b647484a8227a6ec0b5730112e938a2980438"
+}

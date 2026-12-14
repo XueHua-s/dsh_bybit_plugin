@@ -1,0 +1,208 @@
+{
+  "method": "Actual registered built Host tool, fresh synthetic local state, public pinned source reads only; no model/private account/trade. ok is selection, artifact proof states carry verification.",
+  "results": [
+    {
+      "query": {
+        "repository": "https://github.com/freqtrade/freqtrade?utm_source=source-review",
+        "path": "freqtrade/main.py"
+      },
+      "ok": true,
+      "repository": "freqtrade/freqtrade",
+      "commit": "acd2f96ef87d3759841b02168487a33fcb1e70ba",
+      "selection": {
+        "revision": "dated_reviewed_default_snapshot",
+        "path": "explicit_reviewed_path",
+        "licenseCoverage": "reviewed_files_only_not_complete_repository_legal_review"
+      },
+      "source": {
+        "path": "freqtrade/main.py",
+        "verification": "matched",
+        "reason": "raw_digest_matched",
+        "expectedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+        "observedSha256": "579926738cc82772dd849316ca43fdbaa7bcb2844ef3570e5d1b82dceeb0fcd8",
+        "licenseScope": null,
+        "excerptCharacters": 2556,
+        "excerptTruncated": false
+      },
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "expectedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+          "observedSha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+          "licenseScope": "root_license",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        }
+      ],
+      "versions": [
+        {
+          "kind": "fixed_commit_only",
+          "value": null,
+          "basis": "no_release_version_claim",
+          "fileProof": null
+        }
+      ],
+      "totalExcerptCharacters": 3156,
+      "requestCount": 2
+    },
+    {
+      "query": {
+        "repository": "TauricResearch/TradingAgents",
+        "revision": "1.0.1",
+        "path": "specs/skills/thesis-review/SKILL.md"
+      },
+      "ok": true,
+      "repository": "TauricResearch/TradingAgents",
+      "commit": "121265d18d467ac717f7af99cb0d669c15d2e73c",
+      "selection": {
+        "revision": "explicit_reviewed_revision",
+        "path": "explicit_reviewed_path",
+        "licenseCoverage": "reviewed_files_only_not_complete_repository_legal_review"
+      },
+      "source": {
+        "path": "specs/skills/thesis-review/SKILL.md",
+        "verification": "matched",
+        "reason": "raw_digest_matched",
+        "expectedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+        "observedSha256": "b2f90c83bcd85eb641fe7ffda88d77a4d6d93b6ecd7db5f7309c007150bec114",
+        "licenseScope": null,
+        "excerptCharacters": 1576,
+        "excerptTruncated": false
+      },
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "expectedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "observedSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "licenseScope": "root_license",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        },
+        {
+          "path": "licenses/OFL-EncodeSansExpanded.txt",
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "expectedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+          "observedSha256": "cc8c0c3e81cf543e190f128b83ba7c30959f15865c14dd972fca4917faeceec1",
+          "licenseScope": "font_asset",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        },
+        {
+          "path": "licenses/OFL-JetBrainsMono.txt",
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "expectedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+          "observedSha256": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
+          "licenseScope": "font_asset",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        }
+      ],
+      "versions": [
+        {
+          "kind": "declared_source_version",
+          "value": "1.0.1",
+          "basis": "reviewed_declared_source_version",
+          "fileProof": {
+            "path": "package.json",
+            "verification": "matched",
+            "reason": "raw_digest_matched",
+            "expectedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "observedSha256": "1d8b2011749e2ed4a37f7df670be8449407c4677ccaf78bcd9d9e08a8c9d7665",
+            "licenseScope": null,
+            "excerptCharacters": 0,
+            "excerptTruncated": true
+          }
+        }
+      ],
+      "totalExcerptCharacters": 3376,
+      "requestCount": 5
+    },
+    {
+      "query": {
+        "repository": "microsoft/qlib",
+        "revision": "v0.9.7",
+        "path": "qlib/contrib/model/linear.py"
+      },
+      "ok": true,
+      "repository": "microsoft/qlib",
+      "commit": "da920b7f954f48ab1bb64117c976710de198373e",
+      "selection": {
+        "revision": "explicit_reviewed_revision",
+        "path": "explicit_reviewed_path",
+        "licenseCoverage": "reviewed_files_only_not_complete_repository_legal_review"
+      },
+      "source": {
+        "path": "qlib/contrib/model/linear.py",
+        "verification": "matched",
+        "reason": "raw_digest_matched",
+        "expectedSha256": "9a846b5733dcdf69c24d330bbde50f0922eb422322dae8e5771abce56afd7e55",
+        "observedSha256": "9a846b5733dcdf69c24d330bbde50f0922eb422322dae8e5771abce56afd7e55",
+        "licenseScope": null,
+        "excerptCharacters": 3000,
+        "excerptTruncated": true
+      },
+      "licenses": [
+        {
+          "path": "LICENSE",
+          "verification": "matched",
+          "reason": "raw_digest_matched",
+          "expectedSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+          "observedSha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+          "licenseScope": "root_license",
+          "excerptCharacters": 600,
+          "excerptTruncated": true
+        }
+      ],
+      "versions": [
+        {
+          "kind": "observed_upstream_tag",
+          "value": "v0.9.7",
+          "basis": "historical_tag_observation",
+          "fileProof": null
+        }
+      ],
+      "totalExcerptCharacters": 3600,
+      "requestCount": 2
+    },
+    {
+      "query": {
+        "id": "tradingagents"
+      },
+      "ok": true,
+      "sourcePath": "tradingagents/graph/setup.py",
+      "commit": "9fa1196fffbcfd9de5146d2dd2869df84ab99838",
+      "verification": "matched",
+      "reviewedOn": "2026-11-23",
+      "provenance": {
+        "selection": "legacy_id_file_anchor",
+        "releaseSelection": "not_a_repository_release_selector",
+        "licenseClaimSource": "historical_local_audit_note_not_rechecked",
+        "warning": "This ID selects only sourcePath at commit and reviewedOn, not a requested release. Its source verification does not verify the historical license label. Use repository/revision/path for a named source, version or license request."
+      },
+      "requestCount": 1
+    },
+    {
+      "query": {
+        "repository": "TradingAgents",
+        "revision": "1.0.1",
+        "path": "tradingagents/graph/setup.py"
+      },
+      "ok": false,
+      "code": "reviewed_reference_unavailable",
+      "reason": "path_not_reviewed_at_selected_commit",
+      "requestCount": 0
+    }
+  ],
+  "requestOrigins": [
+    "https://raw.githubusercontent.com"
+  ],
+  "credentialReads": 0,
+  "sourceOnlyRequests": 10,
+  "exit_code": 0
+}

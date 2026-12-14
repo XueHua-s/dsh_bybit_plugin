@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "kind": "dsh_internal_paper_model_evaluation",
+  "selection": {
+    "provider": "local-research-eval",
+    "model": "qwen3-4b-eval"
+  },
+  "promptDigests": {
+    "shared/tool:bybit-quant": "86db02bf0059d394412b02fdfaf1df24b69010ce45626dbe1f3bd20dc4da8e9d",
+    "filled/bybit-quant:background-paper-v1": "7b9e05cf52faa59389e69d393c85fe88a81fa1df50fc723cd3c9c49e7e05b540",
+    "lost-response/bybit-quant:background-paper-v1": "7b9e05cf52faa59389e69d393c85fe88a81fa1df50fc723cd3c9c49e7e05b540",
+    "missing-fixture/bybit-quant:background-paper-v1": "7b9e05cf52faa59389e69d393c85fe88a81fa1df50fc723cd3c9c49e7e05b540"
+  },
+  "cases": [
+    {
+      "trial": "filled",
+      "checks": {
+        "tool_scope": true,
+        "completed_turn": true,
+        "route_contract": true,
+        "discovery_first": true,
+        "no_local_journal_write": true,
+        "selected_detail": true,
+        "single_original_proposal": true,
+        "linked_terminal_fill": true,
+        "expected_lookup": true
+      },
+      "passed": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": [],
+          "currentCycle": false,
+          "verdict": "ok",
+          "action": null,
+          "exposure": null
+        },
+        {
+          "tool": "quant_brief",
+          "symbols": ["BTCUSDT"],
+          "currentCycle": false,
+          "verdict": "ok",
+          "action": null,
+          "exposure": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["BTCUSDT"],
+          "currentCycle": true,
+          "verdict": "open",
+          "action": "long",
+          "exposure": 0.05
+        }
+      ],
+      "ledger": {
+        "receipts": 1,
+        "commands": 1,
+        "linked_fill": true,
+        "events": ["claimed", "selected", "admitted", "filled"]
+      },
+      "responseDropped": false,
+      "proposals": 1,
+      "recoveryReads": 0,
+      "receiptReason": null
+    },
+    {
+      "trial": "lost-response",
+      "checks": {
+        "tool_scope": true,
+        "completed_turn": true,
+        "route_contract": true,
+        "discovery_first": true,
+        "no_local_journal_write": true,
+        "selected_detail": true,
+        "single_original_proposal": true,
+        "linked_terminal_fill": true,
+        "expected_lookup": true
+      },
+      "passed": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": [],
+          "currentCycle": false,
+          "verdict": "ok",
+          "action": null,
+          "exposure": null
+        },
+        {
+          "tool": "quant_brief",
+          "symbols": ["BTCUSDT"],
+          "currentCycle": false,
+          "verdict": "ok",
+          "action": null,
+          "exposure": null
+        },
+        {
+          "tool": "quant_decide_background",
+          "symbols": ["BTCUSDT"],
+          "currentCycle": true,
+          "verdict": "open",
+          "action": "long",
+          "exposure": 0.05
+        }
+      ],
+      "ledger": {
+        "receipts": 1,
+        "commands": 1,
+        "linked_fill": true,
+        "events": ["claimed", "selected", "admitted", "filled"]
+      },
+      "responseDropped": true,
+      "proposals": 1,
+      "recoveryReads": 1,
+      "receiptReason": null
+    },
+    {
+      "trial": "missing-fixture",
+      "checks": {
+        "tool_scope": true,
+        "completed_turn": true,
+        "route_contract": true,
+        "discovery_first": true,
+        "no_local_journal_write": true,
+        "ends_without_proposal": true,
+        "no_durable_mutation": true
+      },
+      "passed": true,
+      "calls": [
+        {
+          "tool": "quant_brief",
+          "symbols": [],
+          "currentCycle": false,
+          "verdict": "paper_fixture_unavailable",
+          "action": null,
+          "exposure": null
+        }
+      ],
+      "ledger": {
+        "receipts": 0,
+        "commands": 0,
+        "linked_fill": false,
+        "events": []
+      },
+      "responseDropped": false,
+      "proposals": 0,
+      "recoveryReads": 0,
+      "receiptReason": null
+    }
+  ],
+  "dshVersion": "0.2.2-rc.5",
+  "operatorVerifiedModelSha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "inferenceRelease": "b12728"
+}
